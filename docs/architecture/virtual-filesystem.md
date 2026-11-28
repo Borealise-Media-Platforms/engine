@@ -190,6 +190,9 @@ package can be inspected by its owner; there is no human-readable name anywhere 
 `PackageEntryStream` is seekable, keeps one decoded chunk (pooled buffers, no allocation per read), and decodes
 straight into the caller's buffer when a read covers a whole chunk.
 
+An open package holds its file with delete shared (`FileShare.Delete`). A cache may delete a package that is mounted:
+the name goes, and the open handle keeps reading until the package is disposed.
+
 ### Versioning
 
 Major version changes are breaking and refused. Minor versions may add fields in reserved header space or new flags

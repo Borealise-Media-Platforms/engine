@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -164,6 +164,18 @@ public sealed class PackageTests : IDisposable
         Assert.Throws<ObjectDisposedException>(() => package.OpenRead("Assets/empty.txt"));
         Assert.Equal(files["Assets/Models/big.bin"].Data, ReadAll(stream)); // the file closes with the last stream
         stream.Dispose();
+    }
+
+    [Fact]
+    public void AnOpenPackage_CanBeDeleted_AndKeepsReading()
+    {
+        var files = SampleFiles();
+        Write(File("a.mnvtpack"), files, Options());
+        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+
+        System.IO.File.Delete(File("a.mnvtpack")); // a cache being cleared while the game still uses the package
+
+        Assert.Equal(files["Assets/Models/big.bin"].Data, ReadAll(package.OpenRead("Assets/Models/big.bin")));
     }
 
     [Fact]

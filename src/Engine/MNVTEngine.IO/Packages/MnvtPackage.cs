@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -117,7 +117,8 @@ public sealed class MnvtPackage : IDisposable
         options ??= new PackageOpenOptions();
         var statistics = options.Statistics ?? new IoStatistics();
         var started = Stopwatch.GetTimestamp();
-        var handle = File.OpenHandle(file, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.RandomAccess);
+        // Delete shared: a cache can remove a package that is in use; the open handle keeps reading it until it closes.
+        var handle = File.OpenHandle(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, FileOptions.RandomAccess);
         try
         {
             var (header, info, layout) = ReadHeaderAndInfo(file, handle);
