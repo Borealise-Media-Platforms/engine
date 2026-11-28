@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MNVTEngine.Platform.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MNVTEngine.Platform\MNVTEngine.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DOM events and the frame loop; WebWindow.CreateAsync imports it. -->
+    <Content Include="wwwroot\mnvt-web.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

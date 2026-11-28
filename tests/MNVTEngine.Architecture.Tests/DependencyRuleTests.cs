@@ -147,6 +147,8 @@ public class DependencyRuleTests
     [InlineData("MNVTEngine.Graphics.WebGL", "MNVTEngine.Platform")]
     [InlineData("MNVTEngine.Graphics.WebGL", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Runtime", "MNVTEngine.Graphics.WebGL")]
+    [InlineData("MNVTEngine.Platform.Web", "MNVTEngine.Graphics")]
+    [InlineData("MNVTEngine.Runtime", "MNVTEngine.Platform.Web")]
     [InlineData("MNVTEngine.Assets", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Scripting", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Scripting.VM", "MNVTEngine.Graphics.Vulkan")]

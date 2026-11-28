@@ -1,0 +1,47 @@
+# Web platform
+
+`MNVTEngine.Platform.Web` runs the game loop on a web page. `WebWindow` implements `IGameWindow` on a `<canvas>`,
+and `wwwroot/mnvt-web.js` is its browser side. It pairs with the [WebGL2 backend](../graphics/webgl.md).
+
+```csharp
+await WebGLGraphicsDevice.ImportAsync();
+var window = await WebWindow.CreateAsync("canvas-id", new GameWindowOptions { Title = "My game" });
+window.Run(game); // returns at once; the browser calls back on each animation frame
+```
+
+In `IGameLoop.Load`, create the device with `WebGLGraphicsDevice.Create(((WebWindow)window).CanvasId, ...)`.
+
+## The frame loop
+
+The browser owns the loop. `Run` calls `IGameLoop.Load`, then `requestAnimationFrame` calls back once per display
+frame. Each callback does the following:
+
+1. Starts the input frame.
+2. Drains the queued DOM events.
+3. Calls `IGameLoop.Resize` when the canvas size changed.
+4. Runs `GameFrames.Run`.
+
+`Close` stops the loop and calls `IGameLoop.Unload`.
+
+## Input and size
+
+DOM events queue in JavaScript. One call per frame copies them into an Int32 buffer; `WebEvents` lists the layout.
+
+- **Keys** map by `KeyboardEvent.code` (layout-independent, like desktop key codes). Text comes from `KeyboardEvent.key`.
+  The page's default action is prevented for game keys, but not with Ctrl or Cmd held, nor for F5, F11 and F12.
+- **Mouse** uses pointer events on the canvas. The position is in CSS pixels from the canvas's top-left corner.
+  The right-click menu is suppressed.
+- **Wheel**: one notch scrolls 1, and up is positive, as on the desktop.
+- **Focus**: losing it releases every key and button.
+- **Size**: the framebuffer is the canvas's CSS size times `devicePixelRatio`. `WindowWidth` and `WindowHeight` are the
+  CSS size. The page's layout sizes the canvas.
+
+## What the browser does not allow
+
+- **Clipboard**: reading it only works inside a paste event, so `ClipboardText` returns the text pasted last, or null.
+  Setting it writes to the system clipboard.
+- **Fullscreen**: any mode other than windowed asks for fullscreen. Browsers grant it only during a click or key press.
+- **Window placement**: `Position`, `TopMost`, `Center`, `SetIcon`, `SetSizeLimits` and `Resizable` do nothing,
+  because the page owns layout. `SetSize` sets the canvas's CSS size.
+- **Closing**: `CloseRequested` is never asked.
+- **Text input**: IME composition and mobile on-screen keyboards are not supported.

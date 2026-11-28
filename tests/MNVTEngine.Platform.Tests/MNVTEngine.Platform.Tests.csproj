@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\Engine\MNVTEngine.Platform\MNVTEngine.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Platform.Web\MNVTEngine.Platform.Web.csproj" />
   </ItemGroup>
 </Project>

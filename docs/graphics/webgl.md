@@ -43,8 +43,11 @@ Uniform arrays (`uJoints`, `uInstances`, lights) are not supported.
 ## Use
 
 ```csharp
-var device = await WebGLGraphicsDevice.CreateAsync("canvas-id", width, height);
+await WebGLGraphicsDevice.ImportAsync();                    // once, before the loop starts
+var device = WebGLGraphicsDevice.Create("canvas-id", width, height); // e.g. in IGameLoop.Load
 ```
+
+`CreateAsync` does both.
 
 The host serves `mnvt-webgl.js` next to `index.html`. The project copies it to the output as content, and
 `CreateAsync` imports it from `../mnvt-webgl.js`, a path relative to `_framework/dotnet.js`. The types are marked
