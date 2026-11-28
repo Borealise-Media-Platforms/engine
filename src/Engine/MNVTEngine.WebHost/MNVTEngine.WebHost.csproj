@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!--
+    The browser host of exported games (mnvt build with the browser-wasm target): .NET on WebAssembly, WebGL2 rendering,
+    a canvas for the window. The game's code is compiled in (no assembly loading in the browser) and its content is
+    fetched from Data/ next to index.html. See docs/build-system/web-export.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>MNVTEngine.WebHost</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Browser-only APIs throughout: this host runs nowhere else. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <MnvtGameProperties>MnvtGameName;MnvtVerificationKey;MnvtBootstrap</MnvtGameProperties>
+  </PropertyGroup>
+  <!-- mnvt build passes the game's generated bootstrap: its modules and the code that registers its components. -->
+  <Import Project="$(MnvtBootstrap)" Condition="'$(MnvtBootstrap)' != ''" />
+  <ItemGroup>
+    <AssemblyMetadata Include="MNVTEngine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
+    <AssemblyMetadata Include="MNVTEngine.DataFolder" Value="$(MnvtGameName)_Data" Condition="'$(MnvtGameName)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MNVTEngine.Graphics.WebGL\MNVTEngine.Graphics.WebGL.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Platform.Web\MNVTEngine.Platform.Web.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Runtime\MNVTEngine.Runtime.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  </ItemGroup>
+  <!-- The 2D modules, for development builds; an export references only its game's (ModuleBootstrap). -->
+  <ItemGroup Condition="'$(MnvtBootstrap)' == ''">
+    <ProjectReference Include="..\MNVTEngine.Audio\MNVTEngine.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Particles\MNVTEngine.Particles.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Particles2D\MNVTEngine.Particles2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Physics2D\MNVTEngine.Physics2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Scripting.Bindings\MNVTEngine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.UI\MNVTEngine.UI.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.World2D.Rendering\MNVTEngine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  </ItemGroup>
+</Project>

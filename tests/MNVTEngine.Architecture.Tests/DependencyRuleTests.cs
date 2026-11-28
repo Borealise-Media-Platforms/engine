@@ -209,7 +209,7 @@ public class DependencyRuleTests
             "MNVTEngine.Graphics.Vulkan", "MNVTEngine.Graphics.Vulkan.ShaderCompiler", "MNVTEngine.Platform",
             "MNVTEngine.DebugUI", "MNVTEngine.World2D.Rendering", "MNVTEngine.World3D.Rendering", "MNVTEngine.Runtime",
             "MNVTEngine.Audio.OpenAL", "MNVTEngine.GameAssemblies", "MNVTEngine.GameHost", "MNVTEngine.CrashHandler",
-            "MNVTEngine.Browser.Host", "MNVTEngine.Galaxy.Server",
+            "MNVTEngine.Browser.Host", "MNVTEngine.Galaxy.Server", "MNVTEngine.Graphics.WebGL", "MNVTEngine.Platform.Web", "MNVTEngine.WebHost",
         ];
         var sdk = Graph["MNVTEngine.Sdk"].ProjectReferences;
 
@@ -256,6 +256,22 @@ public class DependencyRuleTests
         Assert.Equal(["MNVTEngine.Editor", "MNVTEngine.Player"], unconditional);
         Assert.Contains("MNVTEngine.DebugUI", Graph["MNVTEngine.GameHost"].DevelopmentReferences);
         Assert.DoesNotContain("MNVTEngine.DebugUI", Graph.TransitiveReferences("MNVTEngine.Runtime"));
+    }
+
+    [Fact]
+    public void BrowserHost_ShipsNoDesktopBackendNativeCodeOrTooling()
+    {
+        string[] desktop =
+        [
+            "MNVTEngine.Graphics.Vulkan", "MNVTEngine.DebugUI", "MNVTEngine.Audio.OpenAL", "MNVTEngine.GameAssemblies", "MNVTEngine.Browser",
+            "MNVTEngine.World3D.Rendering", "MNVTEngine.Assets.Models",
+        ];
+        var references = Graph.TransitiveReferences("MNVTEngine.WebHost");
+
+        Assert.True(Graph.Contains("MNVTEngine.WebHost"));
+        Assert.DoesNotContain(references, desktop.Contains);
+        Assert.DoesNotContain(references, r => Graph.Contains(r) && Graph[r].Area is "Editor" or "Tooling");
+        Assert.DoesNotContain(Graph.TransitivePackages("MNVTEngine.WebHost"), p => GraphicsBackendPackages.Any(b => p.StartsWith(b + ".Vulkan", StringComparison.OrdinalIgnoreCase)) || EditorUiPackages.Any(ui => p.StartsWith(ui, StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

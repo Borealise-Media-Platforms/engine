@@ -226,6 +226,13 @@ public sealed partial class GameWindow : IGameWindow, IDisposable
         }
     }
 
+    /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>
+    public Task RunAsync(IGameLoop game)
+    {
+        Run(game);
+        return Task.CompletedTask;
+    }
+
     public void Dispose()
     {
         _input?.Dispose();

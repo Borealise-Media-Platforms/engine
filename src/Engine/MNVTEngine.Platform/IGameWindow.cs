@@ -41,6 +41,12 @@ public interface IGameWindow
 
     string Title { get; set; }
 
+    /// <summary>
+    /// Runs the frame loop on <paramref name="game"/> until the window closes. A desktop window runs it on the calling
+    /// thread and returns a completed task; a browser window returns at once, and the task completes when it closes.
+    /// </summary>
+    Task RunAsync(IGameLoop game);
+
     /// <summary>Requests the loop to exit after the current frame.</summary>
     void Close();
 

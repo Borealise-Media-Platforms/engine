@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-03.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -202,6 +202,12 @@ public sealed class ConsoleLogSink : ILogSink
     {
         ArgumentNullException.ThrowIfNull(entry);
         var line = LogFormat.Line(entry);
+        if (OperatingSystem.IsBrowser())
+        {
+            Console.Out.WriteLine(line); // the browser's console has no colors to set
+            return;
+        }
+
         lock (_lock)
         {
             var previous = Console.ForegroundColor;

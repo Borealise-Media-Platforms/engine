@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Security.Cryptography;
 
@@ -168,6 +168,12 @@ public sealed class PackageVerificationKey
     /// <exception cref="ArgumentException">Not a P-256 public key.</exception>
     public static PackageVerificationKey FromSubjectPublicKeyInfo(ReadOnlySpan<byte> spki)
     {
+        if (OperatingSystem.IsBrowser())
+        {
+            // .NET in the browser has no ECDSA: the browser host verifies with Web Crypto, which rejects a malformed key.
+            return new PackageVerificationKey(spki.ToArray());
+        }
+
         try
         {
             using var key = ECDsa.Create();

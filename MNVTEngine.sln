@@ -215,6 +215,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MNVTEngine.Graphics.WebGL",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MNVTEngine.Platform.Web", "src\Engine\MNVTEngine.Platform.Web\MNVTEngine.Platform.Web.csproj", "{6B2BD1BC-F715-4681-AA44-6C8FF5C167F0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MNVTEngine.WebHost", "src\Engine\MNVTEngine.WebHost\MNVTEngine.WebHost.csproj", "{20AD6B02-A740-4A35-8A27-CEC0CA41749F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1497,6 +1499,18 @@ Global
 		{6B2BD1BC-F715-4681-AA44-6C8FF5C167F0}.Release|x64.Build.0 = Release|Any CPU
 		{6B2BD1BC-F715-4681-AA44-6C8FF5C167F0}.Release|x86.ActiveCfg = Release|Any CPU
 		{6B2BD1BC-F715-4681-AA44-6C8FF5C167F0}.Release|x86.Build.0 = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|x64.Build.0 = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Debug|x86.Build.0 = Debug|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|x64.ActiveCfg = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|x64.Build.0 = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|x86.ActiveCfg = Release|Any CPU
+		{20AD6B02-A740-4A35-8A27-CEC0CA41749F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

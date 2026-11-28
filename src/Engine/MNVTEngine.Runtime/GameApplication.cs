@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Globalization;
 using Microsoft.Extensions.Logging;
@@ -32,7 +32,12 @@ public static partial class GameApplication
     /// <param name="tools">Development builds: diagnostics and the debug UI.</param>
     /// <returns>Process exit code: 0 ok, 1 resource leaks, 2 project or startup scene could not be loaded, 3 game code failed to load, 4 graphics could not start (no Vulkan 1.4 GPU or driver).</returns>
     /// <param name="available">The engine modules built into this host (an export: the generated bootstrap; development hosts: every module). The project's resolved modules are taken from it.</param>
-    public static int Run(string[] args, GraphicsDeviceFactory createDevice, ILoggerFactory loggerFactory, IReadOnlyList<IEngineModule> available, Func<GameProject, ComponentRegistry, bool>? prepareComponents = null, GameContent? content = null, DevelopmentTools? tools = null, IReadOnlyList<IAssetImporter>? importers = null)
+    public static int Run(string[] args, GraphicsDeviceFactory createDevice, ILoggerFactory loggerFactory, IReadOnlyList<IEngineModule> available, Func<GameProject, ComponentRegistry, bool>? prepareComponents = null, GameContent? content = null, DevelopmentTools? tools = null, IReadOnlyList<IAssetImporter>? importers = null) =>
+        RunAsync(args, createDevice, loggerFactory, available, prepareComponents, content, tools, importers).GetAwaiter().GetResult(); // a desktop window runs its loop inside, so this completes synchronously
+
+    /// <summary>As <see cref="Run"/>, on the window <paramref name="createWindow"/> makes (default: a desktop window); completes when the game ends.</summary>
+    /// <param name="createWindow">The window for the project's options, e.g. a browser canvas, whose loop the browser drives.</param>
+    public static async Task<int> RunAsync(string[] args, GraphicsDeviceFactory createDevice, ILoggerFactory loggerFactory, IReadOnlyList<IEngineModule> available, Func<GameProject, ComponentRegistry, bool>? prepareComponents = null, GameContent? content = null, DevelopmentTools? tools = null, IReadOnlyList<IAssetImporter>? importers = null, Func<GameWindowOptions, IGameWindow>? createWindow = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(createDevice);
@@ -99,7 +104,7 @@ public static partial class GameApplication
 
         try
         {
-            return RunGame(args, createDevice, loggerFactory, logger, project, registry, implementations, prepareComponents, content, tools, importers);
+            return await RunGame(args, createDevice, loggerFactory, logger, project, registry, implementations, prepareComponents, content, tools, importers, createWindow).ConfigureAwait(true);
         }
         finally
         {
@@ -114,8 +119,8 @@ public static partial class GameApplication
         }
     }
 
-    private static int RunGame(string[] args, GraphicsDeviceFactory createDevice, ILoggerFactory loggerFactory, ILogger logger, GameProject project, ComponentRegistry registry, IReadOnlyList<IEngineModule> modules,
-        Func<GameProject, ComponentRegistry, bool>? prepareComponents, GameContent? content, DevelopmentTools? tools, IReadOnlyList<IAssetImporter>? importers)
+    private static async Task<int> RunGame(string[] args, GraphicsDeviceFactory createDevice, ILoggerFactory loggerFactory, ILogger logger, GameProject project, ComponentRegistry registry, IReadOnlyList<IEngineModule> modules,
+        Func<GameProject, ComponentRegistry, bool>? prepareComponents, GameContent? content, DevelopmentTools? tools, IReadOnlyList<IAssetImporter>? importers, Func<GameWindowOptions, IGameWindow>? createWindow)
     {
         // DLC and mods first: DLC can bring code, which loads with the game's (logged by the runtime).
         content?.MountExtraContent(project.Content, Path.GetDirectoryName(Path.GetFullPath(content.Directory))!);
@@ -124,7 +129,7 @@ public static partial class GameApplication
             return 3;
         }
 
-        using var window = new GameWindow(new GameWindowOptions
+        var options = new GameWindowOptions
         {
             Title = project.Window.Title ?? project.Name,
             Width = project.Window.Width,
@@ -141,7 +146,9 @@ public static partial class GameApplication
             Icon = WindowIcons(project, content, logger),
             FixedTimestep = project.FixedTimestep,
             GraphicsValidation = args.Contains("--gpu-validation"),
-        });
+        };
+        var window = createWindow?.Invoke(options) ?? new GameWindow(options);
+        using var owned = window as IDisposable;
 
         var profileReport = Option(args, "--profile");
         var profiler = profileReport is null ? null : new Core.Diagnostics.FrameProfiler(history: 100_000);
@@ -177,7 +184,7 @@ public static partial class GameApplication
 
         try
         {
-            window.Run(runtime);
+            await window.RunAsync(runtime).ConfigureAwait(true);
         }
         catch (SerializationException ex)
         {

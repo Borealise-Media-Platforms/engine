@@ -5,15 +5,17 @@ and `wwwroot/mnvt-web.js` is its browser side. It pairs with the [WebGL2 backend
 
 ```csharp
 await WebGLGraphicsDevice.ImportAsync();
-var window = await WebWindow.CreateAsync("canvas-id", new GameWindowOptions { Title = "My game" });
-window.Run(game); // returns at once; the browser calls back on each animation frame
+await WebWindow.ImportAsync();
+var window = new WebWindow("canvas-id", new GameWindowOptions { Title = "My game" });
+await window.RunAsync(game); // the browser calls back on each animation frame; completes when the window closes
 ```
 
 In `IGameLoop.Load`, create the device with `WebGLGraphicsDevice.Create(((WebWindow)window).CanvasId, ...)`.
+Exported games do all of this through `GameApplication.RunAsync`, with a window factory ([web export](../build-system/web-export.md)).
 
 ## The frame loop
 
-The browser owns the loop. `Run` calls `IGameLoop.Load`, then `requestAnimationFrame` calls back once per display
+The browser owns the loop. `RunAsync` calls `IGameLoop.Load`, then `requestAnimationFrame` calls back once per display
 frame. Each callback does the following:
 
 1. Starts the input frame.
@@ -21,7 +23,8 @@ frame. Each callback does the following:
 3. Calls `IGameLoop.Resize` when the canvas size changed.
 4. Runs `GameFrames.Run`.
 
-`Close` stops the loop and calls `IGameLoop.Unload`.
+`Close` stops the loop, calls `IGameLoop.Unload`, and completes the task `RunAsync` returned. An exception thrown in a frame
+does the same, and the task faults with that exception.
 
 ## Input and size
 

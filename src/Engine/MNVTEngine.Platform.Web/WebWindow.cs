@@ -11,7 +11,7 @@ namespace MNVTEngine.Platform.Web;
 
 /// <summary>
 /// A canvas on a web page as the game's window. Input comes from DOM events, drained once per frame; the browser's
-/// <c>requestAnimationFrame</c> drives the frame loop (<see cref="Run"/> returns at once, the browser calls back). The
+/// <c>requestAnimationFrame</c> drives the frame loop (<see cref="RunAsync"/> returns at once, the browser calls back). The
 /// page owns layout: position, top-most, icon, size limits and resizability are the page's, and setting them does nothing.
 /// </summary>
 [SupportedOSPlatform("browser")]
@@ -20,31 +20,28 @@ public sealed class WebWindow : IGameWindow
     private readonly byte[] _events = new byte[(WebEvents.HeaderWords + (3 * 1024)) * 4];
     private IGameLoop? _game;
     private GameFrames? _frames;
+    private TaskCompletionSource? _closed;
     private string _title;
     private bool _fullscreen;
 
-    private WebWindow(string canvasId, GameWindowOptions options)
-    {
-        (CanvasId, Options, _title) = (canvasId, options, options.Title);
-        FixedStep = new FixedTimestep(options.FixedTimestep);
-    }
-
-    /// <summary>Imports wwwroot/mnvt-web.js from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>) and hooks the canvas's events.</summary>
+    /// <summary>Hooks the canvas's events; wwwroot/mnvt-web.js must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="InvalidOperationException">The page has no element with id <paramref name="canvasId"/>.</exception>
-    public static async Task<WebWindow> CreateAsync(string canvasId, GameWindowOptions options, string moduleUrl = "../mnvt-web.js")
+    public WebWindow(string canvasId, GameWindowOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        await JSHost.ImportAsync(WebInterop.Module, moduleUrl).ConfigureAwait(true);
         if (!WebInterop.Init(canvasId, WebEvents.KeyCodes))
         {
             throw new InvalidOperationException($"The page has no canvas with id '{canvasId}'.");
         }
 
-        var window = new WebWindow(canvasId, options);
-        window.Poll(); // sizes are known before Load
+        (CanvasId, Options, _title) = (canvasId, options, options.Title);
+        FixedStep = new FixedTimestep(options.FixedTimestep);
+        Poll(); // sizes are known before Load
         WebInterop.SetTitle(options.Title);
-        return window;
     }
+
+    /// <summary>Imports wwwroot/mnvt-web.js from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>).</summary>
+    public static Task ImportAsync(string moduleUrl = "../mnvt-web.js") => JSHost.ImportAsync(WebInterop.Module, moduleUrl);
 
     /// <summary>The canvas's element id; the graphics device renders into it.</summary>
     public string CanvasId { get; }
@@ -94,8 +91,11 @@ public sealed class WebWindow : IGameWindow
 
     public (int X, int Y) Position { get; set; }
 
-    /// <summary>Starts the frame loop: <see cref="IGameLoop.Load"/> now, then a frame on each animation frame until <see cref="Close"/>.</summary>
-    public void Run(IGameLoop game)
+    /// <summary>
+    /// Starts the frame loop: <see cref="IGameLoop.Load"/> now, then a frame on each animation frame. The task completes
+    /// after <see cref="Close"/> (and <see cref="IGameLoop.Unload"/>), or faults with the exception a frame threw.
+    /// </summary>
+    public Task RunAsync(IGameLoop game)
     {
         ArgumentNullException.ThrowIfNull(game);
         if (_game is not null)
@@ -105,19 +105,13 @@ public sealed class WebWindow : IGameWindow
 
         _game = game;
         _frames = new GameFrames(this, game);
+        _closed = new TaskCompletionSource();
         game.Load(this);
         WebInterop.Start(Frame);
+        return _closed.Task;
     }
 
-    public void Close()
-    {
-        if (_game is { } game)
-        {
-            WebInterop.Stop();
-            _game = null;
-            game.Unload();
-        }
-    }
+    public void Close() => End(null);
 
     /// <summary>Sets the canvas's CSS size; the page's layout may override it.</summary>
     public void SetSize(int width, int height) => WebInterop.SetSize(width, height);
@@ -141,15 +135,48 @@ public sealed class WebWindow : IGameWindow
             return;
         }
 
-        Input.BeginFrame();
-        var (width, height) = (FramebufferWidth, FramebufferHeight);
-        Poll();
-        if ((FramebufferWidth, FramebufferHeight) != (width, height) && FramebufferWidth > 0 && FramebufferHeight > 0)
+        try
         {
-            game.Resize(FramebufferWidth, FramebufferHeight);
+            Input.BeginFrame();
+            var (width, height) = (FramebufferWidth, FramebufferHeight);
+            Poll();
+            if ((FramebufferWidth, FramebufferHeight) != (width, height) && FramebufferWidth > 0 && FramebufferHeight > 0)
+            {
+                game.Resize(FramebufferWidth, FramebufferHeight);
+            }
+
+            _frames!.Run(nowMilliseconds / 1000.0);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            End(ex); // as a desktop loop does: unload, then the exception reaches whoever awaits the run
+        }
+    }
+
+    private void End(Exception? error)
+    {
+        if (_game is not { } game)
+        {
+            return;
         }
 
-        _frames!.Run(nowMilliseconds / 1000.0);
+        WebInterop.Stop();
+        _game = null;
+        try
+        {
+            game.Unload();
+        }
+        finally
+        {
+            if (error is null)
+            {
+                _closed!.TrySetResult();
+            }
+            else
+            {
+                _closed!.TrySetException(error);
+            }
+        }
     }
 
     private void Poll()
