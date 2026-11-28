@@ -82,7 +82,7 @@ Profiles live in the `.mnvtproj` file. A project without profiles gets `debug` a
 |---|---|---|
 | `name` | required | Unique. Letters, digits, `_ - .` |
 | `configuration` | `Release` | `Debug` or `Release` |
-| `target` | `win-x64` | .NET runtime identifier. Only `win-x64` is supported for now. |
+| `target` | `win-x64` | .NET runtime identifier: `win-x64`, or `browser-wasm` (`web` for short) for 2D games in a web page, see [web export](web-export.md). |
 | `outputDirectory` | `Builds/<name>` | Relative to the project. It may not escape the project folder. |
 | `executableName` | the project name without spaces or symbols | It must differ from the C# scripts assembly name. |
 | `console` | true for Debug, false for Release | Shows a console window with the log. |
@@ -337,7 +337,7 @@ needed, and the first export restores the engine's third-party packages from nug
 
 ## Limitations
 
-- Only `win-x64` is supported. Other runtime identifiers are rejected (`MNVB103`).
+- Only `win-x64` and `browser-wasm` ([web export](web-export.md)) are supported. Other runtime identifiers are rejected (`MNVB103`).
 - If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `MNVB404`.
 - `.mnvts` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
 - There is no installer, icon or version resource, and no Authenticode signing of the executable (packages and the manifest are signed; see above).

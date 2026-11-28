@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -71,6 +71,14 @@ public static class BuildValidator
         catch (SerializationException ex)
         {
             diagnostics.Add(BuildDiagnostic.Error("MNVB502", ex.Message, ex.SourceName));
+            return diagnostics;
+        }
+
+        if (package.Target == WebExport.Target)
+        {
+            WebExport.ValidateSite(gameDirectory, diagnostics);
+            ValidateFiles(gameDirectory, package, diagnostics);
+            ValidateContent(gameDirectory, data, package, keys, diagnostics);
             return diagnostics;
         }
 
@@ -351,9 +359,10 @@ public static class BuildValidator
         var where = $"{dataFolder}/{string.Join(", ", package.PackageFiles)}";
         var host = Path.Combine(gameDirectory, package.ExecutableName + ".dll");
         PackageVerificationKey? signer = null;
+        var compiledHost = package.ScriptingBackend == "aot" || package.Target == WebExport.Target; // keys compiled into native code or WebAssembly
         try
         {
-            if (package.ScriptingBackend != "aot")
+            if (!compiledHost)
             {
                 signer = ContentKeys.ReadVerificationKeyFromHost(host);
                 if (signer is null)
@@ -374,10 +383,10 @@ public static class BuildValidator
         {
             diagnostics.Add(BuildDiagnostic.Error("MNVB519", $"The build manifest's signature ({GamePackage.SignatureFile}) is missing or invalid; the game would refuse to start.", $"{dataFolder}/{GamePackage.ManifestFile}"));
         }
-        else if (signer is null && package.ScriptingBackend == "aot")
+        else if (signer is null && compiledHost)
         {
-            // The public key is compiled into the native executable; packages are checked against whichever key signed them.
-            diagnostics.Add(new BuildDiagnostic(BuildSeverity.Info, "MNVB519","Signatures checked for consistency only: an ahead-of-time game's verification key is compiled into its executable; run the game (--run) for the full check.", where));
+            // The public key is compiled into the native executable (or the browser host); packages are checked against whichever key signed them.
+            diagnostics.Add(new BuildDiagnostic(BuildSeverity.Info, "MNVB519","Signatures checked for consistency only: an ahead-of-time or browser game's verification key is compiled into its host; run the game for the full check.", where));
         }
 
         if (keys is null)

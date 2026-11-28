@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Globalization;
 using System.Text;
@@ -52,12 +52,12 @@ public static class BuildReport
         // Assemblies and natives: what the package holds or, for an analysis, what the modules bring (sizes of this engine build).
         var managed = package is null
             ? resolution.Modules.SelectMany(m => m.RuntimeAssemblies).Distinct(StringComparer.Ordinal).Select(a => (Name: a, Size: SizeOf(Path.Combine(AppContext.BaseDirectory, a + ".dll"))))
-            : Directory.EnumerateFiles(package, "*.dll").Concat(Directory.EnumerateFiles(Path.Combine(package, GamePackage.ManagedFolder), "*.dll"))
+            : Directory.EnumerateFiles(package, "*.dll").Concat(Files(package, GamePackage.ManagedFolder, "*.dll")).Concat(Files(package, "_framework", "*.wasm")) // browser builds: _framework
                 .Select(f => (Name: Path.GetFileNameWithoutExtension(f), Size: (long?)new FileInfo(f).Length));
         var managedList = managed.OrderBy(a => a.Name, StringComparer.Ordinal).ToList();
         var natives = package is null
             ? resolution.Modules.SelectMany(m => m.NativeLibraries).Select(n => (Name: n, Size: NativeSize(n)))
-            : Directory.EnumerateFiles(Path.Combine(package, GamePackage.NativeFolder)).Select(f => (Name: Path.GetFileName(f), Size: (long?)new FileInfo(f).Length));
+            : Files(package, GamePackage.NativeFolder, "*").Select(f => (Name: Path.GetFileName(f), Size: (long?)new FileInfo(f).Length));
         var nativeList = natives.OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var excluded = resolution.Excluded.Where(e => !(input.DevTools && e.Module.Id == "devtools")).ToList();
 
@@ -213,6 +213,9 @@ public static class BuildReport
             text.Append(CultureInfo.InvariantCulture, $"  {((long?)item["size"] is { } size ? Size(size) : "?"),10}  {describe(item)}\n");
         }
     }
+
+    private static IEnumerable<string> Files(string package, string folder, string pattern) =>
+        Directory.Exists(Path.Combine(package, folder)) ? Directory.EnumerateFiles(Path.Combine(package, folder), pattern) : [];
 
     private static JObject Sizes(string package)
     {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Globalization;
 using System.Reflection;
@@ -24,7 +24,7 @@ public static class GamePackager
     /// <summary>The devtools module (in-game debug UI): the project's switch decides; without one, Debug builds have it and Release builds do not.</summary>
     public static bool IncludesDevTools(BuildProfile profile, GameProject project) =>
         (project ?? throw new ArgumentNullException(nameof(project))).Modules.TryGetValue("devtools", out var on) ? on
-        : (profile ?? throw new ArgumentNullException(nameof(profile))).Configuration != "Release";
+        : (profile ?? throw new ArgumentNullException(nameof(profile))).Configuration != "Release" && !WebExport.IsWeb(profile); // the debug UI is native code
 
     /// <param name="workDirectory">Per-profile build cache (<c>Library/Build/&lt;profile&gt;</c>); holds the intermediate output of the engine build.</param>
     /// <param name="devTools">Compile the debug UI into the game host (MnvtDevTools).</param>

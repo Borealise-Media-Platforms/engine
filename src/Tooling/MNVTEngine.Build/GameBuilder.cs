@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -103,6 +103,10 @@ public sealed partial class GameBuilder(ILogger logger)
 
         var executableName = profile.ExecutableName ?? GamePackage.ExecutableNameFor(project.Name);
         var output = ResolveOutput(project, profile, options, diagnostics);
+        // Browser builds compile the game's code in, as ahead-of-time builds do, and ship plain packages (WebExport).
+        var web = WebExport.IsWeb(profile);
+        var compiledIn = web || profile.ScriptingBackend == "aot";
+        profile.Encrypt &= !web;
         ScriptProject? scripts = null;
         try
         {
@@ -174,7 +178,7 @@ public sealed partial class GameBuilder(ILogger logger)
         // 1b. Ahead-of-time games cannot load code later: DLC code (content.dlcCode) is compiled in, enabled per mounted DLC.
         var dlcComponents = new SortedDictionary<string, IReadOnlyList<Type>>(StringComparer.Ordinal);
         var dlcAssemblies = new List<string>();
-        if (profile.ScriptingBackend == "aot" && project.Content.DlcCode.Count > 0)
+        if (compiledIn && project.Content.DlcCode.Count > 0)
         {
             if (code is null)
             {
@@ -226,7 +230,7 @@ public sealed partial class GameBuilder(ILogger logger)
         string? scriptsAssembly = null;
         List<string> modules;
         long? browserHostBytes = null;
-        var aot = profile.ScriptingBackend == "aot";
+        var aot = profile.ScriptingBackend == "aot" && !web; // a browser build is never a native executable
 
         // Obfuscate the game's compiled assembly. Reads the original (the registry above is loaded from it, and the
         // content compile below still reads it unencrypted for usage analysis) and writes a copy. JIT: type names are
@@ -241,8 +245,8 @@ public sealed partial class GameBuilder(ILogger logger)
             var obfuscatedOutput = Path.Combine(work, "Obfuscated");
             DeleteDirectory(obfuscatedOutput);
             // JIT renames the scene-data types' members (components and the data types nested in them) and remaps the keys.
-            var sceneDataTypes = aot ? null : SceneRemapper.SceneDataTypes(code?.ComponentTypes ?? []);
-            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: aot, renameMemberTypes: sceneDataTypes);
+            var sceneDataTypes = compiledIn ? null : SceneRemapper.SceneDataTypes(code?.ComponentTypes ?? []);
+            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: compiledIn, renameMemberTypes: sceneDataTypes);
             foreach (var warning in outcome.Warnings)
             {
                 LogObfuscationWarning(logger, warning);
@@ -256,11 +260,11 @@ public sealed partial class GameBuilder(ILogger logger)
 
             obfuscatedAssembly = outcome.ObfuscatedFile;
             // AOT keeps type and member names (its bootstrap names them), so its scenes are not remapped.
-            sceneTypeRenames = aot ? null : outcome.TypeRenames;
-            sceneKeyMap = aot ? null : SceneRemapper.BuildKeyMap(code?.ComponentTypes ?? [], outcome.MemberRenames);
+            sceneTypeRenames = compiledIn ? null : outcome.TypeRenames;
+            sceneKeyMap = compiledIn ? null : SceneRemapper.BuildKeyMap(code?.ComponentTypes ?? [], outcome.MemberRenames);
             // Persist the game's rename map (JIT) so a later DLC build can pin these names and resolve its calls into
             // the game; a run that does not obfuscate the IL clears it, so no DLC pins against a stale map.
-            ObfuscationPins.Write(project, scripts.AssemblyName, aot ? null : outcome.PinMap);
+            ObfuscationPins.Write(project, scripts.AssemblyName, compiledIn ? null : outcome.PinMap);
             LogObfuscated(logger, outcome.TypeRenames.Count, outcome.MappingPath);
         }
         else if (scripts is not null)
@@ -283,7 +287,7 @@ public sealed partial class GameBuilder(ILogger logger)
                 ApplyDevToolsDefault(project, profile);
                 content = ContentCompiler.Compile(project, registry, archive, scriptsAssemblyPath, sceneTypeRenames, sceneKeyMap);
                 compiled = content;
-                if (aot && content.Modules is { } resolved)
+                if (compiledIn && content.Modules is { } resolved)
                 {
                     // Written while the game's code is loaded: its component types and their serialized members.
                     var roots = AotBootstrap.Roots(resolved, scripts?.AssemblyName);
@@ -299,6 +303,11 @@ public sealed partial class GameBuilder(ILogger logger)
             }
 
             diagnostics.AddRange(content.Diagnostics);
+            if (web && content.Modules is { } webModules)
+            {
+                diagnostics.AddRange(WebExport.CheckModules(webModules));
+            }
+
             LogContent(logger, content.AssetCount, content.ScriptCount, content.Shaders);
             LogUsage(logger, content);
             if (diagnostics.HasErrors())
@@ -310,30 +319,36 @@ public sealed partial class GameBuilder(ILogger logger)
             LogPublishing(logger, executableName, profile.Target);
             // Ahead-of-time: the native build compiles the game assembly, so swap in the obfuscated copy first (its
             // type names are kept, so the generated bootstrap still names them; the content above read the original).
-            if (aot && obfuscatedAssembly is not null)
+            if (compiledIn && obfuscatedAssembly is not null)
             {
                 File.Copy(obfuscatedAssembly, scriptsAssemblyPath!, overwrite: true);
             }
 
             // The host is built with the game's modules only (generated bootstrap: references and explicit creation).
             var bootstrap = ModuleBootstrap.Write(content.Modules!, Path.Combine(work, "Bootstrap"),
-                aot ? new AotInput(aotSource!, scriptsAssemblyPath, AotBootstrap.Roots(content.Modules!, scripts?.AssemblyName, dlcAssemblies.Select(Path.GetFileNameWithoutExtension).OfType<string>()), dlcAssemblies) : null);
+                compiledIn ? new AotInput(aotSource!, scriptsAssemblyPath, AotBootstrap.Roots(content.Modules!, scripts?.AssemblyName, dlcAssemblies.Select(Path.GetFileNameWithoutExtension).OfType<string>()), dlcAssemblies, NativeAot: !web) : null, web);
             modules = [.. content.Modules!.Modules.Select(m => m.Id)];
             var moduleList = modules;
             version.Update(c => c with { Profile = content.Modules.Profile.Id(), Modules = moduleList });
             var embeddedKey = profile.Encrypt ? EmbeddedPackageKey.Encode(key, buildId.ToByteArray()) : null;
-            diagnostics.AddRange(await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version, cancellationToken).ConfigureAwait(false));
+            diagnostics.AddRange(web
+                ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
+                : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version, cancellationToken).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
             }
 
-            GamePackager.ArrangeLayout(stage, executableName);
+            if (!web)
+            {
+                GamePackager.ArrangeLayout(stage, executableName);
+            }
+
             if (aot)
             {
                 GamePackager.RemoveSymbols(stage, executableName, profile.Configuration == "Release");
             }
-            else if (scripts is not null)
+            else if (scripts is not null && !web)
             {
                 if (obfuscatedAssembly is not null)
                 {
@@ -343,7 +358,11 @@ public sealed partial class GameBuilder(ILogger logger)
                 scriptsAssembly = GamePackager.AddGameCode(archive.Globals, scriptsOutput!, scripts.AssemblyName, stage, profile.Configuration == "Debug", diagnostics);
             }
 
-            diagnostics.AddRange(await GamePackager.PublishCrashHandlerAsync(engineRoot, profile, work, stage, aot, version, cancellationToken).ConfigureAwait(false));
+            if (!web)
+            {
+                diagnostics.AddRange(await GamePackager.PublishCrashHandlerAsync(engineRoot, profile, work, stage, aot, version, cancellationToken).ConfigureAwait(false));
+            }
+
             if (modules.Contains("browser"))
             {
                 var (browserDiagnostics, browserBytes) = await GamePackager.PublishBrowserHostAsync(engineRoot, profile, work, stage, version: version, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -356,7 +375,7 @@ public sealed partial class GameBuilder(ILogger logger)
                 return Fail(profile);
             }
 
-            if (profile.PruneFramework && GamePackager.FrameworkDirectory(stage) is { } framework)
+            if (profile.PruneFramework && !web && GamePackager.FrameworkDirectory(stage) is { } framework)
             {
                 // Roots: the host, its dependencies, the browser's C++/CLI assemblies and the game's C# code (which the host loads from the archive).
                 var roots = Directory.EnumerateFiles(stage, "*.dll")
@@ -427,13 +446,17 @@ public sealed partial class GameBuilder(ILogger logger)
         BuildReport.Write(BuildReport.Create(new BuildReportInput(project, profile, compiled!, modules.Contains("devtools"), diagnostics) { PackageDirectory = output, Pruning = pruning, ScriptingBackend = profile.ScriptingBackend, BrowserHostBytes = browserHostBytes, Version = version.Info }), reportPath);
         LogReport(logger, reportPath);
 
-        if (options.TestRunFrames is { } frames)
+        if (options.TestRunFrames is not null && web)
+        {
+            diagnostics.Add(BuildDiagnostic.Warning("MNVB126", "Browser builds are not test-run; serve the output folder over http and open index.html."));
+        }
+        else if (options.TestRunFrames is { } frames)
         {
             LogTestRun(logger, frames);
             diagnostics.AddRange(await BuildValidator.RunAsync(output, frames, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false));
         }
 
-        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, executableName + ".exe"), diagnostics, watch.Elapsed);
+        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : executableName + ".exe"), diagnostics, watch.Elapsed);
     }
 
     /// <summary>
@@ -754,8 +777,9 @@ public sealed partial class GameBuilder(ILogger logger)
             return null;
         }
 
-        if (options.Target is { } target)
+        if (options.Target is { } requestedTarget)
         {
+            var target = requestedTarget.Equals("web", StringComparison.OrdinalIgnoreCase) ? WebExport.Target : requestedTarget;
             if (!BuildProfile.SupportedTargets.Contains(target))
             {
                 diagnostics.Add(BuildDiagnostic.Error("MNVB103", $"Target '{target}' is not supported; supported: {string.Join(", ", BuildProfile.SupportedTargets)}."));
