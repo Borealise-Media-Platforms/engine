@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Net;
 using System.Net.Sockets;
@@ -74,6 +74,10 @@ public sealed class UdpTransport : ITransport
             return false;
         }
     }
+
+    /// <summary>Waits on the socket itself, so a datagram wakes the caller as soon as it arrives.</summary>
+    public bool WaitForData(int timeoutMilliseconds) =>
+        _socket?.Poll(TimeSpan.FromMilliseconds(Math.Max(0, timeoutMilliseconds)), SelectMode.SelectRead) ?? false;
 
     public void Send(ReadOnlySpan<byte> data, IPEndPoint remote)
     {

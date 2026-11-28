@@ -154,6 +154,19 @@ public sealed partial class GalaxyServer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Waits up to <paramref name="timeoutMilliseconds"/> for datagrams and takes in whatever arrived (handshakes,
+    /// messages, pings, which are answered at once), without advancing connections. A fixed-rate server calls it while
+    /// it waits for its next <see cref="Tick"/>, so a ping's round trip does not include the wait for the tick.
+    /// </summary>
+    public void Service(int timeoutMilliseconds)
+    {
+        if (_transport is not null && _transport.WaitForData(timeoutMilliseconds))
+        {
+            PumpReceive(_clock.ElapsedMilliseconds);
+        }
+    }
+
     private void PumpReceive(long now)
     {
         for (int i = 0; i < 1024 && _transport!.TryReceive(_receiveBuffer, out int length, out IPEndPoint remote); i++)

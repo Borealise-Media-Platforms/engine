@@ -120,6 +120,14 @@ the server's Unix milliseconds compares them with `ServerUnixTimeMs` (interpolat
 clock is the wall clock: if it is changed while connected the estimate is off until the next pings. A pong that does
 not echo one of this side's recent pings is ignored.
 
+A side only sees a ping when it reads its socket. `GameServer.Run` therefore reads between ticks too:
+`GalaxyServer.Service(timeout)` waits on the socket (`ITransport.WaitForData`) and takes datagrams in as they arrive.
+Pings are answered at once, so a 30 Hz server does not add up to 33 ms to every round trip.
+
+Messages taken in that way reach `OnMessage` between ticks, on the same thread. A server driving `GalaxyServer`
+itself should call `Service` while it waits. The client reads once per frame, so a measured round trip can still
+include up to one client frame.
+
 **Probing before connecting.** `GalaxyProbe.PingAsync(endpoint, timeout)` measures the round trip to a server without
 a handshake, so a game can pick the nearest of several servers (regions) first. The probe is 13 bytes (type 6, the
 protocol version, an 8-byte nonce); the server echoes it as type 7 at once, keeps no state for it and answers at most

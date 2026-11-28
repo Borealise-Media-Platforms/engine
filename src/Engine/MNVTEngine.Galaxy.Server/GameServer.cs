@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using System.Net;
@@ -121,9 +121,11 @@ public abstract class GameServer : IDisposable
                 continue;
             }
 
-            if (remaining > 0.002 && cancellationToken.WaitHandle.WaitOne((int)((remaining - 0.002) * 1000)))
+            // Until the next tick, take datagrams in as they arrive: pings are answered at once, so the round trip
+            // players see is the network's, not the network's plus up to one tick.
+            while ((remaining = nextDue - clock.Elapsed.TotalSeconds) > 0.002 && !cancellationToken.IsCancellationRequested)
             {
-                break; // Cancelled during the wait.
+                _server.Service((int)((remaining - 0.002) * 1000));
             }
 
             while (clock.Elapsed.TotalSeconds < nextDue && !cancellationToken.IsCancellationRequested)

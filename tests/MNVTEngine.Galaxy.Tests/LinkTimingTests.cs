@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 
@@ -58,5 +58,35 @@ public sealed class LinkTimingTests
         Assert.InRange(client.ServerClockOffsetMs!.Value, -1000, 1000); // the same machine's clock
         Assert.InRange(client.ServerUnixTimeMs!.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), -1000, 1000);
         Assert.Null(server.RoundTripMs(12345));
+    }
+
+    [Fact]
+    public void Service_TakesDatagramsInBetweenTicks_AsSoonAsTheyArrive()
+    {
+        using var server = new GalaxyServer();
+        int port = server.Start(0, maxClients: 2).Port;
+        var received = 0;
+        server.MessageReceived += (_, _) => received++;
+        using var client = new GalaxyClient();
+        Assert.True(client.Connect("127.0.0.1", port));
+        var clock = Stopwatch.StartNew();
+        while (client.State != GalaxyClientState.Connected && clock.ElapsedMilliseconds < 5000)
+        {
+            server.Tick();
+            client.Tick();
+            Thread.Sleep(1);
+        }
+
+        Message message = Message.Create(1);
+        client.Send(message, DeliveryMethod.Reliable);
+        client.Tick(); // flushed
+        clock.Restart();
+        while (received == 0 && clock.ElapsedMilliseconds < 2000)
+        {
+            server.Service(500); // no Tick: only the wait between ticks
+        }
+
+        Assert.Equal(1, received);
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 400); // woken by the datagram, not by the timeout
     }
 }

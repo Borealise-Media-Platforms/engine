@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Net;
 
@@ -22,4 +22,14 @@ public interface ITransport : IDisposable
 
     /// <summary>Sends one datagram. Best effort: UDP gives no delivery guarantee.</summary>
     void Send(ReadOnlySpan<byte> data, IPEndPoint remote);
+
+    /// <summary>
+    /// Blocks up to <paramref name="timeoutMilliseconds"/> until a datagram may be waiting; true when one may be. The
+    /// default only sleeps and returns true, so a transport without a way to wait is polled once per call.
+    /// </summary>
+    bool WaitForData(int timeoutMilliseconds)
+    {
+        Thread.Sleep(Math.Max(0, timeoutMilliseconds));
+        return true;
+    }
 }
