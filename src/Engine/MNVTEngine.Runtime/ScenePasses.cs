@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -39,7 +39,7 @@ public interface IRenderIntegration
 }
 
 /// <summary>What a screen layer draws with and reads input from; owned by the host.</summary>
-public sealed record ScreenServices(Platform.GameWindow Window, Renderer2D Renderer, ResourceCache Resources, AssetDatabase Assets, Graphics.Text.Font DefaultFont);
+public sealed record ScreenServices(Platform.IGameWindow Window, Renderer2D Renderer, ResourceCache Resources, AssetDatabase Assets, Graphics.Text.Font DefaultFont);
 
 /// <summary>A module drawn over the scene in screen space (game UI). The host creates one layer and owns it.</summary>
 public interface IScreenIntegration

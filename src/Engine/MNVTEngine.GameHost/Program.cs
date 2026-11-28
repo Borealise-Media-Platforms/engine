@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -105,7 +105,7 @@ internal static class Game
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.ScriptingBackend, package.Target);
             return GameApplication.Run(
                 args,
-                (window, log) => VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication(package.Name, window.Options.VSync, window.Options.GraphicsValidation) with { PrecompiledShaders = content.TryRead }),
+                (window, log) => VulkanGraphicsDevice.Create(((MNVTEngine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication(package.Name, window.Options.VSync, window.Options.GraphicsValidation) with { PrecompiledShaders = content.TryRead }),
                 loggerFactory,
                 HostModules.Create(loggerFactory.CreateLogger("Audio")),
                 (_, registry) => LoadScripts(package, content, registry, logger),

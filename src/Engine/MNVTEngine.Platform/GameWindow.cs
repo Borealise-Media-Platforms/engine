@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using MNVTEngine.Core.Timing;
@@ -53,8 +53,8 @@ public sealed record GameWindowOptions
 /// <summary>Callbacks driven by <see cref="GameWindow.Run"/>.</summary>
 public interface IGameLoop
 {
-    /// <summary>The window and its Vulkan surface source exist; create the graphics device and resources here.</summary>
-    void Load(GameWindow window);
+    /// <summary>The window exists (a desktop one with its Vulkan surface source); create the graphics device and resources here.</summary>
+    void Load(IGameWindow window);
 
     /// <summary>Zero or more times per frame at the fixed timestep. Physics and deterministic simulation.</summary>
     void FixedUpdate(float fixedDeltaTime);
@@ -76,7 +76,7 @@ public interface IGameLoop
 /// <see cref="Clock"/>, run fixed steps, update, render. The window has no graphics context: the graphics device creates
 /// its surface from <see cref="VulkanSurface"/> and presents at the end of <see cref="IGameLoop.Render"/>.
 /// </summary>
-public sealed partial class GameWindow : IDisposable
+public sealed partial class GameWindow : IGameWindow, IDisposable
 {
     private readonly IWindow _window;
     private readonly GameWindowOptions _options;
@@ -197,7 +197,7 @@ public sealed partial class GameWindow : IDisposable
         try
         {
             var stopwatch = Stopwatch.StartNew();
-            var last = stopwatch.Elapsed;
+            var frames = new GameFrames(this, game);
             while (!_window.IsClosing)
             {
                 Input.BeginFrame();
@@ -212,26 +212,11 @@ public sealed partial class GameWindow : IDisposable
                     break;
                 }
 
-                var now = stopwatch.Elapsed;
-                var time = Clock.Advance((now - last).TotalSeconds);
-                last = now;
-
-                var steps = FixedStep.Accumulate(time.DeltaTime);
-                for (var i = 0; i < steps; i++)
-                {
-                    game.FixedUpdate(FixedStep.StepSeconds);
-                }
-
-                game.Update(time);
-
-                if (FramebufferWidth == 0 || FramebufferHeight == 0)
+                if (!frames.Run(stopwatch.Elapsed.TotalSeconds))
                 {
                     // Minimized: nothing to present, avoid spinning a core.
                     Thread.Sleep(16);
-                    continue;
                 }
-
-                game.Render(time, FixedStep.Alpha);
             }
         }
         finally

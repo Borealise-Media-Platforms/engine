@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -294,7 +294,7 @@ public static class Cli
         return DevelopmentRun.Run(
             [project, .. command.Passthrough("--frames", "--screenshot", "--profile", "--gpu-validation")],
             loggerFactory,
-            (window, log) => VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
+            (window, log) => VulkanGraphicsDevice.Create(((MNVTEngine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
             Audio.OpenAL.OpenALAudioDevice.Create) == 0 ? Ok : Failed;
     }
 

@@ -6,14 +6,18 @@
 |---|---|
 | `MNVTEngine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
 | `MNVTEngine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.4 (dynamic rendering, synchronization2, push descriptors) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
-| `MNVTEngine.Platform` | `GameWindow` (GLFW window that exposes a Vulkan surface source), `InputState`, frame loop. Knows nothing about Graphics. |
+| `MNVTEngine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). Knows nothing about Graphics. |
 
 The host (runtime, editor, samples) wires them together:
-`VulkanGraphicsDevice.Create(window.VulkanSurface, width, height, logger, VulkanDeviceOptions.ForApplication(name, vsync, validation))`.
+`VulkanGraphicsDevice.Create(((GameWindow)window).VulkanSurface, width, height, logger, VulkanDeviceOptions.ForApplication(name, vsync, validation))`:
+`IGameLoop.Load` and `GraphicsDeviceFactory` get an `IGameWindow`, and a backend asks the window type it runs on for what it needs.
 Graphics and Platform may not reference each other, and gameplay code never sees Vulkan types. Architecture tests enforce this.
 Design decisions, the synchronization model and the migration from OpenGL are in [the Vulkan migration document](vulkan-migration.md).
 
 ## Frame loop (`GameWindow.Run`)
+
+`GameWindow.Run` pumps events and calls `GameFrames.Run(now)` once per frame; a host without a blocking loop (a
+browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 1. `InputState.BeginFrame()` clears per-frame edges, then window events are pumped.
 2. `GameClock.Advance(elapsed)`: long frames are capped at 0.25 s, then time scale and pause are applied.

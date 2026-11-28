@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Graphics.Vulkan.ShaderCompilation;
 using Microsoft.Extensions.Logging;
@@ -24,6 +24,6 @@ MNVTEngine.GameLog.Factory = loggerFactory;
 return DevelopmentRun.Run(
     args,
     loggerFactory,
-    (window, log) => VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
+    (window, log) => VulkanGraphicsDevice.Create(((MNVTEngine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
     MNVTEngine.Audio.OpenAL.OpenALAudioDevice.Create,
     new DevelopmentTools(log => new MNVTEngine.DebugUI.DebugOverlay(log), debugLogs));

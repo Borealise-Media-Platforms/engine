@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -311,7 +311,7 @@ public sealed class ModelRuntimeTests : IDisposable
         }
 
         var runtime = new GameRuntime(project, Build.EngineModuleSet.CreateRegistry(),
-            (w, l) => VulkanGraphicsDevice.Create(w.VulkanSurface, w.FramebufferWidth, w.FramebufferHeight, l, new VulkanDeviceOptions { VSync = false }.WithShaderc()),
+            (w, l) => VulkanGraphicsDevice.Create(((GameWindow)w).VulkanSurface, w.FramebufferWidth, w.FramebufferHeight, l, new VulkanDeviceOptions { VSync = false }.WithShaderc()),
             factory, new GameRuntimeOptions { ExitAfterFrames = 3, ScreenshotPath = screenshot, GpuSkinning = gpuSkinning, Modules = Build.EngineModuleSet.All() });
         using (window)
         {

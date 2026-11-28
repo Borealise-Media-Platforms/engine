@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Logging;
@@ -117,8 +117,9 @@ public class VulkanSwapchainTests
 
         public VulkanValidationCountersSnapshot Validation { get; private set; }
 
-        public void Load(GameWindow window)
+        public void Load(IGameWindow loaded)
         {
+            var window = (GameWindow)loaded;
             try
             {
                 VulkanGraphicsDevice device;

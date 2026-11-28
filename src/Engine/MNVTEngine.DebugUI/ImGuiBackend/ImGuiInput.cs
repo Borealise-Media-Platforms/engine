@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using ImGuiNET;
 using MNVTEngine.Mathematics;
@@ -16,7 +16,7 @@ public static class ImGuiInput
     /// <summary>Engine keys with no ImGui equivalent; expected to be empty.</summary>
     public static IEnumerable<Key> UnmappedKeys => Enum.GetValues<Key>().Where(k => k != Key.Unknown && KeyMap.All(m => m.Key != k));
 
-    public static void NewFrame(GameWindow window, float deltaTime)
+    public static void NewFrame(IGameWindow window, float deltaTime)
     {
         ArgumentNullException.ThrowIfNull(window);
         NewFrame(window.Input, window.WindowWidth, window.WindowHeight, window.WindowWidth > 0 ? (float)window.FramebufferWidth / window.WindowWidth : 1f, deltaTime);

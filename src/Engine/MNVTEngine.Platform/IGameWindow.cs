@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-28.
+
+using MNVTEngine.Core.Timing;
+
+namespace MNVTEngine.Platform;
+
+/// <summary>
+/// The window a game runs in, whatever drives it: a desktop window (<see cref="GameWindow"/>, GLFW) or a browser
+/// canvas. Runtime, UI and tools see only this; what a graphics backend needs from a particular window (a Vulkan
+/// surface) it asks of that window's own type.
+/// </summary>
+public interface IGameWindow
+{
+    InputState Input { get; }
+
+    GameClock Clock { get; }
+
+    FixedTimestep FixedStep { get; }
+
+    GameWindowOptions Options { get; }
+
+    /// <summary>The system clipboard as text; null when the platform cannot read it.</summary>
+    string? ClipboardText { get; set; }
+
+    int FramebufferWidth { get; }
+
+    int FramebufferHeight { get; }
+
+    /// <summary>Client size in screen coordinates (mouse space). Differs from the framebuffer on high-DPI displays.</summary>
+    int WindowWidth { get; }
+
+    int WindowHeight { get; }
+
+    /// <summary>
+    /// Asked when the user closes the window. Return false to keep it open (e.g. to confirm unsaved changes);
+    /// <see cref="Close"/> called from code is not intercepted.
+    /// </summary>
+    Func<bool>? CloseRequested { get; set; }
+
+    string Title { get; set; }
+
+    /// <summary>Requests the loop to exit after the current frame.</summary>
+    void Close();
+
+    WindowMode Mode { get; set; }
+
+    bool Resizable { get; set; }
+
+    /// <summary>Keeps the window above others (where the platform supports it).</summary>
+    bool TopMost { get; set; }
+
+    /// <summary>Top-left position in screen coordinates.</summary>
+    (int X, int Y) Position { get; set; }
+
+    void SetSize(int width, int height);
+
+    void Center();
+
+    /// <summary>Window and taskbar icon at one or more resolutions; empty restores the default.</summary>
+    void SetIcon(IReadOnlyList<WindowIcon> images);
+
+    /// <summary>Size limits in screen coordinates while resizable (0 = no limit).</summary>
+    void SetSizeLimits(int minWidth, int minHeight, int maxWidth, int maxHeight);
+}

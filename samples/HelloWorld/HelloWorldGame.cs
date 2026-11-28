@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Timing;
@@ -36,8 +36,9 @@ internal sealed class HelloWorldGame(ILogger logger, int? exitAfterFrames, strin
 
     public int ExitCode { get; private set; }
 
-    public void Load(GameWindow window)
+    public void Load(IGameWindow loaded)
     {
+        var window = (GameWindow)loaded; // this sample runs on the desktop
         _window = window;
         _device = VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, logger, VulkanDeviceOptions.ForApplication("HelloWorld", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc());
         _renderer = new Renderer2D(_device);

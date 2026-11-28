@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -14,7 +14,7 @@ using MNVTEngine.Serialization;
 namespace MNVTEngine.Runtime;
 
 /// <summary>Device factory supplied by the host; keeps the runtime independent of a specific graphics backend.</summary>
-public delegate IGraphicsDevice GraphicsDeviceFactory(GameWindow window, ILogger logger);
+public delegate IGraphicsDevice GraphicsDeviceFactory(IGameWindow window, ILogger logger);
 
 public sealed record GameRuntimeOptions
 {
@@ -76,7 +76,7 @@ public sealed partial class GameRuntime(
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger("Runtime");
     private readonly GameRuntimeOptions _options = options ?? new GameRuntimeOptions();
-    private GameWindow _window = null!;
+    private IGameWindow _window = null!;
     private IGraphicsDevice _device = null!;
     private Renderer2D _renderer = null!;
     private StartupCanvas _startup = null!;
@@ -99,7 +99,7 @@ public sealed partial class GameRuntime(
     /// <summary>0 = clean exit; 1 = GPU resources leaked.</summary>
     public int ExitCode { get; private set; }
 
-    public void Load(GameWindow window)
+    public void Load(IGameWindow window)
     {
         _window = window;
         _device = createDevice(window, loggerFactory.CreateLogger("Graphics"));

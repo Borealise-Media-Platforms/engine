@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Assets;
 using MNVTEngine.Graphics;
@@ -12,7 +12,7 @@ namespace MNVTEngine.Runtime;
 /// <see cref="Application.Window"/> for a running game: the GLFW window plus the graphics device (VSync is the
 /// device's present mode). Icons are decoded from texture assets and scaled to the usual icon sizes.
 /// </summary>
-public sealed class RuntimeWindow(GameWindow window, IGraphicsDevice device, AssetDatabase assets) : IApplicationWindow
+public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, AssetDatabase assets) : IApplicationWindow
 {
     private static readonly int[] IconSizes = [16, 24, 32, 48, 64, 128, 256];
 

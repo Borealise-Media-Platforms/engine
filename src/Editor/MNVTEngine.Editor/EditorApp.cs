@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -85,8 +85,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     public int ExitCode { get; private set; }
 
-    public void Load(GameWindow window)
+    public void Load(IGameWindow loaded)
     {
+        var window = (GameWindow)loaded; // the editor runs in a desktop window only
         var device = VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, loggerFactory.CreateLogger("Graphics"), VulkanDeviceOptions.ForApplication("Editor", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc());
         var renderer = new Renderer2D(device);
         var session = new EditorSession(project, registry, loggerFactory.CreateLogger("Assets"));
