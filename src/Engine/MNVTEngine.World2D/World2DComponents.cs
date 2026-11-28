@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Scenes;
 
@@ -12,6 +12,6 @@ public static class World2DComponents
     public static ComponentRegistry Register(ComponentRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.Register<SpriteRenderer>().Register<SpriteAnimator>().Register<Tilemap>().Register<Light2D>().Register<GlobalLight2D>();
+        return registry.Register<SpriteRenderer>().Register<SpriteAnimator>().Register<Tilemap>().Register<Light2D>().Register<GlobalLight2D>().Register<PostProcess2D>();
     }
 }

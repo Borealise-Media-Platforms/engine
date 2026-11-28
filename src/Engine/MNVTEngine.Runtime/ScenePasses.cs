@@ -113,6 +113,8 @@ public static class ModuleIntegration
 /// One part of drawing a scene. Per view: every pass's <see cref="Draw"/> runs, in <see cref="Order"/>, while the
 /// view's sprite batch is open (sprites queued there are drawn when it ends, on top of anything a pass drew directly);
 /// then every pass's <see cref="Composite"/> runs after the batch has ended (full-screen effects such as 2D lighting).
+/// Passes that <see cref="WantsPostProcess"/> make the view draw into an offscreen buffer first; their
+/// <see cref="PostProcess"/> then copies it, with their effects, to the real target.
 /// </summary>
 public interface IScenePass : IDisposable
 {
@@ -122,6 +124,17 @@ public interface IScenePass : IDisposable
     void Draw(ScenePassContext context);
 
     void Composite(ScenePassContext context)
+    {
+    }
+
+    /// <summary>Whether this pass has full-screen effects for the scene's view this frame (checked before drawing).</summary>
+    bool WantsPostProcess(Scene scene) => false;
+
+    /// <summary>
+    /// Draws <paramref name="source"/>, everything the view drew, into <paramref name="destination"/> (null: the back
+    /// buffer) with this pass's effects, covering all of it. Several passes chain, in <see cref="Order"/>.
+    /// </summary>
+    void PostProcess(ScenePassContext context, RenderTarget2D source, RenderTarget2D? destination)
     {
     }
 }

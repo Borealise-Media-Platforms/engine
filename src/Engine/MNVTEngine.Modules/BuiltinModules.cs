@@ -113,7 +113,7 @@ public static class BuiltinModules
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["MNVTEngine.World2D", "MNVTEngine.World2D.Rendering"],
         AssetTypes = ["Animation"],
-        Components = ["MNVTEngine.SpriteRenderer", "MNVTEngine.SpriteAnimator", "MNVTEngine.Tilemap", "MNVTEngine.Light2D", "MNVTEngine.GlobalLight2D"],
+        Components = ["MNVTEngine.SpriteRenderer", "MNVTEngine.SpriteAnimator", "MNVTEngine.Tilemap", "MNVTEngine.Light2D", "MNVTEngine.GlobalLight2D", "MNVTEngine.PostProcess2D"],
     };
 
     public static ModuleDefinition World3D { get; } = new("world.3d", "3D world", "Meshes, models and their animation, 3D lights, shadows, environment and sky, and their rendering.")

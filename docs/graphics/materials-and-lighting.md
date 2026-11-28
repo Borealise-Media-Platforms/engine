@@ -160,9 +160,33 @@ A scene without an enabled `Light2D` is unlit, so existing scenes look unchanged
 - **Light buffers.** One buffer is kept per view size (the editor's Scene and Game views), and they are released with the renderer.
 - **Tests.** A GPU test checks the pixels under a light against ambient, a custom-shader material, the fallback for a broken shader, and that nothing leaks.
 
+## 2D post-processing
+
+`PostProcess2D` on the scene's main camera grades the whole frame after 2D lighting:
+
+| Setting | Range | Neutral | Effect |
+|---|---|---|---|
+| `Saturation` | 0-2 | 1 | 0 is black and white |
+| `Brightness` | 0-4 | 1 | Multiplier |
+| `Contrast` | 0-4 | 1 | Around mid gray |
+| `Tint` | color | white | Multiplied over the image |
+| `Vignette` | 0-1 | 0 | Darkens the corners; 1 is black |
+
+With every setting neutral, or the component disabled, nothing changes and nothing is added to the frame. Otherwise:
+
+1. `SceneRenderer` draws the view, lighting included, into an offscreen buffer of the view's size.
+2. The pass draws that buffer to the real target with `BuiltinShaders.PostProcess2D`.
+
+Screen-space UI is drawn afterwards, so it keeps its colors. A game can animate the settings at run time, for example
+fading `Saturation` to 0 when the player is disconnected.
+
+**For pass authors.** The pass side is generic. An `IScenePass` that returns true from `WantsPostProcess(scene)` gets
+`PostProcess(context, source, destination)`. Several passes chain in `Order`, through two buffers kept per view size.
+`SceneViewOptions.PostProcessing = false` skips every effect.
+
 ## Limitations
 
 - There are no shadows, normal maps, spot or cone lights, or light layers. Everything in a lit scene is lit, so emissive sprites cannot opt out yet.
-- There is no HDR or bloom.
+- There is no HDR or bloom; post-processing is color grading only (no blur, no bloom).
 - Custom vertex stages are not supported; materials replace the fragment stage only.
 - The editor has no gizmo for a light's radius.

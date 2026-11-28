@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Graphics;
 using MNVTEngine.Mathematics;
@@ -21,6 +21,8 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     private Texture2D? _lightDisc;
     private Material? _additive;
     private Material? _multiply;
+    private Shader? _postShader;
+    private Material? _post;
 
     public int Order => 200;
 
@@ -142,9 +144,40 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         renderer.End();
     }
 
+    /// <summary>The main camera's <see cref="PostProcess2D"/>, when it changes anything.</summary>
+    public bool WantsPostProcess(Scene scene) => Effects(scene) is not null;
+
+    /// <summary>Grades the frame (<see cref="BuiltinShaders.PostProcess2D"/>) as the main camera's <see cref="PostProcess2D"/> says.</summary>
+    public void PostProcess(ScenePassContext context, RenderTarget2D source, RenderTarget2D? destination)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(source);
+        using var sample = Core.Diagnostics.Profiler.Sample("Render.PostProcess");
+        var effects = Effects(context.Scene);
+        var renderer = services.Renderer;
+        _postShader ??= renderer.Device.CreateShader(BuiltinShaders.PostProcess2D);
+        _post ??= new Material(_postShader, BlendMode.Opaque, "PostProcess2D");
+        _post.SetVector("uGrade", new Vector4(effects?.Saturation ?? 1f, effects?.Brightness ?? 1f, effects?.Contrast ?? 1f, effects?.Vignette ?? 0f));
+        var tint = effects?.Tint ?? Color.White;
+        _post.SetVector("uTint", new Vector4(tint.R, tint.G, tint.B, 1f));
+
+        var (width, height) = (source.Width, source.Height);
+        var screen = new Camera2D(width, height) { Position = new Vector2(width * 0.5f, height * 0.5f) };
+        screen.UsePixelUnits();
+        var batch = renderer.Begin(screen, SpriteSortMode.Deferred, _post, destination);
+        batch.Draw(source, new Vector2(width * 0.5f, height * 0.5f), new Vector2(width, height), Color.White);
+        renderer.End();
+    }
+
+    private static PostProcess2D? Effects(Scene scene) =>
+        scene.MainCamera?.GameObject.GetComponent<PostProcess2D>() is { IsActiveAndEnabled: true, IsNeutral: false } effects ? effects : null;
+
     public void Dispose()
     {
         DisposeBuffers();
+        _postShader?.Dispose();
+        _postShader = null;
+        _post = null;
         _lightDisc?.Dispose();
         _lightDisc = null;
     }

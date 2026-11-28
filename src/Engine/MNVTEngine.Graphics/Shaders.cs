@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 namespace MNVTEngine.Graphics;
 
@@ -84,6 +84,37 @@ public static class BuiltinShaders
         void main()
         {
             fragColor = texture(uTexture, vTexCoord) * vColor;
+        }
+        """);
+
+    /// <summary>
+    /// Full-screen color grading of a drawn frame (2D post-processing): <c>uGrade</c> is saturation, brightness,
+    /// contrast and vignette; <c>uTint</c> multiplies the result. Uses the sprite vertex layout.
+    /// </summary>
+    public static ShaderSource PostProcess2D { get; } = new(
+        "Builtin/PostProcess2D",
+        Sprite.VertexGlsl,
+        """
+        #version 450 core
+        in vec2 vTexCoord;
+        in vec4 vColor;
+
+        layout(binding = 0) uniform sampler2D uTexture;
+        uniform vec4 uGrade;
+        uniform vec4 uTint;
+
+        out vec4 fragColor;
+
+        void main()
+        {
+            vec3 rgb = texture(uTexture, vTexCoord).rgb * vColor.rgb;
+            float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+            rgb = mix(vec3(luma), rgb, uGrade.x);
+            rgb = ((rgb - 0.5) * uGrade.z) + 0.5;
+            rgb *= uGrade.y * uTint.rgb;
+            float edge = length(vTexCoord - 0.5) * 1.41421356;
+            rgb *= 1.0 - (uGrade.w * smoothstep(0.4, 1.0, edge));
+            fragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0);
         }
         """);
 }

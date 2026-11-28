@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -533,6 +533,9 @@ public sealed record SceneViewOptions
 
     /// <summary>Whether a GameObject is drawn (scene visibility, the Hierarchy's eye); null draws everything.</summary>
     public Func<GameObject, bool>? IsVisible { get; init; }
+
+    /// <summary>Off: full-screen effects (<see cref="IScenePass.PostProcess"/>) are skipped.</summary>
+    public bool PostProcessing { get; init; } = true;
 }
 
 /// <summary>
@@ -544,6 +547,8 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly IReadOnlyList<IScenePass> _passes = [.. (passes ?? []).OrderBy(p => p.Order)];
     private readonly Dictionary<string, int> _statistics = new(StringComparer.Ordinal);
+    private readonly Dictionary<(int Slot, int Width, int Height), RenderTarget2D> _postBuffers = [];
+    private readonly List<IScenePass> _effects = [];
     private bool _warnedNoCamera;
     private SceneViewOptions _options = SceneViewOptions.Default;
 
@@ -604,9 +609,17 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
 
         resources.SetTime(_options.AnimatedMaterials ? (float)_clock.Elapsed.TotalSeconds : 0f);
         var drawCalls = renderer.Batch.DrawCallCount;
-        var batch = renderer.Begin(view, SpriteSortMode.BackToFront, target: target);
+        _effects.Clear();
+        if (_options.PostProcessing)
+        {
+            _effects.AddRange(_passes.Where(p => p.WantsPostProcess(scene)));
+        }
+
+        var (width, height) = (target?.Width ?? renderer.Device.BackBufferWidth, target?.Height ?? renderer.Device.BackBufferHeight);
+        var drawTarget = _effects.Count == 0 ? target : PostBuffer(0, width, height);
+        var batch = renderer.Begin(view, SpriteSortMode.BackToFront, target: drawTarget);
         renderer.Device.Clear(background);
-        var context = new ScenePassContext(scene, view, camera3D, target, batch, _options, _statistics);
+        var context = new ScenePassContext(scene, view, camera3D, drawTarget, batch, _options, _statistics);
         foreach (var pass in _passes)
         {
             pass.Draw(context);
@@ -618,6 +631,12 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
             pass.Composite(context);
         }
 
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            var source = PostBuffer(i % 2, width, height);
+            _effects[i].PostProcess(context, source, i == _effects.Count - 1 ? target : PostBuffer((i + 1) % 2, width, height));
+        }
+
         foreach (var (name, value) in _statistics)
         {
             Core.Diagnostics.Profiler.Count(name, value);
@@ -627,8 +646,36 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
         Core.Diagnostics.Profiler.Count("Draw calls", BatchesDrawn);
     }
 
+    /// <summary>One of the two offscreen buffers post-processing draws into and reads from, at the view's size.</summary>
+    private RenderTarget2D PostBuffer(int slot, int width, int height)
+    {
+        if (!_postBuffers.TryGetValue((slot, width, height), out var buffer))
+        {
+            if (_postBuffers.Count >= 8)
+            {
+                DisposePostBuffers(); // views were resized: start over rather than keep stale sizes
+            }
+
+            buffer = renderer.Device.CreateRenderTarget(width, height, SamplerState.PointClamp, $"PostProcess.Buffer{slot}");
+            _postBuffers[(slot, width, height)] = buffer;
+        }
+
+        return buffer;
+    }
+
+    private void DisposePostBuffers()
+    {
+        foreach (var buffer in _postBuffers.Values)
+        {
+            buffer.Dispose();
+        }
+
+        _postBuffers.Clear();
+    }
+
     public void Dispose()
     {
+        DisposePostBuffers();
         foreach (var pass in _passes)
         {
             pass.Dispose();

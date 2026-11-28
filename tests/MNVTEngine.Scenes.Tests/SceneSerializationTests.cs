@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Serialization;
@@ -90,6 +90,22 @@ public class SceneSerializationTests
         Assert.Equal(Color.Cyan, inspector.Tint);
         Assert.Equal(Mode.Running, inspector.Kind);
         Assert.Equal(8f, scene.Find("Camera")!.GetComponent<Camera>()!.OrthographicSize);
+    }
+
+    [Fact]
+    public void PostProcess2D_RoundTrips_AndClampsItsValues()
+    {
+        var scene = new Scene("Graded");
+        var effects = scene.CreateGameObject("Camera").AddComponent<PostProcess2D>();
+        Assert.True(effects.IsNeutral);
+        (effects.Saturation, effects.Brightness, effects.Contrast, effects.Vignette, effects.Tint) = (0f, 1.5f, 9f, 0.4f, Color.Cyan);
+
+        var result = Serializer.Deserialize(Serializer.Serialize(scene), "Graded.mnvt");
+
+        Assert.Empty(result.Diagnostics);
+        var loaded = result.Scene.Find("Camera")!.GetComponent<PostProcess2D>()!;
+        Assert.Equal((0f, 1.5f, 4f, 0.4f, Color.Cyan), (loaded.Saturation, loaded.Brightness, loaded.Contrast, loaded.Vignette, loaded.Tint)); // contrast clamped to 4
+        Assert.False(loaded.IsNeutral);
     }
 
     [Fact]

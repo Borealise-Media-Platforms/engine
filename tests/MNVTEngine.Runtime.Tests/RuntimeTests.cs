@@ -214,6 +214,37 @@ public sealed class RuntimeTests : IDisposable
     }
 
     [Fact]
+    public void PostProcess2D_GradesTheFrame_AndReleasesItsBuffers()
+    {
+        var white = Guid.NewGuid();
+        using (var png = File.Create(Path.Combine(_root, "Assets", "white.png")))
+        {
+            new StbImageWriteSharp.ImageWriter().WritePng(Enumerable.Repeat((byte)255, 4 * 4 * 4).ToArray(), 4, 4, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, png);
+        }
+
+        File.WriteAllText(Path.Combine(_root, "Assets", "white.png.meta"), $$"""{ "schemaVersion": 1, "guid": "{{white}}", "settings": { "filter": "point" } }""");
+        string Object(string name, string components) =>
+            $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": { "x": 0, "y": 0 } }, "components": [ {{components}} ] }""";
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+            { "schemaVersion": 2, "name": "Graded", "gameObjects": [
+              {{Object("Camera", """{ "type": "MNVTEngine.Camera", "data": { "orthographicSize": 5.0 } }, { "type": "MNVTEngine.PostProcess2D", "data": { "saturation": 0.0 } }""")}},
+              {{Object("Red", $$"""{ "type": "MNVTEngine.SpriteRenderer", "data": { "texture": "asset:{{white}}", "color": { "r": 1, "g": 0, "b": 0, "a": 1 }, "size": { "x": 20, "y": 20 } } }""")}} ] }
+            """);
+        var screenshot = Path.Combine(_root, "graded.png");
+        using var logs = new InMemoryLoggerProvider(minimumLevel: LogLevel.Debug);
+        using var factory = LoggerFactory.Create(b => b.AddProvider(logs));
+        var runtime = RunHidden(GameProject.Load(WriteProject()), Build.EngineModuleSet.CreateRegistry(), factory, frames: 3, screenshot);
+
+        Assert.Equal(0, runtime.ExitCode); // no GPU resources leaked (the post buffers and shader included)
+        var image = Graphics.Image.Load(screenshot);
+        var center = (((image.Height / 2) * image.Width) + (image.Width / 2)) * 4;
+        var (r, g, b) = (image.Pixels[center], image.Pixels[center + 1], image.Pixels[center + 2]);
+        Assert.InRange(r, 45, 60); // red's luma (0.2126), gray...
+        Assert.Equal(r, g);
+        Assert.Equal(g, b);        // ...with no color left
+    }
+
+    [Fact]
     public void MeshRenderers_RenderIn3D_WithDepth_BeforeSprites_AndCulling()
     {
         string Object(string name, string position, string components, string scale = "{ \"x\": 1, \"y\": 1, \"z\": 1 }") =>

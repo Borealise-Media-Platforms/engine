@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using SysVector4 = System.Numerics.Vector4;
 
@@ -24,6 +24,7 @@ internal static class HierarchyIcons
         ("Light", Icons.Lightbulb, new(1f, 0.83f, 0.35f, 1f)),
         ("Light2D", Icons.Lightbulb, new(1f, 0.83f, 0.35f, 1f)),
         ("GlobalLight2D", Icons.Sun, new(1f, 0.83f, 0.35f, 1f)),
+        ("PostProcess2D", Icons.Palette, new(0.7f, 0.7f, 0.75f, 1f)),
         ("AmbientLight", Icons.CloudSun, new(1f, 0.83f, 0.35f, 1f)),
         ("SceneEnvironment", Icons.Mountain, new(0.55f, 0.8f, 1f, 1f)),
         ("UIDocument", Icons.LayoutTemplate, new(0.4f, 0.86f, 0.8f, 1f)),
