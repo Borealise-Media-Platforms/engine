@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MNVTEngine.Graphics.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MNVTEngine.Graphics\MNVTEngine.Graphics.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The command executor the browser host serves next to the app (WebGLGraphicsDevice.CreateAsync imports it). -->
+    <Content Include="wwwroot\mnvt-webgl.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 namespace MNVTEngine.Architecture.Tests;
 
@@ -144,6 +144,9 @@ public class DependencyRuleTests
     [InlineData("MNVTEngine.Graphics", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Graphics.Vulkan", "MNVTEngine.Platform")]
     [InlineData("MNVTEngine.Runtime", "MNVTEngine.Graphics.Vulkan")]
+    [InlineData("MNVTEngine.Graphics.WebGL", "MNVTEngine.Platform")]
+    [InlineData("MNVTEngine.Graphics.WebGL", "MNVTEngine.Graphics.Vulkan")]
+    [InlineData("MNVTEngine.Runtime", "MNVTEngine.Graphics.WebGL")]
     [InlineData("MNVTEngine.Assets", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Scripting", "MNVTEngine.Graphics.Vulkan")]
     [InlineData("MNVTEngine.Scripting.VM", "MNVTEngine.Graphics.Vulkan")]

@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-28.
+
+using System.Runtime.InteropServices;
+
+namespace MNVTEngine.Graphics.WebGL;
+
+/// <summary>Opcodes of the command stream; wwwroot/mnvt-webgl.js reads each with the words listed.</summary>
+internal enum WebGLOp
+{
+    /// <summary>id, width, height, filter, wrap, mipmaps, byte count, bytes.</summary>
+    CreateTexture = 1,
+
+    /// <summary>id, x, y, width, height, byte count, bytes.</summary>
+    UpdateTexture = 2,
+
+    /// <summary>id, width, height, byte count, bytes.</summary>
+    ReplaceTexture = 3,
+
+    DeleteTexture = 4,
+
+    /// <summary>id, width, height, filter, wrap, depth.</summary>
+    CreateRenderTarget = 5,
+
+    /// <summary>id, index (1) or vertex (0), dynamic, capacity in bytes, byte count, bytes.</summary>
+    CreateBuffer = 6,
+
+    /// <summary>id, index (1) or vertex (0), byte count, bytes (from offset 0).</summary>
+    BufferData = 7,
+
+    DeleteBuffer = 8,
+    DeleteProgram = 9,
+
+    /// <summary>render target id, 0: the back buffer.</summary>
+    SetTarget = 10,
+
+    /// <summary>x, y, width, height (origin bottom-left).</summary>
+    Viewport = 11,
+
+    /// <summary>r, g, b, a.</summary>
+    Clear = 12,
+
+    ClearDepth = 13,
+
+    /// <summary>See <see cref="WebGLGraphicsDevice.Draw"/>.</summary>
+    Draw = 14,
+
+    /// <summary>width, height of the back buffer (the canvas).</summary>
+    Resize = 15,
+
+    /// <summary>source target (-1: the current one, 0: the back buffer), destination target.</summary>
+    CopyColor = 16,
+
+    DeleteRenderTarget = 17,
+}
+
+/// <summary>
+/// The frame's commands as little-endian Int32 words (floats as their bits, bytes padded to whole words), executed
+/// by the browser in one call (<see cref="WebGLInterop.Flush"/>): a call into JavaScript per GL call would cost more
+/// than the calls themselves.
+/// </summary>
+internal sealed class WebGLStream
+{
+    private int[] _words = new int[16 * 1024];
+
+    public int Count { get; private set; }
+
+    public Span<byte> Bytes => MemoryMarshal.AsBytes(_words.AsSpan(0, Count));
+
+    public void Clear() => Count = 0;
+
+    public void Op(WebGLOp op) => Int((int)op);
+
+    public void Int(int value)
+    {
+        Reserve(1);
+        _words[Count++] = value;
+    }
+
+    public void Float(float value) => Int(BitConverter.SingleToInt32Bits(value));
+
+    public void Ints(params ReadOnlySpan<int> values)
+    {
+        Reserve(values.Length);
+        values.CopyTo(_words.AsSpan(Count));
+        Count += values.Length;
+    }
+
+    public void Floats(ReadOnlySpan<float> values) => Ints(MemoryMarshal.Cast<float, int>(values));
+
+    /// <summary>The byte count, then the bytes, padded to a whole word.</summary>
+    public void Data(ReadOnlySpan<byte> bytes)
+    {
+        Int(bytes.Length);
+        var words = (bytes.Length + 3) / 4;
+        Reserve(words);
+        var target = MemoryMarshal.AsBytes(_words.AsSpan(Count, words));
+        target.Clear();
+        bytes.CopyTo(target);
+        Count += words;
+    }
+
+    private void Reserve(int words)
+    {
+        if (Count + words > _words.Length)
+        {
+            Array.Resize(ref _words, Math.Max(_words.Length * 2, Count + words));
+        }
+    }
+}
