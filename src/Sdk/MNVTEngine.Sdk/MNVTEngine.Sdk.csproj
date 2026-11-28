@@ -44,7 +44,10 @@
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Galaxy.Server/MNVTEngine.Galaxy.Server.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan/MNVTEngine.Graphics.Vulkan.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan.ShaderCompiler/MNVTEngine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.WebGL/MNVTEngine.Graphics.WebGL.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Platform/MNVTEngine.Platform.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Platform.Web/MNVTEngine.Platform.Web.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.WebHost/MNVTEngine.WebHost.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Runtime/MNVTEngine.Runtime.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.World2D.Rendering/MNVTEngine.World2D.Rendering.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.World3D.Rendering/MNVTEngine.World3D.Rendering.csproj" />
