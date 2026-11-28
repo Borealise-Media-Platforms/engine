@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -69,6 +69,9 @@ public sealed partial class ResourceCache
                 _streamed.Count - proxies - full);
         }
     }
+
+    /// <summary>Streamed textures with a level being decoded now.</summary>
+    public int PendingLoads => _streamed.Values.Count(s => s.Pending is not null);
 
     /// <summary>Records how long a scene load took (from request to start), for diagnostics.</summary>
     public void RecordSceneLoad(TimeSpan duration) => _lastSceneLoad = duration;

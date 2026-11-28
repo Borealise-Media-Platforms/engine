@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using MNVTEngine.Core.Timing;
 using MNVTEngine.Mathematics;
@@ -131,6 +131,13 @@ public static class SceneManager
         Loader.RequestBuild(name, build);
     }
 
+    /// <summary>
+    /// Textures still loading in the background (streamed levels being decoded), 0 when none: with it at 0 for a couple
+    /// of drawn frames, what the scene shows is in at the quality it is drawn. Hosts without streaming load textures as
+    /// they are first drawn and always report 0.
+    /// </summary>
+    public static int PendingAssetLoads => SceneContext.Current.Loader?.PendingAssetLoads ?? 0;
+
     private static ISceneLoader Loader =>
         SceneContext.Current.Loader ?? throw new InvalidOperationException("This scene is not hosted by a runtime that can load scenes.");
 }
@@ -146,4 +153,7 @@ public interface ISceneLoader
     /// <exception cref="NotSupportedException">This host only loads scene files.</exception>
     void RequestBuild(string name, Action<Scene> build) =>
         throw new NotSupportedException("This host only loads scenes from files.");
+
+    /// <summary>Services <see cref="SceneManager.PendingAssetLoads"/>; 0 for hosts that load everything as it is drawn.</summary>
+    int PendingAssetLoads => 0;
 }

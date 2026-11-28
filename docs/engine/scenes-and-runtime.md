@@ -131,6 +131,9 @@ return GameApplication.Run(args,
 - **Options:** `--frames N` exits after N frames, `--screenshot file.png` saves the last frame, and `--gpu-validation` enables the Vulkan validation layer. Exit code 4 means no Vulkan 1.4 GPU or driver was found.
 - **Exit codes:** 0 ok, 1 GPU resource leak, 2 project or startup scene unreadable.
 - **Scene switching:** `SceneManager.LoadScene(path)` switches at the end of the frame. A broken target scene is logged and the current scene keeps running.
+- **Content still loading:** `SceneManager.PendingAssetLoads` counts textures decoding in the background (streamed
+  levels, `streaming.textures`). Keep a loading screen up until it reads 0 for a couple of drawn frames: then what the
+  scene draws is in at the quality it is drawn. Hosts that do not stream (the editor, the Player) report 0.
 - **Scenes built in code:** `SceneManager.LoadScene("Room", scene => { ... })` switches, at the end of the frame, to a
   new empty scene the callback fills (cameras, objects, components) instead of a scene file: for scenes whose content
   is decided at run time, such as a downloaded level. Its components wake when it starts, after the runtime attached

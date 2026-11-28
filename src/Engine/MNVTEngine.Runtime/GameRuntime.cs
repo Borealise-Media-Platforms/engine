@@ -344,6 +344,9 @@ public sealed partial class GameRuntime(
     /// <summary>Queues a switch to a scene built in code for the end of the current frame (the latest request wins).</summary>
     public void RequestBuild(string name, Action<Scene> build) => (_pendingScene, _pendingBuild) = (null, (name, build));
 
+    /// <summary>Streamed textures still decoding (<see cref="SceneManager.PendingAssetLoads"/>).</summary>
+    public int PendingAssetLoads => _resources?.PendingLoads ?? 0;
+
     /// <summary>Builds and starts a scene from code; a build that throws is logged and the running scene stays.</summary>
     private void Build(string name, Action<Scene> build)
     {

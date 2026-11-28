@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Logging;
@@ -275,6 +275,22 @@ public sealed class LifecycleTests : IDisposable
         Assert.Throws<NotSupportedException>(() => ((ISceneLoader)new FileOnlyLoader()).RequestBuild("Room", _ => { }));
     }
 
+    [Fact]
+    public void SceneManager_ReportsTheHostsPendingAssetLoads_And0WhereItDoesNotStream()
+    {
+        var scene = NewScene();
+        var loader = new RecordingLoader { Pending = 3 };
+        scene.Loader = loader;
+        var probe = scene.CreateGameObject().AddComponent<PendingProbe>();
+        scene.Start();
+        scene.Update(Frame);
+        Assert.Equal(3, probe.Seen);
+
+        scene.Loader = new FileOnlyLoader();
+        scene.Update(Frame);
+        Assert.Equal(0, probe.Seen);
+    }
+
     private sealed class TimeProbe : Component
     {
         public float UpdateDelta;
@@ -293,6 +309,13 @@ public sealed class LifecycleTests : IDisposable
     private sealed class Builder : Component
     {
         public override void Update() => SceneManager.LoadScene("Room", scene => scene.CreateGameObject("Camera"));
+    }
+
+    private sealed class PendingProbe : Component
+    {
+        public int Seen { get; private set; } = -1;
+
+        public override void Update() => Seen = SceneManager.PendingAssetLoads;
     }
 
     private sealed class FileOnlyLoader : ISceneLoader
@@ -317,6 +340,10 @@ public sealed class LifecycleTests : IDisposable
         public List<(string Name, Action<Scene> Build)> Builds { get; } = [];
 
         public void RequestBuild(string name, Action<Scene> build) => Builds.Add((name, build));
+
+        public int Pending { get; init; }
+
+        public int PendingAssetLoads => Pending;
     }
 }
 
