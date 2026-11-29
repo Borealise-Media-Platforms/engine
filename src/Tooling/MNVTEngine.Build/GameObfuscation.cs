@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using MNVTEngine.Obfuscation;
 using MNVTEngine.Obfuscation.Configuration;
@@ -62,6 +62,10 @@ public static class GameObfuscation
     /// scene data). The caller remaps the scene keys of exactly these from <see cref="ObfuscationOutcome.MemberRenames"/>;
     /// null or empty keeps every serialized member name. Ignored when <paramref name="preserveTypeNames"/> is set.
     /// </param>
+    /// <param name="keepRulesFile">
+    /// An optional preservation rules file (<c>obfuscation.json</c> in the project) whose rules are merged in: a game
+    /// lists here the symbols it must keep from rename, such as the member names of its JSON wire contracts.
+    /// </param>
     public static ObfuscationOutcome Protect(
         string assemblyFile,
         IReadOnlyList<string> referenceDirectories,
@@ -71,7 +75,8 @@ public static class GameObfuscation
         bool preserveTypeNames = false,
         IReadOnlySet<string>? renameMemberTypes = null,
         IReadOnlyList<string>? pinnedCompanions = null,
-        IReadOnlyDictionary<string, string>? pinnedNames = null)
+        IReadOnlyDictionary<string, string>? pinnedNames = null,
+        string? keepRulesFile = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(assemblyFile);
         ArgumentNullException.ThrowIfNull(settings);
@@ -109,6 +114,9 @@ public static class GameObfuscation
                 // JIT renames the scene-data types' members and remaps the keys; AOT keeps names (its bootstrap scenes are not remapped).
                 RenameMemberTypes = preserveTypeNames || renameMemberTypes is null ? [] : new HashSet<string>(renameMemberTypes, StringComparer.Ordinal),
                 Rules = preserveTypeNames ? [new() { Type = "*", Kind = "type", Features = ["rename"], Reason = "aot-type-name" }] : [],
+                // The game may keep its own symbols from rename (e.g. the member names of JSON wire contracts, which a
+                // serializer in an engine assembly reads by name and the obfuscator cannot see through that boundary).
+                RulesFile = keepRulesFile,
             },
             Reporting = new ReportingOptions { ReportsDirectory = Path.GetFullPath(reportsDirectory), AllowReportsInOutput = false, GenerateMapping = true },
         };

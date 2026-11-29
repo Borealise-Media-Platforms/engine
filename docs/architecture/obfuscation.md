@@ -34,7 +34,10 @@ The engine finds parts of a game by name, so those names are never renamed:
 - **Component lifecycle** (`Awake`, `Update`, …) — these are virtual overrides of the engine's `Component`, kept
   automatically because the engine assembly is a reference, not a renamed assembly.
 - **Reflection and serializer targets** — names passed to `Type.GetType`, `GetMethod`, `Activator.CreateInstance`
-  and the members of types handed to a JSON serializer.
+  and the members of types handed to a JSON serializer **in the game's own assembly**. A serializer called in an
+  engine assembly through a generic wrapper (e.g. `MNVTEngine.Http`'s `GetAsync<T>`/`PostAsync<T>`, which the game
+  reaches as `http.Get<T>`) is across a boundary the obfuscator cannot see, so the JSON wire contracts passed through
+  it must be kept by a rule (below), or their member names are renamed and the JSON no longer matches the server's.
 - **`[ComponentId]` / `[ComponentAlias]`** — the scene id a component is saved under is an attribute string, which
   neither renaming nor string encryption touches, so those components need no remap.
 
@@ -43,6 +46,21 @@ scenes and prefabs it ships. A [content bundle](content-bundles.md) built outsid
 user content) names component fields as the source code does, so any component such a bundle may create must keep
 its names: mark it `[Obfuscation(Exclude = true, Feature = "rename", ApplyToMembers = true)]` (types, not the assembly,
 when its sources are compiled into the game). Otherwise its fields silently keep their defaults in the obfuscated build.
+
+**Per-project keep rules (`obfuscation.json`).** A game can keep its own symbols from rename with an
+`obfuscation.json` next to its project: the build merges its rules into the preservation rules. Each rule matches by
+`assembly`, `namespace`, `type` and `member` globs and lists the `features` to keep (`rename`, `strings`, …). This is
+how a game keeps the member names of its JSON wire contracts (the response and request DTOs sent through
+`MNVTEngine.Http`) while its types and the rest of its code stay obfuscated:
+
+```json
+{ "schemaVersion": 1, "rules": [
+    { "namespace": "Game.Shared.Contracts", "member": "*", "features": ["rename"], "reason": "JSON wire contract member names are the serializer keys" } ] }
+```
+
+A member rule (one with `member`) keeps the matched members' names but still renames the type, so the wire format
+survives without revealing the type names. The rule file follows the obfuscator's rule schema
+([`PreservationRule`](../../src/Tooling/MNVTEngine.Obfuscation/Rules/PreservationRule.cs)).
 
 ## JIT vs. ahead-of-time
 

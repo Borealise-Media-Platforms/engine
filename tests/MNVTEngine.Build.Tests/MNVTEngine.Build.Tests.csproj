@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tooling\MNVTEngine.Build\MNVTEngine.Build.csproj" />
     <ProjectReference Include="..\..\src\Tooling\MNVTEngine.CLI\MNVTEngine.CLI.csproj" />
+    <PackageReference Include="Mono.Cecil" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\TestAssets\Models\Khronos\BoxAnimated.glb" Link="Models\Khronos\BoxAnimated.glb" CopyToOutputDirectory="PreserveNewest" />

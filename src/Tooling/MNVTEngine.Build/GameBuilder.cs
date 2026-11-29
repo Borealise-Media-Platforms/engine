@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -246,7 +246,9 @@ public sealed partial class GameBuilder(ILogger logger)
             DeleteDirectory(obfuscatedOutput);
             // JIT renames the scene-data types' members (components and the data types nested in them) and remaps the keys.
             var sceneDataTypes = compiledIn ? null : SceneRemapper.SceneDataTypes(code?.ComponentTypes ?? []);
-            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: compiledIn, renameMemberTypes: sceneDataTypes);
+            // A game keeps its own symbols from rename through an optional obfuscation.json next to its project.
+            var keepRules = Path.Combine(project.RootDirectory, "obfuscation.json");
+            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: compiledIn, renameMemberTypes: sceneDataTypes, keepRulesFile: File.Exists(keepRules) ? keepRules : null);
             foreach (var warning in outcome.Warnings)
             {
                 LogObfuscationWarning(logger, warning);
