@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 namespace MNVTEngine.Galaxy;
 
 /// <summary>
 /// Round-trip time and the peer's clock, from ping/pong samples (docs/architecture/networking.md, "Round-trip time and
-/// clock"). The round trip is smoothed as TCP smooths it (1/8 of each new sample). The peer's clock is the offset of
+/// clock"). The round trip is the mean of the first 8 samples, then smoothed as TCP smooths it (1/8 of each new sample),
+/// so a slow first sample (taken while a room is still setting the player up) is not still shown half a minute later. The peer's clock is the offset of
 /// its UTC time from this machine's, taken from the sample with the shortest round trip of the last
 /// <see cref="Window"/>: the one whose half-RTT guess of the one-way delay is least wrong. Pure, so it is unit-tested.
 /// </summary>
@@ -36,10 +37,10 @@ public sealed class LinkTiming
     {
         var roundTrip = (double)Math.Max(0, receivedMs - sentMs);
         LastRoundTripMs = roundTrip;
-        RoundTripMs = RoundTripMs is { } smoothed ? smoothed + ((roundTrip - smoothed) / 8) : roundTrip;
         _samples[_next] = (roundTrip, peerUnixMs + (roundTrip / 2) - localUnixMs);
         _next = (_next + 1) % Window;
         _count = Math.Min(_count + 1, Window);
+        RoundTripMs = RoundTripMs is { } smoothed ? smoothed + ((roundTrip - smoothed) / _count) : roundTrip; // Window is 8: a mean, then 1/8
         var best = _samples[0];
         for (var i = 1; i < _count; i++)
         {

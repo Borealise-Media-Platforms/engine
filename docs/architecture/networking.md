@@ -112,7 +112,9 @@ Each side pings the other once a second (`GalaxyConstants.PingMilliseconds`): a 
 time, and the peer answers at once (flushed, not left for its next tick) with that time echoed and its own UTC time in
 Unix milliseconds. `LinkTiming` turns the answers into:
 
-- **`RoundTripMs`**: smoothed as TCP does (1/8 of each new sample), plus `LastRoundTripMs`.
+- **`RoundTripMs`**: the mean of the first 8 samples, then smoothed as TCP does (1/8 of each new sample), plus
+  `LastRoundTripMs`. The first sample is often slow (the room is still setting the player up); with 1/8 from the start
+  it showed for half a minute.
 - **`ClockOffsetMs`**: the peer's UTC time minus this machine's, from the sample with the shortest round trip of the
   last 8 (its half-RTT guess of the one-way delay is the least wrong); the window lets drift and route changes in.
 

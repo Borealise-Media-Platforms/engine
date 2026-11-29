@@ -21,7 +21,7 @@ public sealed class LinkTimingTests
         Assert.Equal(4980, timing.ClockOffsetMs);
 
         timing.Observe(sentMs: 1000, receivedMs: 1020, peerUnixMs: 1_006_010, localUnixMs: 1_001_020);
-        Assert.Equal(100 + ((20 - 100) / 8.0), timing.RoundTripMs);
+        Assert.Equal(60, timing.RoundTripMs); // the first samples are averaged: a slow first one fades at once
         Assert.Equal(5000, timing.ClockOffsetMs);
 
         timing.Observe(sentMs: 2000, receivedMs: 2300, peerUnixMs: 1_007_250, localUnixMs: 1_002_300); // slow and lopsided
@@ -33,6 +33,7 @@ public sealed class LinkTimingTests
         }
 
         Assert.Equal(5000, timing.ClockOffsetMs); // the fast one aged out; these agree on 5000
+        Assert.Equal(184.9267578125, timing.RoundTripMs); // the mean of the first 8, then 1/8 of each new sample
     }
 
     [Fact]
