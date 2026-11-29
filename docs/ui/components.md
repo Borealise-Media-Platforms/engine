@@ -26,7 +26,7 @@ context.Mount(() => V.Card(
 - `UIContext.Mount(build)` builds content in its own reactive scope and adds it to `Root`. Calling it again disposes
   the old content first.
 - **Factories** in `V`:
-  - layout: `Column`, `Row`, `Stack`, `Box`, `Card`, `Spacer`, `Space`, `Divider`, `Scroll`;
+  - layout: `Column`, `Row`, `Stack`, `Box`, `Card`, `Spacer`, `Space`, `Divider`, `Scroll`, `HorizontalScroll`;
   - text: `Text`, `Display`, `Title`, `Heading`, `Strong`, `Muted`, `Small`, `Caption`, `Label`, `Styled`, `Icon`, `Image`;
   - controls: `Button`, `IconButton`, `TextField`, `PasswordField`, `Switch`, `Checkbox`, `Slider`, `Tabs`, `Dropdown`, `ListItem`, `Spinner`, `FormField`, `ErrorMessage`, `EmptyState`;
   - control flow: `Show`, `Keyed`, `For`, `Pages`.

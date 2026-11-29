@@ -107,7 +107,8 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.mnvt"));
 - **Widgets.**
   - Display: `Panel`, `Label`, `Image`, `Separator`, `Tooltip`, `ProgressBar` (determinate or indeterminate).
   - Toggles: `Button`, `Checkbox`, `Toggle`, `RadioButton` (grouped).
-  - Selection: `Slider`, `ScrollView` (wheel, drag, scrollbar), `Dropdown`. The wheel glides: each notch moves
+  - Selection: `Slider`, `ScrollView` (wheel, drag, scrollbar; vertical, or sideways with `Horizontal` /
+    `V.HorizontalScroll`), `Dropdown`. The wheel glides: each notch moves
     `TargetOffset` and the view eases toward it (`Smoothing` per second, 0 or `Design.ReducedMotion` jumps);
     `ScrollOffset` and the bar move at once.
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.

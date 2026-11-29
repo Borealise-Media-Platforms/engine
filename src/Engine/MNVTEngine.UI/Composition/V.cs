@@ -57,6 +57,14 @@ public static partial class V
         return scroll;
     }
 
+    /// <summary>A <see cref="ScrollView"/> that scrolls sideways: its children in a row.</summary>
+    public static ScrollView HorizontalScroll(params UIElement?[] children)
+    {
+        var scroll = Scroll(children);
+        scroll.Horizontal = true;
+        return scroll;
+    }
+
     // Text.
 
     public static Label Text(string text) => Styled(text, "body");

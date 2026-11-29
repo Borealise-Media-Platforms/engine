@@ -355,6 +355,27 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public void HorizontalScrollView_ScrollsSideways_WithEitherWheelAxis()
+    {
+        using var ui = new UIHarness();
+        var scroll = ui.Context.Root.AddChild(new ScrollView { Width = 100, Height = 60, Horizontal = true, Smoothing = 0f });
+        for (var i = 0; i < 10; i++)
+        {
+            scroll.Content.AddChild(new Label { Text = $"{i}", Width = 40, Height = 20 });
+        }
+
+        ui.Frame();
+        Assert.Equal(400f, scroll.ContentWidth, 1);
+        Assert.Equal(300f, scroll.MaxOffset, 1);
+        ui.Input.SetMousePosition(scroll.Bounds.Center);
+        ui.Input.AddScroll(new Vector2(0, -100)); // a plain wheel scrolls it too
+        ui.Frame();
+        Assert.Equal(300f, scroll.ScrollOffset, 1);
+        Assert.Equal(-300f, scroll.Content.Bounds.X, 1);
+        Assert.Equal(0f, scroll.Content.Bounds.Y, 1);
+    }
+
+    [Fact]
     public void Tooltip_AppearsAfterTheDelay_AndGoesAway()
     {
         using var ui = new UIHarness();

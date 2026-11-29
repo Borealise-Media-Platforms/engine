@@ -123,13 +123,19 @@ public class Slider : UIElement
 }
 
 /// <summary>
-/// Shows <see cref="Content"/> through a clipped window that scrolls vertically with the wheel or by dragging the
-/// scroll bar. The content is laid out at the view's width and its natural height. The wheel glides: each notch moves
-/// a target and the view eases toward it (<see cref="Smoothing"/>; instant under <see cref="Design.ReducedMotion"/>).
+/// Shows <see cref="Content"/> through a clipped window that scrolls with the wheel or by dragging the scroll bar.
+/// Vertically (the default) the content is laid out at the view's width and its natural height; when
+/// <see cref="Horizontal"/> it is a row at the view's height and its natural width (at least the view's, so its
+/// <c>Justify</c> still places a short row), with the bar along the bottom and either wheel axis scrolling it. The
+/// wheel glides: each notch moves a target and the view eases toward it (<see cref="Smoothing"/>; instant under
+/// <see cref="Design.ReducedMotion"/>).
 /// </summary>
 public class ScrollView : UIElement
 {
+    private const float BarRoom = 10f; // the strip the content leaves free for the bar
+
     private float _offset, _target;
+    private bool _horizontal;
     private bool _draggingBar;
     private float _dragStart, _dragOffset;
 
@@ -143,7 +149,24 @@ public class ScrollView : UIElement
     /// <summary>Add children here.</summary>
     public Panel Content { get; }
 
-    /// <summary>Pixels scrolled from the top, 0..<see cref="MaxOffset"/>.</summary>
+    /// <summary>Scrolls sideways: <see cref="Content"/> becomes a row. Changing it resets the offset.</summary>
+    public bool Horizontal
+    {
+        get => _horizontal;
+        set
+        {
+            if (value != _horizontal)
+            {
+                _horizontal = value;
+                Content.Layout = value ? LayoutMode.Row : LayoutMode.Column;
+                Content.Width = value ? UIUnit.Auto : UIUnit.Percent(100);
+                _offset = _target = 0f;
+                InvalidateLayout();
+            }
+        }
+    }
+
+    /// <summary>Pixels scrolled from the top (or the left), 0..<see cref="MaxOffset"/>.</summary>
     public float ScrollOffset
     {
         get => _offset;
@@ -161,7 +184,9 @@ public class ScrollView : UIElement
 
     public float ContentHeight { get; private set; }
 
-    public float MaxOffset => Math.Max(0f, ContentHeight - ContentBounds.Height);
+    public float ContentWidth { get; private set; }
+
+    public float MaxOffset => Math.Max(0f, _horizontal ? ContentWidth - ContentBounds.Width : ContentHeight - ContentBounds.Height);
 
     /// <summary>Logical pixels per wheel notch.</summary>
     public float WheelStep { get; set; } = 48f;
@@ -183,34 +208,51 @@ public class ScrollView : UIElement
     public void ScrollIntoView(Rect rect)
     {
         var view = ContentBounds;
-        if (rect.Y < view.Y)
+        var (start, length, viewStart, viewLength) = _horizontal
+            ? (rect.X, rect.Width, view.X, view.Width)
+            : (rect.Y, rect.Height, view.Y, view.Height);
+        if (start < viewStart)
         {
-            ScrollOffset -= view.Y - rect.Y;
+            ScrollOffset -= viewStart - start;
         }
-        else if (rect.Y + rect.Height > view.Y + view.Height)
+        else if (start + length > viewStart + viewLength)
         {
-            ScrollOffset += rect.Y + rect.Height - (view.Y + view.Height);
+            ScrollOffset += start + length - (viewStart + viewLength);
         }
     }
 
-    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight) =>
-        new(LayoutEngine.MeasureOuter(Content, availableWidth, float.PositiveInfinity).X, Math.Min(availableHeight, 200f));
+    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
+    {
+        if (!_horizontal)
+        {
+            return new(LayoutEngine.MeasureOuter(Content, availableWidth, float.PositiveInfinity).X, Math.Min(availableHeight, 200f));
+        }
+
+        var content = LayoutEngine.MeasureOuter(Content, float.PositiveInfinity, availableHeight);
+        return new(Math.Min(availableWidth, content.X), content.Y + BarRoom);
+    }
 
     protected internal override void ArrangeChildren()
     {
         var view = ContentBounds;
-        var size = LayoutEngine.Size(Content, view.Width - 10f, float.PositiveInfinity, true, false);
-        ContentHeight = size.Y;
+        var size = _horizontal
+            ? LayoutEngine.Size(Content, float.PositiveInfinity, view.Height - BarRoom, false, true)
+            : LayoutEngine.Size(Content, view.Width - BarRoom, float.PositiveInfinity, true, false);
+        (ContentWidth, ContentHeight) = (size.X, size.Y);
         _offset = Math.Clamp(_offset, 0f, MaxOffset);
         _target = Math.Clamp(_target, 0f, MaxOffset);
-        LayoutEngine.Arrange(Content, new Rect(view.X, view.Y - _offset, size.X, size.Y), ChildClip);
+        var box = _horizontal
+            ? new Rect(view.X - _offset, view.Y, Math.Max(size.X, view.Width), size.Y)
+            : new Rect(view.X, view.Y - _offset, size.X, size.Y);
+        LayoutEngine.Arrange(Content, box, ChildClip);
     }
 
     protected internal override void OnScroll(PointerEventArgs e)
     {
         if (MaxOffset > 0f)
         {
-            var target = Math.Clamp(_target - (e.Scroll.Y * WheelStep), 0f, MaxOffset);
+            var notches = _horizontal && e.Scroll.X != 0f ? e.Scroll.X : e.Scroll.Y;
+            var target = Math.Clamp(_target - (notches * WheelStep), 0f, MaxOffset);
             if (Smoothing <= 0f || Design.ReducedMotion)
             {
                 ScrollOffset = target;
@@ -239,9 +281,9 @@ public class ScrollView : UIElement
     protected internal override void OnPointerDown(PointerEventArgs e)
     {
         base.OnPointerDown(e);
-        if (Bar() is { } bar && e.Position.X >= bar.X - 4f)
+        if (Bar() is { } bar && (_horizontal ? e.Position.Y >= bar.Y - 4f : e.Position.X >= bar.X - 4f))
         {
-            (_draggingBar, _dragStart, _dragOffset) = (true, e.Position.Y, _offset);
+            (_draggingBar, _dragStart, _dragOffset) = (true, Along(e.Position), _offset);
             e.Handled = true;
         }
     }
@@ -250,8 +292,8 @@ public class ScrollView : UIElement
     {
         if (_draggingBar && Bar() is { } bar)
         {
-            var travel = ContentBounds.Height - bar.Height;
-            ScrollOffset = _dragOffset + ((e.Position.Y - _dragStart) / Math.Max(1f, travel) * MaxOffset);
+            var travel = _horizontal ? ContentBounds.Width - bar.Width : ContentBounds.Height - bar.Height;
+            ScrollOffset = _dragOffset + ((Along(e.Position) - _dragStart) / Math.Max(1f, travel) * MaxOffset);
         }
     }
 
@@ -269,18 +311,23 @@ public class ScrollView : UIElement
         }
     }
 
+    private float Along(Vector2 position) => _horizontal ? position.X : position.Y;
+
     /// <summary>The scroll bar thumb, or null when everything fits.</summary>
     private Rect? Bar()
     {
         var view = ContentBounds;
-        if (MaxOffset <= 0f || ContentHeight <= 0f)
+        var (length, content) = _horizontal ? (view.Width, ContentWidth) : (view.Height, ContentHeight);
+        if (MaxOffset <= 0f || content <= 0f)
         {
             return null;
         }
 
-        var height = Math.Max(20f, view.Height * view.Height / ContentHeight);
-        var y = view.Y + ((view.Height - height) * (_offset / MaxOffset));
-        return new Rect(view.X + view.Width - 5f, y, 4f, height);
+        var thumb = Math.Max(20f, length * length / content);
+        var along = (length - thumb) * (_offset / MaxOffset);
+        return _horizontal
+            ? new Rect(view.X + along, view.Y + view.Height - 5f, thumb, 4f)
+            : new Rect(view.X + view.Width - 5f, view.Y + along, 4f, thumb);
     }
 }
 
