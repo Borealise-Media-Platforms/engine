@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -133,6 +133,13 @@ internal sealed class GameViewPanel : IDisposable
         }
 
         _view.EnsureSize();
+        if (_context.PlayMode.TakeFreshScene())
+        {
+            _context.Device.SetRenderTarget(_view.Target);
+            _context.Device.Clear(Color.Black); // the play scene switched this frame and has not run yet
+            return;
+        }
+
         var diagnostics = _context.PlayMode.Diagnostics;
         var gpu = diagnostics?.GpuTimer;
         diagnostics?.SceneRendering();

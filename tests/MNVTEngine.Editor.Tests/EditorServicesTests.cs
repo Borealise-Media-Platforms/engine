@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MNVTEngine.Editor.Services;
@@ -147,9 +147,14 @@ public sealed class EditorServicesTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.mnvt"), """{ "schemaVersion": 1, "name": "Other", "gameObjects": [] }""");
         var play = NewPlayMode();
         play.Play();
+        Assert.True(play.TakeFreshScene()); // the scene Play started has not run a frame: the Game view draws black once
+        play.Tick(0.1);
+        Assert.False(play.TakeFreshScene());
         play.RequestLoad("Scenes/Other.mnvt");
         play.Tick(0.1);
         Assert.Equal("Other", play.PlayScene!.Name);
+        Assert.True(play.TakeFreshScene()); // switched at the end of the tick: not drawn before it runs
+        Assert.False(play.TakeFreshScene());
         Assert.Equal("Untitled", _session.Scene.Name);
         Assert.Throws<ArgumentException>(() => play.RequestLoad("../x.mnvt"));
     }

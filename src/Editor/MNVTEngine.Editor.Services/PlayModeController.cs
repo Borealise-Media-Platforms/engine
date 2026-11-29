@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Timing;
@@ -30,6 +30,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
     private GameClock _clock = new();
     private FixedTimestep _fixed = new(session.Project.FixedTimestep);
     private string? _pendingScene;
+    private bool _freshScene;
     private (string Name, Action<Scene> Build)? _pendingBuild;
     private bool _quitRequested;
     private bool _stepRequested;
@@ -95,7 +96,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
 
         Application.QuitRequested -= OnQuitRequested;
         PlayScene?.Unload(); // its components dispose the bundles they loaded
-        PlayScene = null;
+        (PlayScene, _freshScene) = (null, false);
         _pendingBuild = null; // holds game code: it must not outlive Play Mode (hot reload unloads that code)
         ContentBundles.SetHost(null);
         Diagnostics?.Uninstall();
@@ -238,6 +239,18 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         return PlayScene is null ? 0 : PlayScene.FindObjectsOfType<MissionRunner>().Count(r => changed.Contains(r.Script.Guid) && r.Reload());
     }
 
+    /// <summary>
+    /// True once after a play scene started (Play, or a scene switch): the Game view draws that frame black, as the
+    /// runtime does, because the scene has not run a frame yet (objects that hide or build their UI in their first
+    /// frame would show half set up).
+    /// </summary>
+    public bool TakeFreshScene()
+    {
+        var fresh = _freshScene;
+        _freshScene = false;
+        return fresh;
+    }
+
     /// <summary>Services <see cref="SceneManager.LoadScene"/> inside Play Mode; only the play copy changes.</summary>
     public void RequestLoad(string path)
     {
@@ -321,6 +334,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         carryFrom?.MovePersistentObjectsTo(scene);
         carryFrom?.Unload();
         PlayScene = scene;
+        _freshScene = true;
         scene.Start();
     }
 
