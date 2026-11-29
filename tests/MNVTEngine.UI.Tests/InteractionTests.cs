@@ -376,6 +376,20 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public void HorizontalScrollView_PassesClicksToItsContent()
+    {
+        using var ui = new UIHarness();
+        var clicks = 0;
+        var badge = V.Box(LayoutMode.Row).Size(40, 40).Background(Color.White).HitTest(false); // the tile takes the click
+        badge.RenderScale = 0.8f;
+        var scroll = ui.Context.Root.AddChild(V.HorizontalScroll(V.Column(badge, V.Text("Name")).OnClick(() => clicks++)));
+        scroll.Width = 300;
+        ui.Frame();
+        ui.Click(badge);
+        Assert.Equal(1, clicks);
+    }
+
+    [Fact]
     public void Tooltip_AppearsAfterTheDelay_AndGoesAway()
     {
         using var ui = new UIHarness();
