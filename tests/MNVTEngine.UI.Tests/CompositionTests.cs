@@ -191,6 +191,23 @@ public sealed class CompositionTests
     }
 
     [Fact]
+    public void TextArea_IsTwoWayBound_AndMultiline()
+    {
+        using var ui = new UIHarness();
+        var text = Signal.Create("");
+        var area = V.TextArea(text);
+        ui.Context.Root.AddChild(V.Column(area).Width(300));
+        ui.Frame();
+
+        ui.Click(area);
+        ui.Type("hi");
+        Assert.Equal("hi", text.Value);
+        text.Value = "line one\nline two"; // a newline the field keeps: it is multiline
+        Assert.Equal("line one\nline two", area.Text);
+        Assert.True(area.WordWrap);
+    }
+
+    [Fact]
     public void Dropdown_IsTwoWayBound_ToAnIndex()
     {
         using var ui = new UIHarness();

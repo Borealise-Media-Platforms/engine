@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using MNVTEngine.Reactivity;
 using MNVTEngine.UI.Widgets;
@@ -136,6 +136,22 @@ public static partial class V
         var field = TextField(value, placeholder, onSubmit);
         field.Password = true;
         return field;
+    }
+
+    /// <summary>A multi-line text box, two-way bound: Enter makes a new line (no submit), long lines wrap unless <paramref name="wordWrap"/> is off.</summary>
+    public static TextArea TextArea(Signal<string> value, string placeholder = "", int maxLength = 0, bool wordWrap = true)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var area = new TextArea { Placeholder = placeholder, MaxLength = maxLength, WordWrap = wordWrap };
+        area.Bind(() => value.Value, (a, v) =>
+        {
+            if (a.Text != v)
+            {
+                a.Text = v;
+            }
+        });
+        area.TextChanged += t => value.Value = t;
+        return area;
     }
 
     public static Toggle Switch(Signal<bool> value, string text = "") => TwoWay(new Toggle { Text = text }, value);
