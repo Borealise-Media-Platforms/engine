@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Reactivity;
@@ -414,6 +414,17 @@ public sealed class CompositionTests
         // Clicking three quarters along the drawn slider sets three quarters of the range.
         ui.Click(slider.ToContext(new Vector2(slider.Bounds.X + (slider.Bounds.Width * 0.75f), slider.Bounds.Center.Y)));
         Assert.InRange(slider.Value, 70f, 80f); // the thumb's inset moves the exact value a little
+    }
+
+    [Fact]
+    public void SliderLevel_ClampsToTheUnitRange()
+    {
+        var slider = new Slider();
+        Assert.Equal(0f, slider.Level);
+        slider.Level = 1.4f;
+        Assert.Equal(1f, slider.Level);
+        slider.Level = -0.2f;
+        Assert.Equal(0f, slider.Level);
     }
 
     [Fact]

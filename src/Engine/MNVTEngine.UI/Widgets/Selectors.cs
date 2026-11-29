@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Mathematics;
@@ -10,7 +10,7 @@ namespace MNVTEngine.UI.Widgets;
 /// <summary>Picks a value between <see cref="Minimum"/> and <see cref="Maximum"/> by dragging, clicking the track, or arrow keys when focused.</summary>
 public class Slider : UIElement
 {
-    private float _value, _minimum, _maximum = 1f, _step;
+    private float _value, _minimum, _maximum = 1f, _step, _level;
 
     public Slider() => Focusable = true;
 
@@ -38,6 +38,18 @@ public class Slider : UIElement
 
     /// <summary>Snapping interval (0 = continuous); also the arrow-key increment (else 1/20 of the range).</summary>
     public float Step { get => _step; set => SetVisual(ref _step, value); }
+
+    /// <summary>
+    /// A live meter painted over the track, 0 to 1 of its width (0 hides it and the slider looks normal). Used for a
+    /// signal the value sets a threshold on, like an input-sensitivity slider that shows the microphone's loudness.
+    /// </summary>
+    public float Level { get => _level; set => SetVisual(ref _level, Math.Clamp(value, 0f, 1f)); }
+
+    /// <summary>The meter's colour below the slider's value; null falls back to the faded foreground.</summary>
+    public Color? LevelColor { get; set; }
+
+    /// <summary>The meter's colour once it reaches the slider's value; null falls back to the accent.</summary>
+    public Color? LevelActiveColor { get; set; }
 
     public event Action<float>? ValueChanged;
 
@@ -84,7 +96,16 @@ public class Slider : UIElement
         var trackHeight = 6f;
         var track = new Rect(box.X + 8f, box.Y + ((box.Height - trackHeight) / 2f), Math.Max(0f, box.Width - 16f), trackHeight);
         painter.FillRect(track, style.Background, trackHeight / 2f);
-        painter.FillRect(new Rect(track.X, track.Y, track.Width * fraction, trackHeight), style.Accent, trackHeight / 2f);
+        if (_level > 0f)
+        {
+            var hot = _level >= fraction; // the loudness has passed the threshold the knob marks
+            var colour = (hot ? LevelActiveColor ?? style.Accent : LevelColor ?? style.Foreground with { A = style.Foreground.A * 0.3f });
+            painter.FillRect(new Rect(track.X, track.Y, track.Width * _level, trackHeight), colour, trackHeight / 2f);
+        }
+        else
+        {
+            painter.FillRect(new Rect(track.X, track.Y, track.Width * fraction, trackHeight), style.Accent, trackHeight / 2f);
+        }
         var knob = MathF.Min(box.Height, 18f);
         var center = new Vector2(track.X + (track.Width * fraction), box.Y + (box.Height / 2f));
         painter.FillRect(new Rect(center.X - (knob / 2f), center.Y - (knob / 2f), knob, knob), Color.White, knob / 2f);
