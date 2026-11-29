@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using System.Diagnostics;
 
@@ -88,5 +88,41 @@ public sealed class LinkTimingTests
 
         Assert.Equal(1, received);
         Assert.InRange(clock.ElapsedMilliseconds, 0, 400); // woken by the datagram, not by the timeout
+    }
+
+    [Fact]
+    public void AClientTickingOncePerFrame_MeasuresTheNetwork_NotItsFrameTime()
+    {
+        using var server = new GalaxyServer();
+        int port = server.Start(0, maxClients: 2).Port;
+        using var stop = new CancellationTokenSource();
+        var serverThread = new Thread(() =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                server.Tick();
+                server.Service(5); // pongs leave as soon as pings arrive
+            }
+        });
+        serverThread.Start();
+        try
+        {
+            using var client = new GalaxyClient();
+            Assert.True(client.Connect("127.0.0.1", port));
+            var clock = Stopwatch.StartNew();
+            while (client.RoundTripMs is null && clock.ElapsedMilliseconds < 5000)
+            {
+                client.Tick();
+                Thread.Sleep(60); // a slow frame: the pong waits for the next tick
+            }
+
+            Assert.NotNull(client.RoundTripMs);
+            Assert.InRange(client.RoundTripMs.Value, 0, 30); // stamped when it arrived, not when the next frame read it (~60)
+        }
+        finally
+        {
+            stop.Cancel();
+            serverThread.Join();
+        }
     }
 }

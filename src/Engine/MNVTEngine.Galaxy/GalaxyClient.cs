@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using System.Diagnostics;
 using System.Net;
@@ -23,8 +23,9 @@ public enum GalaxyClientState
 
 /// <summary>
 /// A game client's end of a Galaxy connection to one server. Call <see cref="Connect"/>, then <see cref="Tick"/> once
-/// per frame to pump the socket, and <see cref="Send"/> to send messages. All work happens on the calling thread;
-/// the client starts no threads. A received <see cref="Message"/> is valid only for the duration of the
+/// per frame to pump the socket, and <see cref="Send"/> to send messages. All work happens on the calling thread,
+/// except one background thread that only takes datagrams off the socket and notes when they arrived (so the round trip
+/// is the network's, not the frame rate's). A received <see cref="Message"/> is valid only for the duration of the
 /// <see cref="MessageReceived"/> handler and is recycled afterwards.
 /// </summary>
 public sealed partial class GalaxyClient : IDisposable
@@ -34,10 +35,10 @@ public sealed partial class GalaxyClient : IDisposable
 
     private readonly ILogger _logger;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly byte[] _receiveBuffer = new byte[GalaxyConstants.MaxDatagramSize];
     private readonly List<Message> _inbound = [];
 
     private UdpTransport? _transport;
+    private DatagramReceiver? _receiver;
     private IPEndPoint? _server;
     private ECDiffieHellman? _keyExchange;
     private byte[] _clientPublicKey = [];
@@ -85,6 +86,7 @@ public sealed partial class GalaxyClient : IDisposable
         Reset();
         _transport = new UdpTransport();
         _transport.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
+        _receiver = new DatagramReceiver(_transport, _clock, _logger);
         _server = server;
         _pinnedServerKey = pinnedServerKey.ToArray();
         _cookie = [];
@@ -120,7 +122,7 @@ public sealed partial class GalaxyClient : IDisposable
         }
 
         long now = _clock.ElapsedMilliseconds;
-        PumpReceive(now);
+        PumpReceive();
 
         if (State == GalaxyClientState.Connecting)
         {
@@ -140,16 +142,23 @@ public sealed partial class GalaxyClient : IDisposable
         }
     }
 
-    private void PumpReceive(long now)
+    /// <summary>Handles what arrived since the last tick, each at its arrival time (a pong's round trip ends when it arrived).</summary>
+    private void PumpReceive()
     {
-        for (int i = 0; i < 256 && _transport!.TryReceive(_receiveBuffer, out int length, out IPEndPoint remote); i++)
+        for (int i = 0; i < 256 && _receiver!.TryTake(out ReceivedDatagram datagram); i++)
         {
-            if (length < 1 || !remote.Equals(_server))
+            try
             {
-                continue;
+                if (datagram.Length >= 1 && datagram.Remote.Equals(_server))
+                {
+                    HandleDatagram(datagram.Buffer.AsSpan(0, datagram.Length), datagram.ArrivedMs);
+                }
+            }
+            finally
+            {
+                DatagramReceiver.Return(datagram);
             }
 
-            HandleDatagram(_receiveBuffer.AsSpan(0, length), now);
             if (State == GalaxyClientState.Disconnected)
             {
                 return;
@@ -285,6 +294,8 @@ public sealed partial class GalaxyClient : IDisposable
         _connection = null;
         _keyExchange?.Dispose();
         _keyExchange = null;
+        _receiver?.Dispose(); // stopped before its socket closes
+        _receiver = null;
         _transport?.Dispose();
         _transport = null;
         _server = null;

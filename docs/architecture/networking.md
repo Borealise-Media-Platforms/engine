@@ -19,7 +19,9 @@ out. It depends only on `core`.
 
 ## Using it
 
-A client pumps the socket once per frame; a server is usually driven by the dedicated-server loop.
+A client handles the socket once per frame (`Tick`); a server is usually driven by the dedicated-server loop. A
+background thread in the client only takes datagrams off the socket and notes when each arrived; messages still reach
+`MessageReceived` on the thread that calls `Tick`.
 
 ```csharp
 // Raw client (in the game loop)
@@ -125,8 +127,9 @@ A side only sees a ping when it reads its socket. `GameServer.Run` therefore rea
 Pings are answered at once, so a 30 Hz server does not add up to 33 ms to every round trip.
 
 Messages taken in that way reach `OnMessage` between ticks, on the same thread. A server driving `GalaxyServer`
-itself should call `Service` while it waits. The client reads once per frame, so a measured round trip can still
-include up to one client frame.
+itself should call `Service` while it waits. The client handles a pong at the time it arrived, not at its next frame,
+so its round trip is the network's. The server's measured round trip to a client can still include up to one client
+frame, because the client answers pings in `Tick`.
 
 **Probing before connecting.** `GalaxyProbe.PingAsync(endpoint, timeout)` measures the round trip to a server without
 a handshake, so a game can pick the nearest of several servers (regions) first. The probe is 13 bytes (type 6, the
