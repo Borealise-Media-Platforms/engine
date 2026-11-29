@@ -49,17 +49,19 @@ when its sources are compiled into the game). Otherwise its fields silently keep
 
 **Per-project keep rules (`obfuscation.json`).** A game can keep its own symbols from rename with an
 `obfuscation.json` next to its project: the build merges its rules into the preservation rules. Each rule matches by
-`assembly`, `namespace`, `type` and `member` globs and lists the `features` to keep (`rename`, `strings`, …). This is
-how a game keeps the member names of its JSON wire contracts (the response and request DTOs sent through
-`MNVTEngine.Http`) while its types and the rest of its code stay obfuscated:
+`assembly`, `namespace`, `type` and `member` globs, narrows to a `kind` (`property`, `method`, …), and lists the
+`features` to keep (`rename`, `strings`, …). This is how a game keeps the property names of its JSON wire contracts
+(the response and request DTOs sent through `MNVTEngine.Http`) while its types and the rest of its code stay obfuscated:
 
 ```json
 { "schemaVersion": 1, "rules": [
-    { "namespace": "Game.Shared.Contracts", "member": "*", "features": ["rename"], "reason": "JSON wire contract member names are the serializer keys" } ] }
+    { "namespace": "Game.Shared.Contracts", "member": "*", "kind": "property", "features": ["rename"], "reason": "JSON wire contract property names are the serializer keys" } ] }
 ```
 
-A member rule (one with `member`) keeps the matched members' names but still renames the type, so the wire format
-survives without revealing the type names. The rule file follows the obfuscator's rule schema
+Keep as little as the serializer needs: `kind: "property"` keeps the DTO properties but still renames the types,
+methods and constants, so endpoint-path constants and internal API helpers in the same namespace stay obfuscated — a
+rule without a `kind` (default `any`) would keep those too and expose them in a decompiler. The rule file follows the
+obfuscator's rule schema
 ([`PreservationRule`](../../src/Tooling/MNVTEngine.Obfuscation/Rules/PreservationRule.cs)).
 
 ## JIT vs. ahead-of-time
