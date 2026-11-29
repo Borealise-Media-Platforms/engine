@@ -130,7 +130,7 @@ return GameApplication.Run(args,
 - **Project discovery:** the host uses the project path argument, or else the single `.mnvtproj` next to the executable.
 - **Options:** `--frames N` exits after N frames, `--screenshot file.png` saves the last frame, and `--gpu-validation` enables the Vulkan validation layer. Exit code 4 means no Vulkan 1.4 GPU or driver was found.
 - **Exit codes:** 0 ok, 1 GPU resource leak, 2 project or startup scene unreadable.
-- **Scene switching:** `SceneManager.LoadScene(path)` switches at the end of the frame. A broken target scene is logged and the current scene keeps running.
+- **Scene switching:** `SceneManager.LoadScene(path)` switches at the end of the frame. A broken target scene is logged and the current scene keeps running. The frame in which a scene switches in is drawn black. Objects that set themselves up in their first `Start`/`LateUpdate` (an avatar hidden until placed, UI built on arrival) are not shown half set up for that one frame. Without the black frame, the new scene showed through a fade overlay rebuilt in `OnMovedToScene`.
 - **Content still loading:** `SceneManager.PendingAssetLoads` counts textures decoding in the background (streamed
   levels, `streaming.textures`). Keep a loading screen up until it reads 0 for a couple of drawn frames: then what the
   scene draws is in at the quality it is drawn. Hosts that do not stream (the editor, the Player) report 0.

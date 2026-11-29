@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-29.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -233,7 +233,14 @@ public sealed partial class GameRuntime(
     {
         StartFrame();
         var gpu = _options.Diagnostics?.GpuTimer;
-        if (CurrentScene is not null && !PresentationCoversScene)
+        var fresh = _freshScene;
+        _freshScene = false;
+        if (fresh)
+        {
+            _device.SetRenderTarget(null);
+            _device.Clear(Mathematics.Color.Black); // just switched: what sets itself up in its first frame (hidden avatars, UI built then) would show unsettled for a frame
+        }
+        else if (CurrentScene is not null && !PresentationCoversScene)
         {
             using var sample = Core.Diagnostics.Profiler.Sample("Render");
             using var gpuScope = new GpuScope(gpu, "Scene");
@@ -388,6 +395,9 @@ public sealed partial class GameRuntime(
         _options.Overlay?.BeginFrame();
     }
 
+    /// <summary>A scene switched in during this frame's update; its first frame is drawn black.</summary>
+    private bool _freshScene;
+
     private void SwitchTo(Scene next)
     {
         next.Logger = loggerFactory.CreateLogger($"Scene.{next.Name}");
@@ -403,6 +413,7 @@ public sealed partial class GameRuntime(
         }
 
         // DontDestroyOnLoad objects move in once the new scene's services exist, before the old scene is torn down.
+        _freshScene = true;
         CurrentScene?.MovePersistentObjectsTo(next);
         CurrentScene?.Unload();
         CurrentScene = next;
