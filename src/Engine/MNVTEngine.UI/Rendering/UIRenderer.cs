@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Runtime.CompilerServices;
 using MNVTEngine.Graphics;
@@ -156,7 +156,7 @@ public sealed class UIRenderer : IDisposable
         if (transformed)
         {
             // The element's own clip comes from its parent and stays put; what it draws and clips moves with it.
-            painter.PushClip(element.PaintClip);
+            painter.PushClip(element.PaintClip, element.PaintRound.Box, element.PaintRound.Radius);
             painter.PushTransform(element.Translate, element.RenderScale, element.Bounds.Center);
         }
 
@@ -186,7 +186,7 @@ public sealed class UIRenderer : IDisposable
     {
         if (!transformed)
         {
-            painter.PushClip(element.PaintClip);
+            painter.PushClip(element.PaintClip, element.PaintRound.Box, element.PaintRound.Radius);
         }
     }
 

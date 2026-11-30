@@ -33,6 +33,10 @@ stb_truetype skips GPOS kerning inside extension lookups (type 9), which current
 - **Bitmap glyphs, not SDF/MSDF.** Glyphs are rasterized at the exact pixel size they are drawn at (UI scale and DPI included), so text is sharp, and the sprite shader is reused. SDF would only pay off for heavy zooming of world-space text; it can be added behind the atlas later.
 - **One atlas texture for text and UI shapes.** Glyphs, a white block and generated corner pieces share 1024x1024 pages, so a whole UI is usually one draw call.
 - **Clipping on the CPU.** Rectangles are clipped by trimming quads and their UVs, so scroll views do not split batches.
+- **Rounded clips.** An element with `Overflow.Clip` (`.Clip()`) and a corner radius cuts its children to its rounded
+  shape: quads reaching into a corner are cut in rows one pixel high, the partly covered pixel at either end drawn at
+  its coverage, so the curve is smooth and the batch stays one draw. Layout carries the nearest such ancestor
+  (`PaintRound`); a clip inside it keeps it.
 - **Built-in font.** Source Sans 3 Regular (SIL OFL 1.1), embedded in `MNVTEngine.Graphics`, is used when no font is set.
 - **Project placement.**
   - `MNVTEngine.Graphics/Text`: fonts, atlas, layout and text drawing, usable by debug tools, world labels and loading screens without the UI.

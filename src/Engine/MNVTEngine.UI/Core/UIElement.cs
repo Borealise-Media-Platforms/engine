@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Mathematics;
@@ -180,6 +180,12 @@ public partial class UIElement
 
     /// <summary>The clip the element's own drawing uses (its parent's child clip).</summary>
     internal Rect PaintClip { get; set; }
+
+    /// <summary>The rounded box (and its radius) the element's own drawing is cut to: the nearest clipping ancestor with a radius.</summary>
+    internal (Rect Box, float Radius) PaintRound { get; set; }
+
+    /// <summary>The rounded box its children are cut to: its own with <see cref="Overflow.Clip"/> and a radius, else <see cref="PaintRound"/>.</summary>
+    internal (Rect Box, float Radius) ChildRound { get; set; }
 
     /// <summary>The clip its children draw within: <see cref="ClipBounds"/> with <see cref="Overflow.Clip"/>, else the parent's.</summary>
     internal Rect ChildClip { get; set; }

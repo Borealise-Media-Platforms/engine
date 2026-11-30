@@ -19,7 +19,7 @@ public sealed partial class UIPainter
     private readonly GlyphAtlas _atlas;
     private readonly List<SpriteVertex> _vertices;
     private readonly List<UIDrawRun> _runs;
-    private readonly Stack<Rect> _clips = new();
+    private readonly Stack<(Rect Clip, Rect Round, float Radius)> _clips = new();
     private readonly Stack<float> _opacity = new();
     private readonly Stack<(float Scale, Vector2 Offset)> _transforms = new();
     private Rect _clip;
@@ -46,11 +46,11 @@ public sealed partial class UIPainter
     /// <summary>Restricts drawing to <paramref name="logical"/> (intersected with the current clip) until <see cref="PopClip"/>.</summary>
     public void PushClip(Rect logical)
     {
-        _clips.Push(_clip);
+        _clips.Push((_clip, _round, _roundRadius));
         _clip = LayoutEngine.Intersect(_clip, Transform(Scale(logical)));
     }
 
-    public void PopClip() => _clip = _clips.Pop();
+    public void PopClip() => (_clip, _round, _roundRadius) = _clips.Pop();
 
     /// <summary>
     /// Moves and scales everything drawn (and clips pushed) until <see cref="PopTransform"/>: by
@@ -311,9 +311,19 @@ public sealed partial class UIPainter
             return;
         }
 
+        Clipped(texture, dest, src, tl, tr, br, bl, x0, y0, x1, y1);
+    }
+
+    /// <summary>
+    /// Appends the part <paramref name="x0"/>..<paramref name="y1"/> (framebuffer pixels, inside the clip) of a quad
+    /// placed at <paramref name="dest"/>, its alpha times <paramref name="coverage"/> (a pixel a rounded clip half cuts).
+    /// </summary>
+    private void Piece(Texture2D texture, Rect dest, Rect src, Color tl, Color tr, Color br, Color bl, float x0, float y0, float x1, float y1, float coverage)
+    {
+        var alpha = _alpha * coverage;
         float U(float x) => (src.X + ((x - dest.X) / dest.Width * src.Width)) / texture.Width;
         float V(float y) => (src.Y + ((y - dest.Y) / dest.Height * src.Height)) / texture.Height;
-        var solid = tl == tr && tl == br && tl == bl ? new Color(tl.R, tl.G, tl.B, tl.A * _alpha).ToRgba32() : 0u; // glyphs and boxes skip the blend
+        var solid = tl == tr && tl == br && tl == bl ? new Color(tl.R, tl.G, tl.B, tl.A * alpha).ToRgba32() : 0u; // glyphs and boxes skip the blend
         uint At(float x, float y)
         {
             if (solid != 0u)
@@ -323,7 +333,7 @@ public sealed partial class UIPainter
 
             var (fx, fy) = ((x - dest.X) / dest.Width, (y - dest.Y) / dest.Height); // clipping trims the blend too
             var c = Color.Lerp(Color.Lerp(tl, tr, fx), Color.Lerp(bl, br, fx), fy);
-            return new Color(c.R, c.G, c.B, c.A * _alpha).ToRgba32();
+            return new Color(c.R, c.G, c.B, c.A * alpha).ToRgba32();
         }
 
         _vertices.Add(new SpriteVertex(new Vector2(x0, y0), new Vector2(U(x0), V(y0)), At(x0, y0)));

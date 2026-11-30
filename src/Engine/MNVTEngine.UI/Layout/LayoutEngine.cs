@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Mathematics;
 
@@ -174,6 +174,8 @@ public static class LayoutEngine
         element.PaintClip = parentClip;
         element.ClipBounds = Intersect(parentClip, bounds);
         element.ChildClip = element.Overflow == Overflow.Clip ? element.ClipBounds : parentClip;
+        element.PaintRound = element.Parent is { } parent && parent.ChildClip == parentClip ? parent.ChildRound : default; // overlays get their own clip
+        element.ChildRound = element.Overflow == Overflow.Clip && style.CornerRadius > 0f ? (bounds, style.CornerRadius) : element.PaintRound;
         element.ArrangeChildren();
     }
 

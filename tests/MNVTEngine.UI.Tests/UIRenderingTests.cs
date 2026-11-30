@@ -131,6 +131,25 @@ public sealed class UIRenderingTests
     }
 
     [Fact]
+    public void AClippingPanelWithARadius_CutsItsChildren_ToItsRoundedShape()
+    {
+        Run((device, renderer) =>
+        {
+            using var ui = new UIHarness(W, H);
+            var card = ui.Context.Root.AddChild(new Panel { Left = 40, Top = 40, Width = 120, Height = 80, CornerRadius = 24, Overflow = Overflow.Clip });
+            card.AddChild(new Panel { Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), BackgroundColor = Color.Red });
+
+            var pixels = Frame(device, renderer, ui);
+            Assert.True(Pixel(pixels, 100, 80).R > 0.9f, "the middle is drawn");
+            Assert.True(Pixel(pixels, 100, 41).R > 0.9f, "the top edge between the corners is drawn");
+            Assert.True(Pixel(pixels, 42, 42).R < 0.05f, "the top-left corner is cut");
+            Assert.True(Pixel(pixels, 157, 117).R < 0.05f, "the bottom-right corner is cut");
+            var edge = Pixel(pixels, 47, 46).R; // on the curve: about 42% covered
+            Assert.InRange(edge, 0.05f, 0.95f);
+        });
+    }
+
+    [Fact]
     public void HugePills_AndFieldsShorterThanALine_Paint()
     {
         Run((device, renderer) =>
