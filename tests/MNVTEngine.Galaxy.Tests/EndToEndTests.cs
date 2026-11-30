@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 
@@ -88,6 +88,45 @@ public sealed class EndToEndTests
         Assert.Equal(DisconnectReason.ProtocolError, dropped);
         Assert.Equal(10, received);
     }
+
+    [Fact]
+    public void AClientKickedByAHandler_GetsNoMoreOfItsDatagramDelivered_AndIsDisconnectedOnce()
+    {
+        using var server = new GalaxyServer();
+        int port = server.Start(0, maxClients: 8).Port;
+        var received = 0;
+        server.MessageReceived += (id, _) =>
+        {
+            received++;
+            server.Disconnect(id);
+        };
+        var disconnects = 0;
+        server.ClientDisconnected += (_, _) => disconnects++;
+
+        using var client = new GalaxyClient();
+        bool connected = false;
+        client.Connected += () => connected = true;
+        Assert.True(client.Connect("127.0.0.1", port));
+        Pump(server, client, () => connected, 5000);
+
+        for (var i = 0; i < 3; i++) // coalesced into one datagram
+        {
+            client.Send(Message.Create(1), DeliveryMethod.Unreliable);
+        }
+
+        Pump(server, client, () => disconnects > 0, 2000);
+        Pump(server, client, () => false, 100);
+        Assert.Equal(1, received);
+        Assert.Equal(1, disconnects);
+        Assert.Empty(server.Clients);
+    }
+
+    [Theory]
+    [InlineData(null, 100)]
+    [InlineData(40.0, 100)]
+    [InlineData(200.0, 300)]
+    public void Retransmits_WaitLongerOnASlowLink(double? roundTripMs, long expected) =>
+        Assert.Equal(expected, Reliability.ReliableChannel.RetransmitAfter(roundTripMs));
 
     [Fact]
     public void Server_RefusesConnections_BeyondItsLimit()

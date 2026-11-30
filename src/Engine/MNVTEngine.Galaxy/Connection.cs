@@ -26,6 +26,8 @@ internal sealed partial class Connection : IDisposable
     private readonly ReliableChannel _reliable = new();
     private readonly MessageReassembler _reassembler = new();
     private readonly List<byte[]> _delivered = [];
+    private readonly List<ushort> _due = [];
+    private bool _pongQueued;
     private readonly ILogger _logger;
 
     private const int PlaintextBudget = GalaxyConstants.MaxDatagramSize - HeaderSize - SessionCrypto.TagSize;
@@ -148,7 +150,8 @@ internal sealed partial class Connection : IDisposable
     /// timed out and the connection must be dropped.</summary>
     public bool Tick(long nowMs)
     {
-        foreach (ushort sequence in _reliable.CollectRetransmits(nowMs))
+        _reliable.CollectRetransmits(nowMs, ReliableChannel.RetransmitAfter(Timing.RoundTripMs), _due);
+        foreach (ushort sequence in _due)
         {
             byte[]? payload = _reliable.PayloadOf(sequence);
             if (payload is not null)
@@ -222,6 +225,14 @@ internal sealed partial class Connection : IDisposable
             ParseFrame(plain.Slice(offset, frameLength), nowMs, inbound, ref remoteClosed);
             offset += frameLength;
         }
+
+        if (_pongQueued)
+        {
+            // answered now: waiting for this side's next tick would add to the peer's round trip. Once per datagram,
+            // so a datagram packed with pings is not answered with as many datagrams.
+            _pongQueued = false;
+            Flush(nowMs);
+        }
     }
 
     private void ParseFrame(ReadOnlySpan<byte> frame, long nowMs, List<Message> inbound, ref bool remoteClosed)
@@ -246,7 +257,7 @@ internal sealed partial class Connection : IDisposable
                     frame[2..10].CopyTo(pong[2..]);
                     BinaryPrimitives.WriteInt64LittleEndian(pong[10..], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                     EnqueueFrame(pong, nowMs);
-                    Flush(nowMs); // answered now: waiting for this side's next tick would add to the peer's round trip
+                    _pongQueued = true;
                 }
                 else if (frame.Length == 18 && (ControlOpcode)frame[1] == ControlOpcode.Pong)
                 {

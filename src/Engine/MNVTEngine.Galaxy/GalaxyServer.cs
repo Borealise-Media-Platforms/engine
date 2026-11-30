@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Net;
@@ -112,10 +112,10 @@ public sealed partial class GalaxyServer : IDisposable
         }
     }
 
-    /// <summary>Disconnects one client, telling it best-effort.</summary>
     /// <summary>The smoothed round trip to a client in milliseconds; null for an unknown client or before the first measurement.</summary>
     public double? RoundTripMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? peer.Connection.Timing.RoundTripMs : null;
 
+    /// <summary>Disconnects one client, telling it best-effort.</summary>
     public void Disconnect(uint clientId)
     {
         if (_peers.TryGetValue(clientId, out Peer? peer))
@@ -327,21 +327,30 @@ public sealed partial class GalaxyServer : IDisposable
 
         foreach (Message message in _inbound)
         {
-            if (++count <= MaxMessagesPerSecond)
+            // A handler may disconnect the client (a kick): the rest of its datagram is not delivered.
+            if (ReferenceEquals(_peers.GetValueOrDefault(connectionId), peer))
             {
-                MessageReceived?.Invoke(connectionId, message);
-            }
-            else
-            {
-                DroppedOverBudget++;
+                if (++count <= MaxMessagesPerSecond)
+                {
+                    MessageReceived?.Invoke(connectionId, message);
+                }
+                else
+                {
+                    DroppedOverBudget++;
+                }
             }
 
             message.Release();
         }
 
         _inbound.Clear();
+        if (!ReferenceEquals(_peers.GetValueOrDefault(connectionId), peer))
+        {
+            return; // removed meanwhile: already told, and its budget forgotten
+        }
+
         _inboundBudget[connectionId] = (secondStart, count);
-        if (count > (long)MaxMessagesPerSecond * GalaxyConstants.FloodFactor && _peers.ContainsKey(connectionId))
+        if (count > (long)MaxMessagesPerSecond * GalaxyConstants.FloodFactor)
         {
             LogFlooding(_logger, connectionId, count);
             peer.Connection.SendDisconnect(now);

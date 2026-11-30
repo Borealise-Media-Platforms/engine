@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 namespace MNVTEngine.Galaxy.Reliability;
 
@@ -54,14 +54,19 @@ internal sealed class ReliableChannel
         return true;
     }
 
-    /// <summary>Returns the sequences whose retransmit timer has elapsed, resetting their timers. The caller resends
-    /// each with <see cref="PayloadOf"/>.</summary>
-    public List<ushort> CollectRetransmits(long nowMs)
+    /// <summary>The wait for an acknowledgement before a resend: <see cref="GalaxyConstants.RetransmitMilliseconds"/>, or
+    /// one and a half round trips on a slower link, where a fixed 100 ms resent every reliable message at least once.</summary>
+    public static long RetransmitAfter(double? roundTripMs) =>
+        Math.Max(GalaxyConstants.RetransmitMilliseconds, (long)((roundTripMs ?? 0) * 1.5));
+
+    /// <summary>Fills <paramref name="due"/> with the sequences unacknowledged for <paramref name="retransmitMs"/>,
+    /// resetting their timers. The caller resends each with <see cref="PayloadOf"/>.</summary>
+    public void CollectRetransmits(long nowMs, long retransmitMs, List<ushort> due)
     {
-        List<ushort> due = [];
+        due.Clear();
         foreach ((ushort sequence, Outstanding entry) in _outstanding)
         {
-            if (nowMs - entry.LastSentMs >= GalaxyConstants.RetransmitMilliseconds)
+            if (nowMs - entry.LastSentMs >= retransmitMs)
             {
                 due.Add(sequence);
             }
@@ -71,8 +76,6 @@ internal sealed class ReliableChannel
         {
             _outstanding[sequence] = new Outstanding(_outstanding[sequence].Data, nowMs);
         }
-
-        return due;
     }
 
     public byte[]? PayloadOf(ushort sequence) => _outstanding.TryGetValue(sequence, out var entry) ? entry.Data : null;

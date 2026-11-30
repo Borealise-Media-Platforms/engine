@@ -98,7 +98,8 @@ reliable payload, or an acknowledgement.
 
 - **Unreliable** — sent once, may be lost or reordered. For state replaced every tick (positions, inputs).
 - **Reliable** — retransmitted until acknowledged and delivered in send order, using sequence numbers with selective
-  acknowledgement (a latest-received sequence plus a 32-bit bitfield) and a retransmit timer. The reliable stream
+  acknowledgement (a latest-received sequence plus a 32-bit bitfield) and a retransmit timer (100 ms, or one and a
+  half measured round trips on a slower link, so a long ping does not resend everything). The reliable stream
   begins at sequence 0; a message that arrives before its predecessors waits in a reorder buffer, and the receiver
   never acknowledges a message it dropped for lack of buffer, so a dropped one is retransmitted.
 - **Fragmentation.** A message body above one datagram (up to 64 KB) is split into fragments, each in its own frame,
