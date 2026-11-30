@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MNVTEngine.Graphics;
@@ -90,6 +90,23 @@ public sealed class UIRenderingTests
             var rebuilds = ui.Context.Statistics.GeometryRebuilds;
             Frame(device, renderer, ui);
             Assert.Equal(rebuilds, ui.Context.Statistics.GeometryRebuilds); // nothing changed: geometry reused
+        });
+    }
+
+    [Fact]
+    public void AnImage_FillsItsBox_WithRoundedCorners()
+    {
+        Run((device, renderer) =>
+        {
+            using var texture = device.CreateTexture(MNVTEngine.Graphics.Image.Solid(32, 18, Color.White), SamplerState.LinearClamp, "wide"); // 16:9 into a square
+            using var ui = new UIHarness(W, H);
+            ui.Context.Root.AddChild(new MNVTEngine.UI.Widgets.Image { Texture = texture, ScaleMode = ImageScaleMode.Fill, Left = 40, Top = 40, Width = 100, Height = 100, CornerRadius = 20 });
+
+            var pixels = Frame(device, renderer, ui);
+            Assert.True(Pixel(pixels, 90, 90).R > 0.9f, "the middle is drawn");
+            Assert.True(Pixel(pixels, 90, 41).R > 0.9f, "it covers the box (cropped, not letterboxed)");
+            Assert.True(Pixel(pixels, 42, 42).R < 0.1f, "the corner is cut");
+            Assert.True(Pixel(pixels, 30, 90).R < 0.1f, "nothing past the box");
         });
     }
 

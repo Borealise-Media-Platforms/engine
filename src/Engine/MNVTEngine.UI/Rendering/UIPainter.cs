@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Graphics;
 using MNVTEngine.Graphics.Text;
@@ -143,8 +143,12 @@ public sealed partial class UIPainter
         Solid(new Rect(r.X + r.Width - t, r.Y + radius, t, r.Height - (2 * radius)), color);
     }
 
-    /// <summary>Draws a texture into <paramref name="logical"/>; <paramref name="source"/> in texels (top-left origin), null for all.</summary>
-    public void DrawImage(Texture2D texture, Rect logical, Color tint, Rect? source = null)
+    /// <summary>
+    /// Draws a texture into <paramref name="logical"/>; <paramref name="source"/> in texels (top-left origin), null for
+    /// all. A <paramref name="cornerRadius"/> rounds it, cut in strips as <see cref="FillBackdrop"/> is (no
+    /// anti-aliasing on the curve).
+    /// </summary>
+    public void DrawImage(Texture2D texture, Rect logical, Color tint, Rect? source = null, float cornerRadius = 0f)
     {
         ArgumentNullException.ThrowIfNull(texture);
         var src = source ?? new Rect(0, 0, texture.Width, texture.Height);
@@ -153,7 +157,29 @@ public sealed partial class UIPainter
             src = new Rect(src.X, texture.Height - src.Y, src.Width, -src.Height);
         }
 
-        Quad(texture, Scale(logical), src, tint);
+        var r = Scale(logical);
+        var radius = MathF.Max(0f, MathF.Min(MathF.Round(cornerRadius * PixelScale), MathF.Floor(MathF.Min(r.Width, r.Height) / 2f)));
+        if (radius <= 0f || r.Width <= 0f || r.Height <= 0f)
+        {
+            Quad(texture, r, src, tint);
+            return;
+        }
+
+        void Piece(float x0, float y0, float x1, float y1) => Quad(texture, new Rect(x0, y0, x1 - x0, y1 - y0),
+            new Rect(src.X + ((x0 - r.X) / r.Width * src.Width), src.Y + ((y0 - r.Y) / r.Height * src.Height),
+                (x1 - x0) / r.Width * src.Width, (y1 - y0) / r.Height * src.Height), tint);
+
+        var (right, bottom) = (r.X + r.Width, r.Y + r.Height);
+        Piece(r.X, r.Y + radius, right, bottom - radius);
+        const float Step = 1f;
+        for (var y = 0f; y < radius; y += Step)
+        {
+            var h = MathF.Min(Step, radius - y);
+            var dy = radius - (y + (h / 2f));
+            var inset = radius - MathF.Sqrt(MathF.Max(0f, (radius * radius) - (dy * dy)));
+            Piece(r.X + inset, r.Y + y, right - inset, r.Y + y + h);
+            Piece(r.X + inset, bottom - y - h, right - inset, bottom - y);
+        }
     }
 
     /// <summary>

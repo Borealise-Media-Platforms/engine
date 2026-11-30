@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Graphics;
 using MNVTEngine.Graphics.Text;
@@ -115,18 +115,25 @@ public class Image : UIElement
         }
 
         var box = ContentBounds;
-        var size0 = SourceSize(texture);
-        var aspect = size0.Y > 0 ? size0.X / size0.Y : 1f;
+        var source = _sourceRect ?? new Rect(0, 0, texture.Width, texture.Height);
+        var aspect = source.Height > 0 ? source.Width / source.Height : 1f;
         var rect = box;
-        if (ScaleMode != ImageScaleMode.Stretch && box.Height > 0)
+        if (ScaleMode == ImageScaleMode.Fit && box.Height > 0)
         {
-            var fitWidth = (box.Width / box.Height > aspect) == (ScaleMode == ImageScaleMode.Fit);
-            var size = fitWidth ? new Vector2(box.Height * aspect, box.Height) : new Vector2(box.Width, box.Width / aspect);
+            var size = box.Width / box.Height > aspect ? new Vector2(box.Height * aspect, box.Height) : new Vector2(box.Width, box.Width / aspect);
             rect = new Rect(box.X + ((box.Width - size.X) / 2f), box.Y + ((box.Height - size.Y) / 2f), size.X, size.Y);
+        }
+        else if (ScaleMode == ImageScaleMode.Fill && box.Height > 0 && box.Width > 0)
+        {
+            // Crops the source to the box's shape (centred), so the drawn image is the box and its corners round with it.
+            var shape = box.Width / box.Height;
+            source = shape > aspect
+                ? new Rect(source.X, source.Y + ((source.Height - (source.Width / shape)) / 2f), source.Width, source.Width / shape)
+                : new Rect(source.X + ((source.Width - (source.Height * shape)) / 2f), source.Y, source.Height * shape, source.Height);
         }
 
         painter.PushClip(Bounds); // the parent's clip is already pushed (and stays put when this one moves)
-        painter.DrawImage(texture, rect, Tint, _sourceRect);
+        painter.DrawImage(texture, rect, Tint, source, style.CornerRadius);
         painter.PopClip();
     }
 }

@@ -270,7 +270,8 @@ and the image measures and keeps the aspect of that frame.
 with `Graphics.Image.Decode` (PNG, JPEG and the other stb formats, or SVG; off the game thread when large), then
 `UISystem.For(scene).CreateTexture(image, name)` uploads it on the game thread. The caller owns the texture and
 disposes it once no widget shows it. A host without a GPU (tests) throws `InvalidOperationException`.
-`ScaleMode = ImageScaleMode.Fill` crops it to the element's shape (a 16:9 thumbnail in a square).
+`ScaleMode = ImageScaleMode.Fill` crops it to the element's shape (a 16:9 thumbnail in a square), and `Radius`
+rounds the image itself (a cover with rounded corners; the curve is cut in 1-pixel strips, like frosted glass).
 
 `BackgroundImage(texture, slice, scale)` draws a texture asset behind any element instead of its background colour
 (the colour, when set, tints it). `slice` is the frame on each side in texels: the corners keep their size, the edges
