@@ -27,6 +27,7 @@ internal sealed class SceneViewPanel : IDisposable
     private readonly ViewTarget _view;
     private readonly Camera2D _camera = new(1, 1) { OrthographicSize = 6f };
     private readonly TransformGizmo _gizmo = new();
+    private bool _direct; // drawn by the shell this frame (no ImGui window)
     private readonly SceneView3D _view3D;
     private GizmoHandle _hovered;
     private Vector2? _lastPaint;
@@ -84,6 +85,7 @@ internal sealed class SceneViewPanel : IDisposable
 
     public void Draw()
     {
+        _direct = false;
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, System.Numerics.Vector2.Zero);
         var visible = ImGui.Begin(EditorWindows.Title("Scene"));
         ImGui.PopStyleVar();
@@ -105,10 +107,10 @@ internal sealed class SceneViewPanel : IDisposable
             if (Is3D)
             {
                 (_view3D.Tool, _view3D.HandTool) = (_gizmo.Tool, _hand);
-                _view3D.HandleInput(origin.ToEngine(), ImGui.IsItemHovered(), ImGui.IsWindowFocused(ImGuiFocusedFlags.ChildWindows));
+                _view3D.HandleInput(SceneViewInput.FromImGui(origin.ToEngine(), ImGui.IsItemHovered(), ImGui.IsWindowFocused(ImGuiFocusedFlags.ChildWindows)));
                 (_gizmo.Tool, _hand) = (_view3D.Tool, _view3D.HandTool);
                 HandleDrop(origin.ToEngine());
-                _view3D.DrawOverlay(origin.ToEngine());
+                _view3D.DrawOverlay(new ImGuiOverlayCanvas(ImGui.GetWindowDrawList()), origin.ToEngine());
                 _view3D.DrawNavigation(origin.ToEngine(), new Vector2(width, height));
             }
             else
@@ -133,10 +135,21 @@ internal sealed class SceneViewPanel : IDisposable
     /// </summary>
     public void DrawDirect(int width, int height, bool focused)
     {
+        _direct = true;
         _view.Request(width, height);
         _camera.SetViewportSize(width, height);
         _view3D.SetViewport(width, height);
-        HandleInput(SceneViewInput.FromWindow(_context.Window.Input, focused));
+        var input = SceneViewInput.FromWindow(_context.Window.Input, focused, ImGui.GetIO().DeltaTime);
+        if (Is3D)
+        {
+            (_view3D.Tool, _view3D.HandTool) = (_gizmo.Tool, _hand);
+            _view3D.HandleInput(input);
+            (_gizmo.Tool, _hand) = (_view3D.Tool, _view3D.HandTool);
+        }
+        else
+        {
+            HandleInput(input);
+        }
         _context.AudioPreview.Update(_context.ActiveScene, _context.PlayMode.IsPlaying, new Vector3(_camera.Position, 0f), ImGui.GetIO().DeltaTime);
     }
 
@@ -156,6 +169,17 @@ internal sealed class SceneViewPanel : IDisposable
         if (Is3D)
         {
             _view3D.Render(scene, _view.Target, Background);
+            if (_direct)
+            {
+                // No ImGui window to draw the overlays on: they go into the view's own target.
+                var camera = new Camera2D(_view.Target.Width, _view.Target.Height);
+                camera.UsePixelUnits();
+                camera.Position = new Vector2(_view.Target.Width * 0.5f, _view.Target.Height * 0.5f);
+                var batch = _context.Renderer.Begin(camera, target: _view.Target);
+                _view3D.DrawOverlay(new SpriteOverlayCanvas(batch, _view.Target.Height), Vector2.Zero);
+                _context.Renderer.End();
+            }
+
             return;
         }
 

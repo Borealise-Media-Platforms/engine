@@ -106,9 +106,6 @@ internal sealed partial class EditorApp
         }
     }
 
-    /// <summary>The 2D Scene view can fill the shell's surface; a 3D project's still needs its ImGui window.</summary>
-    internal bool ShellSceneDirect => project.Profile != Modules.ProjectProfile.ThreeD;
-
     internal Panels.SceneViewPanel ShellSceneView => _sceneView;
 
     private void DrawGameView()

@@ -21,6 +21,10 @@ internal readonly record struct SceneViewInput(
     bool Focused,
     bool Typing,
     bool Ctrl,
+    bool Shift,
+    bool Alt,
+    float DeltaTime,
+    Func<Key, bool> IsKeyDown,
     Func<MouseButton, bool> IsDown,
     Func<MouseButton, bool> WasPressed,
     Func<MouseButton, bool> IsDragging,
@@ -39,6 +43,10 @@ internal readonly record struct SceneViewInput(
             focused,
             io.WantTextInput,
             io.KeyCtrl,
+            io.KeyShift,
+            io.KeyAlt,
+            io.DeltaTime,
+            k => ImGuiKeyOf(k) is { } key && ImGui.IsKeyDown(key),
             b => ImGui.IsMouseDown(ImGuiButton(b)),
             b => ImGui.IsMouseClicked(ImGuiButton(b)),
             b => active && ImGui.IsMouseDragging(ImGuiButton(b)),
@@ -46,7 +54,7 @@ internal readonly record struct SceneViewInput(
     }
 
     /// <summary>From the window, whose surface the view fills (the shell's Scene tab).</summary>
-    public static SceneViewInput FromWindow(InputState input, bool focused)
+    public static SceneViewInput FromWindow(InputState input, bool focused, float deltaTime)
     {
         ArgumentNullException.ThrowIfNull(input);
         return new SceneViewInput(
@@ -57,6 +65,10 @@ internal readonly record struct SceneViewInput(
             focused,
             Typing: false,
             input.IsKeyDown(Key.ControlLeft) || input.IsKeyDown(Key.ControlRight),
+            input.IsKeyDown(Key.ShiftLeft) || input.IsKeyDown(Key.ShiftRight),
+            input.IsKeyDown(Key.AltLeft) || input.IsKeyDown(Key.AltRight),
+            deltaTime,
+            k => focused && input.IsKeyDown(k),
             input.IsMouseButtonDown,
             input.WasMouseButtonPressed,
             input.IsMouseButtonDown,
@@ -73,6 +85,13 @@ internal readonly record struct SceneViewInput(
     /// <summary>The keys the Scene view uses.</summary>
     private static ImGuiKey? ImGuiKeyOf(Key key) => key switch
     {
+        Key.A => ImGuiKey.A,
+        Key.C => ImGuiKey.C,
+        Key.D => ImGuiKey.D,
+        Key.S => ImGuiKey.S,
+        Key.V => ImGuiKey.V,
+        Key.Escape => ImGuiKey.Escape,
+        Key.Enter => ImGuiKey.Enter,
         Key.Q => ImGuiKey.Q,
         Key.W => ImGuiKey.W,
         Key.E => ImGuiKey.E,

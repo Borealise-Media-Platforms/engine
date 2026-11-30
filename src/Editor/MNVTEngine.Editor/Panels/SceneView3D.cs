@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
@@ -36,6 +36,8 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
     private const uint Highlight = 0xFF33E6FF;
     private readonly EditorCamera3D _camera = new();
     private readonly TransformGizmo3D _gizmo = new();
+    private bool _ctrl; // the terrain brush shows erasing while Ctrl is held
+    private bool _looking; // a right press on the view: right-drag looks and WASD flies until it is released
     private Gizmo3DHandle _hovered;
     private Renderer3D? _gridRenderer;
     private GpuMeshCache? _meshes;
@@ -77,55 +79,56 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
     public void SetViewport(int width, int height) => _camera.SetViewport(width, height);
 
-    public void HandleInput(Vector2 origin, bool hovered, bool focused)
+    public void HandleInput(SceneViewInput input)
     {
-        var io = ImGui.GetIO();
-        var mouse = io.MousePos.ToEngine() - origin;
+        var (hovered, focused, mouse) = (input.Hovered, input.Focused, input.Mouse);
+        _ctrl = input.Ctrl;
         var selected = context.Selected;
-        var looking = ImGui.IsItemActive() && ImGui.IsMouseDown(ImGuiMouseButton.Right);
+        _looking = input.IsDown(MouseButton.Right) && (_looking || (hovered && input.WasPressed(MouseButton.Right)));
+        var looking = _looking;
         var terrain = context.TerrainEditor.Target is not null && !context.PlayMode.IsPlaying ? context.TerrainEditor : null;
 
-        if (focused && !io.WantTextInput && !looking && terrain is null)
+        if (focused && !input.Typing && !looking && terrain is null)
         {
-            if (ImGui.IsKeyPressed(ImGuiKey.Q, false))
+            if (input.WasKeyPressed(Key.Q))
             {
                 HandTool = true;
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.W, false))
+            if (input.WasKeyPressed(Key.W))
             {
                 (Tool, HandTool) = (GizmoTool.Move, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.E, false))
+            if (input.WasKeyPressed(Key.E))
             {
                 (Tool, HandTool) = (GizmoTool.Rotate, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.R, false))
+            if (input.WasKeyPressed(Key.R))
             {
                 (Tool, HandTool) = (GizmoTool.Scale, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.F, false) && selected is not null)
+            if (input.WasKeyPressed(Key.F) && selected is not null)
             {
                 _camera.Frame(BoundsOf(selected));
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.Delete, false) && selected is not null)
+            if (input.WasKeyPressed(Key.Delete) && selected is not null)
             {
                 context.Delete(selected);
                 selected = null;
             }
         }
 
-        if (hovered && io.MouseWheel != 0f)
+        if (hovered && input.Wheel != 0f)
         {
-            _camera.Zoom(io.MouseWheel);
+            _camera.Zoom(input.Wheel);
         }
 
-        var delta = io.MouseDelta.ToEngine();
-        if (ImGui.IsItemActive() && (ImGui.IsMouseDragging(ImGuiMouseButton.Middle) || (HandTool && !io.KeyAlt && ImGui.IsMouseDragging(ImGuiMouseButton.Left))))
+        var delta = input.MouseDelta;
+        if (input.IsDragging(MouseButton.Middle) || (HandTool && !input.Alt && input.IsDragging(MouseButton.Left)))
         {
             _camera.Pan(delta);
         }
@@ -139,14 +142,14 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         {
             _camera.Look(delta);
             var fly = new Vector3(
-                (ImGui.IsKeyDown(ImGuiKey.D) ? 1f : 0f) - (ImGui.IsKeyDown(ImGuiKey.A) ? 1f : 0f),
-                (ImGui.IsKeyDown(ImGuiKey.E) ? 1f : 0f) - (ImGui.IsKeyDown(ImGuiKey.Q) ? 1f : 0f),
-                (ImGui.IsKeyDown(ImGuiKey.W) ? 1f : 0f) - (ImGui.IsKeyDown(ImGuiKey.S) ? 1f : 0f));
-            _camera.Fly(fly, io.DeltaTime, io.KeyShift);
+                (input.IsKeyDown(Key.D) ? 1f : 0f) - (input.IsKeyDown(Key.A) ? 1f : 0f),
+                (input.IsKeyDown(Key.E) ? 1f : 0f) - (input.IsKeyDown(Key.Q) ? 1f : 0f),
+                (input.IsKeyDown(Key.W) ? 1f : 0f) - (input.IsKeyDown(Key.S) ? 1f : 0f));
+            _camera.Fly(fly, input.DeltaTime, input.Shift);
             return;
         }
 
-        if (io.KeyAlt && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+        if (input.Alt && input.IsDragging(MouseButton.Left))
         {
             _camera.Orbit(delta);
             return;
@@ -154,7 +157,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
         if (terrain is not null)
         {
-            HandleTerrainInput(terrain, mouse, hovered, focused);
+            HandleTerrainInput(terrain, input);
             return;
         }
 
@@ -164,7 +167,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         }
 
         _hovered = selected is not null && hovered && !_gizmo.IsDragging ? _gizmo.HitTest(selected.Transform, _camera, mouse) : Gizmo3DHandle.None;
-        if (hovered && !io.KeyAlt && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        if (hovered && !input.Alt && input.WasPressed(MouseButton.Left))
         {
             if (selected is not null && _hovered != Gizmo3DHandle.None)
             {
@@ -178,9 +181,9 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
         if (_gizmo.IsDragging)
         {
-            if (selected is not null && ImGui.IsMouseDown(ImGuiMouseButton.Left))
+            if (selected is not null && input.IsDown(MouseButton.Left))
             {
-                if (_gizmo.Drag(selected.Transform, _camera, mouse, io.KeyCtrl != AlwaysSnap))
+                if (_gizmo.Drag(selected.Transform, _camera, mouse, input.Ctrl != AlwaysSnap))
                 {
                     context.Changed("Transform");
                 }
@@ -192,31 +195,31 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         }
     }
 
-    private void HandleTerrainInput(TerrainEditor terrain, Vector2 mouse, bool hovered, bool focused)
+    private void HandleTerrainInput(TerrainEditor terrain, SceneViewInput input)
     {
-        var io = ImGui.GetIO();
-        var modifiers = (io.KeyCtrl ? TerrainModifiers.Ctrl : TerrainModifiers.None) | (io.KeyShift ? TerrainModifiers.Shift : TerrainModifiers.None);
+        var (hovered, focused, mouse) = (input.Hovered, input.Focused, input.Mouse);
+        var modifiers = (input.Ctrl ? TerrainModifiers.Ctrl : TerrainModifiers.None) | (input.Shift ? TerrainModifiers.Shift : TerrainModifiers.None);
         Vector2? ToScreen(Vector3 world) => _camera.WorldToScreen(world) is { Z: > 0f } s ? new Vector2(s.X, s.Y) : null;
         var ray = _camera.ScreenRay(mouse);
-        if (focused && !io.WantTextInput)
+        if (focused && !input.Typing)
         {
-            if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+            if (input.WasKeyPressed(Key.Escape))
             {
                 terrain.Cancel();
             }
-            else if (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false))
+            else if (input.WasKeyPressed(Key.Enter))
             {
                 terrain.Finish();
             }
-            else if (ImGui.IsKeyPressed(ImGuiKey.Delete, false))
+            else if (input.WasKeyPressed(Key.Delete))
             {
                 terrain.DeleteSelection();
             }
-            else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.C, false))
+            else if (input.Ctrl && input.WasKeyPressed(Key.C))
             {
                 terrain.Copy();
             }
-            else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.V, false))
+            else if (input.Ctrl && input.WasKeyPressed(Key.V))
             {
                 terrain.Paste(_camera.Position, (_camera.Pivot - _camera.Position).Normalized);
             }
@@ -224,10 +227,10 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
         if (hovered || _terrainDragging)
         {
-            terrain.PointerMove(ray, _terrainDragging && ImGui.IsMouseDown(ImGuiMouseButton.Left), modifiers);
+            terrain.PointerMove(ray, _terrainDragging && input.IsDown(MouseButton.Left), modifiers);
         }
 
-        if (hovered && !io.KeyAlt && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        if (hovered && !input.Alt && input.WasPressed(MouseButton.Left))
         {
             if (terrain.PointerDown(ray, mouse, ToScreen, modifiers))
             {
@@ -240,7 +243,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             }
         }
 
-        if (_terrainDragging && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        if (_terrainDragging && !input.IsDown(MouseButton.Left))
         {
             terrain.PointerUp(mouse, ToScreen, modifiers);
             _terrainDragging = false;
@@ -248,9 +251,8 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
     }
 
     /// <summary>Nodes, curve guides, the placement preview and the brush of the terrain being edited.</summary>
-    private void DrawTerrainOverlay(TerrainEditor terrain, Vector2 origin)
+    private void DrawTerrainOverlay(OverlayCanvas list, TerrainEditor terrain, Vector2 origin)
     {
-        var list = ImGui.GetWindowDrawList();
         SysVector2? Screen(Vector3 local) => _camera.WorldToScreen(terrain.ToWorld(local)) is { Z: > 0f } s ? new SysVector2(origin.X + s.X, origin.Y + s.Y) : null;
         void Polyline(IReadOnlyList<Vector3> points, uint color, float thickness, bool closed = false)
         {
@@ -258,7 +260,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             {
                 if (Screen(points[i]) is { } a && Screen(points[(i + 1) % points.Count]) is { } b)
                 {
-                    list.AddLine(a, b, color, thickness);
+                    list.Line(a, b, color, thickness);
                 }
             }
         }
@@ -287,8 +289,8 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
                 Terrain.Elements.NodeKind.River => 0xFFFFC040u,
                 _ => 0xFFF0F0F0u,
             };
-            list.AddCircleFilled(at, node == terrain.SelectedNode ? 7f : 5f, selected ? Highlight : color);
-            list.AddCircle(at, node == terrain.SelectedNode ? 9f : 7f, 0xFF202020, 0, 1.5f);
+            list.CircleFilled(at, node == terrain.SelectedNode ? 7f : 5f, selected ? Highlight : color);
+            list.Circle(at, node == terrain.SelectedNode ? 9f : 7f, 0xFF202020, 1.5f);
         }
 
         if (terrain.Placement is { } placement)
@@ -303,7 +305,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             {
                 if (Screen(point) is { } at)
                 {
-                    list.AddCircleFilled(at, 4f, Highlight);
+                    list.CircleFilled(at, 4f, Highlight);
                 }
             }
         }
@@ -312,7 +314,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         {
             const int Segments = 48;
             var ring = Enumerable.Range(0, Segments).Select(i => center + new Vector3(Math.Cos(i * Math.PI * 2 / Segments) * terrain.BrushRadius, 0.05, Math.Sin(i * Math.PI * 2 / Segments) * terrain.BrushRadius)).ToList();
-            Polyline(ring, ImGui.GetIO().KeyCtrl ? 0xFF5555FFu : 0xFF77EE55u, 2f, closed: true);
+            Polyline(ring, _ctrl ? 0xFF5555FFu : 0xFF77EE55u, 2f, closed: true);
         }
     }
 
@@ -360,15 +362,14 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
     }
 
     /// <summary>Icons, selection bounds and the gizmo, over the view image (ImGui phase).</summary>
-    public void DrawOverlay(Vector2 origin)
+    public void DrawOverlay(OverlayCanvas list, Vector2 origin)
     {
-        var list = ImGui.GetWindowDrawList();
         SysVector2? Screen(Vector3 world) => _camera.WorldToScreen(world) is { Z: > 0f } s ? new SysVector2(origin.X + s.X, origin.Y + s.Y) : null;
         void Line(Vector3 a, Vector3 b, uint color, float thickness)
         {
             if (Screen(a) is { } p && Screen(b) is { } q)
             {
-                list.AddLine(p, q, color, thickness);
+                list.Line(p, q, color, thickness);
             }
         }
 
@@ -380,8 +381,8 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             }
 
             var color = gameObject.GetComponent<Light>() is { } light ? 0xFF40D0FF : gameObject.GetComponent<AmbientLight>() is not null ? 0xFFA0A0A0 : 0xFFE0E0E0;
-            list.AddCircleFilled(at, 6f, color);
-            list.AddCircle(at, 9f, 0xFF202020, 0, 1.5f);
+            list.CircleFilled(at, 6f, color);
+            list.Circle(at, 9f, 0xFF202020, 1.5f);
             if (gameObject.GetComponent<Light>() is { Type: not LightType.Point } directed)
             {
                 Line(directed.Transform.Position, directed.Transform.Position + (directed.Transform.Forward * (40f * _camera.UnitsPerPixel(directed.Transform.Position))), color, 2f);
@@ -394,7 +395,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
         if (context.TerrainEditor.Target is not null && !context.PlayMode.IsPlaying)
         {
-            DrawTerrainOverlay(context.TerrainEditor, origin);
+            DrawTerrainOverlay(list, context.TerrainEditor, origin);
             return;
         }
 
@@ -429,7 +430,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         if (Tool == GizmoTool.Scale && Screen(_gizmo.Origin(selected.Transform)) is { } center)
         {
             var half = TransformGizmo3D.UniformHandlePixels;
-            list.AddRectFilled(center - new SysVector2(half), center + new SysVector2(half), _hovered == Gizmo3DHandle.Uniform || _gizmo.ActiveHandle == Gizmo3DHandle.Uniform ? Highlight : 0xFFE0E0E0);
+            list.RectFilled(center - new SysVector2(half), center + new SysVector2(half), _hovered == Gizmo3DHandle.Uniform || _gizmo.ActiveHandle == Gizmo3DHandle.Uniform ? Highlight : 0xFFE0E0E0);
         }
     }
 
