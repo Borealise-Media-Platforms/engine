@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Net;
@@ -122,15 +122,12 @@ public abstract class GameServer : IDisposable
             }
 
             // Until the next tick, take datagrams in as they arrive: pings are answered at once, so the round trip
-            // players see is the network's, not the network's plus up to one tick.
-            while ((remaining = nextDue - clock.Elapsed.TotalSeconds) > 0.002 && !cancellationToken.IsCancellationRequested)
+            // players see is the network's, not the network's plus up to one tick. The wait sleeps in the socket (at
+            // least 1 ms, never 0): spinning for the last milliseconds kept an idle server busy at every tick, and a
+            // tick that starts a millisecond late costs nothing.
+            while ((remaining = nextDue - clock.Elapsed.TotalSeconds) > 0 && !cancellationToken.IsCancellationRequested)
             {
-                _server.Service((int)((remaining - 0.002) * 1000));
-            }
-
-            while (clock.Elapsed.TotalSeconds < nextDue && !cancellationToken.IsCancellationRequested)
-            {
-                Thread.SpinWait(64);
+                _server.Service(Math.Max(1, (int)Math.Ceiling(remaining * 1000)));
             }
         }
 
