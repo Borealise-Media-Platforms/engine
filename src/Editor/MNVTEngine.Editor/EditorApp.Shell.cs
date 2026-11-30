@@ -55,6 +55,9 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>The panel to bring to the front on start (<c>--focus</c>), for the shell's docks too.</summary>
+    internal string? ShellFocus => options.FocusWindow;
+
     /// <summary>The editor's frame profiler, for the shell's Profiler.</summary>
     internal Core.Diagnostics.FrameProfiler ShellProfiler => _profiler;
 

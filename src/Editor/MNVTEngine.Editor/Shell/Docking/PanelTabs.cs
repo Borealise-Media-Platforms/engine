@@ -45,9 +45,19 @@ internal sealed class PanelTabs : TabControl
         if (index >= 0)
         {
             SelectedIndex = index;
+            Loaded += (_, _) => SelectedIndex = index; // a tab control not yet shown selects its first tab when it is
         }
 
         return index >= 0;
+    }
+
+    /// <summary>The frame's update of the panel shown.</summary>
+    public void FrameSelected()
+    {
+        if (SelectedIndex >= 0 && SelectedIndex < _panels.Count)
+        {
+            _panels[SelectedIndex].Frame();
+        }
     }
 
     /// <summary>Refreshes the panel shown.</summary>

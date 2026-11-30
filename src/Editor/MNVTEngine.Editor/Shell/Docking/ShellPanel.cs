@@ -21,4 +21,9 @@ internal abstract class ShellPanel : DockPanel
 
     /// <summary>Follows the editor's state; only while the panel is shown.</summary>
     public abstract void Show();
+
+    /// <summary>Every frame while the panel is shown, for what moves (meters); most panels need only <see cref="Show"/>.</summary>
+    public virtual void Frame()
+    {
+    }
 }

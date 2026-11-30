@@ -45,6 +45,12 @@ internal sealed class ShellWindow : Window
         game.Hosted = true;
         _bottom.Add(new Logs.ConsoleView(game));
         _bottom.Add(new Diagnostics.ProfilerView(game));
+        _bottom.Add(new Mixing.MixerView(game));
+        if (game.ShellFocus is { } focus)
+        {
+            _bottom.Focus(focus);
+        }
+
         game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
@@ -126,6 +132,7 @@ internal sealed class ShellWindow : Window
 
         var now = _clock.Elapsed.TotalSeconds;
         engine.Frame(now);
+        _bottom.FrameSelected();
         if (now >= _chromeAt && _game.ShellState is { } state)
         {
             _chromeAt = now + ChromeSeconds;

@@ -67,9 +67,15 @@ frame):
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
   `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows
-  the editor. **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
+  the editor. The engine's frames are posted to the UI thread below input and paced by its vsync'd present, not by
+  Avalonia's animation frames (which with that present ran every other vblank); the shell renders on the GPU.
+  **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
   logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while
-  scrolled to the bottom.
+  scrolled to the bottom. **Profiler** (`Shell/Diagnostics`): Pause, Save, the summary, the frame graph and each
+  region's times. **Mixer** (`Shell/Mixing`): a strip per AudioMixer group and Master, as the ImGui mixer had them:
+  effects (on switch, parameters on click, Move up, Remove, "+ FX"), mute, the fader (double-click for 0 dB), the peak
+  hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. `--focus
+  <tab>` brings a tab to the front.
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
   dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
