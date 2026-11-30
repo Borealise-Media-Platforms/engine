@@ -82,6 +82,9 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 - **Layout:** docking is enabled. ImGui.NET doesn't wrap the DockBuilder API, so the default layout is built through P/Invoke calls into the bundled `cimgui` library. Window → Reset Layout rebuilds it.
 - **Layout file:** stored per project in `Library/Editor/layout.ini`. `Library/` is gitignored. Windows are saved under
   stable ids (`###Hierarchy`), so their icon titles can change; layouts saved before the icons are migrated on load.
+- **Font:** the ImGui panels use [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 Regular (SIL OFL 1.1,
+  `Resources/Fonts/JetBrainsMono-Regular.ttf` with its licence, copied beside the editor; `EditorFonts`), for text and
+  code alike, so the panels look the same on every system. Without the file they fall back to the system font.
 - **Icons:** [Lucide](https://lucide.dev) 1.69.0 (ISC, `src/Editor/MNVTEngine.Editor/Resources/Fonts/lucide.ttf`, embedded in the
   editor assembly) is merged into the editor font. Every glyph can go in any label (`$"{Icons.Save}  Save"`). `Icons.cs` lists the ones
   in use. To add one, find its name at lucide.dev and its codepoint in the `lucide-static` package's

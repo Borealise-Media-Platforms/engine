@@ -18,6 +18,9 @@
     <!-- Lucide icons (ISC), merged into the editor font; see Icons.cs. -->
     <EmbeddedResource Include="Resources\Fonts\lucide.ttf" LogicalName="MNVTEngine.Editor.lucide.ttf" />
     <None Include="Resources\Fonts\lucide-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- JetBrains Mono (OFL) for the ImGui panels; see EditorFonts.cs. -->
+    <None Include="Resources\Fonts\JetBrainsMono-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Resources\Fonts\JetBrainsMono-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- The same font for the Avalonia shell's icons. -->
     <AvaloniaResource Include="Resources\Fonts\lucide.ttf" />
   </ItemGroup>

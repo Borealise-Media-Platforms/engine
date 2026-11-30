@@ -92,7 +92,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         var renderer = new Renderer2D(device);
         var session = new EditorSession(project, registry, loggerFactory.CreateLogger("Assets"));
         var resources = new ResourceCache(device, session.Assets, loggerFactory.CreateLogger("Resources"));
-        var font = SystemFonts.Text;
+        var font = EditorFonts.Text;
 
         // One set of module instances for the renderer's passes, diagnostics and Play Mode: modules keep per-host state
         // (the browser module's service and textures, world.3d's model data) that all three must share.
@@ -104,7 +104,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             Renderer = renderer,
             Resources = resources,
             SceneRenderer = new SceneRenderer(renderer, resources, _logger, ModuleIntegration.CreatePasses(modules, renderer, resources, loggerFactory)),
-            ImGui = new ImGuiRenderer(device, renderer.DefaultMaterial, font, 17f, iconFont: Icons.Font, codeFontPath: SystemFonts.Monospace),
+            ImGui = new ImGuiRenderer(device, renderer.DefaultMaterial, font, 17f, iconFont: Icons.Font, codeFontPath: EditorFonts.Code),
             GameUI = new UI.UIRenderer(device, renderer.DefaultMaterial),
             Session = session,
             PlayMode = new PlayModeController(session, loggerFactory) { Audio = Audio.AudioDevices.CreateOrSilent(Audio.OpenAL.OpenALAudioDevice.Create, loggerFactory.CreateLogger("Audio")), Modules = modules },
