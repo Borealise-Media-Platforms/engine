@@ -1257,13 +1257,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void OpenFolder(string folder)
     {
-        try
+        if (FileManager.Show(folder) is { } error)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = false })?.Dispose();
-        }
-        catch (System.ComponentModel.Win32Exception ex)
-        {
-            EditorLog.Warning(_logger, $"Could not open {folder}: {ex.Message}");
+            EditorLog.Warning(_logger, $"Could not open {folder}: {error}");
         }
     }
 

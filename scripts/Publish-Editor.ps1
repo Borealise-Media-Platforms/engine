@@ -6,14 +6,18 @@
 # them through DependencyLayout, as an exported game does through HostLayout. Framework-dependent: it uses the
 # installed .NET (the editor is a developer tool, not a shipped game).
 #
-#   scripts\Publish-Editor.ps1 [-Configuration Release] [-Output artifacts\editor] [-NoBuild]
+#   scripts\Publish-Editor.ps1 [-Configuration Release] [-Output artifacts\editor] [-NoBuild] [-Runtime win-x64|linux-x64]
 #
 # -NoBuild publishes the existing build (e.g. after scripts\build.cmd Release), keeping its version stamp.
+# -Runtime linux-x64 takes the Linux native libraries (lib*.so) and leaves out the browser host (CefSharp is Windows
+# only). On Linux, run it as `dotnet MNVTEngine.Editor.dll <project>` (pwsh runs this script there too).
 
 param(
     [string]$Configuration = "Release",
     [string]$Output = "artifacts/editor",
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [ValidateSet("win-x64", "linux-x64")]
+    [string]$Runtime = "win-x64"
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,13 +52,22 @@ foreach ($dll in Get-ChildItem -Path $out -Filter *.dll -File) {
     }
 }
 
-# The editor runs as a 64-bit Windows process: its native libraries go to Dependencies/Native (DependencyLayout preloads
-# them) and the other platforms' copies are dropped with the runtimes folder.
+# The editor's native libraries for its system go to Dependencies/Native (DependencyLayout preloads them) and the other
+# platforms' copies are dropped with the runtimes folder.
 $native = Join-Path $out "Dependencies/Native"
 $runtimes = Join-Path $out "runtimes"
 New-Item -ItemType Directory -Force -Path $native | Out-Null
-Get-ChildItem -Path (Join-Path $runtimes "win-x64/native") -File | Move-Item -Destination $native -Force
+Get-ChildItem -Path (Join-Path $runtimes "$Runtime/native") -File | Move-Item -Destination $native -Force
 Remove-Item -Recurse -Force $runtimes
+
+if ($Runtime -ne "win-x64") {
+    # No browser host on Linux: the rest of this script packages CEF.
+    Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
+    Get-ChildItem -Path $out, $managed -Filter "MNVTEngine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+    Write-Host "Clean editor published to $out"
+    Write-Host "  Run: dotnet `"$(Join-Path $out "MNVTEngine.Editor.dll")`" <project>"
+    return
+}
 
 # The browser host (MNVTBrowserHost.exe, CEF) in an exported game's layout (GamePackager.PublishBrowserHostAsync):
 # the exe next to the editor's, CefSharp in Dependencies/Managed, CEF in Dependencies/Native/Chromium (a folder of its

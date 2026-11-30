@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -62,22 +62,37 @@ public sealed class EditorPreferences
 /// <summary>Opens files in the editor the user chose (<see cref="EditorPreferences"/>).</summary>
 public static class ExternalEditor
 {
-    /// <summary>VS Code's executable: the user's install, the machine-wide one, or one on PATH; null when there is none.</summary>
+    /// <summary>
+    /// VS Code's executable: the user's install, the machine-wide one, or one on PATH; null when there is none. On Linux,
+    /// <c>code</c> on PATH (packages, snap and flatpak exports all put it there) or the packages' usual install.
+    /// </summary>
     public static string? FindVisualStudioCode()
     {
-        var candidates = new List<string>
-        {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Microsoft VS Code", "Code.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft VS Code", "Code.exe"),
-        };
+        var windows = OperatingSystem.IsWindows();
+        var candidates = windows
+            ? new List<string>
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Microsoft VS Code", "Code.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft VS Code", "Code.exe"),
+            }
+            : [];
 
-        // PATH holds VS Code's "bin" folder (code.cmd); Code.exe is one level up.
         foreach (var folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (File.Exists(Path.Combine(folder, "code.cmd")) && Directory.GetParent(folder) is { } parent)
+            // Windows: PATH holds VS Code's "bin" folder (code.cmd); Code.exe is one level up.
+            if (windows && File.Exists(Path.Combine(folder, "code.cmd")) && Directory.GetParent(folder) is { } parent)
             {
                 candidates.Add(Path.Combine(parent.FullName, "Code.exe"));
             }
+            else if (!windows)
+            {
+                candidates.Add(Path.Combine(folder, "code"));
+            }
+        }
+
+        if (!windows)
+        {
+            candidates.AddRange(["/usr/share/code/bin/code", "/snap/bin/code", "/var/lib/flatpak/exports/bin/com.visualstudio.code"]);
         }
 
         return candidates.FirstOrDefault(File.Exists);
@@ -95,7 +110,7 @@ public static class ExternalEditor
                 var code = preferences.VisualStudioCodePath is { Length: > 0 } configured ? configured : (findVisualStudioCode ?? FindVisualStudioCode)();
                 if (code is null || !File.Exists(code))
                 {
-                    throw new InvalidOperationException("Visual Studio Code was not found. Install it, or set its Code.exe in Edit > Preferences.");
+                    throw new InvalidOperationException("Visual Studio Code was not found. Install it, or set its executable in Edit > Preferences.");
                 }
 
                 var start = new ProcessStartInfo(code) { UseShellExecute = false };

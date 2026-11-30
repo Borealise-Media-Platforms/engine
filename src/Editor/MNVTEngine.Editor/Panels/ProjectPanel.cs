@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using MNVTEngine.Assets;
@@ -744,16 +744,10 @@ internal sealed class ProjectPanel(EditorContext context)
             context.OpenExternally(path);
         }
 
-        if (ImGui.MenuItem($"{Icons.FolderOpen}  Show in Explorer"))
+        if (ImGui.MenuItem(OperatingSystem.IsWindows() ? $"{Icons.FolderOpen}  Show in Explorer" : $"{Icons.FolderOpen}  Show in File Manager")
+            && Services.FileManager.Show(path) is { } error)
         {
-            try
-            {
-                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
-            }
-            catch (System.ComponentModel.Win32Exception ex)
-            {
-                context.ExternalEditorError = ex.Message;
-            }
+            context.ExternalEditorError = error;
         }
     }
 

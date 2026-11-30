@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -46,15 +46,18 @@ internal static class DependencyLayout
 
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += static (_, name) =>
         {
-            var path = Path.Combine(NativeDirectory, name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? name : name + ".dll");
-            return File.Exists(path) ? NativeLibrary.Load(path) : 0;
+            // Windows: name.dll; Linux: libname.so (the packages' names), or the name as given.
+            string[] candidates = OperatingSystem.IsWindows()
+                ? [name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? name : name + ".dll"]
+                : [name, name + ".so", "lib" + name + ".so"];
+            return candidates.Select(c => Path.Combine(NativeDirectory, c)).FirstOrDefault(File.Exists) is { } path ? NativeLibrary.Load(path) : 0;
         };
 
         // Silk.NET's loaders (GLFW, OpenAL, shaderc) probe fixed paths, not this resolver. A library that is already
         // loaded is reused by name, so loading the native libraries up front covers every loader.
         if (Directory.Exists(NativeDirectory))
         {
-            foreach (var library in Directory.EnumerateFiles(NativeDirectory, "*.dll"))
+            foreach (var library in Directory.EnumerateFiles(NativeDirectory, OperatingSystem.IsWindows() ? "*.dll" : "*.so*"))
             {
                 NativeLibrary.Load(library);
             }
