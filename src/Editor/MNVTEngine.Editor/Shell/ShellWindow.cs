@@ -43,6 +43,7 @@ internal sealed class ShellWindow : Window
     {
         (_game, _options) = (game, options);
         game.Hosted = true;
+        _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
         _bottom.Add(new Diagnostics.ProfilerView(game));
         _bottom.Add(new Mixing.MixerView(game));

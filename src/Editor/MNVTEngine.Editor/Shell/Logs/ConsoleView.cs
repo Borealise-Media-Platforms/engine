@@ -42,10 +42,7 @@ internal sealed class ConsoleView : ShellPanel
         levels.Flyout = new Flyout { Content = new ConsoleLevels(editor), Placement = PlacementMode.BottomEdgeAlignedLeft };
         bar.Children.AddRange([ShellTheme.IconButton(Icons.Trash2, "Clear the console", () => Context.Logs.Clear(), 26), _info, _warnings, _errors, _filter, levels]);
         SetDock(bar, Avalonia.Controls.Dock.Top);
-        _lines.Styles.Add(new Avalonia.Styling.Style(x => x.OfType<ListBoxItem>())
-        {
-            Setters = { new Avalonia.Styling.Setter(ListBoxItem.PaddingProperty, new Thickness(6, 1)), new Avalonia.Styling.Setter(MinHeightProperty, 0d) },
-        });
+        _lines.Styles.Add(ShellTheme.CompactItems());
         _lines.ItemTemplate = new FuncDataTemplate<LogEntry?>((entry, _) => entry is null ? new TextBlock() : Line(entry)); // null while a container is recycled
         Children.AddRange([bar, _lines]);
     }

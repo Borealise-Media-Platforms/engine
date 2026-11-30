@@ -82,6 +82,16 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
         MoveTo(e);
     }
 
+    /// <summary>Whether the pointer is over the view (during a drag captured by a shell panel).</summary>
+    public bool IsUnder(PointerEventArgs e) => new Avalonia.Rect(Bounds.Size).Contains(e.GetPosition(this));
+
+    /// <summary>A shell panel's drag over the view: the pointer's place and the left button, as if pressed here.</summary>
+    public void DragTo(PointerEventArgs e, bool down)
+    {
+        MoveTo(e);
+        Engine?.Post(input => input.SetMouseButton(EngineMouse.Left, down));
+    }
+
     /// <summary>The pointer's place in the view, sent with every event: a click needs no move before it.</summary>
     private void MoveTo(PointerEventArgs e)
     {

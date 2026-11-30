@@ -259,6 +259,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ImGuiInput.NewFrame(_context.Window, time.UnscaledDeltaTime);
         _context.ParticlePreview.Update(_context.Selected, _context.PlayMode.IsPlaying, time.UnscaledDeltaTime);
         ImGui.NewFrame();
+        SubmitShellDrag();
 
         _gameView.FeedInput();
         // The script debugger hooks new mission runners before they run, and freezes the game while it shows a stop.
@@ -288,7 +289,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _sceneView.Draw();
         _terrainPanel?.Update();
         _gameView.Draw();
-        _projectPanel.Draw();
+        DrawUnlessOwned("Project", _projectPanel.Draw);
         DrawUnlessOwned("Console", _console.Draw);
         DrawUnlessOwned("Profiler", _profilerPanel.Draw);
         DrawUnlessOwned("Mixer", _mixerPanel.Draw);
@@ -358,6 +359,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         DrawUnlessOwned("Script Debugger", _scriptDebugger.ApplyFocus);
         DrawDialogs();
         HandleShortcuts();
+        EndShellDrag();
 
         // A drag, a typed value or a paint stroke becomes one undo step once the interaction is over.
         if (!_context.PlayMode.IsPlaying && !ImGui.IsAnyItemActive() && !ImGui.IsAnyMouseDown())

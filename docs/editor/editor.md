@@ -67,7 +67,13 @@ frame):
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
   `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows
-  the editor. The engine's frames are posted to the UI thread below input and paced by its vsync'd present, not by
+  the editor. **Project** (`Shell/Assets`): the path to the folder shown, the tree of Assets and the C# scripts
+  project, the folder's entries (textures with their image); click to inspect, double-click to open, right-click for
+  Create, Rename, Reimport, Delete, Build content bundle and the text-file actions (`Panels/ProjectActions`, shared with
+  the ImGui panel). Dragging an asset onto a folder moves it; onto the engine's view it becomes an ImGui drag
+  (`EditorApp.ShellDragAsset`, an external drag source), so the Scene view and the tool inspectors take it as before.
+  A prefab is made with Create > Prefab from Selection.
+  The engine's frames are posted to the UI thread below input and paced by its vsync'd present, not by
   Avalonia's animation frames (which with that present ran every other vblank); the shell renders on the GPU.
   **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
   logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while

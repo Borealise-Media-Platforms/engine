@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 // Part of MNVTEngine. Last modified 2026-11-30.
 
+using ImGuiNET;
 using MNVTEngine.Core.Logging;
+using MNVTEngine.DebugUI.ImGuiBackend;
 using MNVTEngine.Editor.Services;
 
 namespace MNVTEngine.Editor;
@@ -52,6 +54,33 @@ internal sealed partial class EditorApp
         if (!ShellOwned.Contains(window))
         {
             draw();
+        }
+    }
+
+    /// <summary>
+    /// An asset dragged from a shell panel (its path in Assets), offered to the ImGui panels as an external drag source,
+    /// so the Scene view and the tool panels take it as from the ImGui Project panel. The shell sends the mouse
+    /// button with it; <see cref="ShellDragEnding"/> after the release keeps it one more frame, for the drop.
+    /// </summary>
+    internal string? ShellDragAsset { get; set; }
+
+    internal bool ShellDragEnding { get; set; }
+
+    private void SubmitShellDrag()
+    {
+        if (ShellDragAsset is { } path && ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceExtern))
+        {
+            Gui.SetStringPayload(Gui.AssetPayload, path);
+            ImGui.TextUnformatted(path);
+            ImGui.EndDragDropSource();
+        }
+    }
+
+    private void EndShellDrag()
+    {
+        if (ShellDragEnding)
+        {
+            (ShellDragAsset, ShellDragEnding) = (null, false);
         }
     }
 

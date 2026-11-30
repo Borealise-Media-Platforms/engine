@@ -39,6 +39,8 @@ internal sealed class ProjectPanel(EditorContext context)
     private string[] _scriptFolders = [];
     private string[] _scriptFiles = [];
 
+    private readonly ProjectActions _actions = new(context);
+
     private AssetDatabase Assets => context.Session.Assets;
 
     public void Draw()
@@ -55,7 +57,7 @@ internal sealed class ProjectPanel(EditorContext context)
                 ImGui.TableNextColumn();
                 ImGui.BeginChild("##folders");
                 DrawFolderTree(Assets.AssetsDirectory, "");
-                if (ScriptsRoot is { } scripts)
+                if (_actions.ScriptsRoot is { } scripts)
                 {
                     DrawScriptsTree(scripts, "");
                 }
@@ -64,7 +66,7 @@ internal sealed class ProjectPanel(EditorContext context)
 
                 ImGui.TableNextColumn();
                 ImGui.BeginChild("##files");
-                if (_inScripts && ScriptsRoot is not null)
+                if (_inScripts && _actions.ScriptsRoot is not null)
                 {
                     DrawScriptEntries();
                     ImGui.EndChild();
@@ -82,22 +84,26 @@ internal sealed class ProjectPanel(EditorContext context)
                     {
                         if (ImGui.MenuItem("Animator Controller"))
                         {
-                            CreateAnimatorController();
+                            _actions.CreateAnimatorController(_directory);
+                            Rescan(force: true);
                         }
 
                         if (ImGui.MenuItem("UI Layout"))
                         {
-                            CreateUILayout();
+                            _actions.CreateUILayout(_directory);
+                            Rescan(force: true);
                         }
 
                         if (ImGui.MenuItem("Material"))
                         {
-                            CreateMaterial();
+                            _actions.CreateMaterial(_directory);
+                            Rescan(force: true);
                         }
 
                         if (ImGui.MenuItem("Particle System"))
                         {
-                            CreateParticleSystem();
+                            _actions.CreateParticleSystem(_directory);
+                            Rescan(force: true);
                         }
 
                         ImGui.EndMenu();
@@ -138,7 +144,7 @@ internal sealed class ProjectPanel(EditorContext context)
             }
 
             ImGui.SameLine();
-            Gui.Muted($"   C# scripts project: {ScriptsRoot}");
+            Gui.Muted($"   C# scripts project: {_actions.ScriptsRoot}");
             return;
         }
 
@@ -356,7 +362,8 @@ internal sealed class ProjectPanel(EditorContext context)
 
         if (Gui.AcceptGuidPayload() is { } id && context.ActiveScene.FindById(id) is { } gameObject)
         {
-            CreatePrefab(gameObject);
+            _actions.CreatePrefab(gameObject, _directory);
+            Rescan(force: true);
         }
 
         if (Gui.AcceptStringPayload(Gui.AssetPayload) is { } path)
@@ -439,11 +446,9 @@ internal sealed class ProjectPanel(EditorContext context)
         {
             ImGui.SetNextItemWidth(300f);
             ImGui.InputText("##name", ref _renameText, 128);
-            if (ImGui.Button("Rename", new SysVector2(100f, 0f)) && _renameTarget is { } guid && Assets.Get(guid) is { } record)
+            if (ImGui.Button("Rename", new SysVector2(100f, 0f)) && _renameTarget is { } guid)
             {
-                var folder = Path.GetDirectoryName(record.Path)?.Replace('\\', '/') ?? "";
-                var target = folder.Length == 0 ? _renameText : $"{folder}/{_renameText}";
-                Try($"Rename {record.Path}", () => Assets.Move(guid, target));
+                _actions.Rename(guid, _renameText);
                 ImGui.CloseCurrentPopup();
             }
 
@@ -474,8 +479,7 @@ internal sealed class ProjectPanel(EditorContext context)
 
                 if (ImGui.Button("Delete", new SysVector2(100f, 0f)))
                 {
-                    Try($"Delete {record.Path}", () => Assets.Delete(guid));
-                    context.Session.Selection.Clear();
+                    _actions.Delete(guid);
                     ImGui.CloseCurrentPopup();
                 }
 
@@ -491,121 +495,11 @@ internal sealed class ProjectPanel(EditorContext context)
         }
     }
 
-    /// <summary>A new particle system asset (default settings) in the current folder, selected.</summary>
-    private void CreateParticleSystem()
-    {
-        var path = Combine("New Particle System" + Particles.ParticleSystemAsset.Extension);
-        for (var i = 1; File.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
-        {
-            path = Combine($"New Particle System {i}{Particles.ParticleSystemAsset.Extension}");
-        }
-
-        Try($"Create particle system {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, Particles.ParticleSystemAsset.Serialize(new Particles.ParticleSystemSettings()))));
-        Rescan(force: true);
-    }
-
-    /// <summary>A new Standard material in the current folder, selected so the inspector shows it.</summary>
-    private void CreateMaterial()
-    {
-        var path = Combine("New Material.mnvtmat");
-        for (var i = 1; File.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
-        {
-            path = Combine($"New Material {i}.mnvtmat");
-        }
-
-        Try($"Create material {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, Services.MaterialDocument.NewStandardMaterialJson())));
-        Rescan(force: true);
-    }
-
-    /// <summary>A new animator controller with one state in the current folder, opened in the Animator window.</summary>
-    private void CreateAnimatorController()
-    {
-        var path = Combine("New Animator.mnvtanimator");
-        for (var i = 1; File.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
-        {
-            path = Combine($"New Animator {i}.mnvtanimator");
-        }
-
-        var full = Path.Combine(Assets.AssetsDirectory, path);
-        Try($"Create animator controller {path}", () =>
-        {
-            Services.AnimatorControllerDocument.CreateNew(full);
-            Assets.Refresh();
-            if (Assets.TryGetGuid(path, out var guid))
-            {
-                context.Session.Selection.SelectAsset(guid);
-            }
-
-            context.OpenAnimatorRequest = full;
-        });
-        Rescan(force: true);
-    }
-
-    /// <summary>A new full-screen layout in the current folder, opened in the UI Editor.</summary>
-    private void CreateUILayout()
-    {
-        var path = Combine("New UI.mnvtui");
-        for (var i = 1; File.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
-        {
-            path = Combine($"New UI {i}.mnvtui");
-        }
-
-        var full = Path.Combine(Assets.AssetsDirectory, path);
-        Try($"Create UI layout {path}", () =>
-        {
-            Services.UILayoutDocument.CreateNew(full);
-            Assets.Refresh();
-            if (Assets.TryGetGuid(path, out var guid))
-            {
-                context.Session.Selection.SelectAsset(guid);
-            }
-
-            context.OpenUILayoutRequest = full;
-        });
-        Rescan(force: true);
-    }
-
-    private void CreatePrefab(GameObject gameObject)
-    {
-        var baseName = string.Concat(gameObject.Name.Split(Path.GetInvalidFileNameChars()));
-        var path = Combine(baseName + ".mnvtprefab");
-        for (var i = 1; File.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
-        {
-            path = Combine($"{baseName} {i}.mnvtprefab");
-        }
-
-        Try($"Create prefab {path}", () =>
-        {
-            context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path));
-            EditorLog.PrefabCreated(context.Logger, path, gameObject.Name);
-        });
-        Rescan(force: true);
-    }
-
     private void MoveInto(string assetPath, string folder)
     {
-        if (!Assets.TryGetGuid(assetPath, out var guid))
+        if (_actions.MoveInto(assetPath, folder))
         {
-            return;
-        }
-
-        var target = folder.Length == 0 ? Path.GetFileName(assetPath) : $"{folder}/{Path.GetFileName(assetPath)}";
-        if (!string.Equals(target, assetPath, StringComparison.OrdinalIgnoreCase))
-        {
-            Try($"Move {assetPath}", () => Assets.Move(guid, target));
             Rescan(force: true);
-        }
-    }
-
-    private void Try(string action, Action operation)
-    {
-        try
-        {
-            operation();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            EditorLog.ActionFailed(context.Logger, ex, action);
         }
     }
 
@@ -616,24 +510,9 @@ internal sealed class ProjectPanel(EditorContext context)
         Rescan(force: true);
     }
 
-    /// <summary>The C# scripts project's folder (outside Assets): the folder of <c>scripts.project</c>, or <c>Scripts</c>; null when there is none.</summary>
-    private string? ScriptsRoot
-    {
-        get
-        {
-            var project = context.Session.Project;
-            var folder = project.Scripts?.Project is { Length: > 0 } relative
-                ? Path.GetDirectoryName(project.ResolveProjectFile(relative))
-                : Path.Combine(project.RootDirectory, "Scripts");
-            return folder is not null && Directory.Exists(folder) ? folder : null;
-        }
-    }
-
-    private static bool IsBuildOutput(string folder) => Path.GetFileName(folder) is "bin" or "obj" or ".vs" or ".vscode";
-
     private void DrawScriptsTree(string fullPath, string relative)
     {
-        var children = Directory.GetDirectories(fullPath).Where(d => !IsBuildOutput(d)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        var children = Directory.GetDirectories(fullPath).Where(d => !ProjectActions.IsBuildOutput(d)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         var flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.SpanAvailWidth | (children.Length == 0 ? ImGuiTreeNodeFlags.Leaf : ImGuiTreeNodeFlags.DefaultOpen);
         if (_inScripts && relative == _scriptsDirectory)
         {
@@ -672,7 +551,7 @@ internal sealed class ProjectPanel(EditorContext context)
 
     private void DrawScriptEntries()
     {
-        var root = ScriptsRoot!;
+        var root = _actions.ScriptsRoot!;
         var full = _scriptsDirectory.Length == 0 ? root : Path.Combine(root, _scriptsDirectory);
         if (!Directory.Exists(full))
         {
@@ -682,7 +561,7 @@ internal sealed class ProjectPanel(EditorContext context)
         if (DateTime.UtcNow - _lastScan > RescanInterval)
         {
             _lastScan = DateTime.UtcNow;
-            _scriptFolders = [.. Directory.GetDirectories(full).Where(d => !IsBuildOutput(d)).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase)!];
+            _scriptFolders = [.. Directory.GetDirectories(full).Where(d => !ProjectActions.IsBuildOutput(d)).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase)!];
             _scriptFiles = [.. Directory.GetFiles(full).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase)!];
         }
 
@@ -759,18 +638,8 @@ internal sealed class ProjectPanel(EditorContext context)
         }
 
         _lastScan = DateTime.UtcNow;
-        var full = _directory.Length == 0 ? Assets.AssetsDirectory : AssetPaths.Resolve(Assets.AssetsDirectory, _directory);
-        if (!Directory.Exists(full))
-        {
-            _directory = "";
-            full = Assets.AssetsDirectory;
-        }
-
-        _folders = [.. Directory.GetDirectories(full).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase)!];
-        _files = [.. Directory.GetFiles(full).Select(Path.GetFileName)
-            .Where(f => !f!.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(AssetDatabase.MetaExtension, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.OrdinalIgnoreCase)!];
+        (_directory, _folders, _files) = _actions.List(_directory);
     }
 
-    private string Combine(string name) => _directory.Length == 0 ? name : $"{_directory}/{name}";
+    private string Combine(string name) => ProjectActions.Combine(_directory, name);
 }

@@ -60,6 +60,12 @@ internal static class ShellTheme
         return button;
     }
 
+    /// <summary>List rows of one line each, without Fluent's tall padding (the Console, the Project list).</summary>
+    public static Style CompactItems() => new(x => x.OfType<ListBoxItem>())
+    {
+        Setters = { new Setter(ListBoxItem.PaddingProperty, new Thickness(6, 1)), new Setter(Layoutable.MinHeightProperty, 0d) },
+    };
+
     /// <summary>The shell's styles over Fluent's: a disabled icon button only dims, without Fluent's grey box.</summary>
     public static Styles Styles()
     {
