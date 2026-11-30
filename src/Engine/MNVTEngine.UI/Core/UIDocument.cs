@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
+using MNVTEngine.Graphics;
 using MNVTEngine.Scenes;
 using MNVTEngine.Serialization;
 
@@ -134,7 +135,8 @@ public sealed class UIModule : IEngineModule, Runtime.IScreenIntegration, IDiagn
         public UIRenderer Renderer { get; } = new(services.Renderer.Device, services.Renderer.DefaultMaterial);
 
         public void SceneLoaded(Scene scene) => UISystem.Attach(scene, new UIServices(services.DefaultFont, new WindowClipboard(services.Window),
-            asset => services.Assets.ReadAllBytes(asset.Guid), asset => services.Resources.GetTexture(asset)));
+            asset => services.Assets.ReadAllBytes(asset.Guid), asset => services.Resources.GetTexture(asset),
+            (image, name) => services.Renderer.Device.CreateTexture(image, SamplerState.LinearClamp, name)));
 
         public void Update(Scene scene, float deltaSeconds)
         {

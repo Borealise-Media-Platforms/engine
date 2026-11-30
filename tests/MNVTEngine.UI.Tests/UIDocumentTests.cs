@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Scenes;
@@ -153,5 +153,22 @@ public sealed class UIDocumentTests
         scene.Start();
         Assert.NotNull(document.Context);
         Assert.Null(document.Root);
+    }
+
+    [Fact]
+    public void CreateTexture_GoesToTheHost_AndSaysSoWhenTheHostHasNoGpu()
+    {
+        var image = Graphics.Image.Solid(2, 2, Mathematics.Color.White);
+        var bare = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        Assert.Throws<InvalidOperationException>(() => bare.CreateTexture(image, "Cover"));
+
+        Graphics.Image? uploaded = null;
+        var hosted = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null, (i, name) =>
+        {
+            uploaded = i;
+            throw new NotSupportedException(name); // a real host returns the device's texture
+        }));
+        Assert.Equal("Cover", Assert.Throws<NotSupportedException>(() => hosted.CreateTexture(image, "Cover")).Message);
+        Assert.Same(image, uploaded);
     }
 }

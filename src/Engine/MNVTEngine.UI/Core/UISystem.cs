@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.ECS;
 using MNVTEngine.Graphics;
@@ -14,7 +14,9 @@ namespace MNVTEngine.UI;
 /// <summary>What the host gives the UI of a scene: the default font, the clipboard, and access to font and texture assets.</summary>
 /// <param name="ReadAsset">Bytes of an asset (project folder or content archives); used to load fonts. Must be thread-safe.</param>
 /// <param name="LoadTexture">A texture asset as a GPU texture (cached by the host), or null when missing.</param>
-public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<AssetRef, byte[]>? ReadAsset, Func<AssetRef, Texture2D?>? LoadTexture);
+/// <param name="CreateTexture">Uploads pixels the game made or downloaded as a GPU texture the caller owns; null where the host has no GPU (tests).</param>
+public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<AssetRef, byte[]>? ReadAsset, Func<AssetRef, Texture2D?>? LoadTexture,
+    Func<Image, string, Texture2D>? CreateTexture = null);
 
 /// <summary>
 /// The UI of one scene: its contexts (created with <see cref="UI.CreateContext"/>), input routing in
@@ -41,6 +43,17 @@ public sealed class UISystem : GameSystem
     }
 
     public UIServices Services { get; }
+
+    /// <summary>
+    /// A texture of an image the game decoded itself (<see cref="Image.Decode(byte[], string)"/>: a cover or picture it
+    /// downloaded), to show with an <c>Image</c> widget. The caller owns it: dispose it once no widget shows it. Game thread.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The host cannot create textures (no GPU).</exception>
+    public Texture2D CreateTexture(Image image, string debugName)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        return Services.CreateTexture is { } create ? create(image, debugName) : throw new InvalidOperationException("This host cannot create textures.");
+    }
 
     /// <summary>The scene this UI belongs to: game event handlers run in its context.</summary>
     public Scene Scene { get; }
