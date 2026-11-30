@@ -22,8 +22,11 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
 {
     public EngineView() => Focusable = true;
 
-    /// <summary>The whole view takes the pointer: the host draws nothing of its own, so Avalonia would otherwise see through it.</summary>
-    public bool HitTest(Avalonia.Point point) => true;
+    /// <summary>
+    /// The whole view takes the pointer: the host draws nothing of its own, so Avalonia would otherwise see through it.
+    /// Only its own area: Avalonia asks a custom hit test instead of checking the bounds.
+    /// </summary>
+    public bool HitTest(Avalonia.Point point) => new Avalonia.Rect(Bounds.Size).Contains(point);
 
     /// <summary>The native window exists: the engine starts on it.</summary>
     public event Action<nint>? NativeCreated;
