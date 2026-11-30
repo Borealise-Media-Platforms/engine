@@ -45,6 +45,8 @@ The HUD is a box in one corner of the view. Its sections are configurable (`over
 | `runtime` | Entities, components, systems, physics bodies, audio voices, C# scripts, script VMs, uptime, frame number |
 | `scripting`, `physics`, `assets` | Counts for those subsystems |
 | `particles` | Active particle systems, particles alive, emitted per frame, CPU simulation time, particles drawn, particle draw calls, particle rendering time ([particle metrics](particles.md#diagnostics-and-performance)) |
+| `audio` | Voices, streamed clips, streaming voices (voice chat, network music), the most audio queued in a streaming voice (`Stream buffer`: how far ahead a network stream is), stream underruns, mixer load (its time per block as a share of the audio it renders), audio memory |
+| `network` | Ping, packet loss (the last 5 s, from the server), packets and bytes per second both ways, resends per second (loss on the way up), from every connected Galaxy client ([link statistics](../architecture/networking.md#link-statistics)); n/a while not connected |
 | `browser` | Embedded browsers, Chromium paints and texture uploads per frame, upload size and time, texture memory, browser host memory; GPU zero-copy shows Unsupported ([browser diagnostics](browser.md#diagnostics)) |
 | `warnings` | Budgets at Warning or above, e.g. `WARNING: TEXTURE MEMORY BUDGET AT 91.20%` |
 
@@ -59,7 +61,7 @@ Corner, opacity, scale, theme (`dark`, `light`, `classic`) and title are set in 
 
 | Window | Contents |
 |---|---|
-| **Profiler** | CPU per frame with min, p50, p95, p99 and max over 60 to 600 frames; frame, CPU and GPU graphs; the sample tree with average and maximum ms and calls; GPU scopes; counters. **Snapshot** freezes the numbers; **Capture to file** writes a report. |
+| **Profiler** | CPU per frame with min, p50, p95, p99 and max over 60 to 600 frames; frame, CPU and GPU graphs; the sample tree with average and maximum ms and calls; GPU scopes; counters; under **Network and audio**, graphs of ping, packet loss, packets and bytes both ways, the stream buffer and the mixer load. **Snapshot** freezes the numbers; **Capture to file** writes a report. |
 | **Console** | Log with severity, logger and text filters, timestamps, stack traces in tooltips and copy via right-click; commands with history (Up/Down) and Tab completion. |
 | **Budgets** | Every budget with its value, limit (editable for this session), usage, peak and state; recent warnings. |
 | **Renderer** | The last frame for the game and with the debug UI: draw calls, vertices, indices, triangles, lines and switches; GPU resources; estimated texture memory; GPU memory. |
@@ -68,11 +70,12 @@ Corner, opacity, scale, theme (`dark`, `light`, `classic`) and title are set in 
 | **Scripting** | Loaded game assemblies (reloadable or not); C# script components per type with time; `.mnvts` VMs with coroutines per state and mission and objective states; recent script exceptions with stack traces. |
 | **Physics** | Bodies, colliders, contacts, trigger overlaps and step time. **Show colliders** draws outlines: green dynamic, blue kinematic, gray static, yellow trigger. |
 | **Assets** | Loaded textures sorted by memory, audio clips, the asset database by type, and import or load failures. |
+| **Network** | Every connected Galaxy client: server, ping, packet loss (the last 5 s and in all), packets and traffic both ways, resends; then each `NetworkClient` in the scene with its state, objects, messages and connect/disconnect. |
 | **Mixer** | The scene's AudioMixer as a mixing console: faders, mutes, insert effects and live stereo meters with peak hold and clip lights ([audio mixer](audio.md#meters-and-the-mixing-console)). Changes last for the run. |
 
 **Custom windows:** subclass `MNVTEngine.DebugUI.Panels.DebugPanel` and call `overlay.AddPanel(...)`.
 
-**Turning windows off:** `diagnostics.disabledPanels` removes windows a project does not want, and `diagnostics.disabledProviders` switches off metric providers (`Time`, `Memory`, `Renderer`, `Runtime`, `Assets`, `Content`).
+**Turning windows off:** `diagnostics.disabledPanels` removes windows a project does not want, and `diagnostics.disabledProviders` switches off metric providers (`Time`, `Memory`, `Renderer`, `Runtime`, `Assets`, `Content`, and modules' own such as `Audio` and `Network`).
 
 **Content metrics** (`content.*`, provider `Content`): mounted sources and packages, package content size, files (unsupported while a folder is mounted), open streams, pending asynchronous reads, bytes read and chunks decoded per frame, chunk cache hits, verification, decryption and decompression time per frame (all threads), total package opening time, failed reads and corrupted chunks. Loading and streaming metrics (`assets.loadTime`, `scene.loadTime`, `textures.*`, `memory.streamedTextures`, `audio.streams`, `audio.underruns`) are listed there too. See [virtual file system](../architecture/virtual-filesystem.md#10-diagnostics).
 
@@ -241,7 +244,7 @@ The `diagnostics` section of the `.mnvtproj`. Every value is optional; the defau
   "disabledPanels": [],
   "disabledProviders": [],
   "keys": { "toggleOverlay": "F1", "toggleProfiler": "F2", "toggleConsole": "F3", "toggleDebugDrawing": "F4", "toggleWarnings": "F5", "toggleWindows": "F6" },
-  "overlay": { "sections": ["frame", "memory", "renderer", "runtime", "warnings"], "corner": "topLeft", "opacity": 0.55, "scale": 1, "title": "DEVELOPMENT BUILD", "theme": "dark" },
+  "overlay": { "sections": ["frame", "memory", "renderer", "runtime", "audio", "network", "warnings"], "corner": "topLeft", "opacity": 0.55, "scale": 1, "title": "DEVELOPMENT BUILD", "theme": "dark" },
   "budgets": { "frameTimeMs": 16.67, "maxDrawCalls": 1000, "maxEntities": 10000, "managedMemoryMb": 1024, "textureMemoryMb": 512 },
   "thresholds": { "information": 0.7, "warning": 0.85, "error": 1.0, "critical": 1.5 }
 }

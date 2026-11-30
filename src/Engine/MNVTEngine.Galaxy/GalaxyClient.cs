@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Net;
@@ -33,6 +33,7 @@ public sealed partial class GalaxyClient : IDisposable
     private const int ConnectResendMilliseconds = 250;
     private const int ConnectTimeoutMilliseconds = 5000;
 
+    private static readonly List<GalaxyClient> Live = [];
     private readonly ILogger _logger;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly List<Message> _inbound = [];
@@ -64,6 +65,24 @@ public sealed partial class GalaxyClient : IDisposable
 
     /// <summary>The smoothed round trip to the server in milliseconds; null until measured (within a second of connecting).</summary>
     public double? RoundTripMs => _connection?.Timing.RoundTripMs;
+
+    /// <summary>Traffic and packet loss of the connection; null while not connected.</summary>
+    public LinkStats? Link => _connection?.Stats;
+
+    /// <summary>The server's address while connected.</summary>
+    public IPEndPoint? Server => _connection?.Remote;
+
+    /// <summary>The clients of this process connected now (a snapshot), for diagnostics such as the debug overlay.</summary>
+    public static IReadOnlyList<GalaxyClient> ConnectedClients
+    {
+        get
+        {
+            lock (Live)
+            {
+                return [.. Live];
+            }
+        }
+    }
 
     /// <summary>The server's UTC time minus this machine's, in milliseconds; null until measured.</summary>
     public double? ServerClockOffsetMs => _connection?.Timing.ClockOffsetMs;
@@ -232,6 +251,10 @@ public sealed partial class GalaxyClient : IDisposable
         }
 
         _connection = new Connection(connectionId, _server!, _transport!, crypto, now, _logger);
+        lock (Live)
+        {
+            Live.Add(this);
+        }
         _keyExchange!.Dispose();
         _keyExchange = null;
         State = GalaxyClientState.Connected;
@@ -290,6 +313,11 @@ public sealed partial class GalaxyClient : IDisposable
 
     private void Reset()
     {
+        lock (Live)
+        {
+            Live.Remove(this);
+        }
+
         _connection?.Dispose();
         _connection = null;
         _keyExchange?.Dispose();

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Mathematics;
 
@@ -117,6 +117,18 @@ public class MixingAudioDevice : IAudioDevice
 
     /// <summary>Live streaming voices.</summary>
     public IReadOnlyList<IStreamingVoice> StreamingVoices => _streams;
+
+    /// <summary>Streaming voices now and the most seconds queued in any of them (how far ahead a network stream is buffered).</summary>
+    public (int Voices, float MaxQueuedSeconds) StreamingQueues
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return (_streams.Count, _streams.Count == 0 ? 0f : _streams.Max(s => s.QueuedSeconds));
+            }
+        }
+    }
 
     /// <summary>Average CPU time of rendering one millisecond of audio, in milliseconds (0.05 = 5% of a core).</summary>
     public double RenderLoad { get; private set; }

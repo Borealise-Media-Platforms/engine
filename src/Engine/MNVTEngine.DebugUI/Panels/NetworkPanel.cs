@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
+using DiagnosticMetrics = MNVTEngine.Diagnostics.Metrics;
 using SysVector4 = System.Numerics.Vector4;
 
 namespace MNVTEngine.DebugUI.Panels;
 
-/// <summary>Client-side networking state: for each <see cref="NetworkClient"/> in the scene, its connection state,
-/// server, replicated object count and message counters, with connect/disconnect buttons.</summary>
+/// <summary>Client-side networking state: every Galaxy connection of the process with its ping, packet loss and traffic
+/// (<see cref="LinkStats"/>), then each <see cref="NetworkClient"/> in the scene with its state, server, replicated
+/// object count and message counters, and connect/disconnect buttons.</summary>
 internal sealed class NetworkPanel() : DebugPanel("Network")
 {
     private static readonly SysVector4 Good = new(0.45f, 0.85f, 0.5f, 1f);
@@ -24,10 +26,21 @@ internal sealed class NetworkPanel() : DebugPanel("Network")
             return;
         }
 
+        ImGui.SeparatorText("Connections");
+        var connected = Galaxy.GalaxyClient.ConnectedClients;
+        if (connected.Count == 0)
+        {
+            Gui.TextDisabled("No Galaxy client is connected.");
+        }
+
+        foreach (var link in connected)
+        {
+            Link(link);
+        }
+
         var clients = scene.FindObjectsOfType<NetworkClient>().ToList();
         if (clients.Count == 0)
         {
-            Gui.TextDisabled("No NetworkClient component in the scene.");
             return;
         }
 
@@ -52,6 +65,23 @@ internal sealed class NetworkPanel() : DebugPanel("Network")
                 client.Connect();
             }
         }
+    }
+
+    private static void Link(Galaxy.GalaxyClient client)
+    {
+        if (client.Link is not { } link)
+        {
+            return;
+        }
+
+        var c = CultureInfo.InvariantCulture;
+        Row("Server", client.Server?.ToString() ?? "?");
+        Row("Ping", client.RoundTripMs is { } rtt ? string.Create(c, $"{rtt:0} ms") : "n/a");
+        Row("Packet loss", link.LossPercent is { } loss ? string.Create(c, $"{loss:0.0}% (last {Galaxy.LinkStats.WindowSeconds} s), {link.PacketsLost} lost in all") : "n/a",
+            link.LossPercent is > 1 ? Bad : Good);
+        Row("Packets", string.Create(c, $"in {link.PacketsReceivedPerSecond:0}/s, out {link.PacketsSentPerSecond:0}/s ({link.PacketsReceived} / {link.PacketsSent} in all)"));
+        Row("Traffic", $"down {DiagnosticMetrics.FormatBytes(link.BytesReceivedPerSecond)}/s, up {DiagnosticMetrics.FormatBytes(link.BytesSentPerSecond)}/s");
+        Row("Resends", string.Create(c, $"{link.RetransmitsPerSecond:0.#}/s ({link.Retransmits} in all)"), link.RetransmitsPerSecond > 0 ? Bad : null);
     }
 
     private static void Row(string label, string value, SysVector4? color = null)

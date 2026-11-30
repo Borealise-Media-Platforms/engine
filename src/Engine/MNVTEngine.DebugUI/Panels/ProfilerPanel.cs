@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using ImGuiNET;
@@ -81,6 +81,17 @@ public sealed class ProfilerPanel() : DebugPanel("Profiler")
         Graph(DiagnosticMetrics.FrameTime, "Frame");
         Graph(DiagnosticMetrics.CpuTime, "CPU", 45f);
         Graph(DiagnosticMetrics.GpuTime, "GPU", 45f);
+        if (ImGui.CollapsingHeader("Network and audio"))
+        {
+            Graph(DiagnosticMetrics.NetRoundTrip, "Ping", 40f);
+            Graph(DiagnosticMetrics.NetLoss, "Packet loss", 40f);
+            Graph(DiagnosticMetrics.NetPacketsIn, "Packets in", 40f);
+            Graph(DiagnosticMetrics.NetPacketsOut, "Packets out", 40f);
+            Graph(DiagnosticMetrics.NetBytesIn, "Download", 40f);
+            Graph(DiagnosticMetrics.NetBytesOut, "Upload", 40f);
+            Graph(DiagnosticMetrics.AudioStreamBuffer, "Stream buffer", 40f);
+            Graph(DiagnosticMetrics.AudioRenderLoad, "Mixer load", 40f);
+        }
 
         ImGui.SeparatorText("CPU samples");
         if (ImGui.BeginTable("##samples", 4, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingStretchProp, new SysVector2(0, 220)))

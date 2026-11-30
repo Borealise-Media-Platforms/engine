@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 
@@ -28,6 +28,13 @@ public enum MetricUnit
     Seconds,
     Bytes,
     PerMinute,
+    Percent,
+
+    /// <summary>Bytes per second.</summary>
+    BytesPerSecond,
+
+    /// <summary>Events per second.</summary>
+    PerSecond,
 }
 
 public readonly record struct MetricValue(MetricStatus Status, double Value)
@@ -138,6 +145,17 @@ public static class Metrics
     public const string AudioSources = "audio.voices";
     public const string AudioStreams = "audio.streams";
     public const string AudioUnderruns = "audio.underruns";
+    public const string AudioStreamingVoices = "audio.streamingVoices";
+    public const string AudioStreamBuffer = "audio.streamBuffer";
+    public const string AudioRenderLoad = "audio.renderLoad";
+    public const string NetConnections = "net.connections";
+    public const string NetRoundTrip = "net.rtt";
+    public const string NetLoss = "net.loss";
+    public const string NetPacketsIn = "net.packetsIn";
+    public const string NetPacketsOut = "net.packetsOut";
+    public const string NetBytesIn = "net.bytesIn";
+    public const string NetBytesOut = "net.bytesOut";
+    public const string NetRetransmits = "net.retransmits";
     public const string CSharpScripts = "scripts.csharp";
     public const string ScriptVms = "scripts.vms";
     public const string ScriptFibers = "scripts.fibers";
@@ -253,6 +271,17 @@ public static class Metrics
         new(AudioSources, "Audio voices", "Audio", MetricUnit.Count, "Voices playing or paused."),
         new(AudioStreams, "Streamed voices", "Audio", MetricUnit.Count, "Voices playing a streamed clip (decoded while playing)."),
         new(AudioUnderruns, "Stream underruns", "Audio", MetricUnit.Count, "Blocks of streamed audio played silent because decoding fell behind, since start."),
+        new(AudioStreamingVoices, "Streaming voices", "Audio", MetricUnit.Count, "Voices fed by the game as it goes (voice chat, network music streams)."),
+        new(AudioStreamBuffer, "Stream buffer", "Audio", MetricUnit.Milliseconds, "The most audio queued in any streaming voice: how far ahead a network stream is buffered (0 means it ran dry)."),
+        new(AudioRenderLoad, "Mixer load", "Audio", MetricUnit.Percent, "Time the mixer takes per block, as a share of the audio it renders (smoothed); near 100% it cannot keep up."),
+        new(NetConnections, "Connections", "Network", MetricUnit.Count, "Galaxy client connections open in this process."),
+        new(NetRoundTrip, "Ping", "Network", MetricUnit.Milliseconds, "Smoothed round trip to the server (the highest when several connections are open)."),
+        new(NetLoss, "Packet loss", "Network", MetricUnit.Percent, "Datagrams from the server that never arrived, over the last 5 seconds (the highest of the connections)."),
+        new(NetPacketsIn, "Packets in", "Network", MetricUnit.PerSecond, "Datagrams received per second (each carries several messages)."),
+        new(NetPacketsOut, "Packets out", "Network", MetricUnit.PerSecond, "Datagrams sent per second."),
+        new(NetBytesIn, "Download", "Network", MetricUnit.BytesPerSecond, "Bytes received per second, with headers and encryption."),
+        new(NetBytesOut, "Upload", "Network", MetricUnit.BytesPerSecond, "Bytes sent per second, with headers and encryption."),
+        new(NetRetransmits, "Resends", "Network", MetricUnit.PerSecond, "Reliable messages sent again per second because the server did not acknowledge them: loss on the way up."),
         new(CSharpScripts, "C# scripts", "Scripting", MetricUnit.Count, "Components from game assemblies."),
         new(ScriptVms, "Script VMs", "Scripting", MetricUnit.Count, "Running .mnvts VMs (MissionRunners)."),
         new(ScriptFibers, "Script coroutines", "Scripting", MetricUnit.Count, "Live .mnvts coroutines (running or waiting)."),
@@ -303,6 +332,9 @@ public static class Metrics
             MetricUnit.Seconds => FormatDuration(value.Value),
             MetricUnit.Bytes => FormatBytes(value.Value),
             MetricUnit.PerMinute => string.Create(CultureInfo.InvariantCulture, $"{value.Value:0.#}/min"),
+            MetricUnit.PerSecond => string.Create(CultureInfo.InvariantCulture, $"{value.Value:0.#}/s"),
+            MetricUnit.BytesPerSecond => FormatBytes(value.Value) + "/s",
+            MetricUnit.Percent => string.Create(CultureInfo.InvariantCulture, $"{value.Value:0.0}%"),
             _ => value.Value.ToString(Math.Abs(value.Value % 1) < 1e-9 ? "N0" : "N1", CultureInfo.InvariantCulture),
         },
     };

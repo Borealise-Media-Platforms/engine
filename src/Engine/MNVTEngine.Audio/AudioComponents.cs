@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Audio;
@@ -490,6 +490,13 @@ public sealed class AudioModule(Audio.AudioDeviceFactory? createDevice = null, M
                 {
                     metrics.Set(Diagnostics.Metrics.AudioStreams, mixer.ActiveStreams);
                     metrics.Set(Diagnostics.Metrics.AudioUnderruns, mixer.StreamUnderruns);
+                    var (voices, queued) = mixer.StreamingQueues;
+                    metrics.Set(Diagnostics.Metrics.AudioStreamingVoices, voices);
+                    metrics.Set(Diagnostics.Metrics.AudioRenderLoad, mixer.RenderLoad * 100);
+                    if (voices > 0)
+                    {
+                        metrics.Set(Diagnostics.Metrics.AudioStreamBuffer, queued * 1000);
+                    }
                 }
                 else
                 {

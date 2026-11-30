@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using ImGuiNET;
@@ -152,6 +152,8 @@ internal static class HudPanel
         ["physics"] = ("PHYSICS", [DiagnosticMetrics.PhysicsBodies, DiagnosticMetrics.PhysicsColliders]),
         ["particles"] = ("PARTICLES", [DiagnosticMetrics.ParticleSystems, DiagnosticMetrics.ParticlesAlive, DiagnosticMetrics.ParticlesEmitted, DiagnosticMetrics.ParticleSimulationTime, DiagnosticMetrics.ParticlesDrawn, DiagnosticMetrics.ParticleDrawCalls, DiagnosticMetrics.ParticleRenderTime]),
         ["browser"] = ("BROWSER", [DiagnosticMetrics.BrowserInstances, DiagnosticMetrics.BrowserFramesPainted, DiagnosticMetrics.BrowserFramesUploaded, DiagnosticMetrics.BrowserUploadBytes, DiagnosticMetrics.BrowserUploadTime, DiagnosticMetrics.BrowserTextureMemory, DiagnosticMetrics.BrowserHostMemory]),
+        ["audio"] = ("AUDIO", [DiagnosticMetrics.AudioSources, DiagnosticMetrics.AudioStreams, DiagnosticMetrics.AudioStreamingVoices, DiagnosticMetrics.AudioStreamBuffer, DiagnosticMetrics.AudioUnderruns, DiagnosticMetrics.AudioRenderLoad, DiagnosticMetrics.AudioMemory]),
+        ["network"] = ("NETWORK", [DiagnosticMetrics.NetRoundTrip, DiagnosticMetrics.NetLoss, DiagnosticMetrics.NetPacketsIn, DiagnosticMetrics.NetPacketsOut, DiagnosticMetrics.NetBytesIn, DiagnosticMetrics.NetBytesOut, DiagnosticMetrics.NetRetransmits]),
         ["assets"] = ("ASSETS", [DiagnosticMetrics.AssetsLoaded, DiagnosticMetrics.AssetsFailed, DiagnosticMetrics.TextureMemory, DiagnosticMetrics.AudioMemory]),
     };
 
@@ -255,7 +257,7 @@ internal static class HudPanel
 internal sealed class WindowsPanel() : DebugPanel("Windows")
 {
     private static readonly string[] Themes = ["dark", "light", "classic"];
-    private static readonly string[] AllSections = ["frame", "memory", "renderer", "runtime", "scripting", "physics", "assets", "warnings"];
+    private static readonly string[] AllSections = ["frame", "memory", "renderer", "runtime", "scripting", "physics", "audio", "network", "assets", "warnings"];
 
     protected override SysVector2 DefaultSize => new(360, 520);
 

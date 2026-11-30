@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using Newtonsoft.Json;
@@ -38,7 +38,7 @@ public sealed class OverlaySettings
 {
     /// <summary>Sections in display order: frame, memory, renderer, runtime, scripting, physics, particles, browser, assets, warnings.</summary>
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public List<string> Sections { get; set; } = ["frame", "memory", "renderer", "runtime", "warnings"];
+    public List<string> Sections { get; set; } = ["frame", "memory", "renderer", "runtime", "audio", "network", "warnings"];
 
     public OverlayCorner Corner { get; set; } = OverlayCorner.TopLeft;
 

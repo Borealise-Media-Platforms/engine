@@ -128,6 +128,22 @@ A side only sees a ping when it reads its socket. `GameServer.Run` therefore rea
 `GalaxyServer.Service(timeout)` waits on the socket (`ITransport.WaitForData`) and takes datagrams in as they arrive.
 Pings are answered at once, so a 30 Hz server does not add up to 33 ms to every round trip.
 
+## Link statistics
+
+Each connection counts its traffic in `LinkStats` (`GalaxyClient.Link`; null while not connected):
+
+- **Totals** since the connection opened: datagrams and bytes sent and received (with headers and the tag),
+  datagrams lost, and reliable frames resent.
+- **Rates** over the last whole second (sampled each tick): datagrams, bytes and resends per second.
+- **`LossPercent`**: datagrams from the peer that never arrived, over the last 5 seconds (`WindowSeconds`). Every
+  datagram carries the sender's counter, one higher each time, and the replay window lets each through once, so a
+  gap in the counters that arrive is loss; a datagram that arrives late (reordered) is taken back off. It is loss on
+  the way to this side. Loss the other way shows here as resends, and the peer's own `LossPercent` measures it.
+
+`GalaxyClient.ConnectedClients` lists the process's connected clients, which the debug overlay reads (`net.*`
+metrics, the Network window; [diagnostics](../engine/diagnostics.md)). A game can show `Link.LossPercent` next to
+its ping.
+
 Messages taken in that way reach `OnMessage` between ticks, on the same thread. A server driving `GalaxyServer`
 itself should call `Service` while it waits. The client handles a pong at the time it arrived, not at its next frame,
 so its round trip is the network's. The server's measured round trip to a client can still include up to one client

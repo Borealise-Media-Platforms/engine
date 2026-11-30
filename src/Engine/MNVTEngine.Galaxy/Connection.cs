@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Buffers.Binary;
 using System.Net;
@@ -53,6 +53,9 @@ internal sealed partial class Connection : IDisposable
 
     /// <summary>Round trip and the peer's clock, from this side's pings.</summary>
     public LinkTiming Timing { get; } = new();
+
+    /// <summary>Datagrams, bytes and loss both ways.</summary>
+    public LinkStats Stats { get; } = new();
 
     public IPEndPoint Remote { get; }
 
@@ -150,6 +153,7 @@ internal sealed partial class Connection : IDisposable
             byte[]? payload = _reliable.PayloadOf(sequence);
             if (payload is not null)
             {
+                Stats.Retransmitted();
                 SendReliableFrame(sequence, payload, nowMs);
             }
         }
@@ -178,6 +182,7 @@ internal sealed partial class Connection : IDisposable
         }
 
         Flush(nowMs); // Send everything queued this tick, coalesced into as few datagrams as fit.
+        Stats.Sample(nowMs);
         return nowMs - _lastReceiveMs < GalaxyConstants.TimeoutMilliseconds;
     }
 
@@ -200,6 +205,7 @@ internal sealed partial class Connection : IDisposable
         }
 
         _lastReceiveMs = nowMs;
+        Stats.Received(counter, datagram.Length);
 
         // A datagram may carry several length-prefixed frames coalesced together.
         ReadOnlySpan<byte> plain = plaintext[..length];
@@ -376,6 +382,7 @@ internal sealed partial class Connection : IDisposable
         int sealedLength = _crypto.Seal(_outgoing.AsSpan(0, _outgoingLength), datagram[HeaderSize..], datagram[..5], out ulong counter);
         BinaryPrimitives.WriteUInt64BigEndian(datagram.Slice(5, 8), counter);
         _transport.Send(datagram[..(HeaderSize + sealedLength)], Remote);
+        Stats.Sent(HeaderSize + sealedLength);
         _lastSendMs = nowMs;
         _outgoingLength = 0;
     }

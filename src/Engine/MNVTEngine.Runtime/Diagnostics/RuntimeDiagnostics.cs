@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -61,7 +61,8 @@ public sealed partial class RuntimeDiagnostics
             Enabled = settings.EnablePerformanceWarnings,
         };
         Budgets.WarningRaised += OnWarning;
-        foreach (var id in (string[])[DiagnosticMetrics.FrameTime, DiagnosticMetrics.CpuTime, DiagnosticMetrics.GpuTime, DiagnosticMetrics.ManagedHeap, DiagnosticMetrics.ProcessMemory, DiagnosticMetrics.DrawCalls, DiagnosticMetrics.AllocatedPerFrame])
+        foreach (var id in (string[])[DiagnosticMetrics.FrameTime, DiagnosticMetrics.CpuTime, DiagnosticMetrics.GpuTime, DiagnosticMetrics.ManagedHeap, DiagnosticMetrics.ProcessMemory, DiagnosticMetrics.DrawCalls, DiagnosticMetrics.AllocatedPerFrame,
+            DiagnosticMetrics.NetRoundTrip, DiagnosticMetrics.NetLoss, DiagnosticMetrics.NetPacketsIn, DiagnosticMetrics.NetPacketsOut, DiagnosticMetrics.NetBytesIn, DiagnosticMetrics.NetBytesOut, DiagnosticMetrics.AudioStreamBuffer, DiagnosticMetrics.AudioRenderLoad])
         {
             History.Track(id);
         }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 namespace MNVTEngine.Diagnostics.Tests;
 
@@ -136,5 +136,14 @@ public sealed class BudgetTests
         Assert.Equal(BudgetSeverity.Error, monitor.States[0].Severity);
         Assert.Throws<KeyNotFoundException>(() => monitor.SetLimit("nope", 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => monitor.SetLimit("drawCalls", 0));
+    }
+
+    [Fact]
+    public void NetworkMetrics_ShowRatesAndPercents()
+    {
+        Assert.Equal("2.5%", Metrics.Format(Metrics.NetLoss, MetricValue.Measured(2.5)));
+        Assert.Equal("31.5/s", Metrics.Format(Metrics.NetPacketsIn, MetricValue.Measured(31.5)));
+        Assert.Equal("16.0 KB/s", Metrics.Format(Metrics.NetBytesIn, MetricValue.Measured(16384)));
+        Assert.Equal("n/a", Metrics.Format(Metrics.NetRoundTrip, MetricValue.Unavailable)); // not connected: never 0
     }
 }
