@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -9,25 +9,27 @@ namespace MNVTEngine.Security;
 
 /// <summary>
 /// Protects small secrets a game keeps on the player's machine (session tokens, a remembered sign-in), so they cannot
-/// be read from a copied file, by another Windows account or on another computer (docs/engine/local-protection.md).
-/// Windows DPAPI for the current user; each <c>purpose</c> mixes in its own entropy, so data protected for one purpose
-/// does not unprotect for another. Not available elsewhere: callers decide what to do without it (keep nothing, or
-/// ask again).
+/// be read from a copied file, by another account or on another computer (docs/engine/local-protection.md). Windows
+/// DPAPI for the current user; on Linux a key file only the user can read (<see cref="KeyFileProtection"/>). Each
+/// <c>purpose</c> mixes in its own entropy, so data protected for one purpose does not unprotect for another. Elsewhere
+/// (macOS, the browser) not available: callers decide what to do without it (keep nothing, or ask again).
 /// </summary>
 public static class LocalProtection
 {
-    /// <summary>Whether this platform can protect data (Windows).</summary>
-    public static bool IsAvailable => OperatingSystem.IsWindows();
+    private static readonly KeyFileProtection KeyFile = new(KeyFileProtection.DefaultKeyFile);
+
+    /// <summary>Whether this platform can protect data (Windows, Linux).</summary>
+    public static bool IsAvailable => OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
 
     /// <summary>Encrypts <paramref name="data"/> for the current user on this machine.</summary>
     /// <param name="purpose">What the data is for, e.g. "MyGame.SessionTokens"; the same purpose unprotects it.</param>
-    /// <exception cref="PlatformNotSupportedException">Not on Windows (<see cref="IsAvailable"/>).</exception>
+    /// <exception cref="PlatformNotSupportedException">Neither Windows nor Linux (<see cref="IsAvailable"/>).</exception>
     public static byte[] Protect(ReadOnlySpan<byte> data, string purpose)
     {
         var entropy = Entropy(purpose);
-        return OperatingSystem.IsWindows()
-            ? ProtectedData.Protect(data.ToArray(), entropy, DataProtectionScope.CurrentUser)
-            : throw new PlatformNotSupportedException("Local data protection needs Windows (DPAPI).");
+        return OperatingSystem.IsWindows() ? ProtectedData.Protect(data.ToArray(), entropy, DataProtectionScope.CurrentUser)
+            : OperatingSystem.IsLinux() ? KeyFile.Protect(data, entropy)
+            : throw new PlatformNotSupportedException("Local data protection needs Windows (DPAPI) or Linux (a user key file).");
     }
 
     /// <summary>The data <see cref="Protect"/> encrypted with the same <paramref name="purpose"/>; null when it cannot be (another user, another machine, another purpose, damaged) or the platform has no protection.</summary>
@@ -37,7 +39,7 @@ public static class LocalProtection
         var entropy = Entropy(purpose);
         if (!OperatingSystem.IsWindows())
         {
-            return null;
+            return OperatingSystem.IsLinux() ? KeyFile.Unprotect(data, entropy) : null;
         }
 
         try

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Text;
 
@@ -12,7 +12,7 @@ public sealed class LocalProtectionTests
     [Fact]
     public void Text_RoundTrips_OnlyForItsPurpose_AndIsNotStoredInTheClear()
     {
-        Assert.SkipUnless(LocalProtection.IsAvailable, "DPAPI is Windows only.");
+        Assert.SkipUnless(LocalProtection.IsAvailable, "Local protection is Windows and Linux only.");
 
         var protectedText = LocalProtection.ProtectString("token-123", "Tests.Tokens");
 
