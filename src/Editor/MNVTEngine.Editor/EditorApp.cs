@@ -257,6 +257,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         ImGuiInput.NewFrame(_context.Window, time.UnscaledDeltaTime);
+        KeepInputFromHiddenImGui();
         _context.ParticlePreview.Update(_context.Selected, _context.PlayMode.IsPlaying, time.UnscaledDeltaTime);
         ImGui.NewFrame();
         SubmitShellDrag();
@@ -288,7 +289,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _inspector.Draw();
         _sceneView.Draw();
         _terrainPanel?.Update();
-        _gameView.Draw();
+        DrawGameView();
         DrawUnlessOwned("Project", _projectPanel.Draw);
         DrawUnlessOwned("Console", _console.Draw);
         DrawUnlessOwned("Profiler", _profilerPanel.Draw);
@@ -414,7 +415,14 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _context.Device.SetRenderTarget(null);
         _context.Device.Clear(new Color(0.08f, 0.08f, 0.09f));
-        _context.ImGui.Render(ImGui.GetDrawData(), _context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
+        if (ShellSurfaceView == MNVTEngine.Editor.Shell.ShellSurface.Game)
+        {
+            PresentGameView();
+        }
+        else
+        {
+            _context.ImGui.Render(ImGui.GetDrawData(), _context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
+        }
 
         _frames++;
         var exiting = options.ExitAfterFrames is { } limit && _frames >= limit;

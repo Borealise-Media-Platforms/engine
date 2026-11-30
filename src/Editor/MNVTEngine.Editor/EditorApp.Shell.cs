@@ -6,6 +6,9 @@ using ImGuiNET;
 using MNVTEngine.Core.Logging;
 using MNVTEngine.DebugUI.ImGuiBackend;
 using MNVTEngine.Editor.Services;
+using MNVTEngine.Editor.Shell;
+using MNVTEngine.Graphics;
+using MNVTEngine.Mathematics;
 
 namespace MNVTEngine.Editor;
 
@@ -63,6 +66,59 @@ internal sealed partial class EditorApp
         {
             _scriptEditor.Open(path);
         }
+    }
+
+    /// <summary>What the engine's surface shows under the shell: the ImGui workspace, or the game filling it.</summary>
+    internal ShellSurface ShellSurfaceView { get; set; }
+
+    /// <summary>The engine's surface has keyboard focus (the game takes input only then).</summary>
+    internal bool ShellEngineFocused { get; set; }
+
+    /// <summary>Play was pressed: the shell's Game tab comes forward (true once).</summary>
+    internal bool ShellTakeGameFocus() => _gameView.TakeFocusRequest();
+
+    /// <summary>Under the shell's Game tab ImGui is not drawn, so its invisible windows must not take the mouse.</summary>
+    private void KeepInputFromHiddenImGui()
+    {
+        if (ShellSurfaceView != ShellSurface.Workspace)
+        {
+            var io = ImGui.GetIO();
+            io.AddMousePosEvent(-float.MaxValue, -float.MaxValue);
+            for (var button = 0; button < 3; button++)
+            {
+                io.AddMouseButtonEvent(button, false);
+            }
+
+            io.AddFocusEvent(false);
+        }
+    }
+
+    private void DrawGameView()
+    {
+        if (ShellSurfaceView == ShellSurface.Game)
+        {
+            _gameView.DrawDirect(_context.Window.FramebufferWidth, _context.Window.FramebufferHeight, ShellEngineFocused);
+        }
+        else if (Hosted)
+        {
+            _gameView.Hide();
+        }
+        else
+        {
+            _gameView.Draw();
+        }
+    }
+
+    /// <summary>The shell's Game tab: the game's view drawn over the whole back buffer.</summary>
+    private void PresentGameView()
+    {
+        var target = _gameView.Target;
+        var (width, height) = (_context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
+        var camera = new Camera2D(width, height);
+        camera.UsePixelUnits();
+        camera.Position = new Vector2(width * 0.5f, height * 0.5f);
+        _context.Renderer.Begin(camera).Draw(target, Vector2.Zero, new Vector2(width, height), Color.White, pivot: Vector2.Zero);
+        _context.Renderer.End();
     }
 
     /// <summary>Draws an ImGui window unless the shell shows it as its own panel.</summary>

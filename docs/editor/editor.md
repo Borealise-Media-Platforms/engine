@@ -70,8 +70,9 @@ frame):
 - **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
   offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
   checks and live state, a mixer's groups. Particles, terrain and extension inspectors stay in the ImGui Inspector.
-- **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene / Game" is the engine's view (the ImGui Scene, Game, UI
-  Editor and Animator); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
+- **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene" shows the engine's surface with the ImGui workspace (Scene, UI Editor,
+  Animator); "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
+  and the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
   forward; `--edit <file>` opens it there whatever the external-editor preference.

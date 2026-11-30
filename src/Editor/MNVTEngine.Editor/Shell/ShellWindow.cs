@@ -45,7 +45,7 @@ internal sealed class ShellWindow : Window
     {
         (_game, _options) = (game, options);
         game.Hosted = true;
-        _center = new Docking.CenterTabs(_view, "Scene / Game");
+        _center = new Docking.CenterTabs(_view, [(Icons.Box, "Scene", ShellSurface.Workspace), (Icons.Gamepad2, "Game", ShellSurface.Game)], surface => game.ShellSurfaceView = surface);
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         game.ShellOpenScript = scripts.Open;
@@ -60,7 +60,7 @@ internal sealed class ShellWindow : Window
         }
 
         game.ShellWindows = ShowDialog;
-        game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title)]); // before the editor loads its layout
+        game.ShellOwned.UnionWith(["Hierarchy", "Game", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -140,7 +140,13 @@ internal sealed class ShellWindow : Window
         }
 
         var now = _clock.Elapsed.TotalSeconds;
+        _game.ShellEngineFocused = _view.IsKeyboardFocusWithin;
         engine.Frame(now);
+        if (_game.ShellTakeGameFocus())
+        {
+            _center.Focus(ShellSurface.Game);
+        }
+
         _bottom.FrameSelected();
         if (now >= _chromeAt && _game.ShellState is { } state)
         {

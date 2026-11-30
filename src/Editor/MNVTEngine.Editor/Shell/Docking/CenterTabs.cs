@@ -10,9 +10,9 @@ using Avalonia.Layout;
 namespace MNVTEngine.Editor.Shell.Docking;
 
 /// <summary>
-/// The middle of the window: the engine's view (Scene and Game, drawn by ImGui) first, then the shell's editors (Script
-/// Editor, ...). The engine's view is only hidden while another tab shows, never taken out of the tree: that would
-/// destroy its native window and stop the engine.
+/// The middle of the window: the engine's surface under one tab per thing it can show (Scene in the ImGui workspace,
+/// Game filling it), then the shell's editors (Script Editor, ...). The engine's surface is only hidden while another
+/// tab shows, never taken out of the tree: that would destroy its native window and stop the engine.
 /// </summary>
 internal sealed class CenterTabs : DockPanel
 {
@@ -20,11 +20,17 @@ internal sealed class CenterTabs : DockPanel
     private readonly Grid _pages = new();
     private readonly Control _engine;
     private readonly List<ShellPanel> _panels = [];
+    private readonly IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> _surfaces;
+    private readonly Action<ShellSurface> _show;
 
-    public CenterTabs(Control engine, string engineTitle)
+    public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show)
     {
-        _engine = engine;
-        _strip.Items.Add(Header(Icons.Gamepad2, engineTitle));
+        (_engine, _surfaces, _show) = (engine, surfaces, show);
+        foreach (var (icon, title, _) in surfaces)
+        {
+            _strip.Items.Add(Header(icon, title));
+        }
+
         _strip.SelectedIndex = 0;
         _strip.SelectionChanged += (_, _) => ShowSelected();
         SetDock(_strip, Avalonia.Controls.Dock.Top);
@@ -49,10 +55,20 @@ internal sealed class CenterTabs : DockPanel
         var index = _panels.FindIndex(p => p.Title == name);
         if (index >= 0)
         {
-            _strip.SelectedIndex = index + 1;
+            _strip.SelectedIndex = index + _surfaces.Count;
         }
 
         return index >= 0;
+    }
+
+    /// <summary>Shows the engine's surface with <paramref name="surface"/> (Play brings the Game tab forward).</summary>
+    public void Focus(ShellSurface surface)
+    {
+        var index = _surfaces.ToList().FindIndex(s => s.Surface == surface);
+        if (index >= 0)
+        {
+            _strip.SelectedIndex = index;
+        }
     }
 
     /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes the one shown.</summary>
@@ -60,7 +76,7 @@ internal sealed class CenterTabs : DockPanel
     {
         if (_panels.FindIndex(p => p.WantsFront()) is var front and >= 0)
         {
-            _strip.SelectedIndex = front + 1;
+            _strip.SelectedIndex = front + _surfaces.Count;
         }
 
         ShowSelected();
@@ -69,8 +85,13 @@ internal sealed class CenterTabs : DockPanel
     /// <summary>Refreshes the shell editor shown, if one is.</summary>
     public void ShowSelected()
     {
-        var selected = _strip.SelectedIndex - 1;
+        var selected = _strip.SelectedIndex - _surfaces.Count;
         _engine.IsVisible = selected < 0;
+        if (selected < 0 && _strip.SelectedIndex >= 0)
+        {
+            _show(_surfaces[_strip.SelectedIndex].Surface);
+        }
+
         for (var i = 0; i < _panels.Count; i++)
         {
             _panels[i].IsVisible = i == selected;

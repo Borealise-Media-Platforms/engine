@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -57,6 +57,29 @@ internal sealed class GameViewPanel : IDisposable
         }
 
         ImGui.End();
+    }
+
+    /// <summary>
+    /// The shell's Game tab: the view fills the engine's surface (no ImGui window); it has focus when the surface has.
+    /// </summary>
+    public void DrawDirect(int width, int height, bool focused)
+    {
+        (_visible, _focused, _hovered, _origin) = (true, focused, focused, Vector2.Zero);
+        _view.Request(width, height);
+    }
+
+    /// <summary>Another shell tab is shown: the view is not rendered and the game gets no input.</summary>
+    public void Hide() => _visible = _focused = _hovered = false;
+
+    /// <summary>The rendered view, for the shell's Game tab to show.</summary>
+    public Graphics.RenderTarget2D Target => _view.Target;
+
+    /// <summary>True once after <see cref="Focus"/> (Play pressed): the shell brings its Game tab forward.</summary>
+    public bool TakeFocusRequest()
+    {
+        var requested = _focusFrames > 0;
+        _focusFrames = 0;
+        return requested;
     }
 
     /// <summary>Copies window input into the game's input state, then lets the debug overlay take its share. Call before ticking Play Mode.</summary>
