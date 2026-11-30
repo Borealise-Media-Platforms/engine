@@ -35,7 +35,7 @@ public static partial class V
                         {
                             button.Text = (state.Item1 + 1).ToString(System.Globalization.CultureInfo.CurrentCulture);
                             button.StyleClass = (state.Item1 == state.Item2 ? ButtonVariant.Primary : ButtonVariant.Quiet).ToString().ToLowerInvariant();
-                        })),
+                        })).Layout(LayoutMode.Row).Gap(4).AlignItems(Align.Center), // a For region stacks by default
                 IconButton(Icons.ChevronRight, "Next page", () => Go(page.Value + 1)).Enabled(() => page.Value < pageCount() - 1))
             .Gap(4).AlignItems(Align.Center).Justify(Justify.Center)
             .Visible(() => pageCount() > 1);

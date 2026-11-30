@@ -33,6 +33,9 @@ public sealed class CompositionTests
         count.Value = 4;
         ui.Frame();
         Assert.True(pagination.Visible);
+        var numbers = pagination.Children[1].Children;
+        Assert.Equal(numbers[0].Bounds.Y, numbers[^1].Bounds.Y); // side by side, not stacked
+        Assert.True(numbers[^1].Bounds.X > numbers[0].Bounds.X);
         var next = pagination.Children[^1];
         ui.Click(next);
         Assert.Equal(1, page.Value);
