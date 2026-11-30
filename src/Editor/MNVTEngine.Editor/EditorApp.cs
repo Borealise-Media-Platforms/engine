@@ -156,9 +156,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _preferences = new PreferencesWindow(_context);
         _scriptDebugger = new ScriptDebuggerPanel(_context);
         _build = new BuildController(project, loggerFactory);
-        _showBuildSettings = options.FocusWindow == "Build Settings";
-        _diagnosticsWindow = new DiagnosticsSettingsWindow(_context) { Open = options.FocusWindow == "Diagnostics" };
-        _about.Open = options.FocusWindow == "About";
+        _showBuildSettings = !Hosted && options.FocusWindow == "Build Settings"; // the shell opens its own
+        _diagnosticsWindow = new DiagnosticsSettingsWindow(_context) { Open = !Hosted && options.FocusWindow == "Diagnostics" };
+        _about.Open = !Hosted && options.FocusWindow == "About";
         foreach (var breakpoint in options.Breakpoints ?? [])
         {
             var separator = breakpoint.LastIndexOf(':');

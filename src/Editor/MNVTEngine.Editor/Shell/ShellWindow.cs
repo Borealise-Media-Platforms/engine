@@ -49,9 +49,9 @@ internal sealed class ShellWindow : Window
         _bottom.Add(new Diagnostics.ProfilerView(game));
         _bottom.Add(new Mixing.MixerView(game));
         _bottom.Add(new Diagnostics.ScriptDebuggerView(game));
-        if (game.ShellFocus is { } focus)
+        if (game.ShellFocus is { } focus && !_bottom.Focus(focus))
         {
-            _bottom.Focus(focus);
+            Opened += (_, _) => ShowDialog(focus);
         }
 
         game.ShellWindows = ShowDialog;
