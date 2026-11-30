@@ -647,7 +647,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         new("Tools", () => _extensions.MenuEntries()),
         new("Window", () =>
         [
-            new("Diagnostics Settings", Action: () => _diagnosticsWindow.Open = !_diagnosticsWindow.Open, Checked: _diagnosticsWindow.Open),
+            new("Diagnostics Settings", Action: () => OpenWindow("Diagnostics", () => _diagnosticsWindow.Open = !_diagnosticsWindow.Open), Checked: _diagnosticsWindow.Open),
             new("Reset Layout", Action: () => _resetLayout = true),
         ]),
         new("Help", () =>

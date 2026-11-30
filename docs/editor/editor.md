@@ -86,7 +86,7 @@ frame):
   brings the tab to the front (`ShellPanel.WantsFront`). `--focus
   <tab>` brings a tab to the front.
 
-- **Windows** (`Shell/Dialogs`): About and Preferences open as the shell's own windows (`EditorApp.ShellWindows`;
+- **Windows** (`Shell/Dialogs`): About, Preferences and Diagnostics Settings open as the shell's own windows (`EditorApp.ShellWindows`;
   one of each, a second request brings it forward). Without the shell the ImGui windows open instead.
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
