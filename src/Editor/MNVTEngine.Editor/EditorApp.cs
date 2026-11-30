@@ -290,7 +290,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _gameView.Draw();
         _projectPanel.Draw();
         DrawUnlessOwned("Console", _console.Draw);
-        _profilerPanel.Draw();
+        DrawUnlessOwned("Profiler", _profilerPanel.Draw);
         _mixerPanel.Draw();
         _preferences.Draw();
         _build.Update();

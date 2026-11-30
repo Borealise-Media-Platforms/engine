@@ -44,6 +44,7 @@ internal sealed class ShellWindow : Window
         (_game, _options) = (game, options);
         game.Hosted = true;
         _bottom.Add(new Logs.ConsoleView(game));
+        _bottom.Add(new Diagnostics.ProfilerView(game));
         game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);

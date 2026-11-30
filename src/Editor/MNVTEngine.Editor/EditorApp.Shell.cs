@@ -55,6 +55,9 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>The editor's frame profiler, for the shell's Profiler.</summary>
+    internal Core.Diagnostics.FrameProfiler ShellProfiler => _profiler;
+
     /// <summary>The editor's state, for the shell's panels; they read it on the thread that runs the frames.</summary>
     internal EditorContext ShellContext => _context;
 

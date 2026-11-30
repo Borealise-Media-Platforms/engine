@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using ImGuiNET;
@@ -38,7 +38,7 @@ internal sealed partial class ProfilerPanel(EditorContext context, FrameProfiler
         ImGui.SameLine();
         if (Gui.IconButton(Icons.Save, "Save a profiler report"))
         {
-            SaveReport();
+            SaveReport(context, profiler);
         }
 
         var summary = _frozen ?? profiler.Summarize(WindowFrames);
@@ -89,7 +89,8 @@ internal sealed partial class ProfilerPanel(EditorContext context, FrameProfiler
         ImGui.End();
     }
 
-    private void SaveReport()
+    /// <summary>Writes the profiler's report to <c>Library/Profiles</c> (the shell's Profiler saves through it too).</summary>
+    internal static void SaveReport(EditorContext context, FrameProfiler profiler)
     {
         var folder = Path.Combine(context.Session.Project.RootDirectory, "Library", "Profiles");
         Directory.CreateDirectory(folder);
