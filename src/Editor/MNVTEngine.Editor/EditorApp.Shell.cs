@@ -142,6 +142,63 @@ internal sealed partial class EditorApp
 
     public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
 
+    /// <summary>
+    /// What a reference member can point at: None, then the active scene's objects (or their component of the member's
+    /// type), or the assets it accepts, a model by each of its meshes.
+    /// </summary>
+    public IReadOnlyList<(string Name, object? Value)> ShellReferenceChoices(InspectableMember member)
+    {
+        var assetKind = member.Kind == MemberKind.AssetReference;
+        List<(string Name, object? Value)> choices = [("None", assetKind ? AssetRef.None : null)];
+        if (assetKind)
+        {
+            foreach (var asset in _context.Session.Assets.Assets.Where(a => member.AcceptsAssetType(a.Type)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase))
+            {
+                choices.AddRange(asset.Type == Serialization.AssetTypes.Model
+                    ? _inspector.ModelMeshNames(asset).Select(mesh => ($"{asset.Path} / {mesh}", (object?)new AssetRef(asset.Guid, Runtime.ModelCache.MeshSubAssetPrefix + mesh)))
+                    : [(asset.Path, new AssetRef(asset.Guid))]);
+            }
+
+            return choices;
+        }
+
+        foreach (var gameObject in _context.ActiveScene.GameObjects)
+        {
+            if (MemberInspector.ResolveReference(member, gameObject) is { } value)
+            {
+                choices.Add((gameObject.Name, value));
+            }
+        }
+
+        return choices;
+    }
+
+    /// <summary>How a reference shows: the object's name (and component), the asset's path, or None / Missing.</summary>
+    public string ShellDescribe(object? value) => value switch
+    {
+        GameObject g => g.Name,
+        Component c => $"{c.GameObject.Name} ({c.GetType().Name})",
+        AssetRef { IsNone: true } => "None",
+        AssetRef r => (_context.Session.Assets.Get(r.Guid)?.Path ?? $"Missing ({r.Guid})") + (r.SubAsset is { } sub ? $" / {sub.Replace(Runtime.ModelCache.MeshSubAssetPrefix, "", StringComparison.Ordinal)}" : ""),
+        _ => "None",
+    };
+
+    /// <summary>Removes a component in one undo step (never the Transform).</summary>
+    public void ShellRemoveComponent(Component component)
+    {
+        if (component is not Transform)
+        {
+            Shell(() =>
+            {
+                component.Destroy();
+                _context.Changed("Remove Component");
+            });
+        }
+    }
+
+    /// <summary>Turns a component on or off in one undo step.</summary>
+    public void ShellEnable(Component component, bool enabled) => ShellEdit("Toggle Component", () => component.Enabled = enabled);
+
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -40,6 +40,10 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
         {
             _assetInspector.Draw(asset);
         }
+        else if (ToolsOnly && context.Selected is { } withTools)
+        {
+            DrawTools(withTools);
+        }
         else if (context.Selected is { } gameObject)
         {
             DrawHeader(gameObject);
@@ -57,7 +61,9 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
         }
         else
         {
-            Gui.Muted("Select an object in the Hierarchy or Scene view, or an asset in the Project panel.");
+            ImGui.PushTextWrapPos(0f);
+            Gui.Muted(ToolsOnly ? "Select an asset in the Project panel, or an object with tools (particles, tilemap, terrain)." : "Select an object in the Hierarchy or Scene view, or an asset in the Project panel.");
+            ImGui.PopTextWrapPos();
         }
 
         ImGui.End();
@@ -69,6 +75,9 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
             context.Changed("Remove Component");
         }
     }
+
+    /// <summary>The shell's Properties panel shows the object and its members: only the components' tools stay here.</summary>
+    public bool ToolsOnly { get; set; }
 
     /// <summary>Drops cached member lists; required after a script reload replaced component types.</summary>
     public void ClearCaches() => _members.Clear();
@@ -325,6 +334,46 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
                 DrawMember(component, member);
             }
 
+            DrawComponentTools(component);
+            ImGui.Spacing();
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>The components that have tools beyond their members (<see cref="ToolsOnly"/>), each under its header.</summary>
+    private void DrawTools(GameObject gameObject)
+    {
+        var any = false;
+        foreach (var component in gameObject.Components.Where(HasTools).ToArray())
+        {
+            any = true;
+            ImGui.PushID(component.Id.ToString());
+            if (ImGui.CollapsingHeader(InspectableMember.Nicify(component.GetType().Name), ImGuiTreeNodeFlags.DefaultOpen))
+            {
+                DrawComponentTools(component);
+                ImGui.Spacing();
+            }
+
+            ImGui.PopID();
+        }
+
+        if (!any)
+        {
+            ImGui.PushTextWrapPos(0f);
+            Gui.Muted($"{gameObject.Name}: its properties are in the Properties panel. Tools of particles, tilemaps, terrain, browser surfaces, mixers and extensions show here.");
+            ImGui.PopTextWrapPos();
+        }
+    }
+
+    private bool HasTools(Component component) =>
+        component is ParticleSystem or Tilemap or Browser.BrowserSurface or MeshRenderer or WorldTerrain or AudioMixer
+        || context.ExtensionHasInspector?.Invoke(component) == true;
+
+    /// <summary>A component's tools: the extensions' sections, then the built-in editors of particles, tiles and the rest.</summary>
+    private void DrawComponentTools(Component component)
+    {
+        {
             context.ExtensionInspectors?.Invoke(component);
 
             if (component is ParticleSystem particleSystem)
@@ -356,11 +405,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
             {
                 DrawMixer(mixer);
             }
-
-            ImGui.Spacing();
         }
-
-        ImGui.PopID();
     }
 
     /// <summary>One row per group: name, parent, volume, mute; Master's settings are the members above.</summary>
@@ -750,7 +795,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
     }
 
     /// <summary>Mesh names of an imported model, read from its artifact once per import (none when it never imported).</summary>
-    private IReadOnlyList<string> ModelMeshNames(Assets.AssetRecord model)
+    internal IReadOnlyList<string> ModelMeshNames(Assets.AssetRecord model)
     {
         if (_modelMeshes.TryGetValue(model.Guid, out var cached) && cached.SourceHash == model.SourceHash)
         {

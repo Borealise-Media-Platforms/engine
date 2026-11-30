@@ -30,7 +30,11 @@ internal sealed class StructurePanel : DockPanel
         Background = ShellTheme.Chrome;
         Width = 280;
         _actions = new StructureActions(
-            editor.ShellSelect,
+            o =>
+            {
+                Focus(); // so Delete reaches the tree
+                editor.ShellSelect(o);
+            },
             o => Refold(o.Id),
             editor.ShellToggleHidden,
             editor.ShellToggleLocked,
@@ -55,6 +59,15 @@ internal sealed class StructurePanel : DockPanel
         Children.AddRange([top, edge, scroll]);
         _ = new StructureDrag(scroll, _rows, Reparent);
         _search.TextChanged += (_, _) => Show(force: true);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Delete && !_search.IsFocused && _editor.ShellSelected is { } selected)
+            {
+                _editor.ShellDelete(selected);
+                e.Handled = true;
+            }
+        };
+        Focusable = true;
     }
 
     /// <summary>Rebuilds the rows if the scene, the selection, the switches, the folds or the search changed.</summary>

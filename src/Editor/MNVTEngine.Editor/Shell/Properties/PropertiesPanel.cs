@@ -27,6 +27,7 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly StackPanel _categories = new();
     private readonly ComboBox _add = new() { PlaceholderText = "Add Component", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8) };
     private readonly List<PropertyRow> _rows = [];
+    private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
     private GameObject? _shown;
     private Component[] _components = [];
@@ -91,6 +92,11 @@ internal sealed class PropertiesPanel : DockPanel
             _name.Text = shown.Name;
         }
 
+        foreach (var (toggle, component) in _switches)
+        {
+            toggle.IsChecked = component.Enabled; // undo and Play Mode change it too
+        }
+
         foreach (var row in _rows)
         {
             if (row.IsVisible)
@@ -104,6 +110,7 @@ internal sealed class PropertiesPanel : DockPanel
     {
         _categories.Children.Clear();
         _rows.Clear();
+        _switches.Clear();
         _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
         if (_shown is not { } shown)
         {
@@ -112,11 +119,16 @@ internal sealed class PropertiesPanel : DockPanel
             return;
         }
 
-        _categories.Children.Add(Category("Transform", TransformRows(shown.Transform)));
+        _categories.Children.Add(Category("Transform", TransformRows(shown.Transform), null));
         foreach (var component in _components.Where(c => c is not Transform))
         {
-            PropertyRow[] rows = component is MissingComponent ? [] : MemberRows(component);
-            _categories.Children.Add(Category(InspectableMember.Nicify(component.GetType().Name), rows));
+            if (component is MissingComponent missing)
+            {
+                _categories.Children.Add(Category($"Missing: {missing.TypeId}", [PropertyEditors.ReadOnly("Data", () => "kept and saved unchanged", "The type is not registered")], component));
+                continue;
+            }
+
+            _categories.Children.Add(Category(InspectableMember.Nicify(component.GetType().Name), MemberRows(component), component));
         }
 
         _add.ItemsSource = _editor.ShellComponentTypes.Where(t => _components.All(c => c.GetType() != t.Value)).Select(t => t.Key).ToArray();
@@ -124,14 +136,32 @@ internal sealed class PropertiesPanel : DockPanel
         Filter();
     }
 
-    private Expander Category(string title, IReadOnlyList<PropertyRow> rows)
+    /// <summary>A component's foldout: its enabled switch and name; right-click for Remove Component.</summary>
+    private Expander Category(string title, IReadOnlyList<PropertyRow> rows, Component? component)
     {
         _rows.AddRange(rows);
         var body = new StackPanel();
         body.Children.AddRange(rows);
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        if (component is not null and not MissingComponent)
+        {
+            var enabled = new CheckBox { IsChecked = component.Enabled, Focusable = false, MinHeight = 0, MinWidth = 0, Margin = new Thickness(0, 0, 6, 0) };
+            enabled.Click += (_, _) => _editor.ShellEnable(component, enabled.IsChecked == true);
+            header.Children.Add(enabled);
+            _switches.Add((enabled, component));
+        }
+
+        header.Children.Add(new TextBlock { Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        if (component is not null)
+        {
+            var remove = new MenuItem { Header = "Remove Component" };
+            remove.Click += (_, _) => _editor.ShellRemoveComponent(component);
+            header.ContextMenu = new ContextMenu { Items = { remove } };
+        }
+
         return new Expander
         {
-            Header = new TextBlock { Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold },
+            Header = header,
             Content = body,
             IsExpanded = true,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -149,7 +179,7 @@ internal sealed class PropertiesPanel : DockPanel
     ];
 
     private PropertyRow[] MemberRows(Component component) =>
-        [.. MemberInspector.GetMembers(component.GetType()).Select(member => PropertyRows.For(component, member, value => _editor.ShellSetMember(component, member, value)))];
+        [.. MemberInspector.GetMembers(component.GetType()).Select(member => PropertyRows.For(_editor, component, member, value => _editor.ShellSetMember(component, member, value)))];
 
     private void Filter()
     {
@@ -163,7 +193,7 @@ internal sealed class PropertiesPanel : DockPanel
         {
             var body = (StackPanel)category.Content!;
             category.IsVisible = text.Length == 0 || body.Children.Any(r => r.IsVisible)
-                || (category.Header as TextBlock)?.Text?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+                || ((category.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false);
         }
     }
 

@@ -110,6 +110,9 @@ internal sealed class EditorContext
     /// <summary>Draws the project's extension sections for a component (<see cref="ExtensionHost.DrawInspectors"/>).</summary>
     public Action<Component>? ExtensionInspectors { get; set; }
 
+    /// <summary>Whether an extension has a section for the component (<see cref="ExtensionHost.HasInspector"/>).</summary>
+    public Func<Component, bool>? ExtensionHasInspector { get; set; }
+
     /// <summary>Draws the project's extension gizmos over the 2D Scene view (<see cref="ExtensionHost.DrawGizmos"/>).</summary>
     public Action<Extensions.ISceneGizmoDrawer>? ExtensionGizmos { get; set; }
 

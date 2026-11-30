@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -123,6 +123,9 @@ internal sealed class ExtensionHost
     }
 
     /// <summary>The extension sections for <paramref name="component"/>, below its fields in the inspector.</summary>
+    /// <summary>Whether a loaded extension draws a section for <paramref name="component"/>.</summary>
+    public bool HasInspector(Component component) => _inspectors.Any(i => i.ComponentType.IsInstanceOfType(component) && !_failed.Contains(i));
+
     public void DrawInspectors(Component component)
     {
         foreach (var inspector in _inspectors.Where(i => i.ComponentType.IsInstanceOfType(component) && !_failed.Contains(i)))

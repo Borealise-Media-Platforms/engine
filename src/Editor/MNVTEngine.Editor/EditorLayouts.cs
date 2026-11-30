@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using SysVector2 = System.Numerics.Vector2;
 
@@ -32,7 +32,8 @@ internal static class EditorLayouts
     private static readonly string[] BottomTabs = ["Project", "Console", "Profiler", "Mixer", "Script Debugger"];
     private static readonly string[] CenterTabs = ["Game", "Script Editor", "UI Editor", "Scene"];
 
-    public static void Build(EditorLayout layout, uint dockId, SysVector2 size)
+    /// <param name="hierarchy">False in the shell, whose Structure panel stands in for it: no column is made for it.</param>
+    public static void Build(EditorLayout layout, uint dockId, SysVector2 size, bool hierarchy = true)
     {
         DockBuilder.RemoveNode(dockId);
         _ = DockBuilder.AddNode(dockId, DockBuilder.DockSpaceFlag);
@@ -45,9 +46,13 @@ internal static class EditorLayouts
                 DockBuilder.SplitNode(dockId, DockBuilder.Direction.Right, 0.55f, out right, out var views);
                 DockBuilder.SplitNode(views, DockBuilder.Direction.Down, 0.5f, out var game, out var scene);
                 DockBuilder.SplitNode(right, DockBuilder.Direction.Right, 0.38f, out var inspector, out rest);
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.5f, out var project, out var hierarchy);
-                Dock(hierarchy, "Hierarchy");
-                Dock(project, BottomTabs);
+                if (hierarchy)
+                {
+                    DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.5f, out rest, out var tree);
+                    Dock(tree, "Hierarchy");
+                }
+
+                Dock(rest, BottomTabs);
                 Dock(inspector, "Inspector");
                 Dock(game, "Game", "Script Editor", "UI Editor");
                 Dock(scene, "Scene");
@@ -56,8 +61,13 @@ internal static class EditorLayouts
                 // Tall side columns: Hierarchy over Project on the left, Inspector on the right, the views between.
                 DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.22f, out left, out rest);
                 DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.3f, out right, out center);
-                DockBuilder.SplitNode(left, DockBuilder.Direction.Down, 0.5f, out bottom, out var top);
-                Dock(top, "Hierarchy");
+                bottom = left;
+                if (hierarchy)
+                {
+                    DockBuilder.SplitNode(left, DockBuilder.Direction.Down, 0.5f, out bottom, out var top);
+                    Dock(top, "Hierarchy");
+                }
+
                 Dock(bottom, BottomTabs);
                 Dock(right, "Inspector");
                 Dock(center, CenterTabs);
@@ -65,18 +75,27 @@ internal static class EditorLayouts
             case EditorLayout.Wide:
                 // A full-width bottom strip under Hierarchy, the views and the Inspector.
                 DockBuilder.SplitNode(dockId, DockBuilder.Direction.Down, 0.3f, out bottom, out rest);
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Left, 0.18f, out left, out rest);
+                if (hierarchy)
+                {
+                    DockBuilder.SplitNode(rest, DockBuilder.Direction.Left, 0.18f, out left, out rest);
+                    Dock(left, "Hierarchy");
+                }
+
                 DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.25f, out right, out center);
-                Dock(left, "Hierarchy");
                 Dock(right, "Inspector");
                 Dock(bottom, BottomTabs);
                 Dock(center, CenterTabs);
                 break;
             default:
-                DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.18f, out left, out rest);
+                rest = dockId;
+                if (hierarchy)
+                {
+                    DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.18f, out left, out rest);
+                    Dock(left, "Hierarchy");
+                }
+
                 DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.28f, out right, out rest);
                 DockBuilder.SplitNode(rest, DockBuilder.Direction.Down, 0.30f, out bottom, out center);
-                Dock(left, "Hierarchy");
                 Dock(right, "Inspector");
                 Dock(bottom, BottomTabs);
                 Dock(center, CenterTabs);

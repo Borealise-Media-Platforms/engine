@@ -112,6 +112,47 @@ internal static class PropertyEditors
         });
     }
 
+    /// <summary>
+    /// A reference: shows the current value's name, and lists the candidates (scene objects, assets) only when it opens,
+    /// since they change while the row stays.
+    /// </summary>
+    public static PropertyRow Pick(string label, Func<IReadOnlyList<(string Name, object? Value)>> candidates, Func<string> get, Action<object?> set)
+    {
+        var combo = new ComboBox { FontSize = 12, MinHeight = 22, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(6, 0) };
+        IReadOnlyList<(string Name, object? Value)> listed = [];
+        string? shown = null;
+        var showing = false;
+        void Show(IReadOnlyList<string> names, int index)
+        {
+            showing = true;
+            combo.ItemsSource = names;
+            combo.SelectedIndex = index;
+            showing = false;
+        }
+
+        combo.DropDownOpened += (_, _) =>
+        {
+            listed = candidates();
+            shown = null; // the next refresh puts the current value back
+            Show([.. listed.Select(c => c.Name)], -1);
+        };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!showing && combo.SelectedIndex is var index && index >= 0 && index < listed.Count)
+            {
+                set(listed[index].Value);
+            }
+        };
+        return new PropertyRow(label, combo, () =>
+        {
+            if (!combo.IsDropDownOpen && get() is var text && text != shown)
+            {
+                shown = text;
+                Show([text], 0);
+            }
+        });
+    }
+
     /// <summary>A color: a swatch and its hex (#RRGGBBAA), typed.</summary>
     public static PropertyRow Color(string label, Func<Mathematics.Color> get, Action<Mathematics.Color> set)
     {

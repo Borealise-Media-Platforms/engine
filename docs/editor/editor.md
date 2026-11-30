@@ -52,22 +52,26 @@ frame):
   over the rows, a category per component (Transform first) and Add Component. Numbers are typed (Enter or leaving
   the field applies, Escape puts the value back) or scrubbed by dragging the row's name; vectors show X, Y and Z in
   red, green and blue; colors are a swatch and `#RRGGBBAA`. Each edit goes through the member's checks and is one undo
-  step. References, lists and the custom inspectors (particles, tiles, mixer) stay in the ImGui Inspector.
+  step. Object, component and asset references are drop-downs listing, when opened, the scene's objects that fit or
+  the assets of the member's type (a model by each mesh). A component's header has its enabled switch; right-click it
+  for Remove Component. Lists show their count, read-only.
 
 - **Structure** (`Shell/Structure`), docked on the left: the scene's objects as a tree with three switches per row,
   shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
   objects and the parents that lead to them. A click selects; a right click offers the Hierarchy's Create entries (as a
-  child) and Delete. Dragging a row onto another makes it that object's child, below the rows moves it to the root
+  child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
   dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
   (the same steps as the Scene toolbar's snap menu).
 
-The ImGui workspace keeps the other panels (Scene, Game, Project, Console and the tools); its own Hierarchy and
-Inspector stay until the shell's Structure and Properties cover references and the custom inspectors. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+The ImGui workspace keeps the other panels (Scene, Game, Project, Console and the tools). It has no Hierarchy in the
+shell, and its Inspector shows only what the grid cannot: assets selected in the Project panel and the tools of
+components (particles, tile palette, terrain, browser surfaces, blend shapes, mixers, extensions' sections). The shell's
+ImGui layout is saved in `Library/Editor/layout-shell.ini`, apart from the classic one. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration

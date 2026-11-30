@@ -14,8 +14,9 @@ namespace MNVTEngine.Editor.Shell.Properties;
 /// </summary>
 internal static class PropertyRows
 {
-    public static PropertyRow For(Component component, InspectableMember member, Action<object?> set)
+    public static PropertyRow For(EditorApp editor, Component component, InspectableMember member, Action<object?> set)
     {
+        ArgumentNullException.ThrowIfNull(editor);
         var name = member.DisplayName;
         object? Get() => member.GetValue(component);
         return member.Kind switch
@@ -29,6 +30,8 @@ internal static class PropertyRows
             MemberKind.Vector3 => PropertyEditors.Vector(name, 3, () => Three((Vector3)Get()!), v => set(new Vector3((float)v[0], (float)v[1], (float)v[2])), 0.05),
             MemberKind.Color => PropertyEditors.Color(name, () => (Mathematics.Color)Get()!, v => set(v)),
             MemberKind.Enum => PropertyEditors.Choice(name, Enum.GetNames(member.Type), () => Get()?.ToString() ?? "", v => set(Enum.Parse(member.Type, v))),
+            MemberKind.GameObjectReference or MemberKind.ComponentReference or MemberKind.AssetReference =>
+                PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set),
             _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Edited in the Inspector panel"),
         };
     }
