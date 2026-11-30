@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using Avalonia.Controls;
+using MNVTEngine.Editor.Services;
+
+namespace MNVTEngine.Editor.Shell.Dialogs;
+
+/// <summary>Edit > Preferences: the external script editor (saved for the user, not the project), as the ImGui window had it.</summary>
+internal sealed class PreferencesDialog : ShellDialog
+{
+    private readonly EditorContext _context;
+    private readonly ComboBox _kind = new() { ItemsSource = new[] { "System default (the app Windows opens the file type with)", "Visual Studio Code", "Custom program" }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+    private readonly StackPanel _details = new() { Spacing = 6 };
+    private readonly TextBlock _error = new() { Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+
+    public PreferencesDialog(EditorContext context)
+        : base("Preferences", 620)
+    {
+        _context = context;
+        var preferences = context.Preferences;
+        _kind.SelectedIndex = (int)preferences.ExternalEditor;
+        _kind.SelectionChanged += (_, _) =>
+        {
+            preferences.ExternalEditor = (ExternalEditorKind)_kind.SelectedIndex;
+            Save();
+            ShowDetails();
+        };
+        var external = new CheckBox { Content = "Double-click opens scripts (C#, .mnvts) in the external editor", IsChecked = preferences.OpenScriptsExternally };
+        external.IsCheckedChanged += (_, _) =>
+        {
+            preferences.OpenScriptsExternally = external.IsChecked == true;
+            Save();
+        };
+        ShowDetails();
+        Content = Body(
+            new TextBlock { Text = "External script editor", FontWeight = Avalonia.Media.FontWeight.SemiBold },
+            _kind,
+            _details,
+            external,
+            Note("Off: they open in the Script Editor. Either way, right-click a script for both."),
+            _error);
+        _error.Text = context.ExternalEditorError;
+    }
+
+    private void ShowDetails()
+    {
+        var preferences = _context.Preferences;
+        _details.Children.Clear();
+        switch (preferences.ExternalEditor)
+        {
+            case ExternalEditorKind.VisualStudioCode:
+                var found = ExternalEditor.FindVisualStudioCode();
+                _details.Children.Add(Note(found is null ? "Code.exe was not found automatically: set it below." : $"Found: {found}"));
+                _details.Children.Add(Field(preferences.VisualStudioCodePath, "Code.exe (empty: found automatically)", v => preferences.VisualStudioCodePath = v.Trim().Trim('"')));
+                _details.Children.Add(Note("Opens the project folder with the file at its line: C# gets VS Code's IntelliSense from the scripts project."));
+                break;
+            case ExternalEditorKind.Custom:
+                _details.Children.Add(Field(preferences.CustomEditorPath, @"Program (e.g. C:\Program Files\Notepad++\notepad++.exe)", v => preferences.CustomEditorPath = v.Trim().Trim('"')));
+                _details.Children.Add(Field(preferences.CustomEditorArguments, "Arguments", v => preferences.CustomEditorArguments = v));
+                _details.Children.Add(Note("{file}, {line}, {column} and {project} are replaced. Quote them: \"{file}\" -n{line}"));
+                break;
+            default:
+                break;
+        }
+    }
+
+    private TextBox Field(string value, string hint, Action<string> set)
+    {
+        var box = new TextBox { Text = value, PlaceholderText = hint };
+        box.TextChanged += (_, _) =>
+        {
+            set(box.Text ?? "");
+            Save();
+        };
+        return box;
+    }
+
+    private void Save()
+    {
+        try
+        {
+            _context.Preferences.Save(EditorPreferences.DefaultFile);
+            _error.Text = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _error.Text = $"Preferences not saved: {ex.Message}";
+        }
+    }
+}

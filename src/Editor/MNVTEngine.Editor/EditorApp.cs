@@ -608,7 +608,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             [
                 new(history.UndoLabel is { } undo ? $"Undo {undo}" : "Undo", "Ctrl+Z", () => history.Undo(), editing && history.CanUndo),
                 new(history.RedoLabel is { } redo ? $"Redo {redo}" : "Redo", "Ctrl+Y", () => history.Redo(), editing && history.CanRedo),
-                new("Preferences...", Action: () => _preferences.Open = true),
+                new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
         }),
         new("GameObject", () =>
@@ -652,7 +652,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ]),
         new("Help", () =>
         [
-            new("About MNVTEngine", Action: () => _about.Open = true),
+            new("About MNVTEngine", Action: () => OpenWindow("About", () => _about.Open = true)),
         ]),
     ];
 

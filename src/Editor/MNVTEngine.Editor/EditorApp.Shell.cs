@@ -84,6 +84,18 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>Shows a window of the shell by name (About, Preferences...); false when the shell has none, or there is no shell.</summary>
+    internal Func<string, bool>? ShellWindows { get; set; }
+
+    /// <summary>Opens <paramref name="name"/> in the shell when it has that window, else the ImGui one.</summary>
+    private void OpenWindow(string name, Action imGui)
+    {
+        if (ShellWindows?.Invoke(name) != true)
+        {
+            imGui();
+        }
+    }
+
     /// <summary>The panel to bring to the front on start (<c>--focus</c>), for the shell's docks too.</summary>
     internal string? ShellFocus => options.FocusWindow;
 

@@ -23,6 +23,7 @@ internal sealed class ShellWindow : Window
     private const double ChromeSeconds = 0.1;
 
     private readonly EditorApp _game;
+    private readonly Dictionary<string, Window> _dialogs = [];
     private readonly GameWindowOptions _options;
     private readonly EngineView _view = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -53,6 +54,7 @@ internal sealed class ShellWindow : Window
             _bottom.Focus(focus);
         }
 
+        game.ShellWindows = ShowDialog;
         game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
@@ -148,6 +150,32 @@ internal sealed class ShellWindow : Window
         }
 
         NextFrame();
+    }
+
+    /// <summary>The shell's own windows, one of each: a second request brings the open one forward.</summary>
+    private bool ShowDialog(string name)
+    {
+        if (_dialogs.TryGetValue(name, out var open))
+        {
+            open.Activate();
+            return true;
+        }
+
+        Window? dialog = name switch
+        {
+            "About" => new Dialogs.AboutDialog(),
+            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
+            _ => null,
+        };
+        if (dialog is null)
+        {
+            return false;
+        }
+
+        _dialogs[name] = dialog;
+        dialog.Closed += (_, _) => _dialogs.Remove(name);
+        dialog.Show(this);
+        return true;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
