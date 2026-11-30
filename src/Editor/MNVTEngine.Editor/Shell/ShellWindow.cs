@@ -167,6 +167,7 @@ internal sealed class ShellWindow : Window
             "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
+            "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
             _ => null,
         };
         if (dialog is null)

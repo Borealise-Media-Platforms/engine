@@ -95,6 +95,9 @@ internal sealed partial class EditorApp
     /// <summary>Builds (and runs) after asking to save the scene, as the menu does.</summary>
     internal void ShellStartBuild(bool run) => StartBuild(run);
 
+    /// <summary>A package import for the shell's Import Package window, which disposes it when closed.</summary>
+    internal PackageImportSession ShellPackageSession() => new(_context, _scripts);
+
     internal void ShellValidateBuild() => GuardUnsaved(_build.StartValidation);
 
     internal void ShellOpenFolder(string folder)

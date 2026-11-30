@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using MNVTEngine.Build;
@@ -21,11 +21,9 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
     private static readonly SysVector4 Red = new(1f, 0.45f, 0.4f, 1f);
     private static readonly SysVector4 Amber = new(1f, 0.78f, 0.35f, 1f);
 
+    private readonly PackageImportSession _session = new(context, scripts);
     private bool _open;
     private string _path = "";
-    private EditorPackageFile? _package;
-    private EditorPackageImportPlan? _plan;
-    private IReadOnlyList<string> _errors = [];
     private List<string> _found = [];
 
     public void Open()
@@ -50,13 +48,13 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
             return;
         }
 
-        if (_plan is null)
+        if (_session.Plan is not { } plan)
         {
             DrawChoose();
         }
         else
         {
-            DrawPlan(_plan);
+            DrawPlan(plan);
         }
 
         if (!open)
@@ -156,7 +154,6 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
         }
 
         ImGui.EndChild();
-        _errors = plan.Problems.Count > 0 ? plan.Problems : _errors;
         DrawErrors();
         ImGui.Spacing();
         ImGui.BeginDisabled(!plan.CanImport);
@@ -183,85 +180,17 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
 
     private void DrawErrors()
     {
-        foreach (var error in _errors)
+        foreach (var error in _session.Errors)
         {
             Gui.TextColored(Red, error);
         }
     }
 
-    private void Load(string file)
-    {
-        Close();
-        try
-        {
-            _package = EditorPackageFile.Open(file);
-            _plan = EditorPackageImporter.Plan(context.Session.Project, _package);
-        }
-        catch (EditorPackageException ex)
-        {
-            _errors = ex.Problems;
-        }
-        catch (IOException ex)
-        {
-            _errors = [ex.Message];
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _errors = [ex.Message];
-        }
-    }
+    private void Load(string file) => _session.Load(file);
 
-    private bool Import()
-    {
-        try
-        {
-            var plan = EditorPackageImporter.Import(context.Session.Project, _package!, EngineLocation.FindRoot());
-            EditorLog.PackageImported(context.Logger, plan.Manifest.Name, plan.Manifest.Version, plan.Files.Count, plan.Removed.Count, plan.CreatesEditorProject);
-            if (plan.CreatesScriptsProject || plan.CreatesEditorProject)
-            {
-                scripts.ReloadProjectSettings();
-            }
-            else
-            {
-                scripts.Rebuild();
-            }
+    private bool Import() => _session.Import();
 
-            Close();
-            return true;
-        }
-        catch (Exception ex) when (ex is EditorPackageException or IOException or UnauthorizedAccessException or DirectoryNotFoundException)
-        {
-            EditorLog.ActionFailed(context.Logger, ex, "Importing the package");
-            _errors = ex is EditorPackageException package ? package.Problems : [ex.Message];
-            return false;
-        }
-    }
+    private void Close() => _session.Close();
 
-    private void Close()
-    {
-        _package?.Dispose();
-        (_package, _plan, _errors) = (null, null, []);
-    }
-
-    private static IEnumerable<string> Candidates()
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        foreach (var folder in new[] { Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) }.Where(Directory.Exists))
-        {
-            IEnumerable<string> files;
-            try
-            {
-                files = [.. Directory.EnumerateFiles(folder, "*" + Bundles.ContentBundleFile.Extension).Take(50)];
-            }
-            catch (UnauthorizedAccessException)
-            {
-                continue; // a folder this account cannot list has nothing to offer
-            }
-
-            foreach (var file in files.Order(StringComparer.OrdinalIgnoreCase))
-            {
-                yield return file;
-            }
-        }
-    }
+    private static IEnumerable<string> Candidates() => PackageImportSession.Candidates();
 }

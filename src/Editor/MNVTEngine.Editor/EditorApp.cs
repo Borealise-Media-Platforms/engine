@@ -594,7 +594,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             new("Save Scene", "Ctrl+S", () => Save(), Enabled: !_context.PlayMode.IsPlaying),
             new("Save Scene As...", Action: () => _openSaveAs = true, Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
-            new("Import Package...", Action: () => _packageImport.Open(), Enabled: !_context.PlayMode.IsPlaying),
+            new("Import Package...", Action: () => OpenWindow("Import Package", _packageImport.Open), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
             new("Project Hub...", Action: OpenProjectHub),
             MenuEntry.Separator,
