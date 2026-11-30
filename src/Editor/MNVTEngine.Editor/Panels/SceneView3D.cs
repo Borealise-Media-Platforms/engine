@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
@@ -172,7 +172,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             }
             else
             {
-                context.Session.Selection.Select(ScenePicker3D.Pick(context.ActiveScene, _camera.ScreenRay(mouse), MeshOf, _camera.UnitsPerPixel, context.Visibility.IsVisible));
+                context.Session.Selection.Select(ScenePicker3D.Pick(context.ActiveScene, _camera.ScreenRay(mouse), MeshOf, _camera.UnitsPerPixel, context.Visibility.IsPickable));
             }
         }
 
@@ -236,7 +236,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             else
             {
                 // Not a terrain click: select whatever is there, as outside terrain editing.
-                context.Session.Selection.Select(ScenePicker3D.Pick(context.ActiveScene, ray, MeshOf, _camera.UnitsPerPixel, context.Visibility.IsVisible));
+                context.Session.Selection.Select(ScenePicker3D.Pick(context.ActiveScene, ray, MeshOf, _camera.UnitsPerPixel, context.Visibility.IsPickable));
             }
         }
 

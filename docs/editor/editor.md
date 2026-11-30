@@ -48,7 +48,13 @@ frame):
   red, green and blue; colors are a swatch and `#RRGGBBAA`. Each edit goes through the member's checks and is one undo
   step. References, lists and the custom inspectors (particles, tiles, mixer) stay in the ImGui Inspector.
 
-The ImGui workspace keeps the other panels (the shell takes them over next: Structure, the transform bar). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+- **Structure** (`Shell/Structure`), docked on the left: the scene's objects as a tree with three switches per row,
+  shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
+  lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
+  saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
+  objects and the parents that lead to them. A click selects.
+
+The ImGui workspace keeps the other panels (the shell takes the transform bar next). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration

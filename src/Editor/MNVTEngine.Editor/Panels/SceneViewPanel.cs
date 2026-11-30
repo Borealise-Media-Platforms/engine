@@ -479,7 +479,7 @@ internal sealed class SceneViewPanel : IDisposable
             }
             else
             {
-                _context.Session.Selection.Select(SceneEditing.Pick(scene, mouseWorld, 8f * upp, _context.Visibility.IsVisible));
+                _context.Session.Selection.Select(SceneEditing.Pick(scene, mouseWorld, 8f * upp, _context.Visibility.IsPickable));
             }
         }
 

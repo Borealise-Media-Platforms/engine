@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 // Generated from lucide-static 1.69.0 font/codepoints.json (ISC, see Resources/Fonts/lucide-LICENSE.txt).
 // To add an icon: find its name at https://lucide.dev/icons and its codepoint in that package's codepoints.json.
@@ -85,6 +85,9 @@ internal static class Icons
     public const string ListChecks = "\uE1D0"; // list-checks
     public const string ListTree = "\uE408"; // list-tree
     public const string Lock = "\uE10B"; // lock
+    public const string LockOpen = ""; // lock-open
+    public const string Pin = ""; // pin
+    public const string PinOff = ""; // pin-off
     public const string Magnet = "\uE2B5"; // magnet
     public const string Map = "\uE110"; // map
     public const string Maximize2 = "\uE113"; // maximize-2

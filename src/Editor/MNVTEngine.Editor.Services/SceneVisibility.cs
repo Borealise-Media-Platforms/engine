@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-11.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Newtonsoft.Json;
 
@@ -9,11 +9,14 @@ namespace MNVTEngine.Editor.Services;
 /// <summary>
 /// Unity's scene visibility: GameObjects hidden in the Scene view only (the Hierarchy's eye). A hidden object hides its
 /// children too; nothing changes in the scene file or the game. <see cref="ShowHidden"/> (the Scene toolbar's toggle)
-/// draws them anyway. Kept per user in the project's <c>Library/Editor</c> folder.
+/// draws them anyway. Locked objects (and their children) cannot be picked in the Scene view; pinned ones head the
+/// shell's Structure tree. Kept per user in the project's <c>Library/Editor</c> folder.
 /// </summary>
 public sealed class SceneVisibility
 {
     private readonly HashSet<Guid> _hidden = [];
+    private readonly HashSet<Guid> _locked = [];
+    private readonly HashSet<Guid> _pinned = [];
 
     /// <summary>Raised after every change; save <see cref="ToJson"/> here.</summary>
     public event Action? Changed;
@@ -46,16 +49,35 @@ public sealed class SceneVisibility
         return true;
     }
 
-    public void Toggle(GameObject gameObject)
+    /// <summary>Locked itself (not through a parent).</summary>
+    public bool IsLockedSelf(GameObject gameObject) => gameObject is not null && _locked.Contains(gameObject.Id);
+
+    public bool IsPinned(GameObject gameObject) => gameObject is not null && _pinned.Contains(gameObject.Id);
+
+    /// <summary>Can be clicked in the Scene view: visible, and neither it nor a parent is locked.</summary>
+    public bool IsPickable(GameObject gameObject)
     {
-        ArgumentNullException.ThrowIfNull(gameObject);
-        if (!_hidden.Remove(gameObject.Id))
+        if (!IsVisible(gameObject))
         {
-            _hidden.Add(gameObject.Id);
+            return false;
         }
 
-        Changed?.Invoke();
+        for (var transform = gameObject.Transform; transform is not null && _locked.Count > 0; transform = transform.Parent)
+        {
+            if (_locked.Contains(transform.GameObject.Id))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
+
+    public void Toggle(GameObject gameObject) => Flip(_hidden, gameObject);
+
+    public void ToggleLock(GameObject gameObject) => Flip(_locked, gameObject);
+
+    public void TogglePin(GameObject gameObject) => Flip(_pinned, gameObject);
 
     public void ShowAll()
     {
@@ -63,12 +85,14 @@ public sealed class SceneVisibility
         Changed?.Invoke();
     }
 
-    public string ToJson() => JsonConvert.SerializeObject(new { hidden = _hidden.Order() });
+    public string ToJson() => JsonConvert.SerializeObject(new { hidden = _hidden.Order(), locked = _locked.Order(), pinned = _pinned.Order() });
 
     /// <summary>Loads saved visibility; a file that is not valid leaves nothing hidden and returns false.</summary>
     public bool Load(string? json)
     {
         _hidden.Clear();
+        _locked.Clear();
+        _pinned.Clear();
         if (string.IsNullOrWhiteSpace(json))
         {
             return false;
@@ -76,8 +100,10 @@ public sealed class SceneVisibility
 
         try
         {
-            var stored = JsonConvert.DeserializeAnonymousType(json, new { hidden = Array.Empty<Guid>() });
+            var stored = JsonConvert.DeserializeAnonymousType(json, new { hidden = Array.Empty<Guid>(), locked = Array.Empty<Guid>(), pinned = Array.Empty<Guid>() });
             _hidden.UnionWith(stored?.hidden ?? []);
+            _locked.UnionWith(stored?.locked ?? []);
+            _pinned.UnionWith(stored?.pinned ?? []);
             return stored?.hidden is not null;
         }
         catch (JsonException)
@@ -85,5 +111,16 @@ public sealed class SceneVisibility
             // Corrupt editor preferences: start with everything visible; the caller reports the false result.
             return false;
         }
+    }
+
+    private void Flip(HashSet<Guid> set, GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        if (!set.Remove(gameObject.Id))
+        {
+            set.Add(gameObject.Id);
+        }
+
+        Changed?.Invoke();
     }
 }

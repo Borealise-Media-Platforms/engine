@@ -132,6 +132,22 @@ internal sealed partial class EditorApp
         }
     });
 
+    /// <summary>The scene being edited, or its Play Mode copy.</summary>
+    public Scene? ShellScene => _context?.ActiveScene;
+
+    /// <summary>Hidden, locked and pinned objects (the Structure tree's columns).</summary>
+    public SceneVisibility? ShellVisibility => _context?.Visibility;
+
+    public Guid? ShellSelectedId => _context?.Session.Selection.Id;
+
+    public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
+
+    public void ShellToggleHidden(GameObject gameObject) => Shell(() => _context.Visibility.Toggle(gameObject));
+
+    public void ShellToggleLocked(GameObject gameObject) => Shell(() => _context.Visibility.ToggleLock(gameObject));
+
+    public void ShellTogglePinned(GameObject gameObject) => Shell(() => _context.Visibility.TogglePin(gameObject));
+
     /// <summary>Keeps the newest warning or error (from any thread) for the shell's status bar.</summary>
     private void TrackLastLog() => logs.EntryAdded += entry =>
     {
