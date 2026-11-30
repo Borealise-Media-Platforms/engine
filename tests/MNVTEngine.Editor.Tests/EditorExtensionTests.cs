@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MNVTEngine.Build;
@@ -123,8 +123,9 @@ public sealed class EditorExtensionTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
         Directory.CreateDirectory(Path.Combine(_root, "Editor"));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
         File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"),
-            """{ "schemaVersion": 1, "name": "T", "scripts": { "project": "Scripts/Game.csproj", "editorProject": "Editor/Game.Editor.csproj" } }""");
+            """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "Scripts/Game.csproj", "editorProject": "Editor/Game.Editor.csproj" } }""");
         var references = string.Join("\n", EngineAssemblies.Select(n => $"""<Reference Include="{Path.Combine(AppContext.BaseDirectory, $"MNVTEngine.{n}.dll")}" Private="false" />"""));
         File.WriteAllText(Path.Combine(_root, "Scripts", "Game.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
