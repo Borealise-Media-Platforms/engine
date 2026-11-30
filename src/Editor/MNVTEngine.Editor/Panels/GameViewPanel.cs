@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -94,7 +94,7 @@ internal sealed class GameViewPanel : IDisposable
                 _context.Device, _context.Renderer, diagnostics, _context.PlayMode.Input,
                 () => new OverlayDisplay(Math.Max(1, _view.Target.Width), Math.Max(1, _view.Target.Height), 1f),
                 () => _context.PlayMode.PlayScene,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf"),
+                Platform.SystemFonts.Text,
                 _context.Logs,
                 Path.Combine(_context.Session.Project.RootDirectory, "Library", "Editor", "game-debug-ui.ini")));
         }

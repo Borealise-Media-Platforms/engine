@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -73,7 +73,7 @@ internal sealed class ProjectHub(ILoggerFactory loggerFactory, RecentProjects re
         _window = window;
         _device = VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, loggerFactory.CreateLogger("Graphics"), VulkanDeviceOptions.ForApplication("Editor", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc());
         _renderer = new Renderer2D(_device);
-        _imgui = new ImGuiRenderer(_device, _renderer.DefaultMaterial, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf"), 17f, iconFont: Icons.Font);
+        _imgui = new ImGuiRenderer(_device, _renderer.DefaultMaterial, SystemFonts.Text, 17f, iconFont: Icons.Font);
         _logo = _device.CreateTexture(Graphics.Svg.EngineLogo.Render(520), SamplerState.LinearClamp, "MNVTEngine logo");
         Gui.ApplyDarkTheme();
         _recent = recent.Load();

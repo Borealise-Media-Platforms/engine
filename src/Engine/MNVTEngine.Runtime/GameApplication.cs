@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using Microsoft.Extensions.Logging;
@@ -234,9 +234,8 @@ public static partial class GameApplication
     [LoggerMessage(EventId = 3203, Level = LogLevel.Warning, Message = "Window icon {Icon} could not be loaded; using the default")]
     private static partial void LogIconFailed(ILogger logger, Exception exception, string icon);
 
-    /// <summary>Segoe UI on Windows when present; otherwise the debug UI's built-in font.</summary>
-    private static string? DebugFont() =>
-        OperatingSystem.IsWindows() && Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf") is var path && File.Exists(path) ? path : null;
+    /// <summary>The system's text font (<see cref="SystemFonts"/>); otherwise the debug UI's built-in font.</summary>
+    private static string? DebugFont() => SystemFonts.Text;
 
     private static string? Option(string[] args, string name)
     {
