@@ -21,6 +21,19 @@ dotnet run --project src/Editor/MNVTEngine.Editor -- samples/SceneDemo   # compi
 
 This replaces the nine Editor projects in the original proposal. They would have shared one ImGui context and the same services, so the only boundary that adds value is UI versus logic. Panels are folders in the exe.
 
+## Shell
+
+The editor's window is an [Avalonia](https://avaloniaui.net) application (`Shell/`, built in code, no XAML), on Windows
+and Linux (X11). The engine renders into a native child window inside it (`EngineView`, an Avalonia `NativeControlHost`):
+the Vulkan device presents to that window through `NativeWindowSurface` (an HWND, or an X11 window id), and the engine
+runs as a `HostedWindow`, an `IGameWindow` the shell drives. The shell passes its pointer, key and text events to the
+engine (keys by physical position, as GLFW does), refreshes the clipboard before a paste, and runs a frame with each of
+its animation frames, on its UI thread. The child window takes no input of its own, so the shell gets every event.
+
+The ImGui workspace runs inside the view as before; the shell takes over its parts one by one (menus, toolbars,
+Properties, Structure). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
+
 ## ImGui integration
 
 - **Rendering:** ImGui renders through `IGraphicsDevice`, not raw Vulkan. `ImDrawVert` has exactly the `SpriteVertex` layout, so the built-in sprite shader and alpha blend are reused. Clip rects map to the new `DrawCommand.Scissor`, and geometry is uploaded through the new dynamic index buffer.
