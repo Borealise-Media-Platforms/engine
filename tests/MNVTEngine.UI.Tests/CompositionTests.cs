@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Reactivity;
@@ -10,6 +10,34 @@ namespace MNVTEngine.UI.Tests;
 
 public sealed class CompositionTests
 {
+    [Theory]
+    [InlineData(0, 1, "0")]
+    [InlineData(0, 5, "0 1 2 3 4")]
+    [InlineData(0, 10, "0 1 -2 9")]
+    [InlineData(3, 10, "0 1 2 3 4 -2 9")]
+    [InlineData(5, 10, "0 -1 4 5 6 -2 9")]
+    [InlineData(9, 10, "0 -1 8 9")]
+    [InlineData(42, 10, "0 -1 8 9")]
+    public void PageItems_AreTheEnds_AndThePagesAroundTheCurrentOne(int page, int count, string expected) =>
+        Assert.Equal(expected, string.Join(' ', V.PageItems(page, count)));
+
+    [Fact]
+    public void Pagination_HidesWithOnePage_AndGoesToThePagePicked()
+    {
+        using var ui = new UIHarness();
+        var (page, count) = (Signal.Create(0), Signal.Create(1));
+        var pagination = ui.Context.Root.AddChild(V.Pagination(page, () => count.Value));
+        ui.Frame();
+        Assert.False(pagination.Visible);
+
+        count.Value = 4;
+        ui.Frame();
+        Assert.True(pagination.Visible);
+        var next = pagination.Children[^1];
+        ui.Click(next);
+        Assert.Equal(1, page.Value);
+    }
+
     [Fact]
     public void Bindings_FollowSignals_AndStopWhenTheElementIsDisposed()
     {

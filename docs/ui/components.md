@@ -59,6 +59,7 @@ context.Mount(() => V.Card(
 | `V.Keyed(key, build)` | Rebuilds when the key changes (a screen, a loaded result). `.Crossfade()` fades the old content out and the new in; contents fill the region. |
 | `V.For(items, key, build)` | Keyed list. A key keeps its element while it stays: reordering moves elements, and an item replaced under the same key updates through its item signal. New keys build; removed keys are disposed. Duplicate or null keys are errors. |
 | `V.Pages(index, pages...)` | Each page is built on first show and kept, so switching back keeps its state (scroll, typed text). `.Slide(seconds, distance)` animates switches like a navigation stack: a higher index slides in from the right, a lower one from the left, the old page slides out the other way and the height eases between them (clip the parent to keep pages inside it). |
+| `V.Pagination(page, pageCount)` | Pages of a long list: previous, the page numbers (the first, the last and those around the current one, gaps as "…"; all of them when there are at most seven), next. `page` counts from 0 and is set when one is picked; it hides with one page. `V.PageItems` gives the numbers alone. |
 
 ## Motion
 
