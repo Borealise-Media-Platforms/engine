@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
@@ -42,7 +42,42 @@ internal sealed class SceneViewPanel : IDisposable
     }
 
     /// <summary>The project's profile decides the Scene view: 3D projects edit in the 3D view, 2D projects in the 2D view.</summary>
-    private bool Is3D => _context.Session.Project.Profile == Modules.ProjectProfile.ThreeD;
+    public bool Is3D => _context.Session.Project.Profile == Modules.ProjectProfile.ThreeD;
+
+    /// <summary>The Hand tool (left drag pans) instead of a transform tool.</summary>
+    public bool Hand
+    {
+        get => _hand;
+        set => _hand = value;
+    }
+
+    /// <summary>The transform tool (W/E/R); choosing one leaves the Hand.</summary>
+    public GizmoTool Tool
+    {
+        get => _gizmo.Tool;
+        set => (_gizmo.Tool, _hand) = (value, false);
+    }
+
+    /// <summary>3D: handles at the selection's bounds center instead of the pivot.</summary>
+    public bool PivotCenter
+    {
+        get => _view3D.PivotCenter;
+        set => _view3D.PivotCenter = value;
+    }
+
+    /// <summary>3D: handles follow the object's rotation instead of the world axes.</summary>
+    public bool LocalSpace
+    {
+        get => _view3D.Gizmo.LocalSpace;
+        set => _view3D.Gizmo.LocalSpace = value;
+    }
+
+    /// <summary>3D: snapping without Ctrl.</summary>
+    public bool AlwaysSnap
+    {
+        get => _view3D.AlwaysSnap;
+        set => _view3D.AlwaysSnap = value;
+    }
 
     public void Draw()
     {

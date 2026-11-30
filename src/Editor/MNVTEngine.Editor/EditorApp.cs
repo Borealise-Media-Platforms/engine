@@ -207,6 +207,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
         window.CloseRequested = OnCloseRequested;
+        TrackLastLog();
         _nativeMenu = window is GameWindow own ? NativeMenuBar.TryCreate(own.Win32Handle, Menus()) : null; // the shell has its own menu
         _selectOnStart = options.SelectOnStart;
 
@@ -274,6 +275,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _lastTick = time.UnscaledTotalTime;
 
         _nativeMenu?.RunPending(); // items chosen in the native menu bar, inside this ImGui frame
+        RunShellCommands(); // and in the shell's menus and toolbar
         DrawWorkspace();
         _hierarchy.Draw();
         _inspector.Draw();
@@ -548,15 +550,18 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new SysVector2(4f, 4f));
         const ImGuiWindowFlags Flags = ImGuiWindowFlags.NoDocking | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse
             | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoBringToFrontOnFocus | ImGuiWindowFlags.NoNavFocus;
-        ImGui.Begin("##Workspace", _nativeMenu is null ? Flags | ImGuiWindowFlags.MenuBar : Flags);
+        ImGui.Begin("##Workspace", _nativeMenu is null && !Hosted ? Flags | ImGuiWindowFlags.MenuBar : Flags);
         ImGui.PopStyleVar(3);
 
-        if (_nativeMenu is null)
+        if (!Hosted) // the shell has its own menus and toolbar
         {
-            ImGuiMenus.DrawBar(Menus());
-        }
+            if (_nativeMenu is null)
+            {
+                ImGuiMenus.DrawBar(Menus());
+            }
 
-        DrawToolbar();
+            DrawToolbar();
+        }
 
         var dockId = ImGui.GetID(DockSpaceName);
         var size = ImGui.GetContentRegionAvail();

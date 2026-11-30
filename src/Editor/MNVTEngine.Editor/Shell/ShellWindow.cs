@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Input.Platform;
 using MNVTEngine.Graphics.Vulkan;
 using MNVTEngine.Platform;
@@ -11,28 +12,51 @@ using MNVTEngine.Platform;
 namespace MNVTEngine.Editor.Shell;
 
 /// <summary>
-/// The editor's main window: the shell's own parts around the engine's view (<see cref="EngineView"/>), which runs the
-/// ImGui workspace. The engine starts when the view's native window exists and is unloaded before it goes; frames come
+/// The editor's main window: the menus and the toolbar on top, the layout tabs down the left, the status line at the
+/// bottom, and in the middle the engine's view (<see cref="EngineView"/>), which runs the ImGui panels. The shell's parts
+/// follow the editor's state a few times a second. The engine starts when the view's native window exists and is unloaded before it goes; frames come
 /// with the shell's animation frames, so the UI thread draws both.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
 internal sealed class ShellWindow : Window
 {
-    private readonly IGameLoop _game;
+    private const double ChromeSeconds = 0.1;
+
+    private readonly EditorApp _game;
     private readonly GameWindowOptions _options;
     private readonly EngineView _view = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly ShellToolbar _toolbar;
+    private readonly LayoutTabs _layouts;
+    private readonly StatusBar _status = new();
+    private string _layout = "Default";
+    private double _chromeAt;
     private NativeWindowSurface? _surface;
     private HostedWindow? _engine;
     private bool _closing;
 
-    public ShellWindow(IGameLoop game, GameWindowOptions options)
+    public ShellWindow(EditorApp game, GameWindowOptions options)
     {
         (_game, _options) = (game, options);
+        game.Hosted = true;
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Content = _view;
+        Background = ShellTheme.ChromeDark;
+        _toolbar = new ShellToolbar(game);
+        _layouts = new LayoutTabs(name =>
+        {
+            _layout = name;
+            game.ShellLayout(name);
+        });
+        var root = new DockPanel();
+        var menu = ShellMenu.Build(game.ShellMenus, game.Shell);
+        DockPanel.SetDock(menu, Dock.Top);
+        DockPanel.SetDock(_toolbar, Dock.Top);
+        DockPanel.SetDock(_status, Dock.Bottom);
+        DockPanel.SetDock(_layouts, Dock.Left);
+        root.Children.AddRange([menu, _toolbar, _status, _layouts, _view]);
+        Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
         _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
@@ -74,7 +98,16 @@ internal sealed class ShellWindow : Window
             return;
         }
 
-        engine.Frame(_clock.Elapsed.TotalSeconds);
+        var now = _clock.Elapsed.TotalSeconds;
+        engine.Frame(now);
+        if (now >= _chromeAt && _game.ShellState is { } state)
+        {
+            _chromeAt = now + ChromeSeconds;
+            _toolbar.Show(state);
+            _status.Show(state);
+            _layouts.Show(_game.ShellLayouts, _layout);
+        }
+
         RequestAnimationFrame(Frame);
     }
 

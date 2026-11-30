@@ -24,6 +24,7 @@ internal sealed class ShellApp : Avalonia.Application
     {
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
+        Styles.Add(ShellTheme.Styles());
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -36,8 +37,8 @@ internal sealed class ShellApp : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Runs <paramref name="game"/> in the shell until its window closes; false when graphics could not start (the reason is written to stderr).</summary>
-    public static bool Run(IGameLoop game, GameWindowOptions options)
+    /// <summary>Runs the editor in the shell until its window closes; false when graphics could not start (the reason is written to stderr).</summary>
+    public static bool Run(EditorApp game, GameWindowOptions options)
     {
         Exception? failure = null;
         var thread = new Thread(() =>

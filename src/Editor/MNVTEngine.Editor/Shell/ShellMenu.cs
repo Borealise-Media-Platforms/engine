@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using Avalonia.Controls;
+using Avalonia.Input;
+
+namespace MNVTEngine.Editor.Shell;
+
+/// <summary>
+/// The editor's menus (<see cref="TopMenu"/>, the same lists as the native and ImGui menu bars) as an Avalonia menu.
+/// Each top-level menu is filled when it opens, so enabled and checked states are current; a chosen item runs at the
+/// start of the editor's next frame. Shortcuts are shown only: the engine's view handles the keys.
+/// </summary>
+internal static class ShellMenu
+{
+    public static Menu Build(IReadOnlyList<TopMenu> menus, Action<Action> run)
+    {
+        var bar = new Menu { Background = ShellTheme.ChromeDark, Foreground = ShellTheme.Text, FontSize = 13 };
+        foreach (var menu in menus)
+        {
+            var top = new MenuItem { Header = menu.Title };
+            top.Items.Add(new MenuItem { Header = "" }); // something to open: the real items come at SubmenuOpened
+            top.SubmenuOpened += (_, e) =>
+            {
+                if (ReferenceEquals(e.Source, top))
+                {
+                    Fill(top, menu.Items(), run);
+                }
+            };
+            bar.Items.Add(top);
+        }
+
+        return bar;
+    }
+
+    private static void Fill(MenuItem parent, IReadOnlyList<MenuEntry> entries, Action<Action> run)
+    {
+        parent.Items.Clear();
+        foreach (var entry in entries)
+        {
+            if (entry.IsSeparator)
+            {
+                parent.Items.Add(new Separator());
+                continue;
+            }
+
+            var item = new MenuItem { Header = entry.Label.Replace("_", "__", StringComparison.Ordinal), IsEnabled = entry.Enabled };
+            if (entry.Checked)
+            {
+                item.Icon = new TextBlock { Text = Icons.Check, FontFamily = ShellTheme.IconFont };
+            }
+
+            if (entry.Shortcut is { } shortcut && TryGesture(shortcut) is { } gesture)
+            {
+                item.InputGesture = gesture;
+            }
+
+            if (entry.Children is { } children)
+            {
+                Fill(item, children, run);
+            }
+            else if (entry.Action is { } action)
+            {
+                item.Click += (_, _) => run(action);
+            }
+
+            parent.Items.Add(item);
+        }
+    }
+
+    private static KeyGesture? TryGesture(string shortcut)
+    {
+        try
+        {
+            return KeyGesture.Parse(shortcut == "Del" ? "Delete" : shortcut);
+        }
+        catch (ArgumentException)
+        {
+            return null; // shown in the label's place only when Avalonia knows the key
+        }
+    }
+}

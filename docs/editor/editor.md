@@ -30,8 +30,19 @@ runs as a `HostedWindow`, an `IGameWindow` the shell drives. The shell passes it
 engine (keys by physical position, as GLFW does), refreshes the clipboard before a paste, and runs a frame with each of
 its animation frames, on its UI thread. The child window takes no input of its own, so the shell gets every event.
 
-The ImGui workspace runs inside the view as before; the shell takes over its parts one by one (menus, toolbars,
-Properties, Structure). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+The shell has (`EditorApp.Shell.cs` is the editor's side: its state, menus and commands, run at the start of the next
+frame):
+
+- **Menus** (`ShellMenu`): File, Edit, GameObject, Build, Tools, Window, Help, from the same `TopMenu` lists as the
+  native and ImGui menu bars, filled when each opens.
+- **Toolbar** (`ShellToolbar`), in groups: Save (lit while the scene has unsaved changes); Undo and Redo (their
+  action on hover); the scene tools Hand, Move, Rotate and Scale; in 3D, Pivot or Center, Global or Local and snapping;
+  Play, Pause and Step with the play time; on the right the build's and the scripts' state, and Recompile.
+- **Layout tabs** (`LayoutTabs`) down the left edge: the built-in layouts and the project's saved ones; a click
+  rearranges the panels.
+- **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).
+
+The ImGui workspace keeps the panels (the shell takes them over next: Properties, Structure, the transform bar). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration

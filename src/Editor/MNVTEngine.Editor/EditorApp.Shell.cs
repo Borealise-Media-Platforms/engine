@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using MNVTEngine.Core.Logging;
+using MNVTEngine.Editor.Services;
+
+namespace MNVTEngine.Editor;
+
+/// <summary>What the shell shows of the editor: refreshed from <see cref="EditorApp.ShellState"/> a few times a second.</summary>
+internal sealed record ShellState(
+    string SceneName,
+    bool Dirty,
+    bool Playing,
+    bool Paused,
+    double PlayTime,
+    string? UndoLabel,
+    string? RedoLabel,
+    bool Is3D,
+    bool Hand,
+    GizmoTool Tool,
+    bool PivotCenter,
+    bool LocalSpace,
+    bool Snap,
+    string Scripts,
+    ScriptState ScriptState,
+    string? Build,
+    LogEntry? LastLog);
+
+/// <summary>
+/// The editor's side of the Avalonia shell: its menus, its state and the commands the shell's toolbar gives. The shell
+/// calls these on the thread that runs the frames; commands wait for the start of the next frame
+/// (<see cref="RunShellCommands"/>), inside it as the ImGui ones run, since some open ImGui dialogs.
+/// </summary>
+internal sealed partial class EditorApp
+{
+    private readonly Queue<Action> _shellCommands = new();
+    private LogEntry? _lastLog;
+
+    /// <summary>The shell draws the menus and the toolbar: the ImGui workspace leaves them out.</summary>
+    public bool Hosted { get; set; }
+
+    /// <summary>The top-level menus, each built when it opens.</summary>
+    public IReadOnlyList<TopMenu> ShellMenus => Menus();
+
+    /// <summary>The built-in layouts, then the saved ones.</summary>
+    public IReadOnlyList<string> ShellLayouts => [.. EditorLayouts.BuiltIn.Select(l => l.Name), .. EditorLayouts.Saved(LayoutsFolder)];
+
+    public ShellState? ShellState => _context is null ? null : new(
+        _context.Session.DisplayName,
+        _context.Session.IsDirty,
+        _context.PlayMode.IsPlaying,
+        _context.PlayMode.State == PlayState.Paused,
+        _context.PlayMode.IsPlaying ? _context.PlayMode.Time.TotalTime : 0d,
+        _context.Session.History.CanUndo ? _context.Session.History.UndoLabel ?? "" : null,
+        _context.Session.History.CanRedo ? _context.Session.History.RedoLabel ?? "" : null,
+        _sceneView.Is3D,
+        _sceneView.Hand,
+        _sceneView.Tool,
+        _sceneView.PivotCenter,
+        _sceneView.LocalSpace,
+        _sceneView.AlwaysSnap,
+        _scripts.StatusText,
+        _scripts.State,
+        _build.Status,
+        Volatile.Read(ref _lastLog));
+
+    /// <summary>Runs <paramref name="command"/> at the start of the next frame.</summary>
+    public void Shell(Action command) => _shellCommands.Enqueue(command);
+
+    public void ShellTogglePlay() => Shell(TogglePlay);
+
+    public void ShellTogglePause() => Shell(() => _context.PlayMode.TogglePause());
+
+    public void ShellStep() => Shell(() => _context.PlayMode.Step());
+
+    public void ShellSave() => Shell(() => Save());
+
+    public void ShellUndo() => Shell(() => _context.Session.History.Undo());
+
+    public void ShellRedo() => Shell(() => _context.Session.History.Redo());
+
+    public void ShellRecompile() => Shell(() => _scripts.Rebuild());
+
+    public void ShellHand() => Shell(() => _sceneView.Hand = true);
+
+    public void ShellTool(GizmoTool tool) => Shell(() => _sceneView.Tool = tool);
+
+    public void ShellTogglePivot() => Shell(() => _sceneView.PivotCenter = !_sceneView.PivotCenter);
+
+    public void ShellToggleLocal() => Shell(() => _sceneView.LocalSpace = !_sceneView.LocalSpace);
+
+    public void ShellToggleSnap() => Shell(() => _sceneView.AlwaysSnap = !_sceneView.AlwaysSnap);
+
+    /// <summary>Switches to a built-in or saved layout, by its name in <see cref="ShellLayouts"/>.</summary>
+    public void ShellLayout(string name) => Shell(() =>
+    {
+        if (EditorLayouts.BuiltIn.FirstOrDefault(l => l.Name == name) is { Name: not null } builtIn)
+        {
+            (_layoutKind, _resetLayout) = (builtIn.Kind, true);
+        }
+        else if (EditorLayouts.FileOf(LayoutsFolder, name) is { } file && File.Exists(file))
+        {
+            _pendingLayoutIni = EditorWindows.MigrateLayout(File.ReadAllText(file));
+        }
+    });
+
+    /// <summary>Keeps the newest warning or error (from any thread) for the shell's status bar.</summary>
+    private void TrackLastLog() => logs.EntryAdded += entry =>
+    {
+        if (entry.Level >= Microsoft.Extensions.Logging.LogLevel.Information)
+        {
+            Volatile.Write(ref _lastLog, entry);
+        }
+    };
+
+    private void RunShellCommands()
+    {
+        while (_shellCommands.TryDequeue(out var command))
+        {
+            command();
+        }
+    }
+}
