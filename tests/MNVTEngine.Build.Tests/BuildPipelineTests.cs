@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MNVTEngine.CLI;
@@ -283,10 +283,11 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal("resources.mnvtpack", content.PackageOf(Assets.AssetDatabase.CompiledEntry(Guid.Parse("a1000000-0000-4000-8000-000000000005")))); // bytecode follows its script
         Assert.Equal("globals.mnvtpack", content.PackageOf(GameProject.RuntimeConfigEntry));
 
-        // A 2D project: sprite vertex + fragment and the custom fragment. world.3d's mesh, shadow and sky shaders are not
-        // part of its modules, so they are neither compiled nor shipped.
-        Assert.Equal(3, result.Shaders);
-        Assert.Equal(3, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
+        // A 2D project: sprite vertex + fragment, the 2D post-process fragment (it shares the sprite vertex stage) and the
+        // custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
+        // compiled nor shipped.
+        Assert.Equal(4, result.Shaders);
+        Assert.Equal(4, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
         Assert.Equal(archives.Sum(a => a.Entries), content.Entries.Count());
 
         var index = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(content.Read(Assets.AssetDatabase.IndexEntry)));
@@ -342,12 +343,12 @@ public sealed class BuildPipelineTests : IDisposable
         // its splat fragment comes only once the project enables it.
         var deep = NewProject("empty-3d", "Deep");
         var built = ContentCompiler.Compile(deep, Registry, output: null);
-        Assert.Equal(11, built.Shaders);
+        Assert.Equal(12, built.Shaders);
         Assert.False(built.Modules!.IsEnabled("terrain"));
         Assert.Equal("not used: no components, assets or API of it in the project", built.Modules.Excluded.Single(e => e.Module.Id == "terrain").Reason);
         deep.Modules["terrain"] = true;
-        Assert.Equal(12, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
-        Assert.Equal(2, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader only
+        Assert.Equal(13, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
+        Assert.Equal(3, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader and the 2D post-process
     }
 
     [Fact]

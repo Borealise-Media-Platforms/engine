@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Text;
 using MNVTEngine.Assets;
@@ -255,7 +255,7 @@ public static class ContentCompiler
     {
         using var precompiler = new VulkanShaderPrecompiler(new ShadercCompiler());
         var modules = resolution.Modules.Select(m => EngineModuleSet.Create(m.Id)).OfType<IEngineModule>();
-        ShaderSource[] builtins = [BuiltinShaders.Sprite, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
+        ShaderSource[] builtins = [BuiltinShaders.Sprite, BuiltinShaders.PostProcess2D, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
         foreach (var builtin in builtins)
         {
             try
