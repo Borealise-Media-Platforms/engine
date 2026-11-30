@@ -26,4 +26,7 @@ internal abstract class ShellPanel : DockPanel
     public virtual void Frame()
     {
     }
+
+    /// <summary>Asked on each refresh, shown or not: true brings the tab to the front (a script stopping).</summary>
+    public virtual bool WantsFront() => false;
 }

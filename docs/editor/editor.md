@@ -74,7 +74,10 @@ frame):
   scrolled to the bottom. **Profiler** (`Shell/Diagnostics`): Pause, Save, the summary, the frame graph and each
   region's times. **Mixer** (`Shell/Mixing`): a strip per AudioMixer group and Master, as the ImGui mixer had them:
   effects (on switch, parameters on click, Move up, Remove, "+ FX"), mute, the fader (double-click for 0 dB), the peak
-  hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. `--focus
+  hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. **Script
+  Debugger** (`Shell/Diagnostics`): where a script stopped, with Continue (F5) and Step (F10), its call stack and
+  locals, the breakpoints outside Play mode, and each mission runner's globals, missions and coroutines; a new stop
+  brings the tab to the front (`ShellPanel.WantsFront`). `--focus
   <tab>` brings a tab to the front.
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by

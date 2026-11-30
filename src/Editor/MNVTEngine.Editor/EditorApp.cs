@@ -302,7 +302,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         DrawBuildSettings();
         _diagnosticsWindow.Draw();
         _about.Draw();
-        _scriptDebugger.Draw();
+        DrawUnlessOwned("Script Debugger", _scriptDebugger.Draw);
         if (_context.OpenScriptInternallyRequest is { } inEditor)
         {
             _context.OpenScriptInternallyRequest = null;
@@ -355,7 +355,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         _gameView.ApplyPendingFocus();
-        _scriptDebugger.ApplyFocus();
+        DrawUnlessOwned("Script Debugger", _scriptDebugger.ApplyFocus);
         DrawDialogs();
         HandleShortcuts();
 

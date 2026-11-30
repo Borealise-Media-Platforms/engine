@@ -63,6 +63,12 @@ internal sealed class PanelTabs : TabControl
     /// <summary>Refreshes the panel shown.</summary>
     public void ShowSelected()
     {
+        var wanting = _panels.FindIndex(p => p.WantsFront());
+        if (wanting >= 0)
+        {
+            SelectedIndex = wanting;
+        }
+
         if (SelectedIndex >= 0 && SelectedIndex < _panels.Count)
         {
             _panels[SelectedIndex].Show();
