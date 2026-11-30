@@ -64,6 +64,9 @@ frame):
   child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
+- **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
+  offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
+  checks and live state, a mixer's groups. Particles, terrain and extension inspectors stay in the ImGui Inspector.
 - **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene / Game" is the engine's view (the ImGui Scene, Game, UI
   Editor and Animator); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),

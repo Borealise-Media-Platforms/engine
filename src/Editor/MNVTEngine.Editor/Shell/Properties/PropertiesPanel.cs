@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Scenes;
@@ -27,6 +27,7 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly StackPanel _categories = new();
     private readonly ComboBox _add = new() { PlaceholderText = "Add Component", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8) };
     private readonly List<PropertyRow> _rows = [];
+    private readonly List<Tools.ComponentTool> _tools = [];
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
     private GameObject? _shown;
@@ -104,12 +105,18 @@ internal sealed class PropertiesPanel : DockPanel
                 row.Refresh();
             }
         }
+
+        foreach (var tool in _tools)
+        {
+            tool.Refresh();
+        }
     }
 
     private void Rebuild()
     {
         _categories.Children.Clear();
         _rows.Clear();
+        _tools.Clear();
         _switches.Clear();
         _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
         if (_shown is not { } shown)
@@ -142,6 +149,11 @@ internal sealed class PropertiesPanel : DockPanel
         _rows.AddRange(rows);
         var body = new StackPanel();
         body.Children.AddRange(rows);
+        if (component is not null && Tools.ComponentTool.For(_editor, component) is { } tool)
+        {
+            _tools.Add(tool);
+            body.Children.Add(tool);
+        }
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         if (component is not null and not MissingComponent)
         {
@@ -192,7 +204,7 @@ internal sealed class PropertiesPanel : DockPanel
         foreach (var category in _categories.Children.OfType<Expander>())
         {
             var body = (StackPanel)category.Content!;
-            category.IsVisible = text.Length == 0 || body.Children.Any(r => r.IsVisible)
+            category.IsVisible = text.Length == 0 || body.Children.OfType<PropertyRow>().Any(r => r.IsVisible)
                 || ((category.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false);
         }
     }

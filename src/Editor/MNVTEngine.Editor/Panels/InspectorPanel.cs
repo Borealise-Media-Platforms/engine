@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -366,8 +366,10 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
         }
     }
 
+    // Under the shell, the tile palette, blend shapes, browser state and mixer groups are in Properties.
     private bool HasTools(Component component) =>
-        component is ParticleSystem or Tilemap or Browser.BrowserSurface or MeshRenderer or WorldTerrain or AudioMixer
+        component is ParticleSystem or WorldTerrain
+        || (!ToolsOnly && component is Tilemap or Browser.BrowserSurface or MeshRenderer or AudioMixer)
         || context.ExtensionHasInspector?.Invoke(component) == true;
 
     /// <summary>A component's tools: the extensions' sections, then the built-in editors of particles, tiles and the rest.</summary>
@@ -381,17 +383,17 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
                 _particles.Draw(particleSystem);
             }
 
-            if (component is Tilemap tilemap)
+            if (!ToolsOnly && component is Tilemap tilemap)
             {
                 DrawTilePalette(tilemap);
             }
 
-            if (component is Browser.BrowserSurface surface)
+            if (!ToolsOnly && component is Browser.BrowserSurface surface)
             {
                 DrawBrowserSurface(surface);
             }
 
-            if (component is MeshRenderer meshRenderer)
+            if (!ToolsOnly && component is MeshRenderer meshRenderer)
             {
                 DrawBlendShapes(meshRenderer);
             }
@@ -401,7 +403,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
                 context.TerrainTools?.DrawInspector(worldTerrain);
             }
 
-            if (component is AudioMixer mixer)
+            if (!ToolsOnly && component is AudioMixer mixer)
             {
                 DrawMixer(mixer);
             }
