@@ -87,7 +87,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     public void Load(IGameWindow loaded)
     {
-        var window = (GameWindow)loaded; // the editor runs in a desktop window only
+        var window = (IVulkanWindow)loaded; // the editor runs in a desktop window (its own, or the shell's view)
         var device = VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, loggerFactory.CreateLogger("Graphics"), VulkanDeviceOptions.ForApplication("Editor", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc());
         var renderer = new Renderer2D(device);
         var session = new EditorSession(project, registry, loggerFactory.CreateLogger("Assets"));
@@ -207,7 +207,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
         window.CloseRequested = OnCloseRequested;
-        _nativeMenu = NativeMenuBar.TryCreate(window.Win32Handle, Menus());
+        _nativeMenu = window is GameWindow own ? NativeMenuBar.TryCreate(own.Win32Handle, Menus()) : null; // the shell has its own menu
         _selectOnStart = options.SelectOnStart;
 
         if (options.PlayOnStart)

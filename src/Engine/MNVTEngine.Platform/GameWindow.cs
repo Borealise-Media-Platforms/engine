@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using MNVTEngine.Core.Timing;
@@ -76,7 +76,7 @@ public interface IGameLoop
 /// <see cref="Clock"/>, run fixed steps, update, render. The window has no graphics context: the graphics device creates
 /// its surface from <see cref="VulkanSurface"/> and presents at the end of <see cref="IGameLoop.Render"/>.
 /// </summary>
-public sealed partial class GameWindow : IGameWindow, IDisposable
+public sealed partial class GameWindow : IVulkanWindow, IDisposable
 {
     private readonly IWindow _window;
     private readonly GameWindowOptions _options;

@@ -1,0 +1,161 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Platform;
+using MNVTEngine.Mathematics;
+using MNVTEngine.Platform;
+using EngineMouse = MNVTEngine.MouseButton;
+
+namespace MNVTEngine.Editor.Shell;
+
+/// <summary>
+/// The engine's view inside the shell: a native child window the Vulkan device presents to. The child takes no input
+/// of its own (disabled on Windows; on X11 it selects no events, so they reach the shell's window): the shell's pointer
+/// and key events go to the engine through <see cref="HostedWindow.Post"/>, in the view's coordinates.
+/// </summary>
+internal sealed partial class EngineView : NativeControlHost
+{
+    public EngineView() => Focusable = true;
+
+    /// <summary>The native window exists: the engine starts on it.</summary>
+    public event Action<nint>? NativeCreated;
+
+    /// <summary>The native window is about to go: the engine must release its surface now.</summary>
+    public event Action? NativeDestroying;
+
+    /// <summary>The engine reading this view's input; set once it runs.</summary>
+    public HostedWindow? Engine { get; set; }
+
+    /// <summary>The clipboard text the engine will read; the shell refreshes it before a paste.</summary>
+    public Func<Task<string?>>? ReadClipboard { get; set; }
+
+    protected override IPlatformHandle CreateNativeControlCore(IPlatformHandle parent)
+    {
+        var handle = base.CreateNativeControlCore(parent);
+        if (OperatingSystem.IsWindows())
+        {
+            _ = EnableWindow(handle.Handle, false); // its mouse messages go to the shell's window
+        }
+
+        NativeCreated?.Invoke(handle.Handle);
+        return handle;
+    }
+
+    protected override void DestroyNativeControlCore(IPlatformHandle control)
+    {
+        NativeDestroying?.Invoke();
+        base.DestroyNativeControlCore(control);
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        UpdateSize();
+    }
+
+    /// <summary>Tells the engine the view's size: in mouse coordinates and in pixels.</summary>
+    public void UpdateSize()
+    {
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+        Engine?.Resize((int)Bounds.Width, (int)Bounds.Height, (int)Math.Round(Bounds.Width * scale), (int)Math.Round(Bounds.Height * scale));
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        var at = e.GetPosition(this);
+        Engine?.Post(input => input.SetMousePosition(new Vector2((float)at.X, (float)at.Y)));
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+        e.Pointer.Capture(this); // a drag that leaves the view still reaches the engine
+        Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, true);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, false);
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        var delta = e.Delta;
+        Engine?.Post(input => input.AddScroll(new Vector2((float)delta.X, (float)delta.Y)));
+        e.Handled = true;
+    }
+
+    protected override async void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        e.Handled = true; // Tab, arrows and Alt stay in the engine instead of moving the shell's focus
+        var key = ShellKeys.ToEngine(e.PhysicalKey);
+        if (key == Key.V && e.KeyModifiers.HasFlag(KeyModifiers.Control) && ReadClipboard is { } read && Engine is { } engine)
+        {
+            engine.HostClipboard = await read().ConfigureAwait(true); // the paste reads it synchronously
+        }
+
+        Engine?.Post(input => input.SetKey(key, true));
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        e.Handled = true;
+        var key = ShellKeys.ToEngine(e.PhysicalKey);
+        Engine?.Post(input => input.SetKey(key, false));
+    }
+
+    protected override void OnTextInput(TextInputEventArgs e)
+    {
+        base.OnTextInput(e);
+        if (e.Text is { Length: > 0 } text)
+        {
+            Engine?.Post(input =>
+            {
+                foreach (var c in text)
+                {
+                    input.AddText(c);
+                }
+            });
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        Engine?.Post(input => input.ReleaseAll()); // key-ups that go elsewhere would leave keys held
+    }
+
+    private void Button(PointerUpdateKind kind, bool down)
+    {
+        EngineMouse? button = kind switch
+        {
+            PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased => EngineMouse.Left,
+            PointerUpdateKind.RightButtonPressed or PointerUpdateKind.RightButtonReleased => EngineMouse.Right,
+            PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.MiddleButtonReleased => EngineMouse.Middle,
+            _ => null,
+        };
+        if (button is { } b)
+        {
+            Engine?.Post(input => input.SetMouseButton(b, down));
+        }
+    }
+
+    [LibraryImport("user32")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EnableWindow(nint window, [MarshalAs(UnmanagedType.Bool)] bool enable);
+}

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using Microsoft.Extensions.Logging;
@@ -88,16 +88,22 @@ var options = new EditorOptions(
     Value("--edit"),
     Value("--build"));
 
-using var window = new GameWindow(new GameWindowOptions
+var windowOptions = new GameWindowOptions
 {
     Title = "MNVTEngine Editor",
     Width = 1600,
     Height = 900,
     GraphicsValidation = args.Contains("--gpu-validation"),
     FixedTimestep = project.FixedTimestep,
-});
+};
 
 var app = new EditorApp(project, registry, loggerFactory, logs, logHub, options);
+if (!args.Contains("--classic")) // the Avalonia shell; --classic: the ImGui workspace alone in a GLFW window
+{
+    return MNVTEngine.Editor.Shell.ShellApp.Run(app, windowOptions) ? app.ExitCode : 4;
+}
+
+using var window = new GameWindow(windowOptions);
 return RunGraphics(window, app) ? app.ExitCode : 4;
 
 // Without a Vulkan 1.4 GPU and driver the editor cannot start; say why instead of crashing.

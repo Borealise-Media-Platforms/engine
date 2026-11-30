@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-27.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Logging;
@@ -15,7 +15,7 @@ namespace MNVTEngine.Editor;
 /// <summary>Services shared by the editor panels. Created in <see cref="EditorApp.Load"/> after the graphics device.</summary>
 internal sealed class EditorContext
 {
-    public required GameWindow Window { get; init; }
+    public required IVulkanWindow Window { get; init; }
 
     public required IGraphicsDevice Device { get; init; }
 
