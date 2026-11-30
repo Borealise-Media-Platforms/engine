@@ -628,7 +628,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             var idle = !_build.IsBusy;
             return
             [
-                new("Build Settings...", Action: () => _showBuildSettings = true),
+                new("Build Settings...", Action: () => OpenWindow("Build Settings", () => _showBuildSettings = true)),
                 MenuEntry.Separator,
                 new($"Build ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+B", () => StartBuild(run: false), idle),
                 new($"Build and Run ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+Shift+B", () => StartBuild(run: true), idle),

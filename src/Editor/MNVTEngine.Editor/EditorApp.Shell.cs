@@ -87,6 +87,24 @@ internal sealed partial class EditorApp
     /// <summary>Shows a window of the shell by name (About, Preferences...); false when the shell has none, or there is no shell.</summary>
     internal Func<string, bool>? ShellWindows { get; set; }
 
+    /// <summary>The build of the shell's Build Settings: profile, options, state.</summary>
+    internal BuildController ShellBuild => _build;
+
+    internal IReadOnlyList<Runtime.BuildProfile> ShellBuildProfiles => project.EffectiveBuildProfiles;
+
+    /// <summary>Builds (and runs) after asking to save the scene, as the menu does.</summary>
+    internal void ShellStartBuild(bool run) => StartBuild(run);
+
+    internal void ShellValidateBuild() => GuardUnsaved(_build.StartValidation);
+
+    internal void ShellOpenFolder(string folder)
+    {
+        if (Directory.Exists(folder))
+        {
+            OpenFolder(folder);
+        }
+    }
+
     /// <summary>Opens <paramref name="name"/> in the shell when it has that window, else the ImGui one.</summary>
     private void OpenWindow(string name, Action imGui)
     {

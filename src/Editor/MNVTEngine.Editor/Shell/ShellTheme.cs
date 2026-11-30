@@ -31,6 +31,7 @@ internal static class ShellTheme
     public static readonly IBrush AccentSoft = Brush(0x1D, 0x4F, 0x7C);
     public static readonly IBrush Warning = Brush(0xF0, 0xC0, 0x5A);
     public static readonly IBrush Error = Brush(0xF0, 0x6A, 0x6A);
+    public static readonly IBrush Success = Brush(0x7F, 0xE0, 0x7F);
 
     /// <summary>A square icon button of the toolbar; <paramref name="toggle"/> makes it one that shows on/off.</summary>
     public static T IconButton<T>(T button, string icon, string tooltip, double size = 34)
