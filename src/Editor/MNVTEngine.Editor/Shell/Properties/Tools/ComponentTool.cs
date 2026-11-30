@@ -24,6 +24,7 @@ internal abstract class ComponentTool : StackPanel
         MeshRenderer renderer => new BlendShapesTool(editor, renderer),
         Browser.BrowserSurface surface => new BrowserSurfaceTool(editor, surface),
         AudioMixer mixer => new MixerGroupsTool(editor, mixer),
+        ParticleSystem particles => new ParticleSystemTool(editor, particles),
         _ => null,
     };
 

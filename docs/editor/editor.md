@@ -69,7 +69,9 @@ frame):
   both ways. Materials and models keep their previewing editors in the ImGui Inspector.
 - **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
   offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
-  checks and live state, a mixer's groups. Particles, terrain and extension inspectors stay in the ImGui Inspector.
+  checks and live state, a mixer's groups, and a particle system's editor (preview, presets, asset, every module; curves as
+  graphs and gradients as bars, keys dragged, added with a double-click, removed with a right-click). Terrain and
+  extension inspectors stay in the ImGui Inspector.
 - **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene" has the engine draw the Scene view (2D or 3D) over the whole surface (grid,
   selection and gizmos are drawn by the engine; mouse, wheel and keys come from the surface; assets dragged from
   Project drop there; a 3D view's overlays go into its own target). Over it the Scene bar (`Shell/Docking/SceneBar`) has the view's
