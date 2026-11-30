@@ -1,0 +1,189 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using MNVTEngine.Mathematics;
+using MNVTEngine.Scenes;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using MNVTEngine.Editor.Services;
+
+namespace MNVTEngine.Editor.Shell.Properties;
+
+/// <summary>
+/// The selected object's properties as a grid: its name and active switch, a search over the rows, then one category per
+/// component (Transform first) with a row per member, and Add Component. The rows are rebuilt when the selection or its
+/// components change and otherwise only show the current values (<see cref="Show"/>); edits go to the editor's queue
+/// and are recorded for undo there. Members the grid cannot edit (references, lists, custom inspectors) stay in the
+/// ImGui Inspector.
+/// </summary>
+internal sealed class PropertiesPanel : DockPanel
+{
+    private readonly EditorApp _editor;
+    private readonly TextBox _name = new() { FontSize = 13, MinHeight = 24, Background = ShellTheme.ChromeDark, BorderThickness = new Thickness(0) };
+    private readonly CheckBox _active = new() { Focusable = false, MinHeight = 0, Margin = new Thickness(0, 0, 6, 0) };
+    private readonly TextBox _search = new() { PlaceholderText = "Search properties", FontSize = 12, MinHeight = 24, Background = ShellTheme.ChromeDark, BorderThickness = new Thickness(0), Margin = new Thickness(0, 6, 0, 0) };
+    private readonly StackPanel _categories = new();
+    private readonly ComboBox _add = new() { PlaceholderText = "Add Component", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8) };
+    private readonly List<PropertyRow> _rows = [];
+    private readonly StackPanel _header = new();
+    private GameObject? _shown;
+    private Component[] _components = [];
+
+    public PropertiesPanel(EditorApp editor)
+    {
+        _editor = editor;
+        Background = ShellTheme.Chrome;
+        Width = 340;
+        var title = new TextBlock { Text = "Properties", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text, Margin = new Thickness(0, 0, 0, 6) };
+        var nameRow = new DockPanel();
+        DockPanel.SetDock(_active, Dock.Left);
+        nameRow.Children.AddRange([_active, _name]);
+        _header.Children.AddRange([title, nameRow, _search]);
+        var top = new Border { Child = _header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
+        SetDock(top, Dock.Top);
+        var scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        Children.AddRange([top, scroll]);
+        var leftEdge = new Border { Width = 1, Background = ShellTheme.Line };
+        SetDock(leftEdge, Dock.Left);
+        Children.Insert(0, leftEdge);
+
+        _active.Click += (_, _) => Edit("Toggle Active", o => o.SetActive(_active.IsChecked == true));
+        _name.LostFocus += (_, _) => Rename();
+        _name.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                Rename();
+            }
+        };
+        _search.TextChanged += (_, _) => Filter();
+        _add.SelectionChanged += (_, _) =>
+        {
+            if (_add.SelectedItem is string id && _editor.ShellComponentTypes.FirstOrDefault(t => t.Key == id).Value is { } type)
+            {
+                Edit("Add Component", o => o.AddComponent(type));
+                _add.SelectedItem = null;
+            }
+        };
+    }
+
+    /// <summary>Follows the selection: rebuilds the rows when it or its components changed, else refreshes their values.</summary>
+    public void Show()
+    {
+        var selected = _editor.ShellSelected;
+        var components = selected?.Components.ToArray() ?? [];
+        if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components))
+        {
+            (_shown, _components) = (selected, components);
+            Rebuild();
+        }
+
+        if (_shown is not { } shown)
+        {
+            return;
+        }
+
+        _active.IsChecked = shown.ActiveSelf;
+        if (!_name.IsFocused && _name.Text != shown.Name)
+        {
+            _name.Text = shown.Name;
+        }
+
+        foreach (var row in _rows)
+        {
+            if (row.IsVisible)
+            {
+                row.Refresh();
+            }
+        }
+    }
+
+    private void Rebuild()
+    {
+        _categories.Children.Clear();
+        _rows.Clear();
+        _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
+        if (_shown is not { } shown)
+        {
+            _name.Text = "";
+            _categories.Children.Add(new TextBlock { Text = "Select an object in the Hierarchy or Scene view.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10) });
+            return;
+        }
+
+        _categories.Children.Add(Category("Transform", TransformRows(shown.Transform)));
+        foreach (var component in _components.Where(c => c is not Transform))
+        {
+            PropertyRow[] rows = component is MissingComponent ? [] : MemberRows(component);
+            _categories.Children.Add(Category(InspectableMember.Nicify(component.GetType().Name), rows));
+        }
+
+        _add.ItemsSource = _editor.ShellComponentTypes.Where(t => _components.All(c => c.GetType() != t.Value)).Select(t => t.Key).ToArray();
+        _categories.Children.Add(_add);
+        Filter();
+    }
+
+    private Expander Category(string title, IReadOnlyList<PropertyRow> rows)
+    {
+        _rows.AddRange(rows);
+        var body = new StackPanel();
+        body.Children.AddRange(rows);
+        return new Expander
+        {
+            Header = new TextBlock { Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold },
+            Content = body,
+            IsExpanded = true,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(0, 2),
+            Margin = new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(0),
+        };
+    }
+
+    private PropertyRow[] TransformRows(Transform t) =>
+    [
+        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => Edit("Move", _ => t.LocalPosition = Vector(v)), 0.05),
+        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => Edit("Rotate", _ => t.LocalEulerAngles = Vector(v)), 0.5),
+        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => Edit("Scale", _ => t.LocalScale = Vector(v)), 0.01),
+    ];
+
+    private PropertyRow[] MemberRows(Component component) =>
+        [.. MemberInspector.GetMembers(component.GetType()).Select(member => PropertyRows.For(component, member, value => _editor.ShellSetMember(component, member, value)))];
+
+    private void Filter()
+    {
+        var text = _search.Text?.Trim() ?? "";
+        foreach (var row in _rows)
+        {
+            row.IsVisible = text.Length == 0 || row.Label.Contains(text, StringComparison.OrdinalIgnoreCase);
+        }
+
+        foreach (var category in _categories.Children.OfType<Expander>())
+        {
+            var body = (StackPanel)category.Content!;
+            category.IsVisible = text.Length == 0 || body.Children.Any(r => r.IsVisible)
+                || (category.Header as TextBlock)?.Text?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+        }
+    }
+
+    private void Rename()
+    {
+        if (_name.Text is { Length: > 0 } name && _shown is { } shown && name != shown.Name)
+        {
+            Edit("Rename", o => o.Name = name);
+        }
+    }
+
+    private void Edit(string label, Action<GameObject> apply)
+    {
+        if (_shown is { } target)
+        {
+            _editor.ShellEdit(label, () => apply(target));
+        }
+    }
+
+    private static double[] Array3(Vector3 v) => [v.X, v.Y, v.Z];
+
+    private static Vector3 Vector(double[] v) => new((float)v[0], (float)v[1], (float)v[2]);
+}

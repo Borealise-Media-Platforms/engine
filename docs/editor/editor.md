@@ -42,7 +42,13 @@ frame):
   rearranges the panels.
 - **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).
 
-The ImGui workspace keeps the panels (the shell takes them over next: Properties, Structure, the transform bar). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+- **Properties** (`Shell/Properties`), docked on the right: the selected object's name and active switch, a search
+  over the rows, a category per component (Transform first) and Add Component. Numbers are typed (Enter or leaving
+  the field applies, Escape puts the value back) or scrubbed by dragging the row's name; vectors show X, Y and Z in
+  red, green and blue; colors are a swatch and `#RRGGBBAA`. Each edit goes through the member's checks and is one undo
+  step. References, lists and the custom inspectors (particles, tiles, mixer) stay in the ImGui Inspector.
+
+The ImGui workspace keeps the other panels (the shell takes them over next: Structure, the transform bar). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration

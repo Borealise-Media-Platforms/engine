@@ -105,6 +105,33 @@ internal sealed partial class EditorApp
         }
     });
 
+    /// <summary>The object the shell's Properties show: the selection, in the scene being edited or played.</summary>
+    public GameObject? ShellSelected => _context?.Session.Selection.Asset is null ? _context?.Selected : null;
+
+    /// <summary>The component types that can be added, by id (Transform is every object's own).</summary>
+    public IEnumerable<KeyValuePair<string, Type>> ShellComponentTypes =>
+        _context.Session.Registry.Types.Where(t => t.Value != typeof(Transform)).OrderBy(t => t.Key, StringComparer.Ordinal);
+
+    /// <summary>Applies an edit at the start of the next frame and records it for undo under <paramref name="label"/>.</summary>
+    public void ShellEdit(string label, Action apply) => Shell(() =>
+    {
+        apply();
+        _context.Changed(label);
+    });
+
+    /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
+    public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>
+    {
+        if (member.TrySetValue(component, value, out var error))
+        {
+            _context.Changed("Edit Property");
+        }
+        else
+        {
+            EditorLog.Warning(_logger, $"Edit rejected: {error}");
+        }
+    });
+
     /// <summary>Keeps the newest warning or error (from any thread) for the shell's status bar.</summary>
     private void TrackLastLog() => logs.EntryAdded += entry =>
     {

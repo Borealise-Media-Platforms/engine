@@ -29,6 +29,7 @@ internal sealed class ShellWindow : Window
     private readonly ShellToolbar _toolbar;
     private readonly LayoutTabs _layouts;
     private readonly StatusBar _status = new();
+    private readonly Properties.PropertiesPanel _properties;
     private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
@@ -44,6 +45,7 @@ internal sealed class ShellWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ShellTheme.ChromeDark;
         _toolbar = new ShellToolbar(game);
+        _properties = new Properties.PropertiesPanel(game);
         _layouts = new LayoutTabs(name =>
         {
             _layout = name;
@@ -55,7 +57,8 @@ internal sealed class ShellWindow : Window
         DockPanel.SetDock(_toolbar, Dock.Top);
         DockPanel.SetDock(_status, Dock.Bottom);
         DockPanel.SetDock(_layouts, Dock.Left);
-        root.Children.AddRange([menu, _toolbar, _status, _layouts, _view]);
+        DockPanel.SetDock(_properties, Dock.Right);
+        root.Children.AddRange([menu, _toolbar, _status, _layouts, _properties, _view]);
         Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
@@ -105,6 +108,7 @@ internal sealed class ShellWindow : Window
             _chromeAt = now + ChromeSeconds;
             _toolbar.Show(state);
             _status.Show(state);
+            _properties.Show();
             _layouts.Show(_game.ShellLayouts, _layout);
         }
 
