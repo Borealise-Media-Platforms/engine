@@ -152,6 +152,9 @@ UI's **Mixer** panel (changes there last for the run). Meters are live in Play m
   cut off mid-frame is the end of the audio. The mixer's streamed buffers read on the streaming thread and decode
   the first block on the caller's, so for a download decode on your own thread into an `IStreamingVoice`.
 - **Channels:** mono and stereo only.
+- **Resampling:** `AudioResampler(channels, fromRate, toRate)` converts interleaved 16-bit audio as it streams
+  (cubic Hermite; state carries across blocks of any size; equal rates pass through), e.g. a 44.1 kHz AAC track to
+  the 48 kHz a music stream (voice.md, Music streaming) needs.
 - **Errors:** damaged or unsupported files raise `InvalidDataException` with the asset name.
 - **Streams:** `AudioDecoder.Open(stream, name)` gives an `IAudioSampleSource` (block reads, `Seek(frame)`); `AudioDecoder.Decode` drains one.
   A streamed clip of unknown length (`Duration` 0: MP3, fragmented MP4) still seeks with `IAudioVoice.Time`; past its end it finishes.
@@ -164,6 +167,7 @@ UI's **Mixer** panel (changes there last for the run). Meters are live in Play m
 - `WebmOpusTests`: a WebM built in the test decodes to its length (without the pre-skip) and seeks.
 - `StreamedDecodingTests`: a fragmented MP4 tone (`tests/TestAssets/Audio`, AAC from Windows' encoder) decodes and
   seeks to the frame; WebM and MP4 decode from a stream that gives 64 bytes per read and no length, as a download does.
+- `AudioResamplerTests`: a 44.1 kHz tone keeps its pitch and length at 48 kHz, fed in odd-sized blocks.
 - `AudioStreamingTests`: streamed decoding equals whole decoding, playback to the end without underruns, seamless looping, seeking (`Time`) in streamed and decoded clips, read errors stopping the voice, and the `loadType` / size rule.
 
 ## Limitations

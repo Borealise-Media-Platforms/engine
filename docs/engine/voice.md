@@ -81,6 +81,18 @@ device.Playback.Trim(VoiceFormat.SampleRate / 50);          // keep the referenc
   suppression. Real rooms,
   speakers that distort and clocks that drift apart do worse; headphones remain best.
 
+## Music streaming
+
+`MusicFormat`, `MusicEncoder` and `MusicDecoder` stream music the way a radio station does: a server decodes a track
+(any `AudioDecoder` format, brought to 48 kHz stereo with `AudioResampler`), encodes it once and sends the same packets
+to every listener, who decodes them into an `IStreamingVoice`.
+
+- **Format:** 48 kHz stereo 16-bit, interleaved, 20 ms frames (`FrameSamples` 1920), packets up to 1275 bytes.
+- **Encoder:** Opus tuned for music (`OPUS_APPLICATION_AUDIO`, music signal), variable bitrate around 128 kbps by
+  default (32-256). No forward error correction: the stream is meant to travel reliably, so loss shows only as gaps.
+- **Decoder:** packets in order; a damaged or missing one becomes a concealed frame (silence before anything came).
+- `MusicTests`: a stereo tone comes through on both sides at about the bitrate asked for; damaged packets do not throw.
+
 ## Limits
 
 - The capture device is fixed when opened; a microphone unplugged while recording stops delivering samples.
