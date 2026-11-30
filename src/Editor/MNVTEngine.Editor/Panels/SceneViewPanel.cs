@@ -72,6 +72,9 @@ internal sealed class SceneViewPanel : IDisposable
         set => _view3D.Gizmo.LocalSpace = value;
     }
 
+    /// <summary>3D: the handles, with their snap steps.</summary>
+    public TransformGizmo3D Gizmo3D => _view3D.Gizmo;
+
     /// <summary>3D: snapping without Ctrl.</summary>
     public bool AlwaysSnap
     {

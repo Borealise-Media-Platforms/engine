@@ -148,6 +148,9 @@ internal sealed partial class EditorApp
 
     public void ShellTogglePinned(GameObject gameObject) => Shell(() => _context.Visibility.TogglePin(gameObject));
 
+    /// <summary>The 3D handles: the transform bar shows and sets their snap steps.</summary>
+    public TransformGizmo3D ShellGizmo => _sceneView.Gizmo3D;
+
     /// <summary>Keeps the newest warning or error (from any thread) for the shell's status bar.</summary>
     private void TrackLastLog() => logs.EntryAdded += entry =>
     {

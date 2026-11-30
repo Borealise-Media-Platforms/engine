@@ -31,6 +31,7 @@ internal sealed class ShellWindow : Window
     private readonly StatusBar _status = new();
     private readonly Properties.PropertiesPanel _properties;
     private readonly Structure.StructurePanel _structure;
+    private readonly TransformBar _transform;
     private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
@@ -48,6 +49,7 @@ internal sealed class ShellWindow : Window
         _toolbar = new ShellToolbar(game);
         _properties = new Properties.PropertiesPanel(game);
         _structure = new Structure.StructurePanel(game);
+        _transform = new TransformBar(game);
         _layouts = new LayoutTabs(name =>
         {
             _layout = name;
@@ -61,7 +63,8 @@ internal sealed class ShellWindow : Window
         DockPanel.SetDock(_layouts, Dock.Left);
         DockPanel.SetDock(_properties, Dock.Right);
         DockPanel.SetDock(_structure, Dock.Left);
-        root.Children.AddRange([menu, _toolbar, _status, _layouts, _structure, _properties, _view]);
+        DockPanel.SetDock(_transform, Dock.Bottom);
+        root.Children.AddRange([menu, _toolbar, _status, _transform, _layouts, _structure, _properties, _view]);
         Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
@@ -113,6 +116,7 @@ internal sealed class ShellWindow : Window
             _status.Show(state);
             _properties.Show();
             _structure.Show();
+            _transform.Show(state);
             _layouts.Show(_game.ShellLayouts, _layout);
         }
 

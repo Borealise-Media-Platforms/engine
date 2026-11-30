@@ -54,7 +54,12 @@ frame):
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
   objects and the parents that lead to them. A click selects.
 
-The ImGui workspace keeps the other panels (the shell takes the transform bar next). `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+- **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
+  dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
+  (the same steps as the Scene toolbar's snap menu).
+
+The ImGui workspace keeps the other panels (Scene, Game, Project, Console and the tools); its own Hierarchy and
+Inspector stay until the shell's Structure and Properties cover references and the custom inspectors. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration
