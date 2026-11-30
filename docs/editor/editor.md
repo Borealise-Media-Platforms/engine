@@ -58,7 +58,8 @@ frame):
   shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
-  objects and the parents that lead to them. A click selects.
+  objects and the parents that lead to them. A click selects; a right click offers the Hierarchy's Create entries (as a
+  child) and Delete.
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
   dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
