@@ -22,10 +22,11 @@ internal sealed class CenterTabs : DockPanel
     private readonly List<ShellPanel> _panels = [];
     private readonly IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> _surfaces;
     private readonly Action<ShellSurface> _show;
+    private readonly Control? _sceneBar;
 
-    public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show)
+    public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null)
     {
-        (_engine, _surfaces, _show) = (engine, surfaces, show);
+        (_engine, _surfaces, _show, _sceneBar) = (engine, surfaces, show, sceneBar);
         foreach (var (icon, title, _) in surfaces)
         {
             _strip.Items.Add(Header(icon, title));
@@ -35,7 +36,14 @@ internal sealed class CenterTabs : DockPanel
         _strip.SelectionChanged += (_, _) => ShowSelected();
         SetDock(_strip, Avalonia.Controls.Dock.Top);
         _pages.Children.Add(engine);
-        Children.AddRange([_strip, _pages]);
+        Children.Add(_strip);
+        if (sceneBar is not null)
+        {
+            SetDock(sceneBar, Avalonia.Controls.Dock.Top);
+            Children.Add(sceneBar);
+        }
+
+        Children.Add(_pages);
     }
 
     public IReadOnlyList<ShellPanel> Panels => _panels;
@@ -90,6 +98,11 @@ internal sealed class CenterTabs : DockPanel
         if (selected < 0 && _strip.SelectedIndex >= 0)
         {
             _show(_surfaces[_strip.SelectedIndex].Surface);
+        }
+
+        if (_sceneBar is not null)
+        {
+            _sceneBar.IsVisible = selected < 0 && _strip.SelectedIndex >= 0 && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Scene;
         }
 
         for (var i = 0; i < _panels.Count; i++)

@@ -161,6 +161,8 @@ internal sealed class SceneViewPanel : IDisposable
 
     public float Zoom => _camera.Zoom;
 
+    public SceneView3D View3D => _view3D;
+
     /// <summary>Renders the scene and overlays. Call during the render phase.</summary>
     public void Render()
     {

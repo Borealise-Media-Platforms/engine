@@ -562,6 +562,41 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
         }
     }
 
+    /// <summary>The axis views (Right, Top, Front, Left, Bottom, Back), for buttons in place of the navigation gizmo.</summary>
+    public static IEnumerable<string> AxisViews => NavigationAxes.Select(a => a.View);
+
+    /// <summary>Looks along an axis view (by name); a second time looks from the opposite side, as the gizmo does.</summary>
+    public void LookAlong(string view)
+    {
+        var index = Array.FindIndex(NavigationAxes, a => a.View == view);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var axis = NavigationAxes[index];
+        var already = MathF.Abs(Mathf.DeltaAngle(_camera.Yaw, axis.Yaw)) < 0.5f && MathF.Abs(_camera.Pitch - axis.Pitch) < 0.5f;
+        var target = already ? NavigationAxes[(index + 3) % NavigationAxes.Length] : axis;
+        _camera.SetView(target.Yaw, target.Pitch);
+    }
+
+    /// <summary>The axis view the camera looks along, if any, and Persp or Iso.</summary>
+    public string ViewLabel =>
+        (NavigationAxes.FirstOrDefault(a => MathF.Abs(Mathf.DeltaAngle(_camera.Yaw, a.Yaw)) < 0.5f && MathF.Abs(_camera.Pitch - a.Pitch) < 0.5f).View is { } view ? $"{view} " : "")
+        + (_camera.Orthographic ? "Iso" : "Persp");
+
+    /// <summary>Aligns the view with the scene's main camera; false when it has none.</summary>
+    public bool AlignToMainCamera()
+    {
+        if (context.ActiveScene.MainCamera is not { } main)
+        {
+            return false;
+        }
+
+        _camera.AlignTo(main.Transform.Position, main.Transform.Rotation);
+        return true;
+    }
+
     public void Dispose() => _meshes?.Dispose();
 
     /// <summary>The CPU mesh a renderer draws, for picking (skinned meshes by their bind pose).</summary>

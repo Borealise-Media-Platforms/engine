@@ -72,7 +72,10 @@ frame):
   checks and live state, a mixer's groups. Particles, terrain and extension inspectors stay in the ImGui Inspector.
 - **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene" has the engine draw the Scene view (2D or 3D) over the whole surface (grid,
   selection and gizmos are drawn by the engine; mouse, wheel and keys come from the surface; assets dragged from
-  Project drop there; a 3D view's overlays go into its own target, its navigation gizmo is not drawn yet); "Tools" is the ImGui workspace with
+  Project drop there; a 3D view's overlays go into its own target). Over it the Scene bar (`Shell/Docking/SceneBar`) has the view's
+  switches: gizmos and zoom in 2D; lighting, audio, skybox, animated materials, hidden objects, grid, gizmos, snap
+  increments, camera settings, axis views (Right, Top, Front...; in place of the navigation gizmo) and the main camera
+  in 3D; "Tools" is the ImGui workspace with
   the editors still in ImGui (UI Editor, Animator, Inspector tools); "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
   and the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),

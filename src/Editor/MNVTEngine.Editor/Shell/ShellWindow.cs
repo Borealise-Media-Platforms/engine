@@ -35,6 +35,7 @@ internal sealed class ShellWindow : Window
     private readonly TransformBar _transform;
     private readonly Docking.PanelTabs _bottom = new();
     private readonly Docking.CenterTabs _center;
+    private readonly Docking.SceneBar _sceneBar;
     private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
@@ -49,7 +50,8 @@ internal sealed class ShellWindow : Window
         _center = new Docking.CenterTabs(
             _view,
             [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game), (Icons.LayoutTemplate, "Tools", ShellSurface.Workspace)],
-            surface => game.ShellSurfaceView = surface);
+            surface => game.ShellSurfaceView = surface,
+            _sceneBar = new Docking.SceneBar(game));
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         game.ShellOpenScript = scripts.Open;
@@ -163,6 +165,10 @@ internal sealed class ShellWindow : Window
             _layouts.Show(_game.ShellLayouts, _layout);
             _bottom.ShowSelected();
             _center.Refresh();
+            if (_sceneBar.IsVisible)
+            {
+                _sceneBar.Show();
+            }
         }
 
         NextFrame();
