@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Globalization;
 using System.Reflection;
@@ -380,6 +380,12 @@ public static class GamePackager
             {
                 File.Move(symbols, Path.Combine(target, Path.GetFileName(symbols)));
             }
+        }
+
+        // Linux builds: the native libraries are lib*.so (libglfw.so.3 has its version after the extension).
+        foreach (var file in Directory.GetFiles(packageDirectory, "*.so*"))
+        {
+            File.Move(file, Path.Combine(native, Path.GetFileName(file)));
         }
     }
 

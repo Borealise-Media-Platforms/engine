@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -310,6 +310,11 @@ public sealed partial class GameBuilder(ILogger logger)
                 diagnostics.AddRange(WebExport.CheckModules(webModules));
             }
 
+            if (LinuxExport.IsLinux(profile) && content.Modules is { } linuxModules)
+            {
+                diagnostics.AddRange(LinuxExport.Check(profile, linuxModules, OperatingSystem.IsLinux()));
+            }
+
             LogContent(logger, content.AssetCount, content.ScriptCount, content.Shaders);
             LogUsage(logger, content);
             if (diagnostics.HasErrors())
@@ -360,7 +365,7 @@ public sealed partial class GameBuilder(ILogger logger)
                 scriptsAssembly = GamePackager.AddGameCode(archive.Globals, scriptsOutput!, scripts.AssemblyName, stage, profile.Configuration == "Debug", diagnostics);
             }
 
-            if (!web)
+            if (!web && GameTargets.IsWindows(profile.Target))
             {
                 diagnostics.AddRange(await GamePackager.PublishCrashHandlerAsync(engineRoot, profile, work, stage, aot, version, cancellationToken).ConfigureAwait(false));
             }
@@ -454,11 +459,18 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         else if (options.TestRunFrames is { } frames)
         {
-            LogTestRun(logger, frames);
-            diagnostics.AddRange(await BuildValidator.RunAsync(output, frames, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false));
+            if (GameTargets.IsWindows(profile.Target) == OperatingSystem.IsWindows())
+            {
+                LogTestRun(logger, frames);
+                diagnostics.AddRange(await BuildValidator.RunAsync(output, frames, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false));
+            }
+            else
+            {
+                diagnostics.Add(BuildDiagnostic.Warning("MNVB521", $"Test run skipped: a {profile.Target} game does not run on this system."));
+            }
         }
 
-        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : executableName + ".exe"), diagnostics, watch.Elapsed);
+        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : GameTargets.Executable(executableName, profile.Target)), diagnostics, watch.Elapsed);
     }
 
     /// <summary>
@@ -990,7 +1002,7 @@ public sealed partial class GameBuilder(ILogger logger)
     [LoggerMessage(EventId = 8019, Level = LogLevel.Information, Message = "  {Package}: {Files} files, {Original:0.0} MB -> {Stored:0.0} MB ({Ratio:P0}), {Duplicates} duplicates shared")]
     private static partial void LogPackage(ILogger logger, string package, int files, double original, double stored, double ratio, int duplicates);
 
-    [LoggerMessage(EventId = 8003, Level = LogLevel.Information, Message = "Publishing {Executable}.exe ({Target}, private .NET runtime)")]
+    [LoggerMessage(EventId = 8003, Level = LogLevel.Information, Message = "Publishing {Executable} ({Target}, private .NET runtime)")]
     private static partial void LogPublishing(ILogger logger, string executable, string target);
 
     [LoggerMessage(EventId = 8004, Level = LogLevel.Information, Message = "Validating package")]

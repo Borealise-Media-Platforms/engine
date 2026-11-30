@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -30,7 +30,8 @@ public static class BuildValidator
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string[]> RequiredNativeLibraries = new Dictionary<string, string[]>
     {
-        ["win-x64"] = ["glfw3.dll", "soft_oal.dll", "vma.dll"],
+        [GameTargets.Windows] = ["glfw3.dll", "soft_oal.dll", "vma.dll"],
+        [GameTargets.Linux] = ["glfw3.dll", "soft_oal.dll", "vma.dll"],
     };
 
     /// <summary>The native libraries a game must ship: those of its modules, plus Dear ImGui with dev tools.</summary>
@@ -40,7 +41,8 @@ public static class BuildValidator
         IEnumerable<string> natives = package.Modules is { } modules
             ? modules.Where(id => Modules.ModuleCatalog.Builtin.TryGet(id, out _)).SelectMany(id => Modules.ModuleCatalog.Builtin[id].NativeLibraries)
             : RequiredNativeLibraries.GetValueOrDefault(package.Target, []);
-        return [.. natives.Concat(package.DevTools ? ["cimgui.dll"] : []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+        return [.. natives.Concat(package.DevTools ? ["cimgui.dll"] : []).Select(n => GameTargets.NativeLibrary(n, package.Target))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Assembly name prefixes that must never ship: the editor, build tooling, compilers.</summary>
@@ -52,6 +54,12 @@ public static class BuildValidator
     public static readonly IReadOnlyList<string> DevToolsPrefixes = ["MNVTEngine.DebugUI", "ImGui", "cimgui"];
 
     private static readonly string[] RuntimeFiles = ["System.Private.CoreLib.dll", "coreclr.dll", "hostpolicy.dll", "Microsoft.NETCore.App.deps.json"];
+
+    /// <summary>A runtime file by its Windows name: the runtime's native parts are <c>lib*.so</c> on Linux, its assemblies stay <c>.dll</c>.</summary>
+    private static string RuntimeFile(string windowsName, string target) =>
+        GameTargets.IsWindows(target) || windowsName is "System.Private.CoreLib.dll" || !windowsName.EndsWith(".dll", StringComparison.Ordinal)
+            ? windowsName
+            : "lib" + Path.GetFileNameWithoutExtension(windowsName) + ".so";
 
     /// <param name="keys">Package encryption keys; null to read the key from the game's executable.</param>
     public static IReadOnlyList<BuildDiagnostic> Validate(string gameDirectory, PackageKeyRing? keys = null)
@@ -94,7 +102,8 @@ public static class BuildValidator
     public static async Task<IReadOnlyList<BuildDiagnostic>> RunAsync(string gameDirectory, int frames, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         var data = GamePackage.FindDataDirectory(gameDirectory) ?? throw new DirectoryNotFoundException($"'{gameDirectory}' is not an exported game.");
-        var exe = Path.Combine(gameDirectory, GamePackage.Load(data).ExecutableName + ".exe");
+        var package = GamePackage.Load(data);
+        var exe = Path.Combine(gameDirectory, GameTargets.Executable(package.ExecutableName, package.Target));
         var result = await DotnetCli.RunProcessAsync(exe, ["--frames", frames.ToString(System.Globalization.CultureInfo.InvariantCulture)], gameDirectory, timeout, cancellationToken).ConfigureAwait(false);
         if (result.Succeeded)
         {
@@ -115,9 +124,10 @@ public static class BuildValidator
     /// <returns>The private framework folder, or null if missing.</returns>
     private static string? ValidateNativeHost(string gameDirectory, GamePackage package, List<BuildDiagnostic> diagnostics)
     {
-        if (!File.Exists(Path.Combine(gameDirectory, package.ExecutableName + ".exe")))
+        var executable = GameTargets.Executable(package.ExecutableName, package.Target);
+        if (!File.Exists(Path.Combine(gameDirectory, executable)))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB503", $"Game host file missing: {package.ExecutableName}.exe", gameDirectory));
+            diagnostics.Add(BuildDiagnostic.Error("MNVB503", $"Game host file missing: {executable}", gameDirectory));
         }
 
         // The browser host (CefSharp is C++/CLI) runs on CoreCLR: AOT games with the browser module ship a runtime for it.
@@ -145,7 +155,7 @@ public static class BuildValidator
     private static string? ValidateRuntime(string gameDirectory, GamePackage package, List<BuildDiagnostic> diagnostics)
     {
         var name = package.ExecutableName;
-        foreach (var file in new[] { name + ".exe", name + ".dll", name + ".runtimeconfig.json" })
+        foreach (var file in new[] { GameTargets.Executable(name, package.Target), name + ".dll", name + ".runtimeconfig.json" })
         {
             if (!File.Exists(Path.Combine(gameDirectory, file)))
             {
@@ -172,11 +182,12 @@ public static class BuildValidator
 
         var runtime = Path.Combine(gameDirectory, GamePackage.RuntimeFolder);
         var framework = Path.Combine(runtime, "shared", "Microsoft.NETCore.App", version);
-        var missing = RuntimeFiles.Where(f => !File.Exists(Path.Combine(framework, f))).ToList();
+        var missing = RuntimeFiles.Select(f => RuntimeFile(f, package.Target)).Where(f => !File.Exists(Path.Combine(framework, f))).ToList();
         var fxr = Path.Combine(runtime, "host", "fxr");
-        if (!Directory.Exists(fxr) || !Directory.EnumerateFiles(fxr, "hostfxr.dll", SearchOption.AllDirectories).Any())
+        var hostFxr = RuntimeFile("hostfxr.dll", package.Target);
+        if (!Directory.Exists(fxr) || !Directory.EnumerateFiles(fxr, hostFxr, SearchOption.AllDirectories).Any())
         {
-            missing.Add("host/fxr/*/hostfxr.dll");
+            missing.Add($"host/fxr/*/{hostFxr}");
         }
 
         foreach (var file in missing)
@@ -290,7 +301,7 @@ public static class BuildValidator
         foreach (var module in Modules.ModuleCatalog.Builtin.Modules.Where(m => !package.Modules.Contains(m.Id) && !m.RuntimeAssemblies.Any(allowed.Contains)))
         {
             var files = module.RuntimeAssemblies.Select(a => Path.Combine(GamePackage.ManagedFolder, a + ".dll"))
-                .Concat(module.NativeLibraries.Select(n => Path.Combine(GamePackage.NativeFolder, n)));
+                .Concat(module.NativeLibraries.Select(n => Path.Combine(GamePackage.NativeFolder, GameTargets.NativeLibrary(n, package.Target))));
             foreach (var file in files.Where(f => File.Exists(Path.Combine(gameDirectory, f))))
             {
                 diagnostics.Add(BuildDiagnostic.Error("MNVB517", $"Module '{module.Id}' is not part of the game, but its file ships: {file.Replace('\\', '/')}", file.Replace('\\', '/')));

@@ -18,7 +18,7 @@
     <OutputType Condition="'$(MnvtConsole)' != 'false'">Exe</OutputType>
     <AssemblyName Condition="'$(MnvtGameName)' != ''">$(MnvtGameName)</AssemblyName>
     <RootNamespace>MNVTEngine.GameHost</RootNamespace>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <SelfContained>false</SelfContained>
     <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
@@ -87,12 +87,14 @@
     <PropertyGroup>
       <MnvtRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</MnvtRuntimePack>
       <MnvtRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</MnvtRuntimeRoot>
+      <MnvtHostFxr Condition="$(RuntimeIdentifier.StartsWith('win'))">hostfxr.dll</MnvtHostFxr>
+      <MnvtHostFxr Condition="!$(RuntimeIdentifier.StartsWith('win'))">libhostfxr.so</MnvtHostFxr>
     </PropertyGroup>
     <Error Condition="!Exists('$(MnvtRuntimePack)')" Text="Runtime pack not found: $(MnvtRuntimePack)" />
     <ItemGroup>
-      <MnvtFrameworkFile Include="$(MnvtRuntimePack)lib/$(TargetFramework)/*;$(MnvtRuntimePack)native/*" Exclude="$(MnvtRuntimePack)native/hostfxr.dll" />
+      <MnvtFrameworkFile Include="$(MnvtRuntimePack)lib/$(TargetFramework)/*;$(MnvtRuntimePack)native/*" Exclude="$(MnvtRuntimePack)native/$(MnvtHostFxr)" />
     </ItemGroup>
     <Copy SourceFiles="@(MnvtFrameworkFile)" DestinationFolder="$(MnvtRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(MnvtRuntimePack)native/hostfxr.dll" DestinationFolder="$(MnvtRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MnvtRuntimePack)native/$(MnvtHostFxr)" DestinationFolder="$(MnvtRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

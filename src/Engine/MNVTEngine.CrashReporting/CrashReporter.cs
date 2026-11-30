@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -78,7 +78,8 @@ public static partial class CrashReporter
             return null;
         }
 
-        if (args.Contains(DisableArgument) || Environment.GetEnvironmentVariable(CrashProtocol.DisableVariable) == "0" || Debugger.IsAttached || Environment.ProcessPath is null)
+        // The handler's report window is Win32: elsewhere a crash goes to the console, as an unhandled exception does.
+        if (!OperatingSystem.IsWindows() || args.Contains(DisableArgument) || Environment.GetEnvironmentVariable(CrashProtocol.DisableVariable) == "0" || Debugger.IsAttached || Environment.ProcessPath is null)
         {
             return null;
         }

@@ -82,7 +82,7 @@ Profiles live in the `.mnvtproj` file. A project without profiles gets `debug` a
 |---|---|---|
 | `name` | required | Unique. Letters, digits, `_ - .` |
 | `configuration` | `Release` | `Debug` or `Release` |
-| `target` | `win-x64` | .NET runtime identifier: `win-x64`, or `browser-wasm` (`web` for short) for 2D games in a web page, see [web export](web-export.md). |
+| `target` | `win-x64` | .NET runtime identifier: `win-x64`, `linux-x64` (see [Linux](#linux)), or `browser-wasm` (`web` for short) for 2D games in a web page, see [web export](web-export.md). |
 | `outputDirectory` | `Builds/<name>` | Relative to the project. It may not escape the project folder. |
 | `executableName` | the project name without spaces or symbols | It must differ from the C# scripts assembly name. |
 | `console` | true for Debug, false for Release | Shows a console window with the log. |
@@ -337,7 +337,20 @@ needed, and the first export restores the engine's third-party packages from nug
 
 ## Limitations
 
-- Only `win-x64` and `browser-wasm` ([web export](web-export.md)) are supported. Other runtime identifiers are rejected (`MNVB103`).
+- Only `win-x64`, `linux-x64` and `browser-wasm` ([web export](web-export.md)) are supported. Other runtime identifiers are rejected (`MNVB103`).
+
+## Linux
+
+`--target linux-x64` (or `"target": "linux-x64"` in a profile) builds a Linux game from Windows or Linux. The layout is
+the same as on Windows: the executable (the game's name, no extension) with its private .NET runtime in
+`Dependencies/Runtime`, and the native libraries as `lib*.so` in `Dependencies/Native` (`libglfw.so.3`,
+`libopenal.so`, `libvma.so`, `libcimgui.so` with dev tools), from the same NuGet packages. The player needs a Vulkan
+1.4 driver and X11 (or XWayland).
+
+- No crash handler: its report window is Win32. A crash is written to the console.
+- The browser module is Windows only (`MNVB126`).
+- Ahead-of-time scripts (`"scriptingBackend": "aot"`) build only on Linux: NativeAOT compiles for the system it runs on (`MNVB127`).
+- `--test-run` is skipped when building for another system (`MNVB521`).
 - If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `MNVB404`.
 - `.mnvts` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
 - There is no installer, icon or version resource, and no Authenticode signing of the executable (packages and the manifest are signed; see above).

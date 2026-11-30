@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using MNVTEngine.Assets;
 using MNVTEngine.Modules;
@@ -172,8 +172,8 @@ public sealed class ContentSettings
 /// <summary>A named export configuration (<c>"buildProfiles"</c> in the .mnvtproj), used by <c>mnvt build</c>.</summary>
 public sealed class BuildProfile
 {
-    /// <summary>"win-x64", or "browser-wasm" (2D games in a web page; "web" for short).</summary>
-    public static readonly IReadOnlyList<string> SupportedTargets = ["win-x64", "browser-wasm"];
+    /// <summary>"win-x64", "linux-x64", or "browser-wasm" (2D games in a web page; "web" for short).</summary>
+    public static readonly IReadOnlyList<string> SupportedTargets = [GameTargets.Windows, GameTargets.Linux, "browser-wasm"];
     public static readonly IReadOnlyList<string> Configurations = ["Debug", "Release"];
 
     /// <summary>
