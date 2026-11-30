@@ -15,7 +15,7 @@ namespace MNVTEngine.Editor.Shell;
 /// The editor's main window: the menus and the toolbar on top, the layout tabs down the left, the status line at the
 /// bottom, and in the middle the engine's view (<see cref="EngineView"/>), which runs the ImGui panels. The shell's parts
 /// follow the editor's state a few times a second. The engine starts when the view's native window exists and is unloaded before it goes; frames come
-/// with the shell's animation frames, so the UI thread draws both.
+/// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
 internal sealed class ShellWindow : Window
@@ -100,7 +100,7 @@ internal sealed class ShellWindow : Window
             };
             _engine.ClipboardWritten += text => _ = Clipboard?.SetTextAsync(text);
             _ = _engine.RunAsync(_game);
-            RequestAnimationFrame(Frame);
+            NextFrame();
         }
         catch (MNVTEngine.Graphics.GraphicsInitializationException ex)
         {
@@ -110,7 +110,14 @@ internal sealed class ShellWindow : Window
         }
     }
 
-    private void Frame(TimeSpan _)
+    /// <summary>
+    /// The engine's frames run on their own, not on the shell's animation frames: those wait for Avalonia's compositor,
+    /// which with the engine's present in the same tick came only every other vblank (30 fps). A frame is queued below
+    /// input, so the shell's input, layout and drawing go first, and the engine's vsync'd present paces the loop.
+    /// </summary>
+    private void NextFrame() => Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+
+    private void Frame()
     {
         if (_engine is not { IsRunning: true } engine)
         {
@@ -131,7 +138,7 @@ internal sealed class ShellWindow : Window
             _bottom.ShowSelected();
         }
 
-        RequestAnimationFrame(Frame);
+        NextFrame();
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
