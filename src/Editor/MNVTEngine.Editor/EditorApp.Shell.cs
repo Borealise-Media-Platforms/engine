@@ -93,6 +93,24 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>Under the shell's Scene tab the view fills the surface; elsewhere the ImGui window, unless the shell owns it.</summary>
+    private void DrawSceneView()
+    {
+        if (ShellSurfaceView == ShellSurface.Scene)
+        {
+            _sceneView.DrawDirect(_context.Window.FramebufferWidth, _context.Window.FramebufferHeight, ShellEngineFocused);
+        }
+        else
+        {
+            DrawUnlessOwned("Scene", _sceneView.Draw);
+        }
+    }
+
+    /// <summary>The 2D Scene view can fill the shell's surface; a 3D project's still needs its ImGui window.</summary>
+    internal bool ShellSceneDirect => project.Profile != Modules.ProjectProfile.ThreeD;
+
+    internal Panels.SceneViewPanel ShellSceneView => _sceneView;
+
     private void DrawGameView()
     {
         if (ShellSurfaceView == ShellSurface.Game)
@@ -109,10 +127,9 @@ internal sealed partial class EditorApp
         }
     }
 
-    /// <summary>The shell's Game tab: the game's view drawn over the whole back buffer.</summary>
-    private void PresentGameView()
+    /// <summary>The shell's Scene or Game tab: its view drawn over the whole back buffer.</summary>
+    private void PresentView(RenderTarget2D target)
     {
-        var target = _gameView.Target;
         var (width, height) = (_context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
         var camera = new Camera2D(width, height);
         camera.UsePixelUnits();
@@ -153,6 +170,11 @@ internal sealed partial class EditorApp
     {
         if (ShellDragEnding)
         {
+            if (ShellSurfaceView == ShellSurface.Scene && ShellDragAsset is { } path)
+            {
+                _sceneView.Drop(path, _context.Window.Input.MousePosition); // no ImGui drop target under the shell's Scene tab
+            }
+
             (ShellDragAsset, ShellDragEnding) = (null, false);
         }
     }

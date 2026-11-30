@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
@@ -113,7 +113,7 @@ internal sealed class SceneViewPanel : IDisposable
             }
             else
             {
-                HandleInput(origin.ToEngine(), ImGui.IsItemHovered(), ImGui.IsWindowFocused(ImGuiFocusedFlags.ChildWindows));
+                HandleInput(SceneViewInput.FromImGui(origin.ToEngine(), ImGui.IsItemHovered(), ImGui.IsWindowFocused(ImGuiFocusedFlags.ChildWindows)));
                 HandleDrop(origin.ToEngine());
             }
 
@@ -126,6 +126,27 @@ internal sealed class SceneViewPanel : IDisposable
         var listener = Is3D ? _view3D.Camera.Position : new Vector3(_camera.Position, 0f);
         _context.AudioPreview.Update(_context.ActiveScene, _context.PlayMode.IsPlaying, listener, ImGui.GetIO().DeltaTime);
     }
+
+    /// <summary>
+    /// The shell's Scene tab (2D projects): the view fills the engine's surface and reads the window's input; the tools
+    /// are on the shell's toolbar.
+    /// </summary>
+    public void DrawDirect(int width, int height, bool focused)
+    {
+        _view.Request(width, height);
+        _camera.SetViewportSize(width, height);
+        _view3D.SetViewport(width, height);
+        HandleInput(SceneViewInput.FromWindow(_context.Window.Input, focused));
+        _context.AudioPreview.Update(_context.ActiveScene, _context.PlayMode.IsPlaying, new Vector3(_camera.Position, 0f), ImGui.GetIO().DeltaTime);
+    }
+
+    /// <summary>The rendered view, for the shell's Scene tab to show.</summary>
+    public RenderTarget2D Target => _view.Target;
+
+    /// <summary>Gizmos the project's editor code draws (the shell's Scene bar toggles them).</summary>
+    public bool ShowGizmos { get => _showGizmos; set => _showGizmos = value; }
+
+    public float Zoom => _camera.Zoom;
 
     /// <summary>Renders the scene and overlays. Call during the render phase.</summary>
     public void Render()
@@ -398,71 +419,71 @@ internal sealed class SceneViewPanel : IDisposable
     /// <summary>The selected tilemap while tile painting is on.</summary>
     private Tilemap? PaintTarget() => _context.Tiles.Active ? _context.Selected?.GetComponent<Tilemap>() : null;
 
-    private void HandleInput(Vector2 origin, bool hovered, bool focused)
+    private void HandleInput(SceneViewInput input)
     {
-        var io = ImGui.GetIO();
-        var mouseWorld = _camera.ScreenToWorld(io.MousePos.ToEngine() - origin);
+        var (hovered, focused) = (input.Hovered, input.Focused);
+        var mouseWorld = _camera.ScreenToWorld(input.Mouse);
         _mouseWorld = mouseWorld;
         var upp = _camera.UnitsPerPixel;
         var scene = _context.ActiveScene;
         var selected = _context.Selected;
 
-        if (focused && !io.WantTextInput)
+        if (focused && !input.Typing)
         {
-            if (ImGui.IsKeyPressed(ImGuiKey.Q, false))
+            if (input.WasKeyPressed(Key.Q))
             {
                 _hand = true;
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.W, false))
+            if (input.WasKeyPressed(Key.W))
             {
                 (_gizmo.Tool, _hand) = (GizmoTool.Move, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.E, false))
+            if (input.WasKeyPressed(Key.E))
             {
                 (_gizmo.Tool, _hand) = (GizmoTool.Rotate, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.R, false))
+            if (input.WasKeyPressed(Key.R))
             {
                 (_gizmo.Tool, _hand) = (GizmoTool.Scale, false);
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.B, false))
+            if (input.WasKeyPressed(Key.B))
             {
                 _context.Tiles.Active = !_context.Tiles.Active;
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.F, false) && selected is not null)
+            if (input.WasKeyPressed(Key.F) && selected is not null)
             {
                 _camera.Position = (Vector2)selected.Transform.Position;
             }
 
-            if (ImGui.IsKeyPressed(ImGuiKey.Delete, false) && selected is not null)
+            if (input.WasKeyPressed(Key.Delete) && selected is not null)
             {
                 _context.Delete(selected);
                 selected = null;
             }
         }
 
-        if (hovered && io.MouseWheel != 0f)
+        if (hovered && input.Wheel != 0f)
         {
             // Zoom towards the cursor: keep the world point under it fixed.
             var before = mouseWorld;
-            _camera.Zoom = Mathf.Clamp(_camera.Zoom * MathF.Pow(1.15f, io.MouseWheel), 0.02f, 50f);
-            _camera.Position += before - _camera.ScreenToWorld(io.MousePos.ToEngine() - origin);
+            _camera.Zoom = Mathf.Clamp(_camera.Zoom * MathF.Pow(1.15f, input.Wheel), 0.02f, 50f);
+            _camera.Position += before - _camera.ScreenToWorld(input.Mouse);
         }
 
-        if (ImGui.IsItemActive() && (ImGui.IsMouseDragging(ImGuiMouseButton.Right) || ImGui.IsMouseDragging(ImGuiMouseButton.Middle) || (_hand && ImGui.IsMouseDragging(ImGuiMouseButton.Left))))
+        if (input.IsDragging(MouseButton.Right) || input.IsDragging(MouseButton.Middle) || (_hand && input.IsDragging(MouseButton.Left)))
         {
-            var delta = io.MouseDelta;
+            var delta = input.MouseDelta;
             _camera.Position -= Vector2.Rotate(new Vector2(delta.X, -delta.Y) * upp, _camera.Rotation);
         }
 
         if (PaintTarget() is { } tilemap)
         {
-            Paint(tilemap, mouseWorld, hovered, io.KeyCtrl);
+            Paint(tilemap, mouseWorld, input);
             return;
         }
 
@@ -474,7 +495,7 @@ internal sealed class SceneViewPanel : IDisposable
 
         _hovered = selected is not null && hovered && !_gizmo.IsDragging ? _gizmo.HitTest(selected.Transform, mouseWorld, upp) : GizmoHandle.None;
 
-        if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        if (hovered && input.WasPressed(MouseButton.Left))
         {
             if (selected is not null && _hovered != GizmoHandle.None)
             {
@@ -488,7 +509,7 @@ internal sealed class SceneViewPanel : IDisposable
 
         if (_gizmo.IsDragging)
         {
-            if (selected is not null && ImGui.IsMouseDown(ImGuiMouseButton.Left))
+            if (selected is not null && input.IsDown(MouseButton.Left))
             {
                 if (_gizmo.Drag(selected.Transform, mouseWorld))
                 {
@@ -502,17 +523,17 @@ internal sealed class SceneViewPanel : IDisposable
         }
     }
 
-    private void Paint(Tilemap tilemap, Vector2 mouseWorld, bool hovered, bool erase)
+    private void Paint(Tilemap tilemap, Vector2 mouseWorld, SceneViewInput input)
     {
         _hovered = GizmoHandle.None;
-        if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        if (input.Hovered && input.WasPressed(MouseButton.Left))
         {
             _lastPaint = mouseWorld;
         }
 
-        if (_lastPaint is { } from && ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        if (_lastPaint is { } from && input.IsDown(MouseButton.Left))
         {
-            if (TilePainter.Stroke(tilemap, from, mouseWorld, erase ? -1 : _context.Tiles.Tile) > 0)
+            if (TilePainter.Stroke(tilemap, from, mouseWorld, input.Ctrl ? -1 : _context.Tiles.Tile) > 0)
             {
                 _context.Changed("Paint Tiles");
             }
@@ -532,9 +553,19 @@ internal sealed class SceneViewPanel : IDisposable
             return;
         }
 
-        if (Gui.AcceptStringPayload(Gui.AssetPayload) is { } path && _context.ResolveAsset(path) is { } asset)
+        if (Gui.AcceptStringPayload(Gui.AssetPayload) is { } path)
         {
-            var mouse = ImGui.GetIO().MousePos.ToEngine() - origin;
+            Drop(path, ImGui.GetIO().MousePos.ToEngine() - origin);
+        }
+
+        ImGui.EndDragDropTarget();
+    }
+
+    /// <summary>An asset dropped at <paramref name="mouse"/> (view pixels): a prefab or model instance, or a sprite.</summary>
+    public void Drop(string path, Vector2 mouse)
+    {
+        if (_context.ResolveAsset(path) is { } asset)
+        {
             var world = _camera.ScreenToWorld(mouse);
             var world3D = Is3D ? _view3D.DropPoint(mouse) : new Mathematics.Vector3(world.X, world.Y, 0f);
             if (asset.Type == Serialization.AssetTypes.Prefab)
@@ -554,8 +585,6 @@ internal sealed class SceneViewPanel : IDisposable
                 CreateSprite(path, asset.Guid, world);
             }
         }
-
-        ImGui.EndDragDropTarget();
     }
 
     private void DrawGrid(SpriteBatch batch, float upp)

@@ -287,7 +287,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _inspector.ToolsOnly = Hosted;
         _inspector.Draw();
-        _sceneView.Draw();
+        DrawSceneView();
         _terrainPanel?.Update();
         DrawGameView();
         DrawUnlessOwned("Project", _projectPanel.Draw);
@@ -415,9 +415,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _context.Device.SetRenderTarget(null);
         _context.Device.Clear(new Color(0.08f, 0.08f, 0.09f));
-        if (ShellSurfaceView == MNVTEngine.Editor.Shell.ShellSurface.Game)
+        if (ShellSurfaceView != MNVTEngine.Editor.Shell.ShellSurface.Workspace)
         {
-            PresentGameView();
+            PresentView(ShellSurfaceView == MNVTEngine.Editor.Shell.ShellSurface.Game ? _gameView.Target : _sceneView.Target);
         }
         else
         {
