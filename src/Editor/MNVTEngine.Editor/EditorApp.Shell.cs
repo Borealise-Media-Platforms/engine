@@ -211,6 +211,9 @@ internal sealed partial class EditorApp
     /// <summary>The object the shell's Properties show: the selection, in the scene being edited or played.</summary>
     public GameObject? ShellSelected => _context?.Session.Selection.Asset is null ? _context?.Selected : null;
 
+    /// <summary>The asset the shell's Properties show, when an asset (not an object) is selected.</summary>
+    public Guid? ShellSelectedAsset => _context?.Session.Selection.Asset;
+
     /// <summary>The component types that can be added, by id (Transform is every object's own).</summary>
     public IEnumerable<KeyValuePair<string, Type>> ShellComponentTypes =>
         _context.Session.Registry.Types.Where(t => t.Value != typeof(Transform)).OrderBy(t => t.Key, StringComparer.Ordinal);

@@ -28,6 +28,8 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly ComboBox _add = new() { PlaceholderText = "Add Component", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8) };
     private readonly List<PropertyRow> _rows = [];
     private readonly List<Tools.ComponentTool> _tools = [];
+    private readonly AssetView _asset;
+    private readonly ScrollViewer _scroll;
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
     private GameObject? _shown;
@@ -45,8 +47,9 @@ internal sealed class PropertiesPanel : DockPanel
         _header.Children.AddRange([title, nameRow, _search]);
         var top = new Border { Child = _header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
         SetDock(top, Dock.Top);
-        var scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        Children.AddRange([top, scroll]);
+        _asset = new AssetView(editor);
+        _scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        Children.AddRange([top, _scroll]);
         var leftEdge = new Border { Width = 1, Background = ShellTheme.Line };
         SetDock(leftEdge, Dock.Left);
         Children.Insert(0, leftEdge);
@@ -74,6 +77,16 @@ internal sealed class PropertiesPanel : DockPanel
     /// <summary>Follows the selection: rebuilds the rows when it or its components changed, else refreshes their values.</summary>
     public void Show()
     {
+        if (_editor.ShellSelectedAsset is { } asset)
+        {
+            _scroll.Content = _asset;
+            _header.IsVisible = false;
+            _asset.Show(asset);
+            return;
+        }
+
+        _scroll.Content = _categories;
+        _header.IsVisible = true;
         var selected = _editor.ShellSelected;
         var components = selected?.Components.ToArray() ?? [];
         if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components))

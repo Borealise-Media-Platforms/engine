@@ -64,6 +64,9 @@ frame):
   child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
+- **Assets in Properties** (`Shell/Properties/AssetView`): a selected asset shows its identity, import status,
+  facts, a texture's image and import settings (Apply / Revert), Open / Instantiate / Edit by type, and its references
+  both ways. Materials and models keep their previewing editors in the ImGui Inspector.
 - **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
   offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
   checks and live state, a mixer's groups. Particles, terrain and extension inspectors stay in the ImGui Inspector.
