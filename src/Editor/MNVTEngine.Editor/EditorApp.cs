@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-11-30.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -125,7 +125,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         };
 
         _gameUIFont = Graphics.Text.Font.LoadDefault();
-        var gameUIServices = new UI.UIServices(_gameUIFont, new UI.WindowClipboard(window), asset => session.Assets.ReadAllBytes(asset.Guid), asset => resources.GetTexture(asset));
+        var gameUIServices = new UI.UIServices(_gameUIFont, new UI.WindowClipboard(window), asset => session.Assets.ReadAllBytes(asset.Guid), asset => resources.GetTexture(asset),
+            (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)); // textures the game makes (downloaded covers)
         _context.PlayMode.UIServices = gameUIServices;
 
         Gui.ApplyDarkTheme();
