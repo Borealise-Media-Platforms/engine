@@ -40,6 +40,24 @@ internal sealed partial class EditorApp
     /// <summary>The shell draws the menus and the toolbar: the ImGui workspace leaves them out.</summary>
     public bool Hosted { get; set; }
 
+    /// <summary>
+    /// The ImGui windows the shell shows as its own panels (set before the editor loads): the editor does not draw them,
+    /// and its layouts leave room only for the rest.
+    /// </summary>
+    public HashSet<string> ShellOwned { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Draws an ImGui window unless the shell shows it as its own panel.</summary>
+    private void DrawUnlessOwned(string window, Action draw)
+    {
+        if (!ShellOwned.Contains(window))
+        {
+            draw();
+        }
+    }
+
+    /// <summary>The editor's state, for the shell's panels; they read it on the thread that runs the frames.</summary>
+    internal EditorContext ShellContext => _context;
+
     /// <summary>The top-level menus, each built when it opens.</summary>
     public IReadOnlyList<TopMenu> ShellMenus => Menus();
 

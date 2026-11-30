@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-11-30.
+
+using Avalonia.Controls;
+
+namespace MNVTEngine.Editor.Shell.Docking;
+
+/// <summary>
+/// A panel of the shell's docks, in place of an ImGui window of the same <see cref="Title"/> (which the editor then leaves
+/// out, <see cref="EditorApp.ShellOwned"/>). <see cref="Show"/> runs a few times a second while its tab is the one shown,
+/// on the thread that runs the frames, so it may read the editor's state directly; changes go through the editor's queue.
+/// </summary>
+internal abstract class ShellPanel : DockPanel
+{
+    /// <summary>The ImGui window it replaces, and its tab's title.</summary>
+    public abstract string Title { get; }
+
+    /// <summary>The tab's icon (a Lucide glyph).</summary>
+    public abstract string Icon { get; }
+
+    /// <summary>Follows the editor's state; only while the panel is shown.</summary>
+    public abstract void Show();
+}

@@ -64,11 +64,18 @@ frame):
   child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
+- **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
+  `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
+  and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows
+  the editor. **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
+  logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while
+  scrolled to the bottom.
+
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
   dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
   (the same steps as the Scene toolbar's snap menu).
 
-The ImGui workspace keeps the other panels (Scene, Game, Project, Console and the tools). It has no Hierarchy in the
+The ImGui workspace keeps the panels not moved yet (Scene, Game, Project and the tools). It has no Hierarchy in the
 shell, and its Inspector shows only what the grid cannot: assets selected in the Project panel and the tools of
 components (particles, tile palette, terrain, browser surfaces, blend shapes, mixers, extensions' sections). The shell's
 ImGui layout is saved in `Library/Editor/layout-shell.ini`, apart from the classic one. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs

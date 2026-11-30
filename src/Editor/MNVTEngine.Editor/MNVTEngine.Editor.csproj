@@ -23,6 +23,7 @@
     <None Include="Resources\Fonts\JetBrainsMono-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- The same font for the Avalonia shell's icons. -->
     <AvaloniaResource Include="Resources\Fonts\lucide.ttf" />
+    <AvaloniaResource Include="Resources\Fonts\JetBrainsMono-Regular.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Engine\MNVTEngine.CrashHandler\MNVTEngine.CrashHandler.csproj" />

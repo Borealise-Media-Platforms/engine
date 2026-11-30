@@ -19,6 +19,9 @@ internal static class ShellTheme
 {
     public static readonly FontFamily IconFont = new("avares://MNVTEngine.Editor/Resources/Fonts/lucide.ttf#lucide");
 
+    /// <summary>JetBrains Mono, as in the ImGui panels: logs and code.</summary>
+    public static readonly FontFamily CodeFont = new("avares://MNVTEngine.Editor/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono");
+
     public static readonly IBrush Chrome = Brush(0x1B, 0x1C, 0x20);
     public static readonly IBrush ChromeDark = Brush(0x13, 0x14, 0x17);
     public static readonly IBrush Line = Brush(0x2C, 0x2E, 0x34);

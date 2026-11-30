@@ -32,6 +32,7 @@ internal sealed class ShellWindow : Window
     private readonly Properties.PropertiesPanel _properties;
     private readonly Structure.StructurePanel _structure;
     private readonly TransformBar _transform;
+    private readonly Docking.PanelTabs _bottom = new();
     private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
@@ -42,6 +43,8 @@ internal sealed class ShellWindow : Window
     {
         (_game, _options) = (game, options);
         game.Hosted = true;
+        _bottom.Add(new Logs.ConsoleView(game));
+        game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -64,7 +67,13 @@ internal sealed class ShellWindow : Window
         DockPanel.SetDock(_properties, Dock.Right);
         DockPanel.SetDock(_structure, Dock.Left);
         DockPanel.SetDock(_transform, Dock.Bottom);
-        root.Children.AddRange([menu, _toolbar, _status, _transform, _layouts, _structure, _properties, _view]);
+        // The engine's view over the bottom dock, with a splitter between them.
+        var center = new Grid { RowDefinitions = new RowDefinitions("*,4,240") };
+        var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
+        Grid.SetRow(splitter, 1);
+        Grid.SetRow(_bottom, 2);
+        center.Children.AddRange([_view, splitter, _bottom]);
+        root.Children.AddRange([menu, _toolbar, _status, _transform, _layouts, _structure, _properties, center]);
         Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
@@ -118,6 +127,7 @@ internal sealed class ShellWindow : Window
             _structure.Show();
             _transform.Show(state);
             _layouts.Show(_game.ShellLayouts, _layout);
+            _bottom.ShowSelected();
         }
 
         RequestAnimationFrame(Frame);

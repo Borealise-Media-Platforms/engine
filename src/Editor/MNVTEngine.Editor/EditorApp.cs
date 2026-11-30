@@ -130,10 +130,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _context.PlayMode.UIServices = gameUIServices;
 
         Gui.ApplyDarkTheme();
-        // The shell has no Hierarchy window: its layout is kept apart from the classic one, which has.
+        // The shell takes windows over: its layout is kept apart from the classic one, and one that still docks a window
+        // the shell now shows is not loaded, so the layout is rebuilt without the gap.
         _iniPath = Path.Combine(project.RootDirectory, "Library", "Editor", Hosted ? "layout-shell.ini" : "layout.ini");
         LoadSceneVisibility(Path.Combine(project.RootDirectory, "Library", "Editor", "scene-visibility.json"));
-        if (File.Exists(_iniPath))
+        var saved = File.Exists(_iniPath) ? File.ReadAllText(_iniPath) : null;
+        if (saved is not null && !ShellOwned.Any(name => saved.Contains($"###{name}]", StringComparison.Ordinal)))
         {
             ImGui.LoadIniSettingsFromMemory(EditorWindows.MigrateLayout(File.ReadAllText(_iniPath)));
         }
@@ -279,10 +281,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _nativeMenu?.RunPending(); // items chosen in the native menu bar, inside this ImGui frame
         RunShellCommands(); // and in the shell's menus and toolbar
         DrawWorkspace();
-        if (!Hosted) // the shell's Structure and Properties panels stand in for the Hierarchy and the Inspector's grid
-        {
-            _hierarchy.Draw();
-        }
+        DrawUnlessOwned("Hierarchy", _hierarchy.Draw);
 
         _inspector.ToolsOnly = Hosted;
         _inspector.Draw();
@@ -290,7 +289,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _terrainPanel?.Update();
         _gameView.Draw();
         _projectPanel.Draw();
-        _console.Draw();
+        DrawUnlessOwned("Console", _console.Draw);
         _profilerPanel.Draw();
         _mixerPanel.Draw();
         _preferences.Draw();
@@ -575,7 +574,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_resetLayout || DockBuilder.GetNode(dockId) == 0)
         {
             _resetLayout = false;
-            EditorLayouts.Build(_layoutKind, dockId, size, hierarchy: !Hosted);
+            EditorLayouts.Build(_layoutKind, dockId, size, name => !ShellOwned.Contains(name));
             _focusSceneFrames = 2; // the last panel drawn would otherwise be the selected tab
         }
 

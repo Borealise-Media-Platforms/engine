@@ -32,73 +32,56 @@ internal static class EditorLayouts
     private static readonly string[] BottomTabs = ["Project", "Console", "Profiler", "Mixer", "Script Debugger"];
     private static readonly string[] CenterTabs = ["Game", "Script Editor", "UI Editor", "Scene"];
 
-    /// <param name="hierarchy">False in the shell, whose Structure panel stands in for it: no column is made for it.</param>
-    public static void Build(EditorLayout layout, uint dockId, SysVector2 size, bool hierarchy = true)
+    /// <param name="shown">Whether a window is drawn by ImGui; the shell shows some itself, and no room is made for those.</param>
+    public static void Build(EditorLayout layout, uint dockId, SysVector2 size, Func<string, bool>? shown = null)
     {
+        shown ??= _ => true;
+        string[] Keep(params string[] windows) => [.. windows.Where(shown)];
+        var (tree, inspector, tabs, center) = (Keep("Hierarchy"), Keep("Inspector"), Keep(BottomTabs), Keep(CenterTabs));
         DockBuilder.RemoveNode(dockId);
         _ = DockBuilder.AddNode(dockId, DockBuilder.DockSpaceFlag);
         DockBuilder.SetNodeSize(dockId, size);
-        uint left, right, bottom, center, rest;
+        uint rest;
         switch (layout)
         {
             case EditorLayout.TwoByThree:
-                // Scene over Game on the left; Hierarchy, Project and Inspector as three columns on the right.
-                DockBuilder.SplitNode(dockId, DockBuilder.Direction.Right, 0.55f, out right, out var views);
-                DockBuilder.SplitNode(views, DockBuilder.Direction.Down, 0.5f, out var game, out var scene);
-                DockBuilder.SplitNode(right, DockBuilder.Direction.Right, 0.38f, out var inspector, out rest);
-                if (hierarchy)
+                // Scene over Game on the left; Hierarchy, Project and Inspector as columns on the right.
+                string[][] columns = [.. new[] { inspector, tabs, tree }.Where(c => c.Length > 0)];
+                rest = dockId;
+                if (columns.Length > 0)
                 {
-                    DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.5f, out rest, out var tree);
-                    Dock(tree, "Hierarchy");
+                    DockBuilder.SplitNode(dockId, DockBuilder.Direction.Right, 0.55f, out var right, out rest);
+                    for (var i = 0; i < columns.Length; i++)
+                    {
+                        right = i == columns.Length - 1 ? Fill(right, columns[i]) : Side(right, DockBuilder.Direction.Right, 1f / (columns.Length - i), columns[i]);
+                    }
                 }
 
-                Dock(rest, BottomTabs);
-                Dock(inspector, "Inspector");
-                Dock(game, "Game", "Script Editor", "UI Editor");
-                Dock(scene, "Scene");
+                DockBuilder.SplitNode(rest, DockBuilder.Direction.Down, 0.5f, out var game, out var scene);
+                Dock(game, Keep("Game", "Script Editor", "UI Editor"));
+                Dock(scene, Keep("Scene"));
                 break;
             case EditorLayout.Tall:
                 // Tall side columns: Hierarchy over Project on the left, Inspector on the right, the views between.
-                DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.22f, out left, out rest);
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.3f, out right, out center);
-                bottom = left;
-                if (hierarchy)
+                rest = dockId;
+                if (tree.Length + tabs.Length > 0)
                 {
-                    DockBuilder.SplitNode(left, DockBuilder.Direction.Down, 0.5f, out bottom, out var top);
-                    Dock(top, "Hierarchy");
+                    DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.22f, out var left, out rest);
+                    Fill(Side(left, DockBuilder.Direction.Up, 0.5f, tabs.Length > 0 ? tree : []), tabs.Length > 0 ? tabs : tree);
                 }
 
-                Dock(bottom, BottomTabs);
-                Dock(right, "Inspector");
-                Dock(center, CenterTabs);
+                Fill(Side(rest, DockBuilder.Direction.Right, 0.3f, inspector), center);
                 break;
             case EditorLayout.Wide:
                 // A full-width bottom strip under Hierarchy, the views and the Inspector.
-                DockBuilder.SplitNode(dockId, DockBuilder.Direction.Down, 0.3f, out bottom, out rest);
-                if (hierarchy)
-                {
-                    DockBuilder.SplitNode(rest, DockBuilder.Direction.Left, 0.18f, out left, out rest);
-                    Dock(left, "Hierarchy");
-                }
-
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.25f, out right, out center);
-                Dock(right, "Inspector");
-                Dock(bottom, BottomTabs);
-                Dock(center, CenterTabs);
+                rest = Side(dockId, DockBuilder.Direction.Down, 0.3f, tabs);
+                rest = Side(rest, DockBuilder.Direction.Left, 0.18f, tree);
+                Fill(Side(rest, DockBuilder.Direction.Right, 0.25f, inspector), center);
                 break;
             default:
-                rest = dockId;
-                if (hierarchy)
-                {
-                    DockBuilder.SplitNode(dockId, DockBuilder.Direction.Left, 0.18f, out left, out rest);
-                    Dock(left, "Hierarchy");
-                }
-
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Right, 0.28f, out right, out rest);
-                DockBuilder.SplitNode(rest, DockBuilder.Direction.Down, 0.30f, out bottom, out center);
-                Dock(right, "Inspector");
-                Dock(bottom, BottomTabs);
-                Dock(center, CenterTabs);
+                rest = Side(dockId, DockBuilder.Direction.Left, 0.18f, tree);
+                rest = Side(rest, DockBuilder.Direction.Right, 0.28f, inspector);
+                Fill(Side(rest, DockBuilder.Direction.Down, 0.30f, tabs), center);
                 break;
         }
 
@@ -114,6 +97,25 @@ internal static class EditorLayouts
     {
         var trimmed = name.Trim();
         return trimmed.Length == 0 || trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || trimmed.All(c => c == '.') ? null : Path.Combine(folder, trimmed + ".ini");
+    }
+
+    /// <summary>Splits off a side of <paramref name="node"/> for <paramref name="windows"/>; none: no split. Returns the rest.</summary>
+    private static uint Side(uint node, DockBuilder.Direction direction, float ratio, string[] windows)
+    {
+        if (windows.Length == 0)
+        {
+            return node;
+        }
+
+        DockBuilder.SplitNode(node, direction, ratio, out var side, out var rest);
+        Dock(side, windows);
+        return rest;
+    }
+
+    private static uint Fill(uint node, string[] windows)
+    {
+        Dock(node, windows);
+        return node;
     }
 
     private static void Dock(uint node, params string[] windows)
