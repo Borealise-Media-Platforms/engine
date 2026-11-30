@@ -18,9 +18,12 @@ namespace MNVTEngine.Editor.Shell;
 /// of its own (disabled on Windows; on X11 it selects no events, so they reach the shell's window): the shell's pointer
 /// and key events go to the engine through <see cref="HostedWindow.Post"/>, in the view's coordinates.
 /// </summary>
-internal sealed partial class EngineView : NativeControlHost
+internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering.ICustomHitTest
 {
     public EngineView() => Focusable = true;
+
+    /// <summary>The whole view takes the pointer: the host draws nothing of its own, so Avalonia would otherwise see through it.</summary>
+    public bool HitTest(Avalonia.Point point) => true;
 
     /// <summary>The native window exists: the engine starts on it.</summary>
     public event Action<nint>? NativeCreated;
@@ -39,7 +42,12 @@ internal sealed partial class EngineView : NativeControlHost
         var handle = base.CreateNativeControlCore(parent);
         if (OperatingSystem.IsWindows())
         {
-            _ = EnableWindow(handle.Handle, false); // its mouse messages go to the shell's window
+            // The child and Avalonia's holder window around it are disabled, so their mouse messages go to the shell's window.
+            _ = EnableWindow(handle.Handle, false);
+            if (parent.Handle != TopLevel.GetTopLevel(this)?.TryGetPlatformHandle()?.Handle)
+            {
+                _ = EnableWindow(parent.Handle, false);
+            }
         }
 
         NativeCreated?.Invoke(handle.Handle);
@@ -68,6 +76,12 @@ internal sealed partial class EngineView : NativeControlHost
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        MoveTo(e);
+    }
+
+    /// <summary>The pointer's place in the view, sent with every event: a click needs no move before it.</summary>
+    private void MoveTo(PointerEventArgs e)
+    {
         var at = e.GetPosition(this);
         Engine?.Post(input => input.SetMousePosition(new Vector2((float)at.X, (float)at.Y)));
     }
@@ -77,6 +91,7 @@ internal sealed partial class EngineView : NativeControlHost
         base.OnPointerPressed(e);
         Focus();
         e.Pointer.Capture(this); // a drag that leaves the view still reaches the engine
+        MoveTo(e);
         Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, true);
         e.Handled = true;
     }
@@ -84,6 +99,7 @@ internal sealed partial class EngineView : NativeControlHost
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        MoveTo(e);
         Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, false);
         e.Pointer.Capture(null);
         e.Handled = true;
