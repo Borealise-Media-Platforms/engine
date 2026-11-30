@@ -111,6 +111,26 @@ public sealed class UIRenderingTests
     }
 
     [Fact]
+    public void AnImage_FadesSideways_Smoothly()
+    {
+        Run((device, renderer) =>
+        {
+            using var texture = device.CreateTexture(MNVTEngine.Graphics.Image.Solid(8, 8, Color.White), SamplerState.LinearClamp, "white");
+            using var ui = new UIHarness(W, H);
+            ui.Context.Root.AddChild(new FadedImage(texture) { Left = 0, Top = 0, Width = W, Height = 40 });
+
+            var pixels = Frame(device, renderer, ui);
+            var (left, middle, right) = (Pixel(pixels, 2, 20).R, Pixel(pixels, W / 2, 20).R, Pixel(pixels, W - 3, 20).R);
+            Assert.True(left > 0.95f && right < 0.05f, $"from {left} to {right}");
+            Assert.InRange(middle, 0.4f, 0.6f); // blended across, not in steps
+            for (var x = 1; x < W; x++)
+            {
+                Assert.True(Pixel(pixels, x, 20).R <= Pixel(pixels, x - 1, 20).R + 0.01f, $"brighter again at {x}");
+            }
+        });
+    }
+
+    [Fact]
     public void HugePills_AndFieldsShorterThanALine_Paint()
     {
         Run((device, renderer) =>
@@ -224,6 +244,11 @@ public sealed class UIRenderingTests
 }
 
 /// <summary>A circle filled through the span overload with a stop far left of it, as a skeleton's shimmer band beside it.</summary>
+internal sealed class FadedImage(Texture2D texture) : UIElement
+{
+    protected internal override void Paint(UIPainter painter, in ResolvedStyle style) => painter.DrawImage(texture, Bounds, Color.White, Color.White with { A = 0f });
+}
+
 internal sealed class BandBeside : UIElement
 {
     private readonly GradientStop[] _stops = [new(-3f, Color.Green), new(0f, Color.Red), new(1f, Color.Red)];

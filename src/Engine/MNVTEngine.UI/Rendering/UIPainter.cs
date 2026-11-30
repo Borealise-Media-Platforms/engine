@@ -183,6 +183,22 @@ public sealed partial class UIPainter
     }
 
     /// <summary>
+    /// Draws a texture tinted <paramref name="left"/> at its left edge and <paramref name="right"/> at its right, blended
+    /// smoothly across it (a picture fading out sideways: the same color, alpha down to 0).
+    /// </summary>
+    public void DrawImage(Texture2D texture, Rect logical, Color left, Color right, Rect? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(texture);
+        var src = source ?? new Rect(0, 0, texture.Width, texture.Height);
+        if (texture.IsFlippedVertically)
+        {
+            src = new Rect(src.X, texture.Height - src.Y, src.Width, -src.Height);
+        }
+
+        Quad(texture, Scale(logical), src, left, right, right, left);
+    }
+
+    /// <summary>
     /// Draws a texture nine-sliced into <paramref name="logical"/> (<see cref="NineSlice"/>): <paramref name="slice"/>
     /// is the frame in texels, <paramref name="scale"/> logical pixels per texel of the frame.
     /// </summary>
