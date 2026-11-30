@@ -19,6 +19,8 @@ internal sealed class StructureRow : Grid
 {
     public const double ColumnWidth = 24;
 
+    private bool _selected, _dropTarget;
+
     public StructureRow(GameObject gameObject, int depth, bool? open, StructureFlags flags, StructureActions actions)
     {
         ColumnDefinitions = new ColumnDefinitions($"*,{ColumnWidth},{ColumnWidth},{ColumnWidth}");
@@ -55,11 +57,19 @@ internal sealed class StructureRow : Grid
     /// <summary>Lights the row when it is the selection.</summary>
     public void Show(bool selected)
     {
-        var background = selected ? ShellTheme.AccentSoft : Brushes.Transparent;
+        _selected = selected;
+        var background = _dropTarget ? ShellTheme.Accent : selected ? ShellTheme.AccentSoft : Brushes.Transparent;
         if (!ReferenceEquals(Background, background))
         {
             Background = background;
         }
+    }
+
+    /// <summary>Lights the row as where a dragged object would go.</summary>
+    public void ShowDropTarget(bool on)
+    {
+        _dropTarget = on;
+        Show(_selected);
     }
 
     private void Column(int column, string icon, bool on, string tooltip, Action toggle)

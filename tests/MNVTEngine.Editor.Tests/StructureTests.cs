@@ -31,6 +31,22 @@ public sealed class StructureTests
     }
 
     [Fact]
+    public void AnObjectCannotBeDraggedUnderItselfOrItsChildren()
+    {
+        var scene = new Scene();
+        var parent = scene.CreateGameObject("Parent");
+        var child = scene.CreateGameObject("Child", parent.Transform);
+        var other = scene.CreateGameObject("Other");
+
+        Assert.False(StructureDrag.CanReparent(parent, parent));
+        Assert.False(StructureDrag.CanReparent(parent, child));
+        Assert.False(StructureDrag.CanReparent(child, parent)); // already there: nothing to undo
+        Assert.False(StructureDrag.CanReparent(other, null));
+        Assert.True(StructureDrag.CanReparent(child, null));
+        Assert.True(StructureDrag.CanReparent(parent, other));
+    }
+
+    [Fact]
     public void OldVisibilityFilesWithoutLocksStillLoad()
     {
         var scene = new Scene();

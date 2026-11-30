@@ -59,7 +59,8 @@ frame):
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
   objects and the parents that lead to them. A click selects; a right click offers the Hierarchy's Create entries (as a
-  child) and Delete.
+  child) and Delete. Dragging a row onto another makes it that object's child, below the rows moves it to the root
+  (one undo step; never under itself or its children).
 
 - **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
   dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps

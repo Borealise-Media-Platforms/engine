@@ -51,7 +51,9 @@ internal sealed class StructurePanel : DockPanel
         SetDock(top, Dock.Top);
         var edge = new Border { Width = 1, Background = ShellTheme.Line };
         SetDock(edge, Dock.Right);
-        Children.AddRange([top, edge, new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }]);
+        var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
+        Children.AddRange([top, edge, scroll]);
+        _ = new StructureDrag(scroll, _rows, Reparent);
         _search.TextChanged += (_, _) => Show(force: true);
     }
 
@@ -135,7 +137,11 @@ internal sealed class StructurePanel : DockPanel
         menu.Opening += (_, _) =>
         {
             var create = new MenuItem { Header = "Create" };
-            ShellMenu.Fill(create, _editor.ShellCreateEntries(gameObject), _editor.Shell);
+            ShellMenu.Fill(create, _editor.ShellCreateEntries(gameObject), action =>
+            {
+                _open.Add(gameObject.Id); // show the new child
+                _editor.Shell(action);
+            });
             var delete = new MenuItem { Header = "Delete", InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.Delete) };
             delete.Click += (_, _) => _editor.ShellDelete(gameObject);
             menu.Items.Clear();
@@ -145,6 +151,24 @@ internal sealed class StructurePanel : DockPanel
         };
         menu.Items.Add(new MenuItem { Header = "" }); // something to open: the items come at Opening
         return menu;
+    }
+
+    private void Reparent(Guid moved, Guid? parent)
+    {
+        if (_editor.ShellScene is not { } scene || scene.FindById(moved) is not { } gameObject)
+        {
+            return;
+        }
+
+        var target = parent is { } id ? scene.FindById(id) : null;
+        if ((parent is null || target is not null) && StructureDrag.CanReparent(gameObject, target))
+        {
+            _editor.ShellEdit("Reparent", () => gameObject.Transform.SetParent(target?.Transform));
+            if (target is not null)
+            {
+                _open.Add(target.Id); // show where it went
+            }
+        }
     }
 
     private void Refold(Guid id)
