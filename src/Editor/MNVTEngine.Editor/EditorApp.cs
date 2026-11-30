@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -207,7 +207,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
             else
             {
-                _context.OpenScriptRequest = full;
+                _context.OpenScriptInternallyRequest = full; // --edit means here, whatever the preference
             }
         }
         window.CloseRequested = OnCloseRequested;
@@ -307,7 +307,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_context.OpenScriptInternallyRequest is { } inEditor)
         {
             _context.OpenScriptInternallyRequest = null;
-            _scriptEditor.Open(inEditor);
+            OpenScriptInEditor(inEditor);
         }
 
         if (_context.OpenScriptRequest is { } script)
@@ -319,11 +319,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
             else
             {
-                _scriptEditor.Open(script);
+                OpenScriptInEditor(script);
             }
         }
 
-        _scriptEditor.Draw(time.UnscaledTotalTime);
+        DrawUnlessOwned("Script Editor", () => _scriptEditor.Draw(time.UnscaledTotalTime));
         if (_context.OpenUILayoutRequest is { } layout)
         {
             _context.OpenUILayoutRequest = null;

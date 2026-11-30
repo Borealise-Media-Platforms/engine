@@ -64,6 +64,11 @@ frame):
   child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
+- **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene / Game" is the engine's view (the ImGui Scene, Game, UI
+  Editor and Animator); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
+  per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
+  Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
+  forward; `--edit <file>` opens it there whatever the external-editor preference.
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
   `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows

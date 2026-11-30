@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.Core.Logging;
@@ -47,6 +47,23 @@ internal sealed partial class EditorApp
     /// and its layouts leave room only for the rest.
     /// </summary>
     public HashSet<string> ShellOwned { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The shell's Script Editor: scripts open there instead of in the ImGui one.</summary>
+    internal Action<string>? ShellOpenScript { get; set; }
+
+    internal ScriptReloadController ShellScripts => _scripts;
+
+    private void OpenScriptInEditor(string path)
+    {
+        if (ShellOpenScript is { } open)
+        {
+            open(path);
+        }
+        else
+        {
+            _scriptEditor.Open(path);
+        }
+    }
 
     /// <summary>Draws an ImGui window unless the shell shows it as its own panel.</summary>
     private void DrawUnlessOwned(string window, Action draw)

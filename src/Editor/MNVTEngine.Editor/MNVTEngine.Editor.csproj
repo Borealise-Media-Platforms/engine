@@ -10,6 +10,8 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <!-- The Script Editor's text editor (syntax highlighting, line numbers, folding); MIT. -->
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MNVTEngine.Editor.Tests" />

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -34,6 +34,7 @@ internal sealed class ShellWindow : Window
     private readonly Structure.StructurePanel _structure;
     private readonly TransformBar _transform;
     private readonly Docking.PanelTabs _bottom = new();
+    private readonly Docking.CenterTabs _center;
     private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
@@ -44,18 +45,22 @@ internal sealed class ShellWindow : Window
     {
         (_game, _options) = (game, options);
         game.Hosted = true;
+        _center = new Docking.CenterTabs(_view, "Scene / Game");
+        var scripts = new Code.ScriptEditorView(game);
+        _center.Add(scripts);
+        game.ShellOpenScript = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
         _bottom.Add(new Diagnostics.ProfilerView(game));
         _bottom.Add(new Mixing.MixerView(game));
         _bottom.Add(new Diagnostics.ScriptDebuggerView(game));
-        if (game.ShellFocus is { } focus && !_bottom.Focus(focus))
+        if (game.ShellFocus is { } focus && !_bottom.Focus(focus) && !_center.Focus(focus))
         {
             Opened += (_, _) => ShowDialog(focus);
         }
 
         game.ShellWindows = ShowDialog;
-        game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title)]); // before the editor loads its layout
+        game.ShellOwned.UnionWith(["Hierarchy", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -83,7 +88,7 @@ internal sealed class ShellWindow : Window
         var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
         Grid.SetRow(splitter, 1);
         Grid.SetRow(_bottom, 2);
-        center.Children.AddRange([_view, splitter, _bottom]);
+        center.Children.AddRange([_center, splitter, _bottom]);
         root.Children.AddRange([menu, _toolbar, _status, _transform, _layouts, _structure, _properties, center]);
         Content = root;
         _view.NativeCreated += Start;
@@ -147,6 +152,7 @@ internal sealed class ShellWindow : Window
             _transform.Show(state);
             _layouts.Show(_game.ShellLayouts, _layout);
             _bottom.ShowSelected();
+            _center.Refresh();
         }
 
         NextFrame();
