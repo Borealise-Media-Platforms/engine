@@ -23,7 +23,8 @@ internal sealed class StructureRow : Grid
     {
         ColumnDefinitions = new ColumnDefinitions($"*,{ColumnWidth},{ColumnWidth},{ColumnWidth}");
         Height = 22;
-        Background = flags.Selected ? ShellTheme.AccentSoft : Brushes.Transparent;
+        Id = gameObject.Id;
+        Show(flags.Selected);
         var (icon, color) = HierarchyIcons.Primary(gameObject, open == true);
         var name = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4 + (depth * 14), 0, 0, 0), Opacity = flags.Active ? 1 : 0.45 };
         var arrow = Glyph(open switch { true => Icons.ChevronDown, false => Icons.ChevronRight, null => "" }, ShellTheme.Muted, 16);
@@ -41,11 +42,24 @@ internal sealed class StructureRow : Grid
         Column(1, flags.Hidden ? Icons.EyeOff : Icons.Eye, flags.Hidden, "Hidden in the Scene view (this object and its children)", () => actions.Hide(gameObject));
         Column(2, flags.Locked ? Icons.Lock : Icons.LockOpen, flags.Locked, "Locked: cannot be picked in the Scene view", () => actions.Lock(gameObject));
         Column(3, flags.Pinned ? Icons.Pin : Icons.PinOff, flags.Pinned, "Pinned at the top of the Structure", () => actions.Pin(gameObject));
+        ContextMenu = actions.Menu(gameObject);
         PointerPressed += (_, e) =>
         {
-            actions.Select(gameObject);
-            e.Handled = true;
+            actions.Select(gameObject); // a right click selects too, then opens the menu
+            e.Handled = !e.GetCurrentPoint(this).Properties.IsRightButtonPressed;
         };
+    }
+
+    public Guid Id { get; }
+
+    /// <summary>Lights the row when it is the selection.</summary>
+    public void Show(bool selected)
+    {
+        var background = selected ? ShellTheme.AccentSoft : Brushes.Transparent;
+        if (!ReferenceEquals(Background, background))
+        {
+            Background = background;
+        }
     }
 
     private void Column(int column, string icon, bool on, string tooltip, Action toggle)
@@ -83,4 +97,4 @@ internal sealed class StructureRow : Grid
 internal readonly record struct StructureFlags(bool Selected, bool Active, bool Hidden, bool Locked, bool Pinned);
 
 /// <summary>What the Structure tree's rows do when clicked.</summary>
-internal sealed record StructureActions(Action<GameObject> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin);
+internal sealed record StructureActions(Action<GameObject> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin, Func<GameObject, ContextMenu> Menu);

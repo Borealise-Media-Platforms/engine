@@ -34,8 +34,11 @@ internal static class ShellMenu
         return bar;
     }
 
-    private static void Fill(MenuItem parent, IReadOnlyList<MenuEntry> entries, Action<Action> run)
+    /// <summary>Fills a menu or a context menu with <paramref name="entries"/>; a chosen one goes through <paramref name="run"/>.</summary>
+    public static void Fill(ItemsControl parent, IReadOnlyList<MenuEntry> entries, Action<Action> run)
     {
+        ArgumentNullException.ThrowIfNull(parent);
+        ArgumentNullException.ThrowIfNull(entries);
         parent.Items.Clear();
         foreach (var entry in entries)
         {

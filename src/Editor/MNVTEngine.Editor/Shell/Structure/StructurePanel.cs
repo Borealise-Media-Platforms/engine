@@ -34,7 +34,8 @@ internal sealed class StructurePanel : DockPanel
             o => Refold(o.Id),
             editor.ShellToggleHidden,
             editor.ShellToggleLocked,
-            editor.ShellTogglePinned);
+            editor.ShellTogglePinned,
+            Menu);
         var header = new StackPanel();
         var columns = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{StructureRow.ColumnWidth},{StructureRow.ColumnWidth},{StructureRow.ColumnWidth}") };
         columns.Children.Add(new TextBlock { Text = "Structure", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text });
@@ -63,9 +64,11 @@ internal sealed class StructurePanel : DockPanel
         }
 
         var search = _search.Text?.Trim() ?? "";
-        var snapshot = StructureSnapshot.Of(scene, visibility, _editor.ShellSelectedId, _open, search);
+        // The selection only repaints rows: rebuilding them would drop a row whose context menu is opening.
+        var snapshot = StructureSnapshot.Of(scene, visibility, null, _open, search);
         if (!force && snapshot == _shown)
         {
+            Highlight();
             return;
         }
 
@@ -86,6 +89,15 @@ internal sealed class StructurePanel : DockPanel
         foreach (var root in scene.RootObjects)
         {
             Add(root, 0, visibility, matches);
+        }
+    }
+
+    private void Highlight()
+    {
+        var selected = _editor.ShellSelectedId;
+        foreach (var row in _rows.Children.OfType<StructureRow>())
+        {
+            row.Show(row.Id == selected);
         }
     }
 
@@ -115,6 +127,25 @@ internal sealed class StructurePanel : DockPanel
             visibility.IsHiddenSelf(gameObject),
             visibility.IsLockedSelf(gameObject),
             visibility.IsPinned(gameObject)), _actions);
+
+    /// <summary>A row's menu: Create (as a child), Delete. Filled when it opens, so it lists the current component types.</summary>
+    private ContextMenu Menu(GameObject gameObject)
+    {
+        var menu = new ContextMenu();
+        menu.Opening += (_, _) =>
+        {
+            var create = new MenuItem { Header = "Create" };
+            ShellMenu.Fill(create, _editor.ShellCreateEntries(gameObject), _editor.Shell);
+            var delete = new MenuItem { Header = "Delete", InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.Delete) };
+            delete.Click += (_, _) => _editor.ShellDelete(gameObject);
+            menu.Items.Clear();
+            menu.Items.Add(create);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(delete);
+        };
+        menu.Items.Add(new MenuItem { Header = "" }); // something to open: the items come at Opening
+        return menu;
+    }
 
     private void Refold(Guid id)
     {

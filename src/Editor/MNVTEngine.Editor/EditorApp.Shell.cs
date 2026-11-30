@@ -142,6 +142,12 @@ internal sealed partial class EditorApp
 
     public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
 
+    /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
+    public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
+
+    /// <summary>Deletes <paramref name="gameObject"/> as the Hierarchy does (one undo step; in Play Mode only the copy).</summary>
+    public void ShellDelete(GameObject gameObject) => Shell(() => _context.Delete(gameObject));
+
     public void ShellToggleHidden(GameObject gameObject) => Shell(() => _context.Visibility.Toggle(gameObject));
 
     public void ShellToggleLocked(GameObject gameObject) => Shell(() => _context.Visibility.ToggleLock(gameObject));
