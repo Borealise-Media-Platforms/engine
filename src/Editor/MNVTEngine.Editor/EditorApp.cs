@@ -349,6 +349,13 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         {
             ImGui.SetWindowFocus(focus);
         }
+        else if (_frames == 10)
+        {
+            // A saved layout restores whichever tab was in front, often a tool panel that grabbed focus when it first
+            // appeared; the editor starts on the Scene view.
+            ImGui.SetWindowFocus(EditorWindows.Id("Scene"));
+        }
+
         if (_focusSceneFrames > 0)
         {
             _focusSceneFrames--;
