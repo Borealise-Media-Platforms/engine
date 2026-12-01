@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Globalization;
 using Newtonsoft.Json;
@@ -57,15 +57,15 @@ public sealed class OverlaySettings
 
 /// <summary>
 /// Limits checked by the budget monitor. Null switches a budget off. Memory limits are in MB, times in ms. The
-/// defaults are starting points for a 60 Hz 2D game, not universal limits.
+/// defaults are starting points for a 2D game, set to flag real trouble, not universal limits.
 /// </summary>
 public sealed class BudgetSettings
 {
-    public double? FrameTimeMs { get; set; } = 1000.0 / 60.0;
+    public double? FrameTimeMs { get; set; } = 1000.0 / 30.0; // warns below 30 fps: dips under 60 are not trouble
 
-    public double? CpuFrameTimeMs { get; set; } = 10;
+    public double? CpuFrameTimeMs { get; set; } = 25;
 
-    public double? GpuFrameTimeMs { get; set; } = 10;
+    public double? GpuFrameTimeMs { get; set; } = 25;
 
     public double? MaxDrawCalls { get; set; } = 1000;
 
@@ -105,9 +105,9 @@ public sealed class BudgetSettings
 
     public double? AudioMemoryMb { get; set; } = 256;
 
-    public double? AllocationKbPerFrame { get; set; } = 256;
+    public double? AllocationKbPerFrame { get; set; } = 1024; // process-wide: audio, network and the editor count too
 
-    public double? GcPerMinute { get; set; } = 60;
+    public double? GcPerMinute { get; set; } = 300;
 }
 
 /// <summary>
@@ -147,7 +147,7 @@ public sealed class DiagnosticsSettings
     public int WarmupFrames { get; set; } = 60;
 
     /// <summary>Seconds before the same budget warning repeats while it persists.</summary>
-    public double WarningRepeatSeconds { get; set; } = 10;
+    public double WarningRepeatSeconds { get; set; } = 60;
 
     /// <summary>Debug windows not offered at all (e.g. "Physics", "Assets").</summary>
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]

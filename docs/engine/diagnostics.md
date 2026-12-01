@@ -178,6 +178,8 @@ Only registered delegates run: there is no shell or process access. A command th
 | Runtime | `maxEntities`, `maxComponents`, `maxPhysicsBodies`, `maxScriptCoroutines` |
 | Particles | `maxParticles` (alive, default 100,000), `particleSimulationMs` (CPU simulation per frame, default 4) |
 
+The frame and memory defaults flag real trouble, not every dip: `frameTimeMs` 33.3 (30 fps), `cpuFrameTimeMs` and `gpuFrameTimeMs` 25, `allocationKbPerFrame` 1024 (counted for the whole process, so audio, network and the editor add to it) and `gcPerMinute` 300. A game that must hold 60 fps sets tighter ones in its project.
+
 **Thresholds** (`diagnostics.thresholds`) set the severities. Information starts at 70 % of the limit, Warning at 85 %, Error ("exceeded") at 100 % and Critical at 150 %.
 
 **The frame-time budget is special:**
@@ -192,7 +194,7 @@ Only registered delegates run: there is no shell or process access. A command th
 - **Where they appear:** Warning and above are logged; the HUD shows the current ones.
 - **No flooding:**
   - A budget reports when it reaches a higher severity.
-  - While a severity persists, it repeats at most every `warningRepeatSeconds` (10 s).
+  - While a severity persists, it repeats at most every `warningRepeatSeconds` (60 s).
   - A value flickering around a threshold reports once.
   - The first `warmupFrames` (60) frames, which include loading and JIT warm-up, are not evaluated.
 - **Unmeasured metrics never warn.**

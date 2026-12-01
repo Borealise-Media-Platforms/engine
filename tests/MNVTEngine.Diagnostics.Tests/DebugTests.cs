@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-03.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Logging;
@@ -183,7 +183,7 @@ public sealed class CommandAndSettingsTests
         session.Apply(JObject.Parse("""{ "showOverlayByDefault": true, "budgets": { "maxDrawCalls": 50 }, "overlay": { "corner": "BottomRight" } }"""));
         Assert.True(session.ShowOverlayByDefault);
         Assert.Equal(50, session.Budgets.MaxDrawCalls);
-        Assert.Equal(1000.0 / 60.0, session.Budgets.FrameTimeMs!.Value, 3); // untouched values kept
+        Assert.Equal(1000.0 / 30.0, session.Budgets.FrameTimeMs!.Value, 3); // untouched values kept
         Assert.Equal(OverlayCorner.BottomRight, session.Overlay.Corner);
         Assert.False(project.ShowOverlayByDefault);
         Assert.Equal(1000, project.Budgets.MaxDrawCalls);
