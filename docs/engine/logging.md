@@ -79,8 +79,22 @@ Engine code keeps using source-generated `[LoggerMessage]` methods for structure
 
 A custom sink implements `Write(LogEntry)`. `LogEntry.Source` holds the call site. Sinks are called on the thread that logged, so they must be thread-safe and fast.
 
+## Context
+
+A line read alone should still say where the game was. `LogContext` adds key=value pairs to every entry
+(`LogEntry.Context`); the console and the file print them at the end of the line:
+
+```
+12:00:01.250 INF Game.Rooms.Join: Joined {account=4f2c... phase=InRoom room=club op=join}
+```
+
+- `LogContext.Set("room", id)` sets a session value. Every thread sees it until it changes, and null removes it.
+  `Clear()` removes them all, for example on sign-out.
+- `using (LogContext.Push("op", "join"))` adds a value for one operation. It follows async calls and ends when
+  disposed. `ILogger.BeginScope` does the same; `[LoggerMessage]` code gets it too.
+- Never put secrets in it: the values reach every sink.
+
 ## Limitations
 
-- Scopes (`BeginScope`) are ignored.
 - `.mnvts` `log(...)` messages show the `MissionRunner` as their source, not the script line.
 - Exported games take levels only from the file next to the executable; the project's `Settings/logging.json` is not packaged.

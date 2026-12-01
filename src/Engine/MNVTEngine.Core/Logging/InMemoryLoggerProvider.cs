@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-03.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 
@@ -92,7 +92,7 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ILogSink
                 ? [.. structured]
                 : (IReadOnlyList<KeyValuePair<string, object?>>)[];
 
-            owner.Add(new LogEntry(owner._timeProvider.GetUtcNow(), logLevel, category, eventId, formatter(state, exception), exception, properties));
+            owner.Add(new LogEntry(owner._timeProvider.GetUtcNow(), logLevel, category, eventId, formatter(state, exception), exception, properties, null, LogContext.Snapshot()));
         }
     }
 }

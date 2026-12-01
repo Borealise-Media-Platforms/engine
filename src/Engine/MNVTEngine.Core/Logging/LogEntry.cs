@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-03.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 
@@ -18,4 +18,5 @@ public sealed record LogEntry(
     string Message,
     Exception? Exception,
     IReadOnlyList<KeyValuePair<string, object?>> Properties,
-    LogCallSite? Source = null);
+    LogCallSite? Source = null,
+    IReadOnlyList<KeyValuePair<string, object?>>? Context = null);

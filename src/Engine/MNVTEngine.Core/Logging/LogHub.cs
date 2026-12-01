@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -128,7 +128,9 @@ public sealed class LogHub(LogLevels? levels = null, TimeProvider? timeProvider 
     private sealed class Logger(LogHub hub, string name) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
+            where TState : notnull => state is IReadOnlyList<KeyValuePair<string, object?>> values
+            ? LogContext.Push([.. values.Where(p => p.Key != "{OriginalFormat}")])
+            : LogContext.Push("scope", state.ToString());
 
         public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None && logLevel >= hub.Levels.For(name);
 
@@ -144,7 +146,7 @@ public sealed class LogHub(LogLevels? levels = null, TimeProvider? timeProvider 
             var properties = state is IReadOnlyList<KeyValuePair<string, object?>> structured
                 ? [.. structured.Where(p => p.Key != "{OriginalFormat}")]
                 : (IReadOnlyList<KeyValuePair<string, object?>>)[];
-            var entry = new LogEntry(hub._time.GetUtcNow(), logLevel, name, eventId, formatter(state, exception), exception, properties, site);
+            var entry = new LogEntry(hub._time.GetUtcNow(), logLevel, name, eventId, formatter(state, exception), exception, properties, site, LogContext.Snapshot());
             foreach (var sink in hub._sinks)
             {
                 sink.Write(entry);
@@ -153,7 +155,10 @@ public sealed class LogHub(LogLevels? levels = null, TimeProvider? timeProvider 
     }
 }
 
-/// <summary>The one line format shared by console and file: <c>12:00:01.250 WRN [Scripts] Ns.Class.Method: message</c>.</summary>
+/// <summary>
+/// The one line format shared by console and file: <c>12:00:01.250 WRN [Scripts] Ns.Class.Method: message {room=club}</c>,
+/// the braces holding the <see cref="LogContext"/> when there is any.
+/// </summary>
 public static class LogFormat
 {
     public static string Level(LogLevel level) => level switch
@@ -184,6 +189,17 @@ public static class LogFormat
         ArgumentNullException.ThrowIfNull(entry);
         var text = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"{entry.Timestamp.ToLocalTime():HH:mm:ss.fff} {Level(entry.Level)} {Source(entry)}: {entry.Message}");
+        if (entry.Context is { Count: > 0 } context)
+        {
+            text.Append(" {");
+            for (var i = 0; i < context.Count; i++)
+            {
+                text.Append(i == 0 ? "" : " ").Append(context[i].Key).Append('=').Append(CultureInfo.InvariantCulture, $"{context[i].Value}");
+            }
+
+            text.Append('}');
+        }
+
         if (includeException && entry.Exception is { } exception)
         {
             text.AppendLine().Append(exception);
