@@ -25,6 +25,7 @@ internal abstract class ComponentTool : StackPanel
         Browser.BrowserSurface surface => new BrowserSurfaceTool(editor, surface),
         AudioMixer mixer => new MixerGroupsTool(editor, mixer),
         ParticleSystem particles => new ParticleSystemTool(editor, particles),
+        WorldTerrain terrain => new TerrainComponentTool(editor, terrain),
         _ => null,
     };
 

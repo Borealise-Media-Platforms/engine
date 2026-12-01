@@ -368,7 +368,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
 
     // Under the shell, the tile palette, blend shapes, browser state, mixer groups and particles are in Properties.
     private bool HasTools(Component component) =>
-        (!ToolsOnly && component is ParticleSystem) || component is WorldTerrain
+        (!ToolsOnly && component is ParticleSystem or WorldTerrain)
         || (!ToolsOnly && component is Tilemap or Browser.BrowserSurface or MeshRenderer or AudioMixer)
         || context.ExtensionHasInspector?.Invoke(component) == true;
 
@@ -398,7 +398,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
                 DrawBlendShapes(meshRenderer);
             }
 
-            if (component is WorldTerrain worldTerrain)
+            if (!ToolsOnly && component is WorldTerrain worldTerrain)
             {
                 context.TerrainTools?.DrawInspector(worldTerrain);
             }

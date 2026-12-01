@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Runtime;
 using MNVTEngine.Mathematics;
@@ -702,7 +702,8 @@ internal sealed class TerrainPanel(EditorContext context)
         }
     }
 
-    private void CreateWorld(WorldTerrain terrain)
+    /// <summary>Creates a world asset (one 60 m tile) under Terrain/ and sets it on <paramref name="terrain"/>.</summary>
+    public void CreateWorld(WorldTerrain terrain)
     {
         var assets = context.Session.Assets;
         var name = string.Concat(terrain.GameObject.Name.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-')).Trim();
