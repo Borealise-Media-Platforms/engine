@@ -9,6 +9,13 @@ namespace MNVTEngine.InputActions;
 public sealed class KeyboardInputProcessor : InputProcessor
 {
     private readonly Dictionary<string, Key> _keys = new(StringComparer.Ordinal);
+    private static readonly Key[] AllKeys = [.. Enum.GetValues<Key>().Where(k => k != Key.Unknown)];
+
+    /// <summary>
+    /// Any key pressed this frame that gameplay may see (not one the UI took): a rebinding screen waits for the next one.
+    /// Keys are scanned only while someone listens.
+    /// </summary>
+    public event Action<Key>? KeyPressed;
 
     public override string DisplayName => "Keyboard";
 
@@ -23,6 +30,12 @@ public sealed class KeyboardInputProcessor : InputProcessor
         foreach (var binding in frame.BindingsOf(this))
         {
             frame.Feed(this, binding, state.IsKeyDown(KeyOf(binding.Control)) ? 1f : 0f);
+        }
+
+        if (KeyPressed is { } listeners && Array.Find(AllKeys, state.WasKeyPressed) is var pressed and not Key.Unknown)
+        {
+            ReceivedInput = true;
+            listeners(pressed);
         }
     }
 

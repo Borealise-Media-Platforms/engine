@@ -75,6 +75,8 @@ The engine ships two sources:
 - `keyboard` (priority 100, required). Its controls are `Key` names.
 - `mouse` (priority 90). Its controls are `Left`, `Right`, `Middle`, `DeltaX`, `DeltaY`, `ScrollX` and `ScrollY`.
 
+While something listens, `KeyboardInputProcessor.KeyPressed` reports every key pressed that gameplay may see. A rebinding screen uses it to wait for the next key without polling the device.
+
 The engine has no gamepad or touch API yet. A source for one would be a new processor.
 
 To add a source, write a class that derives from `InputProcessor` and add the attribute. Nothing else needs editing.

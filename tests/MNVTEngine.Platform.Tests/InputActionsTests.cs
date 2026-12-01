@@ -95,6 +95,21 @@ public sealed class InputActionsTests : IDisposable
     }
 
     [Fact]
+    public void TheKeyboard_ReportsTheNextKey_ButNotOneTheUITook()
+    {
+        var keyboard = (KeyboardInputProcessor)_input.Processor("keyboard")!;
+        var heard = new List<Key>();
+        keyboard.KeyPressed += heard.Add;
+        Frame(Key.Q);
+        _state.BeginFrame();
+        _state.SetKey(Key.Q, false);
+        _state.SetKey(Key.Tab, true);
+        _state.TakeForUI(Key.Tab);
+        _input.Update(_state);
+        Assert.Equal([Key.Q], heard);
+    }
+
+    [Fact]
     public void Rebinding_ReplacesDefaults_BadBindingsAreDropped_AndResetRestores()
     {
         _input.Apply(new InputConfiguration
