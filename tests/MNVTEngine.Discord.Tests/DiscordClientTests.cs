@@ -22,4 +22,23 @@ public sealed class DiscordClientTests
         Assert.False(client.SignedIn);
         Assert.Empty(client.Friends());
     }
+
+    [Fact]
+    public void Callbacks_SurviveGarbageCollections()
+    {
+        // The SDK calls back (and frees its callback data) after the call that registered it returned; the delegates
+        // must outlive collections in between, or the process fails fast.
+        using var client = new DiscordClient(1, NullLogger.Instance, launchCommand: null, TimeSpan.Zero);
+        for (var i = 0; i < 30; i++)
+        {
+            client.Set(new DiscordActivity(Details: $"Testing {i}"));
+            client.Update();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Thread.Sleep(20);
+            client.Update();
+        }
+
+        Assert.False(client.SignedIn);
+    }
 }
