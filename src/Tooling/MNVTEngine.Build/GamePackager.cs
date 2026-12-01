@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Globalization;
 using System.Reflection;
@@ -52,6 +52,7 @@ public static class GamePackager
             "--artifacts-path", Path.Combine(workDirectory, "artifacts"), // isolates game builds from each other and from the engine's own bin/obj
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign",
             "-p:GenerateFullPaths=true",
+            $"-p:MnvtTarget={profile.Target}", // flows to referenced libraries, which build without the RuntimeIdentifier
             $"-p:MnvtGameName={executableName}",
             $"-p:MnvtConsole={(profile.ShowsConsole ? "true" : "false")}",
             $"-p:MnvtPackageKey={packageKey}",
