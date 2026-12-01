@@ -68,7 +68,9 @@ frame):
   facts, a texture's image and import settings (Apply / Revert), Open / Instantiate / Edit by type, and its references
   both ways. A material shows its editor (`MaterialEditor`): the preview sphere (rendered by the engine and read back
   a few times a second, `MaterialInspector.Shell.cs`), undo and redo, shader, render settings and properties with
-  texture slots and Reset; edits are saved once they settle. Models keep their previewing editor in the ImGui Inspector.
+  texture slots and Reset; edits are saved once they settle. A model shows its editor (`ModelEditor`): Add to scene,
+  the preview (read back the same way; drag to orbit, wheel to zoom), import settings and levels of detail with Apply
+  and Revert, material remaps and Extract, textures, contents, relinking renamed meshes, and the last report.
 - **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
   offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
   checks and live state, a mixer's groups, and a particle system's editor (preview, presets, asset, every module; curves as

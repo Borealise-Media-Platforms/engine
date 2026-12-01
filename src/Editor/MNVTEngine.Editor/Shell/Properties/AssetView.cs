@@ -22,6 +22,7 @@ internal sealed class AssetView : StackPanel
     private readonly EditorApp _editor;
     private (Guid Guid, AssetImportStatus Status, int Messages) _shown;
     private MaterialEditor? _material;
+    private ModelEditor? _model;
 
     public AssetView(EditorApp editor) => (_editor, Spacing, Margin) = (editor, 4, new Thickness(10, 8));
 
@@ -39,12 +40,13 @@ internal sealed class AssetView : StackPanel
         }
 
         _material?.Refresh();
+        _model?.Refresh();
     }
 
     private void Build(Guid guid, AssetRecord? record)
     {
         Children.Clear();
-        _material = null;
+        (_material, _model) = (null, null);
         if (record is null)
         {
             Children.Add(Note("The selected asset no longer exists."));
@@ -101,7 +103,7 @@ internal sealed class AssetView : StackPanel
         }
         else if (record.Type == AssetTypes.Model)
         {
-            Children.Add(Note("Its editor and preview are in the Inspector."));
+            Children.Add(_model = new ModelEditor(_editor, _editor.ShellAssetEditors.Model, guid));
         }
 
         References("References", record.Dependencies.Select(assets.Get));

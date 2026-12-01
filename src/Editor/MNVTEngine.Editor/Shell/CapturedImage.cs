@@ -21,6 +21,7 @@ internal sealed class CapturedImage : Control
 {
     private static readonly IPen SelectionPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0xFF)), 2);
     private WriteableBitmap? _bitmap;
+    private Point? _dragFrom;
 
     public CapturedImage() => ClipToBounds = true;
 
@@ -35,6 +36,12 @@ internal sealed class CapturedImage : Control
     public Rect? Selection { get; set; }
 
     public event Action<Point>? Clicked;
+
+    /// <summary>A drag with the left button, in control pixels (a model preview orbits).</summary>
+    public event Action<Vector>? Dragged;
+
+    /// <summary>The wheel turned over the image (a model preview zooms).</summary>
+    public event Action<double>? Wheel;
 
     /// <summary>Copies a capture (RGBA rows, top first) into the image.</summary>
     public void Show(byte[] pixels, int width, int height)
@@ -84,9 +91,40 @@ internal sealed class CapturedImage : Control
 
         var (rect, scale) = Fit();
         var at = e.GetPosition(this);
+        _dragFrom = at;
+        e.Pointer.Capture(this);
         if (rect.Contains(at))
         {
             Clicked?.Invoke(new Point((at.X - rect.X) / scale, (at.Y - rect.Y) / scale));
+        }
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerMoved(e);
+        if (_dragFrom is { } from)
+        {
+            var at = e.GetPosition(this);
+            Dragged?.Invoke(at - from);
+            _dragFrom = at;
+        }
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        _dragFrom = null;
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerWheelChanged(e);
+        if (Wheel is not null)
+        {
+            Wheel(e.Delta.Y);
+            e.Handled = true;
         }
     }
 

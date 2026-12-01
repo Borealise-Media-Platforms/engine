@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.Runtime;
@@ -31,7 +31,7 @@ namespace MNVTEngine.Editor.Panels;
 /// </list>
 /// Every change goes through <see cref="ModelWorkflow"/>, which writes the model's meta and reimports it.
 /// </summary>
-internal sealed class ModelInspector(EditorContext context) : IDisposable
+internal sealed partial class ModelInspector(EditorContext context) : IDisposable
 {
     private bool _usedPreview;
     private const int PreviewSize = 220;
@@ -103,12 +103,13 @@ internal sealed class ModelInspector(EditorContext context) : IDisposable
     {
         var visible = _visible;
         _visible = false;
-        if (!visible || _preview is null)
+        if (!(visible || ShellShown) || _preview is null)
         {
             return;
         }
 
         RenderPreview();
+        CaptureForShell();
     }
 
     // A method of its own: the preview uses world.3d's renderer, so a 2D project that never shows a model never loads it.
