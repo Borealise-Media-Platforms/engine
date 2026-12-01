@@ -83,7 +83,11 @@ frame):
   and the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
-  forward; `--edit <file>` opens it there whatever the external-editor preference.
+  forward; `--edit <file>` opens it there whatever the external-editor preference. The Animator (`Shell/Animator`)
+  edits a `.mnvtanimator` controller: parameters on the left, the graph (drag nodes, middle or Alt+drag pans,
+  right-click to add states, make transitions, set the default or delete; Delete removes a transition) and the
+  selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
+  finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves).
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
   `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows
