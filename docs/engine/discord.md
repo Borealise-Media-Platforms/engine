@@ -46,6 +46,8 @@ without a valid id or on a platform without the SDK (browser builds), so code th
   invite buttons (and no link buttons). When a friend joins, their game gets the secret in `JoinRequested`. If their game
   is closed, Discord starts it with the launch command, which `DiscordPresence` registers as the running executable.
   In the editor that is the editor. The secret reaches anyone the player invites, so it names a place, never a credential.
+- **Music.** `Listening: true` shows "Listening to" instead of "Playing", with the details (the track) as the status
+  line in member lists; `Start` and `End` together draw a progress bar, as Spotify's activity does.
 - **Limits.** Text shorter than 2 characters is left out (Discord refuses it); longer text is cut to 128 characters,
   button labels to 32.
 

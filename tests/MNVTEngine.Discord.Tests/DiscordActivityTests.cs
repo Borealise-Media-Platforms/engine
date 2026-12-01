@@ -29,6 +29,17 @@ public sealed class DiscordActivityTests
     }
 
     [Fact]
+    public void ATrack_IsListenedTo_WithAProgressBar()
+    {
+        var start = DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000);
+        using var activity = new DiscordActivity(Details: "Song", Start: start, End: start.AddMinutes(3), Listening: true).ToSdk();
+
+        Assert.Equal(global::Discord.Sdk.ActivityTypes.Listening, activity.Type());
+        Assert.Equal(global::Discord.Sdk.StatusDisplayTypes.Details, activity.StatusDisplayType());
+        Assert.Equal((1_700_000_000_000UL, 1_700_000_180_000UL), (activity.Timestamps()!.Start(), activity.Timestamps()!.End()));
+    }
+
+    [Fact]
     public void AJoinSecret_NeedsAParty_AndReplacesTheButtons()
     {
         using var alone = new DiscordActivity(Details: "In the Hub", JoinSecret: "hub").ToSdk();

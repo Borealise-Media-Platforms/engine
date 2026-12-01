@@ -16,13 +16,18 @@ public sealed record DiscordButton(string Label, string Url);
 /// </summary>
 /// <param name="Details">The first line (where they are: a room, a level).</param>
 /// <param name="State">The second line (what they do there).</param>
-/// <param name="Start">Shown as time elapsed since then.</param>
+/// <param name="Start">Shown as time elapsed since then; with <paramref name="End"/>, as a progress bar.</param>
+/// <param name="End">When it ends (a track): with <paramref name="Start"/>, Discord draws a progress bar.</param>
 /// <param name="PartySize">With <paramref name="PartyMax"/>: "(3 of 10)" after the state.</param>
 /// <param name="PartyId">The party (a room): needed for the size and for joining.</param>
 /// <param name="JoinSecret">
 /// With a party: Discord offers "Ask to join" and invites, and hands this to the friend's game
 /// (<see cref="DiscordClient.JoinRequested"/>). Anyone it reaches may use it, so it names a place, never a credential.
 /// Discord then shows no link buttons.
+/// </param>
+/// <param name="Listening">
+/// "Listening to" instead of "Playing" (music, as Spotify shows), with <paramref name="Details"/> (the track) as the
+/// status line in member lists instead of the game's name.
 /// </param>
 public sealed record DiscordActivity(
     string? Details = null,
@@ -36,7 +41,9 @@ public sealed record DiscordActivity(
     int PartyMax = 0,
     string? PartyId = null,
     IReadOnlyList<DiscordButton>? Buttons = null,
-    string? JoinSecret = null)
+    string? JoinSecret = null,
+    DateTimeOffset? End = null,
+    bool Listening = false)
 {
     private const int MaxText = 128;
 
@@ -44,13 +51,27 @@ public sealed record DiscordActivity(
     public Activity ToSdk()
     {
         var activity = new Activity();
-        activity.SetType(ActivityTypes.Playing);
+        activity.SetType(Listening ? ActivityTypes.Listening : ActivityTypes.Playing);
+        if (Listening)
+        {
+            activity.SetStatusDisplayType(StatusDisplayTypes.Details);
+        }
+
         activity.SetDetails(Text(Details));
         activity.SetState(Text(State));
-        if (Start is { } start)
+        if (Start is not null || End is not null)
         {
             using var timestamps = new ActivityTimestamps();
-            timestamps.SetStart((ulong)Math.Max(0, start.ToUnixTimeMilliseconds()));
+            if (Start is { } start)
+            {
+                timestamps.SetStart((ulong)Math.Max(0, start.ToUnixTimeMilliseconds()));
+            }
+
+            if (End is { } end)
+            {
+                timestamps.SetEnd((ulong)Math.Max(0, end.ToUnixTimeMilliseconds()));
+            }
+
             activity.SetTimestamps(timestamps);
         }
 
