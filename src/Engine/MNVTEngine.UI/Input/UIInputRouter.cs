@@ -205,7 +205,7 @@ internal sealed class UIInputRouter(UIContext context)
     private void MoveFocus(int direction)
     {
         var order = context.Overlay.Descendants().Concat(context.Root.Descendants())
-            .Where(e => e.Focusable && e.IsEnabledInHierarchy && UIContext.IsShown(e))
+            .Where(e => e.Focusable && e.IsEnabledInHierarchy && e.IsInteractiveInHierarchy && UIContext.IsShown(e))
             .Where(e => context.FocusScope is not { } scope || UIContext.IsSelfOrAncestor(scope, e))
             .Select((e, i) => (Element: e, Index: i))
             .OrderBy(p => p.Element.TabIndex).ThenBy(p => p.Index)

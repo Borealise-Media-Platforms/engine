@@ -86,6 +86,15 @@ panel.AnimateOpacity(1f, Motion.Tween(0.2f, Easing.CubicOut))
 - `Appear(offset, delay, seconds)` is an entrance: the element starts transparent and moved by `offset`, then fades and
   slides into place once it joins a context, also when a region (`Keyed`, `For`, `Show`) builds it later. Increasing
   delays stagger a list: `row.Appear(new Vector2(0, 12), delay: index * 0.05f)`.
+- `Present(shown, transition)` shows and hides through a `UITransition`, instead of `Visible(...)`:
+  - The wanted state changes at once, so the game's navigation never waits. The element enters, or plays its exit and
+    is hidden only when the exit ends.
+  - While exiting it takes no input (`Interactive = false`: no clicks or focus, but no disabled look) and lets go of
+    focus inside it.
+  - Showing again mid-exit turns it back from where it is, and a stale exit never hides it.
+  - An optional callback reports `UIPresence` (Hidden, Entering, Shown, Exiting).
+  - Presets keep timing the same across a game: `Fade`, `FadeScale`, `SlideFromLeft`, `SlideFromRight`,
+    `SlideFromBottom`, `Modal` and `PanelExpand`. Under reduced motion only the fade plays, in at most 0.08 s.
 - `RenderScale` and `Translate` are visual only: they move the drawing and clips, not the layout.
 - **Pointer.** Hit testing follows both transforms, so the pointer hits what is drawn. `PointerEventArgs.Position` is
   in the layout space of the element handling the event, with the transforms of that element and its ancestors undone.

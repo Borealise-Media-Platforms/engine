@@ -222,7 +222,7 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Moves keyboard focus; null clears it.</summary>
     public void SetFocus(UIElement? element)
     {
-        if (element is not null && (element.Context != this || !element.Focusable || !element.IsEnabledInHierarchy || !IsShown(element)))
+        if (element is not null && (element.Context != this || !element.Focusable || !element.IsEnabledInHierarchy || !element.IsInteractiveInHierarchy || !IsShown(element)))
         {
             return;
         }
@@ -364,7 +364,7 @@ public sealed partial class UIContext : IDisposable
 
     private static UIElement? HitTest(UIElement element, Vector2 point)
     {
-        if (!element.Visible)
+        if (!element.Visible || !element.Interactive)
         {
             return null;
         }

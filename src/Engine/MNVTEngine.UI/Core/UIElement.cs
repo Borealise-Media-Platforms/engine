@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Mathematics;
@@ -97,6 +97,15 @@ public partial class UIElement
     public int ZIndex { get => _zIndex; set => SetLayout(ref _zIndex, value); }
 
     public bool Visible { get => _visible; set => SetLayout(ref _visible, value); }
+
+    /// <summary>
+    /// False: the element and its descendants take no pointer input and cannot be focused, but keep their look (an
+    /// element playing its exit, <see cref="UITransitions.Present{T}"/>). <see cref="Enabled"/> also greys them out.
+    /// </summary>
+    public bool Interactive { get; set; } = true;
+
+    /// <summary>True when this element and all its ancestors take input (<see cref="Interactive"/>).</summary>
+    public bool IsInteractiveInHierarchy => Interactive && (Parent?.IsInteractiveInHierarchy ?? true);
 
     /// <summary>Disabled elements (and their descendants) ignore input and use the disabled style.</summary>
     public bool Enabled { get => _enabled; set => SetVisual(ref _enabled, value); }
