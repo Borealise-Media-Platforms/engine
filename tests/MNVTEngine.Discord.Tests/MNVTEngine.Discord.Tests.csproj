@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Discord\MNVTEngine.Discord.csproj" />
+  </ItemGroup>
+</Project>

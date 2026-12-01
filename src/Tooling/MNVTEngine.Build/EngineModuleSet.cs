@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Scenes;
 
@@ -22,6 +22,7 @@ public static class EngineModuleSet
         ["audio"] = (audio, logger) => new AudioModule(audio, logger),
         ["scripting"] = (_, _) => new ScriptingModule(),
         ["networking"] = (_, _) => new NetworkingModule(),
+        ["discord"] = (_, _) => new DiscordModule(),
         ["ui"] = (_, _) => new UI.UIModule(),
         ["physics.2d"] = (_, _) => new Physics2DModule(),
         ["physics.3d"] = (_, _) => new Physics3DModule(),

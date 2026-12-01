@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Discord Rich Presence (module discord): what the player is doing, shown on their Discord profile. Talks to the
+       Discord client running on the same machine over its local IPC (a named pipe on Windows, a Unix socket elsewhere):
+       no native library, no network access, nothing happens when Discord is not running. -->
+  <PropertyGroup>
+    <RootNamespace>MNVTEngine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MNVTEngine.Discord.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MNVTEngine.Scenes\MNVTEngine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 namespace MNVTEngine.Modules;
 
@@ -190,6 +190,13 @@ public static class BuiltinModules
         BuildAssets = ["shader:particle-3d"],
     };
 
+    public static ModuleDefinition Discord { get; } = new("discord", "Discord Rich Presence", "Shows what the player does on their Discord profile, through the Discord client on the same machine (local IPC, no native library).")
+    {
+        Requires = ["core"],
+        RuntimeAssemblies = ["MNVTEngine.Discord"],
+        Components = ["MNVTEngine.DiscordPresence"],
+    };
+
     public static ModuleDefinition Browser { get; } = new("browser", "Embedded browser", "Chromium web pages rendered into textures, with a C# API and a JavaScript bridge. Ships MNVTBrowserHost.exe, CefSharp and CEF (about 360 MB).")
     {
         Requires = ["core", "runtime"],
@@ -221,5 +228,5 @@ public static class BuiltinModules
     };
 
     public static IReadOnlyList<ModuleDefinition> All { get; } =
-        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Browser, BrowserAudio, Browser2D, Browser3D];
+        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D];
 }

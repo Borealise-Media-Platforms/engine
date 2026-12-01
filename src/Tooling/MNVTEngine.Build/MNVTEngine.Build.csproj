@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\Engine\MNVTEngine.Browser.World3D\MNVTEngine.Browser.World3D.csproj" />
     <ProjectReference Include="..\..\Engine\MNVTEngine.Particles2D\MNVTEngine.Particles2D.csproj" />
     <ProjectReference Include="..\..\Engine\MNVTEngine.Particles\MNVTEngine.Particles.csproj" />
+    <ProjectReference Include="..\..\Engine\MNVTEngine.Discord\MNVTEngine.Discord.csproj" />
     <ProjectReference Include="..\..\Engine\MNVTEngine.Galaxy.Replication\MNVTEngine.Galaxy.Replication.csproj" />
     <ProjectReference Include="..\..\Engine\MNVTEngine.Http\MNVTEngine.Http.csproj" />
     <ProjectReference Include="..\..\Engine\MNVTEngine.Security\MNVTEngine.Security.csproj" />

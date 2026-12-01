@@ -66,6 +66,7 @@
     <ProjectReference Include="..\MNVTEngine.Browser.Audio\MNVTEngine.Browser.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Browser.World2D\MNVTEngine.Browser.World2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Browser.World3D\MNVTEngine.Browser.World3D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Discord\MNVTEngine.Discord.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Galaxy.Replication\MNVTEngine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Http\MNVTEngine.Http.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Galaxy.WebSockets\MNVTEngine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
