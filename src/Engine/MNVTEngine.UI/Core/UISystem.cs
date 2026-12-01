@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.ECS;
 using MNVTEngine.Graphics;
@@ -130,6 +130,10 @@ public sealed class UISystem : GameSystem
             context.Update(input.ForUI, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
+            foreach (var key in context.TakenKeys)
+            {
+                input.TakeForUI(key);
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 
@@ -28,6 +28,7 @@ public sealed class InputState
     };
 
     private readonly bool[] _keySuppressed = new bool[KeyCount];
+    private readonly bool[] _keyTakenByUI = new bool[KeyCount];
     private readonly System.Text.StringBuilder _text = new();
     private Vector2 _previousMousePosition;
     private bool _keyboardCaptured;
@@ -92,6 +93,18 @@ public sealed class InputState
     public void CaptureForUI(bool keyboard, bool mouse) => (_uiKeyboard, _uiMouse) = (_uiKeyboard || keyboard, _uiMouse || mouse);
 
     /// <summary>
+    /// The game UI used this key press (a dialog closed on Escape, a focused field let go of focus, Enter clicked a
+    /// button): gameplay reads it as released until it is let go, so one press never acts twice. The UI still sees it.
+    /// </summary>
+    public void TakeForUI(Key key)
+    {
+        if (key != Key.Unknown)
+        {
+            _keyTakenByUI[(int)key] = true;
+        }
+    }
+
+    /// <summary>
     /// Hides keyboard and/or mouse from gameplay until <see cref="ReleaseCapture"/> (used by the runtime debug UI while it
     /// has focus). The debug UI reads input after releasing the capture at the start of its frame.
     /// </summary>
@@ -115,7 +128,7 @@ public sealed class InputState
         }
     }
 
-    private bool Visible(Key key) => !KeyboardHidden && !_keySuppressed[(int)key];
+    private bool Visible(Key key) => !KeyboardHidden && !_keySuppressed[(int)key] && !_keyTakenByUI[(int)key];
 
     /// <summary>Digital axis value in [-1, 1]. Built-in axes: "Horizontal" (A/D, arrows) and "Vertical" (S/W, arrows).</summary>
     /// <exception cref="KeyNotFoundException">No axis with this name is defined.</exception>
@@ -160,6 +173,7 @@ public sealed class InputState
         for (var i = 0; i < _keySuppressed.Length; i++)
         {
             _keySuppressed[i] &= _keyDown[i]; // a suppressed key stays hidden until released
+            _keyTakenByUI[i] &= _keyDown[i];
         }
 
         MouseDelta = MousePosition - _previousMousePosition;

@@ -89,7 +89,7 @@ menu.AddChild(new Button { Text = "Play", Action = "play" });
 ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.mnvt"));
 ```
 
-- **`UISystem`.** One per scene, attached by the runtime (and by the editor in Play Mode). It owns the contexts. Each frame, before gameplay, it updates them from top to bottom by `SortOrder` and takes the keyboard and mouse they use away from gameplay (`InputState.CaptureForUI`). The debug overlay still comes first.
+- **`UISystem`.** One per scene, attached by the runtime (and by the editor in Play Mode). It owns the contexts. Each frame, before gameplay, it updates them from top to bottom by `SortOrder` and takes the keyboard and mouse they use away from gameplay (`InputState.CaptureForUI`). A key press the UI used (a handled key, Escape that let go of focus, Enter or Space on a focused button) stays hidden from gameplay until released (`InputState.TakeForUI`), so one Escape never closes a dialog and the menu behind it ([input](../engine/input.md)). The debug overlay still comes first.
 - **`UIContext`.**
   - `Root` holds the tree; `Overlay` holds dropdown lists and tooltips.
   - Coordinates are logical pixels: window pixels divided by `Scale`. High-DPI framebuffers are handled through `FramebufferScale`.

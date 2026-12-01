@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Graphics;
@@ -121,6 +121,9 @@ public sealed partial class UIContext : IDisposable
 
     /// <summary>Raised when an element with an <see cref="UIElement.Action"/> is activated: the serializable way to bind UI to game code.</summary>
     public event Action<UIElement, string>? ActionInvoked;
+
+    /// <summary>The key presses this context used in its last frame (<see cref="InputState.TakeForUI"/>).</summary>
+    public IReadOnlyList<Key> TakenKeys => _input.Taken;
 
     /// <summary>True while a focused element takes the keyboard (text input).</summary>
     public bool WantsKeyboard => Focused is { WantsKeyboard: true };

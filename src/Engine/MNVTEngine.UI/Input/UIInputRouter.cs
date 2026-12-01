@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.UI.Widgets;
@@ -44,8 +44,12 @@ internal sealed class UIInputRouter(UIContext context)
     private bool _pointerAvailable;
     private (bool Shift, bool Control, bool Alt) _modifiers;
 
+    /// <summary>The key presses the UI used this frame (handled, or taken by focus): gameplay must not act on them too.</summary>
+    public List<Key> Taken { get; } = [];
+
     public void Process(InputView input, float dt, bool pointerBlocked)
     {
+        Taken.Clear();
         _sinceClick += dt;
         _modifiers = (input.IsKeyDown(Key.ShiftLeft) || input.IsKeyDown(Key.ShiftRight), input.IsKeyDown(Key.ControlLeft) || input.IsKeyDown(Key.ControlRight), input.IsKeyDown(Key.AltLeft) || input.IsKeyDown(Key.AltRight));
         var pointer = input.MousePosition / context.Scale;
@@ -177,6 +181,7 @@ internal sealed class UIInputRouter(UIContext context)
 
         if (args.Handled)
         {
+            Taken.Add(key);
             return;
         }
 
@@ -186,10 +191,12 @@ internal sealed class UIInputRouter(UIContext context)
                 MoveFocus(shift ? -1 : 1);
                 break;
             case Key.Enter or Key.Space when context.Focused is { } target && !repeat:
+                Taken.Add(key); // Space on a focused button clicks it, and does not also jump
                 target.OnClick(new PointerEventArgs { Position = target.Bounds.Center, ContextPosition = target.ToContext(target.Bounds.Center), Button = MouseButton.Left, ClickCount = 1, Target = target });
                 context.MarkVisualDirty();
                 break;
-            case Key.Escape:
+            case Key.Escape when context.Focused is not null:
+                Taken.Add(key); // the first Escape lets go of the field; the next one is the game's
                 context.SetFocus(null);
                 break;
         }

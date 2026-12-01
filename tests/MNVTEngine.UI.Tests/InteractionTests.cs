@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.UI.Widgets;
@@ -82,6 +82,35 @@ public sealed class InteractionTests
         ui.Press(Key.Escape);
         Assert.Null(ui.Context.Focused);
         Assert.False(ui.Context.WantsKeyboard);
+    }
+
+    [Fact]
+    public void AKeyTheUIUsed_IsNotSeenByGameplay_ButTheNextPressIs()
+    {
+        using var ui = new UIHarness();
+        var field = ui.Context.Root.AddChild(new TextField { Width = 200 });
+        ui.Frame();
+        ui.Click(field);
+
+        bool EscapeReachesGameplay()
+        {
+            ui.Input.SetKey(Key.Escape, true);
+            ui.Context.Update(ui.Input.ForUI, ui.Size, 1f, 1f / 60f);
+            foreach (var key in ui.Context.TakenKeys)
+            {
+                ui.Input.TakeForUI(key); // what UISystem does after each context
+            }
+
+            var seen = ui.Input.WasKeyPressed(Key.Escape);
+            ui.Input.BeginFrame();
+            ui.Input.SetKey(Key.Escape, false);
+            ui.Frame();
+            return seen;
+        }
+
+        Assert.False(EscapeReachesGameplay()); // it let go of the field: a menu behind it must not close too
+        Assert.Null(ui.Context.Focused);
+        Assert.True(EscapeReachesGameplay()); // nothing in the UI wanted this one
     }
 
     [Fact]
