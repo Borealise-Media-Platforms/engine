@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -17,7 +17,7 @@ namespace MNVTEngine.Editor;
 /// extension that throws is logged and skipped until its code reloads, so it cannot take the editor down. Which windows
 /// are open survives reloads and restarts (<c>Library/EditorExtensions.open</c>).
 /// </summary>
-internal sealed class ExtensionHost
+internal sealed partial class ExtensionHost
 {
     private readonly EditorContext _context;
     private readonly ImGuiEditorGui _gui = new();
@@ -47,6 +47,7 @@ internal sealed class ExtensionHost
         }
 
         _failed.Clear();
+        Generation++;
         _services = new Services(this, name);
         _windows = [];
         foreach (var (type, menu) in catalog.Windows)
@@ -185,6 +186,7 @@ internal sealed class ExtensionHost
             }
 
             ImGui.SetWindowFocus($"{entry.Window.Title}###ext:{key}");
+            ShellFront = key;
         }
         else if (_open.Remove(key))
         {

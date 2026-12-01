@@ -343,7 +343,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
             _animator.Draw();
         });
-        _extensions.Draw();
+        DrawUnlessOwned("Extensions", _extensions.Draw); // under the shell: Shell/Extensions
         if (options.BuildProfile is { } buildProfile && _frames == 30 && !_build.IsBusy)
         {
             _build.Profile = buildProfile;

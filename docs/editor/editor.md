@@ -76,7 +76,9 @@ frame):
   checks and live state, a mixer's groups, and a particle system's editor (preview, presets, asset, every module; curves as
   graphs and gradients as bars, keys dragged, added with a double-click, removed with a right-click), and a WorldTerrain's tools (palette, undo and redo, brush
   settings, the selected element or cut point with textures, UVs and presets, world settings, history; a dragged
-  value is recorded once it settles). Extension inspectors stay in the ImGui Inspector.
+  value is recorded once it settles). The project's extension inspectors draw their sections there too, and its
+  editor windows open as inner tabs of the Extensions centre tab, both through `Shell/Extensions/AvaloniaEditorGui`
+  (the extensions' `IEditorGui` drawn with Avalonia controls, kept between passes so focus and typing survive).
 - **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene" has the engine draw the Scene view (2D or 3D) over the whole surface (grid,
   selection and gizmos are drawn by the engine; mouse, wheel and keys come from the surface; assets dragged from
   Project drop there; a 3D view's overlays go into its own target). Over it the Scene bar (`Shell/Docking/SceneBar`) has the view's
@@ -127,7 +129,7 @@ frame):
 
 The ImGui workspace keeps the panels not moved yet (Scene, Game, Project and the tools). It has no Hierarchy in the
 shell, and its Inspector shows only what the grid cannot: assets selected in the Project panel and the tools of
-components (particles, tile palette, terrain, browser surfaces, blend shapes, mixers, extensions' sections). The shell's
+components (particles, tile palette, terrain, browser surfaces, blend shapes, mixers). The shell's
 ImGui layout is saved in `Library/Editor/layout-shell.ini`, apart from the classic one. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 

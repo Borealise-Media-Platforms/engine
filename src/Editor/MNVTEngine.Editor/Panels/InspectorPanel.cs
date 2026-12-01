@@ -373,13 +373,16 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
     private bool HasTools(Component component) =>
         (!ToolsOnly && component is ParticleSystem or WorldTerrain)
         || (!ToolsOnly && component is Tilemap or Browser.BrowserSurface or MeshRenderer or AudioMixer)
-        || context.ExtensionHasInspector?.Invoke(component) == true;
+        || (!ToolsOnly && context.ExtensionHasInspector?.Invoke(component) == true);
 
     /// <summary>A component's tools: the extensions' sections, then the built-in editors of particles, tiles and the rest.</summary>
     private void DrawComponentTools(Component component)
     {
         {
-            context.ExtensionInspectors?.Invoke(component);
+            if (!ToolsOnly)
+            {
+                context.ExtensionInspectors?.Invoke(component);
+            }
 
             if (!ToolsOnly && component is ParticleSystem particleSystem)
             {

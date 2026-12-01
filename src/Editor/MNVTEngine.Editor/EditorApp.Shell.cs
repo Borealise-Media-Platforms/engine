@@ -224,6 +224,9 @@ internal sealed partial class EditorApp
     /// <summary>The asset editors whose documents and previews the shell's Properties show.</summary>
     internal Panels.AssetInspector ShellAssetEditors => _inspector.AssetEditors;
 
+    /// <summary>The project's editor extensions, whose windows and inspectors the shell draws.</summary>
+    internal ExtensionHost ShellExtensions => _extensions;
+
     /// <summary>The top-level menus, each built when it opens.</summary>
     public IReadOnlyList<TopMenu> ShellMenus => Menus();
 

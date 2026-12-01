@@ -17,8 +17,22 @@ internal abstract class ComponentTool : StackPanel
 {
     protected ComponentTool() => (Spacing, Margin) = (4, new Thickness(10, 4, 8, 8));
 
-    /// <summary>The tool for <paramref name="component"/>, or null when it has none here.</summary>
-    public static ComponentTool? For(EditorApp editor, Component component) => component switch
+    /// <summary>The tools for <paramref name="component"/>: its built-in one, then the project's extension sections.</summary>
+    public static IEnumerable<ComponentTool> For(EditorApp editor, Component component)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        if (BuiltIn(editor, component) is { } tool)
+        {
+            yield return tool;
+        }
+
+        if (editor.ShellExtensions.HasInspector(component))
+        {
+            yield return new ExtensionInspectorTool(editor.ShellExtensions, component);
+        }
+    }
+
+    private static ComponentTool? BuiltIn(EditorApp editor, Component component) => component switch
     {
         Tilemap tilemap => new TilePaletteTool(editor, tilemap),
         MeshRenderer renderer => new BlendShapesTool(editor, renderer),

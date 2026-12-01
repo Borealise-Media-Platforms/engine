@@ -162,7 +162,7 @@ internal sealed class PropertiesPanel : DockPanel
         _rows.AddRange(rows);
         var body = new StackPanel();
         body.Children.AddRange(rows);
-        if (component is not null && Tools.ComponentTool.For(_editor, component) is { } tool)
+        foreach (var tool in component is null ? [] : Tools.ComponentTool.For(_editor, component))
         {
             _tools.Add(tool);
             body.Children.Add(tool);
