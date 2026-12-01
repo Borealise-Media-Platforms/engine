@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Diagnostics;
 using ImGuiNET;
@@ -88,13 +88,27 @@ public sealed partial class DebugOverlay : IRuntimeOverlay
         _panels.Add(panel);
     }
 
+    /// <summary>JetBrains Mono, embedded: numbers and tables line up the same on every system.</summary>
+    private static byte[]? BundledFont()
+    {
+        using var stream = typeof(DebugOverlay).Assembly.GetManifestResourceStream("MNVTEngine.DebugUI.JetBrainsMono.ttf");
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     public void Load(RuntimeOverlayContext context)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         var settings = context.Diagnostics.Settings;
         var display = context.Display();
         var previous = ImGui.GetCurrentContext();
-        _renderer = new ImGuiRenderer(context.Device, context.Renderer.DefaultMaterial, context.FontPath, 15f, display.FramebufferScale);
+        _renderer = new ImGuiRenderer(context.Device, context.Renderer.DefaultMaterial, context.FontPath, 15f, display.FramebufferScale, fontTtf: BundledFont());
         ImGui.SetCurrentContext(_renderer.Context);
         try
         {

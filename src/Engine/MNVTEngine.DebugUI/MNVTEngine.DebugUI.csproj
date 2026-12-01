@@ -11,6 +11,10 @@
     <PackageReference Include="ImGui.NET" />
   </ItemGroup>
   <ItemGroup>
+    <!-- JetBrains Mono (OFL) for the overlay, inside the assembly: it goes wherever the debug UI goes, and no further. -->
+    <EmbeddedResource Include="Resources\Fonts\JetBrainsMono-Regular.ttf" LogicalName="MNVTEngine.DebugUI.JetBrainsMono.ttf" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="MNVTEngine.DebugUI.Tests" />
   </ItemGroup>
   <ItemGroup>

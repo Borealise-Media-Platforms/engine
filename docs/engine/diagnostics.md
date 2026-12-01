@@ -113,7 +113,7 @@ public sealed class PlayerController : Component
 - **Cost:** commands go to a fixed-capacity buffer (`diagnostics.maxDebugDrawCommands`), compacted in place every frame, so drawing allocates nothing beyond your strings.
   - Draws beyond the capacity are dropped and counted. The `debugDrawCommands` budget reports them.
   - Rendering shares the debug UI's vertex buffer and font atlas, so all debug draws together cost a few draw calls.
-  - Text is real TrueType text: Segoe UI on Windows, DejaVu Sans, Noto Sans or Liberation Sans on Linux (`SystemFonts`), otherwise ImGui's built-in font.
+  - Text is real TrueType text: JetBrains Mono (SIL OFL 1.1), embedded in `MNVTEngine.DebugUI`, so the HUD's numbers and tables line up the same on every system and the font leaves with the debug UI in Release exports. Without it, the host's font (`SystemFonts`), otherwise ImGui's built-in font.
   - If a frame needs more than about 120 000 vertices, the rest is skipped.
 - **Depth:** the engine is 2D without a depth buffer. Debug draws appear over the scene, world space first, and under the debug windows.
 - **No-ops:** with drawing off (F4), in Release builds, or without diagnostics, every call returns immediately.

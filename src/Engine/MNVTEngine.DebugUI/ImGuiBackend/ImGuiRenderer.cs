@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Runtime.InteropServices;
 using ImGuiNET;
@@ -31,7 +31,8 @@ public sealed unsafe class ImGuiRenderer : IDisposable
     /// area), so labels can mix text and icons. The TrueType data is copied: the caller keeps its array.
     /// </param>
     /// <param name="codeFontPath">A monospaced font for code (<see cref="CodeFont"/>); without it code uses the text font.</param>
-    public ImGuiRenderer(IGraphicsDevice device, Material material, string? fontPath, float fontSize, float fontScale = 1f, (byte[] Ttf, char First, char Last)? iconFont = null, string? codeFontPath = null)
+    /// <param name="fontTtf">The text font's TrueType data, used before <paramref name="fontPath"/>. The data is copied.</param>
+    public ImGuiRenderer(IGraphicsDevice device, Material material, string? fontPath, float fontSize, float fontScale = 1f, (byte[] Ttf, char First, char Last)? iconFont = null, string? codeFontPath = null, byte[]? fontTtf = null)
     {
         _device = device;
         _material = material;
@@ -44,7 +45,14 @@ public sealed unsafe class ImGuiRenderer : IDisposable
         io.NativePtr->IniFilename = null; // layout persistence is handled by EditorApp per project
 
         fontScale = Math.Clamp(fontScale, 1f, 4f);
-        if (fontPath is not null && File.Exists(fontPath))
+        if (fontTtf is { Length: > 0 })
+        {
+            // The atlas owns and frees the data, so it must come from ImGui's allocator.
+            var data = ImGui.MemAlloc((uint)fontTtf.Length);
+            Marshal.Copy(fontTtf, 0, data, fontTtf.Length);
+            io.Fonts.AddFontFromMemoryTTF(data, fontTtf.Length, fontSize * fontScale);
+        }
+        else if (fontPath is not null && File.Exists(fontPath))
         {
             io.Fonts.AddFontFromFileTTF(fontPath, fontSize * fontScale);
         }
