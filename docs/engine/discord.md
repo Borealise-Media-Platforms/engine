@@ -17,7 +17,7 @@ Discord, or with Discord closed, it does nothing and costs nothing; when Discord
 
 ```csharp
 var presence = gameObject.AddComponent<DiscordPresence>();
-presence.ApplicationId = "123456789012345678"; // before the component wakes, or set it in the scene
+presence.ApplicationId = "123456789012345678"; // or set it in the scene; the first Set connects
 presence.Set(new DiscordActivity(
     Details: "In the Hub",
     State: "Listening to a track",

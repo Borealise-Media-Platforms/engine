@@ -14,11 +14,11 @@ namespace MNVTEngine;
 /// <see cref="Set"/> whenever the game's state changes: updates are paced to Discord's limits and sent once Discord runs.
 /// Without an id, or without Discord, it does nothing. The activity clears when the component is destroyed.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The connection lives from Awake to OnDestroy, the component's lifetime in its scene.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The connection lives from the first Set to OnDestroy, within the component's lifetime.")]
 public sealed class DiscordPresence : Component
 {
     private DiscordRichPresence? _client;
-    private DiscordActivity? _activity;
+    private bool _destroyed;
 
     /// <summary>The Discord application's id (client id) from the developer portal; it is public, not a secret.</summary>
     [SerializeField]
@@ -27,27 +27,24 @@ public sealed class DiscordPresence : Component
     /// <summary>Whether Discord is connected and accepted the application.</summary>
     public bool Connected => _client?.Connected == true;
 
-    /// <summary>The activity to show; null clears it.</summary>
+    /// <summary>
+    /// The activity to show; null clears it. The first call connects, so <see cref="ApplicationId"/> may be set after
+    /// the component wakes (added from code); without an id nothing happens.
+    /// </summary>
     public void Set(DiscordActivity? activity)
     {
-        _activity = activity;
-        _client?.Set(activity);
-    }
-
-    public override void Awake()
-    {
-        if (ApplicationId.Trim().Length == 0)
+        if (_destroyed || (_client is null && ApplicationId.Trim().Length == 0))
         {
-            Log.Info("No Discord application id: Rich Presence is off.");
             return;
         }
 
-        _client = new DiscordRichPresence(ApplicationId, GameLog.Factory.CreateLogger<DiscordRichPresence>());
-        _client.Set(_activity);
+        _client ??= new DiscordRichPresence(ApplicationId, GameLog.Factory.CreateLogger<DiscordRichPresence>());
+        _client.Set(activity);
     }
 
     public override void OnDestroy()
     {
+        _destroyed = true;
         _client?.Dispose();
         _client = null;
     }
