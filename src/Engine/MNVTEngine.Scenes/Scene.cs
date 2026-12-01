@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -47,6 +47,9 @@ public sealed partial class Scene
 
     /// <summary>Input source for the <see cref="MNVTEngine.Input"/> facade. Null reads as no input.</summary>
     public InputState? Input { get; set; }
+
+    /// <summary>The game's actions (<see cref="MNVTEngine.Input.Actions"/>), updated from <see cref="Input"/> before scripts run.</summary>
+    public InputActions.InputManager? Actions { get; set; }
 
     /// <summary>Host service for <see cref="SceneManager.LoadScene(string)"/>.</summary>
     public ISceneLoader? Loader { get; set; }
@@ -254,6 +257,11 @@ public sealed partial class Scene
         try
         {
             FrameTime = time;
+            if (Input is { } input)
+            {
+                Actions?.Update(input); // one snapshot per frame: every script reads the same action state
+            }
+
             using (Core.Diagnostics.Profiler.Sample("Scripts.Posted"))
             {
                 RunPosted();

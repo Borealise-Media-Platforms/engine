@@ -118,6 +118,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 <summary><strong>Engine</strong></summary>
 
 - [Scenes, ECS, lifecycle, scene format, standalone runtime](docs/engine/scenes-and-runtime.md)
+- [Input: keys, actions, contexts, discoverable input sources](docs/engine/input.md)
 - [Project profiles](docs/engine/project-profiles.md) and [engine modules](docs/engine/modules.md)
 - [Assets: metas, GUIDs, importers, prefabs](docs/engine/assets.md) and [model import](docs/engine/models.md)
 - [C# scripting and hot reload](docs/engine/csharp-scripting.md)

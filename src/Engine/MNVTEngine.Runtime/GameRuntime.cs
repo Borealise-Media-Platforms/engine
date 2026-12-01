@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Assets;
@@ -81,6 +81,7 @@ public sealed partial class GameRuntime(
     private Renderer2D _renderer = null!;
     private StartupCanvas _startup = null!;
     private IReadOnlyList<IScreenLayer> _screenLayers = [];
+    private InputActions.InputManager? _actions;
     private Graphics.Text.Font _uiFont = null!;
     private DebugTextRenderer? _debugText;
     private Texture2D? _engineLogo;
@@ -402,6 +403,7 @@ public sealed partial class GameRuntime(
     {
         next.Logger = loggerFactory.CreateLogger($"Scene.{next.Name}");
         next.Input = _window.Input;
+        next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"));
         next.Loader = this;
         next.Prefabs = _prefabs;
         next.TextAssets = _prefabs;

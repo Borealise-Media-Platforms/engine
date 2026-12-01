@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Core.Timing;
 using MNVTEngine.Mathematics;
@@ -86,6 +86,9 @@ public static class Input
 
     /// <summary>Digital axis in [-1, 1]: "Horizontal" (A/D, arrows), "Vertical" (S/W, arrows), or custom axes.</summary>
     public static float GetAxis(string name) => State.GetAxis(name);
+
+    /// <summary>The game's input actions (sources discovered by the host); null in a scene with no host input.</summary>
+    public static InputActions.InputManager? Actions => SceneContext.Current.Actions;
 
     public static bool GetKey(Key key) => State.IsKeyDown(key);
 

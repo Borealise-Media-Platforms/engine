@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Timing;
@@ -315,6 +315,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
     {
         scene.Logger = loggerFactory.CreateLogger($"Scene.{scene.Name}");
         scene.Input = Input;
+        scene.Actions = carryFrom?.Actions ?? SceneInputActions.Create(loggerFactory.CreateLogger("Input")); // a play session keeps one, scene to scene
         scene.Loader = this;
         scene.Prefabs = session.Prefabs;
         scene.TextAssets = session.Prefabs;
