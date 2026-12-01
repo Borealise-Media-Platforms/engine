@@ -1,0 +1,222 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-01.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using MNVTEngine.Editor.Services;
+using MNVTEngine.Editor.Shell.Docking;
+using MNVTEngine.Runtime;
+using MNVTEngine.Serialization;
+
+namespace MNVTEngine.Editor.Shell.Animator;
+
+/// <summary>
+/// The Animator tab, in place of the ImGui window: edits an animator controller (<c>.mnvtanimator</c>) as a graph,
+/// parameters on the left and the selection's inspector on the right. A controller opened from the Project panel or
+/// Properties brings the tab to the front. Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo; each finished edit is one
+/// undo step.
+/// </summary>
+internal sealed class AnimatorView : ShellPanel
+{
+    private readonly EditorApp _editor;
+    private readonly AnimatorSelection _selection = new();
+    private readonly AnimatorGraph _graph;
+    private readonly AnimatorParameters _parameters;
+    private readonly AnimatorInspector _inspector;
+    private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
+    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,320") };
+    private readonly ComboBox _model = new() { PlaceholderText = "Model for clip names...", Width = 220, FontSize = 12 };
+    private AnimatorControllerDocument? _document;
+    private Guid? _asset;
+    private IReadOnlyList<string> _clips = [];
+    private bool _front;
+
+    public AnimatorView(EditorApp editor)
+    {
+        _editor = editor;
+        _graph = new AnimatorGraph(_selection, () => _clips) { Edited = Edited };
+        _parameters = new AnimatorParameters(Edited);
+        _inspector = new AnimatorInspector(_selection, () => _clips, Edited);
+        _model.DropDownOpened += (_, _) => _model.ItemsSource = Models().Select(m => m.Path).ToList();
+        _model.SelectionChanged += (_, _) =>
+        {
+            if (_model.SelectedIndex >= 0 && Models().ElementAtOrDefault(_model.SelectedIndex) is { } model)
+            {
+                _clips = LoadClips(model.Guid);
+            }
+        };
+        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
+        toolbar.Children.AddRange([
+            _file,
+            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
+            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Reselect(d => d.Undo()), 28),
+            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Reselect(d => d.Redo()), 28),
+            ShellTheme.IconButton(Icons.Scan, "Frame all states", _graph.Frame, 28),
+            _model, _problems,
+        ]);
+        var parameters = new ScrollViewer { Content = _parameters };
+        var inspector = new ScrollViewer { Content = _inspector };
+        Grid.SetColumn(_graph, 1);
+        Grid.SetColumn(inspector, 2);
+        _body.Children.AddRange([parameters, _graph, inspector]);
+        SetDock(toolbar, Avalonia.Controls.Dock.Top);
+        SetDock(_message, Avalonia.Controls.Dock.Top);
+        _message.Text = "Double-click a .mnvtanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
+        _body.IsVisible = false;
+        Children.AddRange([toolbar, _message, _body]);
+        AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
+        _selection.Changed += _graph.InvalidateVisual;
+    }
+
+    public override string Title => "Animator";
+
+    public override string Icon => Icons.Workflow;
+
+    private EditorContext Context => _editor.ShellContext;
+
+    public override bool WantsFront()
+    {
+        if (Context?.OpenAnimatorRequest is { } path)
+        {
+            Context.OpenAnimatorRequest = null;
+            Open(path);
+        }
+
+        var front = _front;
+        _front = false;
+        return front;
+    }
+
+    public override void Show()
+    {
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        var problems = document.Problems;
+        _problems.Text = problems.Count == 0 ? "Valid" : $"{problems.Count} problem(s)";
+        _problems.Foreground = problems.Count == 0 ? ShellTheme.Muted : ShellTheme.Error;
+        ToolTip.SetTip(_problems, problems.Count == 0 ? null : string.Join("\n", problems));
+        _graph.Playing = PlayingStates();
+        _graph.InvalidateVisual();
+        _parameters.Show(document);
+        _inspector.Show(document);
+    }
+
+    private void Open(string fullPath)
+    {
+        _front = true;
+        try
+        {
+            _document = new AnimatorControllerDocument(fullPath);
+            var assets = Context.Session.Assets;
+            _asset = assets.TryGetGuid(Path.GetRelativePath(assets.AssetsDirectory, fullPath).Replace('\\', '/'), out var guid) ? guid : null;
+            _selection.Select(null, false, null);
+            _graph.Document = _document;
+            _graph.Frame();
+            (_body.IsVisible, _message.IsVisible) = (true, false);
+        }
+        catch (Exception ex) when (ex is SerializationException or IOException or UnauthorizedAccessException)
+        {
+            Fail($"{Path.GetFileName(fullPath)}: {ex.Message}", ex, $"Open animator controller {fullPath}");
+        }
+    }
+
+    private void Edited()
+    {
+        _document?.Commit();
+        _graph.InvalidateVisual();
+    }
+
+    private void Save()
+    {
+        try
+        {
+            _document?.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Fail(ex.Message, ex, $"Save animator controller {_document?.FullPath}");
+        }
+    }
+
+    /// <summary>Undo and redo rebuild the objects: the selected state follows by name.</summary>
+    private void Reselect(Action<AnimatorControllerDocument> change)
+    {
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        var state = _selection.State?.Name;
+        change(document);
+        _selection.Select(state is null ? null : document.FindState(state), false, null);
+        _graph.InvalidateVisual();
+    }
+
+    private void OnKeys(object? sender, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            return;
+        }
+
+        Action? action = e.Key switch
+        {
+            Avalonia.Input.Key.S => Save,
+            Avalonia.Input.Key.Z => () => Reselect(d => d.Undo()),
+            Avalonia.Input.Key.Y => () => Reselect(d => d.Redo()),
+            _ => null,
+        };
+        if (action is not null)
+        {
+            action();
+            e.Handled = true;
+        }
+    }
+
+    private void Fail(string message, Exception ex, string action)
+    {
+        (_message.Text, _message.Foreground, _message.IsVisible) = (message, ShellTheme.Error, true);
+        EditorLog.ActionFailed(Context.Logger, ex, action);
+    }
+
+    private List<MNVTEngine.Assets.AssetRecord> Models() =>
+        [.. Context.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Model).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase)];
+
+    private IReadOnlyList<string> LoadClips(Guid model)
+    {
+        try
+        {
+            return [.. new ModelWorkflow(Context.Session.Assets, model).Load()?.Animations.Select(a => a.Name) ?? []];
+        }
+        catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or ArgumentException)
+        {
+            Fail(ex.Message, ex, "Load the model's clips");
+            return [];
+        }
+    }
+
+    /// <summary>During Play Mode: the states controllers of this asset are in, with how far they played.</summary>
+    private Dictionary<string, float> PlayingStates()
+    {
+        var states = new Dictionary<string, float>(StringComparer.Ordinal);
+        if (_asset is { } asset && Context.PlayMode.PlayScene is { } scene)
+        {
+            foreach (var controller in scene.FindObjectsOfType<ModelAnimatorController>().Where(c => c.Controller.Guid == asset && c.CurrentState is not null))
+            {
+                states[controller.CurrentState!] = controller.NormalizedTime;
+            }
+        }
+
+        return states;
+    }
+}

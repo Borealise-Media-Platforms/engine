@@ -332,13 +332,17 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         _uiEditor.Draw();
-        if (_context.OpenAnimatorRequest is { } controller)
+        // Under the shell the Animator tab takes the request (Shell/Animator).
+        DrawUnlessOwned("Animator", () =>
         {
-            _context.OpenAnimatorRequest = null;
-            _animator.Open(controller);
-        }
+            if (_context.OpenAnimatorRequest is { } controller)
+            {
+                _context.OpenAnimatorRequest = null;
+                _animator.Open(controller);
+            }
 
-        _animator.Draw();
+            _animator.Draw();
+        });
         _extensions.Draw();
         if (options.BuildProfile is { } buildProfile && _frames == 30 && !_build.IsBusy)
         {

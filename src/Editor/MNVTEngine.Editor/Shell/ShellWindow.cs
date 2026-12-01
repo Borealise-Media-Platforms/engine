@@ -54,6 +54,7 @@ internal sealed class ShellWindow : Window
             _sceneBar = new Docking.SceneBar(game));
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
+        _center.Add(new Animator.AnimatorView(game));
         game.ShellOpenScript = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
