@@ -331,7 +331,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             _uiEditor.Open(layout);
         }
 
-        _uiEditor.Draw();
+        DrawUnlessOwned("UI Editor", _uiEditor.Draw); // under the shell: Shell/UIEditor
         // Under the shell the Animator tab takes the request (Shell/Animator).
         DrawUnlessOwned("Animator", () =>
         {

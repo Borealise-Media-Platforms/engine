@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Globalization;
 using System.Reflection;
@@ -26,7 +26,7 @@ namespace MNVTEngine.Editor.Panels;
 /// Ctrl+S saves and Ctrl+Z/Y undo and redo while the window has focus. The preview runs in its own scene with a UI
 /// system, so images and fonts resolve like in the game.
 /// </summary>
-internal sealed class UIEditorPanel : IDisposable
+internal sealed partial class UIEditorPanel : IDisposable
 {
     private static readonly (string Name, int Width, int Height)[] Resolutions = [("1280 x 720", 1280, 720), ("1920 x 1080", 1920, 1080), ("800 x 600", 800, 600), ("1080 x 1920 (portrait)", 1080, 1920)];
     private static readonly SysVector4 ErrorColor = new(1f, 0.45f, 0.45f, 1f);
@@ -166,7 +166,7 @@ internal sealed class UIEditorPanel : IDisposable
     /// <summary>Lays out and draws the preview into its target (render phase).</summary>
     public void Render(float deltaSeconds)
     {
-        if (!_visible || _document is null)
+        if (!(_visible || ShellShown) || _document is null)
         {
             return;
         }
@@ -185,6 +185,7 @@ internal sealed class UIEditorPanel : IDisposable
         _context.Device.SetRenderTarget(_view.Target);
         _context.Device.Clear(new Color(0.11f, 0.12f, 0.14f, 1f));
         _context.GameUI.Render(_preview, _view.Target.Width, _view.Target.Height);
+        CaptureForShell();
     }
 
     private void DrawToolbar(UILayoutDocument document)

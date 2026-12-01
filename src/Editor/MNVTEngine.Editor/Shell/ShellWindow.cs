@@ -55,6 +55,7 @@ internal sealed class ShellWindow : Window
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         _center.Add(new Animator.AnimatorView(game));
+        _center.Add(new UIEditor.UIEditorView(game));
         game.ShellOpenScript = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
@@ -155,6 +156,7 @@ internal sealed class ShellWindow : Window
         }
 
         _bottom.FrameSelected();
+        _center.FrameSelected();
         if (now >= _chromeAt && _game.ShellState is { } state)
         {
             _chromeAt = now + ChromeSeconds;

@@ -218,6 +218,9 @@ internal sealed partial class EditorApp
     /// <summary>The editor's state, for the shell's panels; they read it on the thread that runs the frames.</summary>
     internal EditorContext ShellContext => _context;
 
+    /// <summary>The UI layout editor whose document and preview the shell's UI Editor tab shows.</summary>
+    internal Panels.UIEditorPanel ShellUIEditor => _uiEditor;
+
     /// <summary>The top-level menus, each built when it opens.</summary>
     public IReadOnlyList<TopMenu> ShellMenus => Menus();
 

@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-01.
+
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+
+namespace MNVTEngine.Editor.Shell.UIEditor;
+
+/// <summary>
+/// The UI preview's pixels (read back from the engine), fitted to the control, with the selected element's bounds
+/// outlined. A click reports the point in layout pixels (<see cref="Clicked"/>).
+/// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Avalonia controls are not disposed; the bitmap is released when the control leaves the tree.")]
+internal sealed class UIPreviewImage : Control
+{
+    private static readonly IPen SelectionPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0xFF)), 2);
+    private WriteableBitmap? _bitmap;
+
+    public UIPreviewImage() => ClipToBounds = true;
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _bitmap?.Dispose();
+        _bitmap = null;
+    }
+
+    /// <summary>The selected element's bounds in layout pixels, outlined over the image.</summary>
+    public Rect? Selection { get; set; }
+
+    public event Action<Point>? Clicked;
+
+    /// <summary>Copies a capture (RGBA rows, top first) into the image.</summary>
+    public void Show(byte[] pixels, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        if (_bitmap is null || _bitmap.PixelSize.Width != width || _bitmap.PixelSize.Height != height)
+        {
+            _bitmap?.Dispose();
+            _bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormats.Rgba8888, AlphaFormat.Opaque);
+        }
+
+        using (var buffer = _bitmap.Lock())
+        {
+            for (var y = 0; y < height; y++)
+            {
+                Marshal.Copy(pixels, y * width * 4, buffer.Address + (y * buffer.RowBytes), width * 4);
+            }
+        }
+
+        InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (_bitmap is null)
+        {
+            return;
+        }
+
+        var (rect, scale) = Fit();
+        context.DrawImage(_bitmap, new Rect(_bitmap.Size), rect);
+        if (Selection is { } s)
+        {
+            context.DrawRectangle(SelectionPen, new Rect(rect.X + (s.X * scale), rect.Y + (s.Y * scale), s.Width * scale, s.Height * scale));
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerPressed(e);
+        if (_bitmap is null)
+        {
+            return;
+        }
+
+        var (rect, scale) = Fit();
+        var at = e.GetPosition(this);
+        if (rect.Contains(at))
+        {
+            Clicked?.Invoke(new Point((at.X - rect.X) / scale, (at.Y - rect.Y) / scale));
+        }
+    }
+
+    /// <summary>Where the image sits (centred, aspect kept) and its scale from layout pixels.</summary>
+    private (Rect Rect, double Scale) Fit()
+    {
+        var size = _bitmap!.PixelSize;
+        var scale = Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height);
+        var (w, h) = (size.Width * scale, size.Height * scale);
+        return (new Rect((Bounds.Width - w) / 2, (Bounds.Height - h) / 2, w, h), scale);
+    }
+}

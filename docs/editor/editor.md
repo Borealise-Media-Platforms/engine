@@ -87,7 +87,11 @@ frame):
   edits a `.mnvtanimator` controller: parameters on the left, the graph (drag nodes, middle or Alt+drag pans,
   right-click to add states, make transitions, set the default or delete; Delete removes a transition) and the
   selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
-  finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves).
+  finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.mnvtui`
+  layout: the element tree with add, duplicate, delete and reorder, the preview at a chosen resolution (rendered by
+  the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; click to select) and
+  the inspector (name, text, font, properties, data bindings, style and state styles; nullable styles are typed or
+  set to "(default)").
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
   `ShellPanel` that replaces the ImGui window of the same name (`EditorApp.ShellOwned`: the editor leaves those out
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows

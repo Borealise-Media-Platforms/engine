@@ -90,6 +90,15 @@ internal sealed class CenterTabs : DockPanel
         ShowSelected();
     }
 
+    /// <summary>The frame's update of the shell editor shown, if one is (the UI Editor's preview).</summary>
+    public void FrameSelected()
+    {
+        if (_strip.SelectedIndex - _surfaces.Count is var selected and >= 0 && selected < _panels.Count)
+        {
+            _panels[selected].Frame();
+        }
+    }
+
     /// <summary>Refreshes the shell editor shown, if one is.</summary>
     public void ShowSelected()
     {
