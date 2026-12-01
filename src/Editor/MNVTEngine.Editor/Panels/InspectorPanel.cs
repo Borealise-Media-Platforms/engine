@@ -32,6 +32,9 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
     /// <summary>Render phase: asset previews (material spheres).</summary>
     public void Render() => _assetInspector.Render();
 
+    /// <summary>The asset editors (material, model), for the shell's Properties.</summary>
+    internal AssetInspector AssetEditors => _assetInspector;
+
     public void Dispose() => _assetInspector.Dispose();
 
     public void Draw()

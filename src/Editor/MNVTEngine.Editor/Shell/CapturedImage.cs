@@ -10,19 +10,19 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
-namespace MNVTEngine.Editor.Shell.UIEditor;
+namespace MNVTEngine.Editor.Shell;
 
 /// <summary>
-/// The UI preview's pixels (read back from the engine), fitted to the control, with the selected element's bounds
-/// outlined. A click reports the point in layout pixels (<see cref="Clicked"/>).
+/// An engine preview read back as pixels (the UI Editor's layout, a material's sphere), fitted to the control, with a region
+/// outlined (the selected UI element). A click reports the point in the image's pixels (<see cref="Clicked"/>).
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Avalonia controls are not disposed; the bitmap is released when the control leaves the tree.")]
-internal sealed class UIPreviewImage : Control
+internal sealed class CapturedImage : Control
 {
     private static readonly IPen SelectionPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0xFF)), 2);
     private WriteableBitmap? _bitmap;
 
-    public UIPreviewImage() => ClipToBounds = true;
+    public CapturedImage() => ClipToBounds = true;
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {

@@ -30,7 +30,7 @@ internal sealed class UIEditorView : ShellPanel
 {
     private readonly EditorApp _editor;
     private readonly ListBox _tree = new() { FontSize = 12 };
-    private readonly UIPreviewImage _preview = new();
+    private readonly CapturedImage _preview = new();
     private readonly UIInspector _inspector;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };

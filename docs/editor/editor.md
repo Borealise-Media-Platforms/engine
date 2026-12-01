@@ -66,7 +66,9 @@ frame):
 
 - **Assets in Properties** (`Shell/Properties/AssetView`): a selected asset shows its identity, import status,
   facts, a texture's image and import settings (Apply / Revert), Open / Instantiate / Edit by type, and its references
-  both ways. Materials and models keep their previewing editors in the ImGui Inspector.
+  both ways. A material shows its editor (`MaterialEditor`): the preview sphere (rendered by the engine and read back
+  a few times a second, `MaterialInspector.Shell.cs`), undo and redo, shader, render settings and properties with
+  texture slots and Reset; edits are saved once they settle. Models keep their previewing editor in the ImGui Inspector.
 - **Component tools** (`Shell/Properties/Tools`): under a component's rows in Properties, what the ImGui Inspector
   offered beyond its members: the tile palette (cut from the sheet's file), blend shape sliders, a browser surface's
   checks and live state, a mixer's groups, and a particle system's editor (preview, presets, asset, every module; curves as

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.DebugUI.ImGuiBackend;
@@ -26,7 +26,7 @@ namespace MNVTEngine.Editor.Panels;
 /// </list>
 /// Edits are written to the file when each edit ends, so the scene updates at once; Undo/Redo step through them.
 /// </summary>
-internal sealed class MaterialInspector(EditorContext context) : IDisposable
+internal sealed partial class MaterialInspector(EditorContext context) : IDisposable
 {
     private const int PreviewSize = 192;
     private static readonly string[] ShaderNames = ["Standard", "Unlit", "Sprite (2D)", "Custom shader"];
@@ -113,7 +113,7 @@ internal sealed class MaterialInspector(EditorContext context) : IDisposable
     {
         var visible = _visible;
         _visible = false;
-        if (!visible || _document is not { } document || _preview is null)
+        if (!(visible || ShellShown) || _document is not { } document || _preview is null)
         {
             return;
         }
@@ -135,6 +135,7 @@ internal sealed class MaterialInspector(EditorContext context) : IDisposable
         }
 
         RenderSpherePreview(device, _material);
+        CaptureForShell();
     }
 
     // A method of its own: the sphere preview uses world.3d's renderer, which only mesh materials (3D projects) need.

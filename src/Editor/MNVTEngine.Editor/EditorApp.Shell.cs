@@ -221,6 +221,9 @@ internal sealed partial class EditorApp
     /// <summary>The UI layout editor whose document and preview the shell's UI Editor tab shows.</summary>
     internal Panels.UIEditorPanel ShellUIEditor => _uiEditor;
 
+    /// <summary>The asset editors whose documents and previews the shell's Properties show.</summary>
+    internal Panels.AssetInspector ShellAssetEditors => _inspector.AssetEditors;
+
     /// <summary>The top-level menus, each built when it opens.</summary>
     public IReadOnlyList<TopMenu> ShellMenus => Menus();
 

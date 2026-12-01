@@ -21,6 +21,7 @@ internal sealed class AssetView : StackPanel
 {
     private readonly EditorApp _editor;
     private (Guid Guid, AssetImportStatus Status, int Messages) _shown;
+    private MaterialEditor? _material;
 
     public AssetView(EditorApp editor) => (_editor, Spacing, Margin) = (editor, 4, new Thickness(10, 8));
 
@@ -36,11 +37,14 @@ internal sealed class AssetView : StackPanel
             _shown = shown;
             Build(guid, record);
         }
+
+        _material?.Refresh();
     }
 
     private void Build(Guid guid, AssetRecord? record)
     {
         Children.Clear();
+        _material = null;
         if (record is null)
         {
             Children.Add(Note("The selected asset no longer exists."));
@@ -91,7 +95,11 @@ internal sealed class AssetView : StackPanel
         {
             Children.Add(Button("Edit in Script Editor", () => Context.OpenScriptInternallyRequest = assets.FullPath(guid)));
         }
-        else if (record.Type == AssetTypes.Material || record.Type == AssetTypes.Model)
+        else if (record.Type == AssetTypes.Material)
+        {
+            Children.Add(_material = new MaterialEditor(_editor.ShellAssetEditors.Material, guid));
+        }
+        else if (record.Type == AssetTypes.Model)
         {
             Children.Add(Note("Its editor and preview are in the Inspector."));
         }

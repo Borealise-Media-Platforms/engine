@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using ImGuiNET;
 using MNVTEngine.Assets;
@@ -18,6 +18,12 @@ internal sealed class AssetInspector(EditorContext context) : IDisposable
 {
     private readonly MaterialInspector _material = new(context);
     private readonly ModelInspector _model = new(context);
+
+    /// <summary>The material editor, whose document and preview the shell's Properties use.</summary>
+    internal MaterialInspector Material => _material;
+
+    /// <summary>The model editor, whose document and preview the shell's Properties use.</summary>
+    internal ModelInspector Model => _model;
     private static readonly string[] Filters = Enum.GetNames<TextureFilter>();
     private static readonly string[] Wraps = Enum.GetNames<TextureWrap>();
 
