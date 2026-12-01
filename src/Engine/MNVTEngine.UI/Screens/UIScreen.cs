@@ -30,7 +30,7 @@ public abstract class UIScreen : IDisposable
     /// </summary>
     public virtual bool OnBack() => false;
 
-    /// <summary>Chosen from the navigation (not reached by going back): a fresh start, such as your own profile.</summary>
+    /// <summary>Opened as a top-level page (<see cref="UINavigator{TScreen}.Open"/>, also when already showing): a fresh start, such as your own profile.</summary>
     public virtual void OnChosen()
     {
     }

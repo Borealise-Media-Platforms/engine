@@ -9,7 +9,7 @@ namespace MNVTEngine.UI;
 /// <summary>
 /// A stack of screens from one registry, and what each operation does to it:
 /// <list type="bullet">
-/// <item><b>Open</b>: a top-level page; the stack becomes just that screen (opening the one showing changes nothing).</item>
+/// <item><b>Open</b>: a top-level page, chosen (<see cref="UIScreen.OnChosen"/>); the stack becomes just that screen.</item>
 /// <item><b>Push</b>: a nested page over the current one (a profile from the friends list); pushing a screen already
 /// in the stack goes back to it.</item>
 /// <item><b>Replace</b>: swaps the top screen, keeping what is under it.</item>
@@ -42,6 +42,7 @@ public sealed class UINavigator<TScreen>(UIScreenRegistry<TScreen> registry)
             return false;
         }
 
+        screen.OnChosen();
         if (_stack is [var only] && only == screen)
         {
             return true;

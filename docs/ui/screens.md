@@ -29,7 +29,7 @@ nav.Open("rooms");
   Disposed with the registry. `View` is built on first use and kept, so hiding a screen keeps its state. A transition
   the state does not allow throws.
 - **Navigator** (`UINavigator<T>`):
-  - `Open`: makes the given page the only screen.
+  - `Open`: makes the given page the only screen and calls its `OnChosen` (a fresh start), even when it is already showing.
   - `Push`: adds a nested page; pushing a screen already in the stack returns to it.
   - `Replace`: swaps the top screen.
   - `Back`: first asks the screen (`OnBack`, for steps inside it), then pops. It returns false at the root.

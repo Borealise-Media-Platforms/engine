@@ -77,6 +77,10 @@ public sealed class ScreenTests
         Assert.True(nav.Back());
         Assert.False(profile.Nested);
         Assert.Same(profile, nav.Current.Value);
+
+        profile.Nested = true;
+        nav.Open("profile"); // chosen again: a fresh start
+        Assert.False(profile.Nested);
     }
 
     [Fact]
@@ -129,6 +133,8 @@ public sealed class ScreenTests
             Nested = false;
             return was;
         }
+
+        public override void OnChosen() => Nested = false;
 
         protected override UIElement Build() => new Label { Text = "Profile" };
     }
