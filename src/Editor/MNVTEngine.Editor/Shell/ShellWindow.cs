@@ -12,8 +12,9 @@ using MNVTEngine.Platform;
 namespace MNVTEngine.Editor.Shell;
 
 /// <summary>
-/// The editor's main window: the menus and the toolbar on top, the layout tabs down the left, the status line at the
-/// bottom, and in the middle the engine's view (<see cref="EngineView"/>), which runs the ImGui panels. The shell's parts
+/// The editor's main window: the menus and the toolbar on top, the side panels down the left (<see cref="Docking.SideTabs"/>),
+/// Properties on the right, the status line at the bottom, and in the middle the centre tabs over the engine's view
+/// (<see cref="EngineView"/>) with the bottom dock under them. The shell's parts
 /// follow the editor's state a few times a second. The engine starts when the view's native window exists and is unloaded before it goes; frames come
 /// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
 /// </summary>
@@ -28,15 +29,12 @@ internal sealed class ShellWindow : Window
     private readonly EngineView _view = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly ShellToolbar _toolbar;
-    private readonly LayoutTabs _layouts;
+    private readonly Docking.SideTabs _side = new();
     private readonly StatusBar _status = new();
     private readonly Properties.PropertiesPanel _properties;
-    private readonly Structure.StructurePanel _structure;
-    private readonly TransformBar _transform;
     private readonly Docking.PanelTabs _bottom = new();
     private readonly Docking.CenterTabs _center;
     private readonly Docking.SceneBar _sceneBar;
-    private string _layout = "Default";
     private double _chromeAt;
     private NativeWindowSurface? _surface;
     private HostedWindow? _engine;
@@ -46,59 +44,51 @@ internal sealed class ShellWindow : Window
     {
         (_game, _options) = (game, options);
         game.Hosted = true;
-        // Scene and Game fill the engine's surface; Tools is the ImGui workspace with the editors not yet in the shell.
+        // Scene and Game fill the engine's surface.
         _center = new Docking.CenterTabs(
             _view,
-            [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game), (Icons.LayoutTemplate, "Tools", ShellSurface.Workspace)],
+            [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game)],
             surface => game.ShellSurfaceView = surface,
             _sceneBar = new Docking.SceneBar(game));
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         _center.Add(new Animator.AnimatorView(game));
         _center.Add(new UIEditor.UIEditorView(game));
-        _center.Add(new Extensions.ExtensionWindowsView(game));
         game.ShellOpenScript = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
-        _bottom.Add(new Diagnostics.ProfilerView(game));
         _bottom.Add(new Mixing.MixerView(game));
         _bottom.Add(new Diagnostics.ScriptDebuggerView(game));
-        if (game.ShellFocus is { } focus && !_bottom.Focus(focus) && !_center.Focus(focus))
+        _side.Add(new Structure.StructurePanel(game));
+        _side.Add(new Extensions.ExtensionWindowsView(game));
+        _side.Add(new Diagnostics.ProfilerView(game));
+        if (game.ShellFocus is { } focus && !_bottom.Focus(focus) && !_center.Focus(focus) && !_side.Focus(focus))
         {
             Opened += (_, _) => ShowDialog(focus);
         }
 
         game.ShellWindows = ShowDialog;
-        game.ShellOwned.UnionWith(["Scene", "Hierarchy", "Game", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title)]); // before the editor loads its layout
+        game.ShellOwned.UnionWith(["Scene", "Hierarchy", "Game", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title), .. _side.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ShellTheme.ChromeDark;
         _toolbar = new ShellToolbar(game);
         _properties = new Properties.PropertiesPanel(game);
-        _structure = new Structure.StructurePanel(game);
-        _transform = new TransformBar(game);
-        _layouts = new LayoutTabs(name =>
-        {
-            _layout = name;
-            game.ShellLayout(name);
-        });
         var root = new DockPanel();
         var menu = ShellMenu.Build(game.ShellMenus, game.Shell);
         DockPanel.SetDock(menu, Dock.Top);
         DockPanel.SetDock(_toolbar, Dock.Top);
         DockPanel.SetDock(_status, Dock.Bottom);
-        DockPanel.SetDock(_layouts, Dock.Left);
+        DockPanel.SetDock(_side, Dock.Left);
         DockPanel.SetDock(_properties, Dock.Right);
-        DockPanel.SetDock(_structure, Dock.Left);
-        DockPanel.SetDock(_transform, Dock.Bottom);
         // The engine's view over the bottom dock, with a splitter between them.
         var center = new Grid { RowDefinitions = new RowDefinitions("*,4,240") };
         var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
         Grid.SetRow(splitter, 1);
         Grid.SetRow(_bottom, 2);
         center.Children.AddRange([_center, splitter, _bottom]);
-        root.Children.AddRange([menu, _toolbar, _status, _transform, _layouts, _structure, _properties, center]);
+        root.Children.AddRange([menu, _toolbar, _status, _side, _properties, center]);
         Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
@@ -158,15 +148,14 @@ internal sealed class ShellWindow : Window
 
         _bottom.FrameSelected();
         _center.FrameSelected();
+        _side.FrameSelected();
         if (now >= _chromeAt && _game.ShellState is { } state)
         {
             _chromeAt = now + ChromeSeconds;
             _toolbar.Show(state);
             _status.Show(state);
             _properties.Show();
-            _structure.Show();
-            _transform.Show(state);
-            _layouts.Show(_game.ShellLayouts, _layout);
+            _side.ShowSelected();
             _bottom.ShowSelected();
             _center.Refresh();
             if (_sceneBar.IsVisible)

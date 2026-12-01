@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Editor.Services;
@@ -32,7 +32,7 @@ internal static class PropertyRows
             MemberKind.Enum => PropertyEditors.Choice(name, Enum.GetNames(member.Type), () => Get()?.ToString() ?? "", v => set(Enum.Parse(member.Type, v))),
             MemberKind.GameObjectReference or MemberKind.ComponentReference or MemberKind.AssetReference =>
                 PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set),
-            _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Edited in the Inspector panel"),
+            _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Not editable in Properties yet"),
         };
     }
 

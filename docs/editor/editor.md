@@ -44,8 +44,8 @@ frame):
 - **Toolbar** (`ShellToolbar`), in groups: Save (lit while the scene has unsaved changes); Undo and Redo (their
   action on hover); the scene tools Hand, Move, Rotate and Scale; in 3D, Pivot or Center, Global or Local and snapping;
   Play, Pause and Step with the play time; on the right the build's and the scripts' state, and Recompile.
-- **Layout tabs** (`LayoutTabs`) down the left edge: the built-in layouts and the project's saved ones; a click
-  rearranges the panels.
+- **Side tabs** (`Shell/Docking/SideTabs`) down the left edge: Structure, Extensions and Profiler, their names turned
+  on their side; a click shows that panel beside them.
 - **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).
 
 - **Properties** (`Shell/Properties`), docked on the right: the selected object's name and active switch, a search
@@ -56,7 +56,8 @@ frame):
   the assets of the member's type (a model by each mesh). A component's header has its enabled switch; right-click it
   for Remove Component. Lists show their count, read-only.
 
-- **Structure** (`Shell/Structure`), docked on the left: the scene's objects as a tree with three switches per row,
+- **Structure** (`Shell/Structure`), a side tab: under the scene's name (the playing copy's in Play Mode) its objects
+  as a tree, the objects kept with DontDestroyOnLoad under their own header, with three switches per row,
   shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
@@ -77,15 +78,14 @@ frame):
   graphs and gradients as bars, keys dragged, added with a double-click, removed with a right-click), and a WorldTerrain's tools (palette, undo and redo, brush
   settings, the selected element or cut point with textures, UVs and presets, world settings, history; a dragged
   value is recorded once it settles). The project's extension inspectors draw their sections there too, and its
-  editor windows open as inner tabs of the Extensions centre tab, both through `Shell/Extensions/AvaloniaEditorGui`
+  editor windows open as inner tabs of the Extensions side tab, both through `Shell/Extensions/AvaloniaEditorGui`
   (the extensions' `IEditorGui` drawn with Avalonia controls, kept between passes so focus and typing survive).
 - **Centre tabs** (`Shell/Docking/CenterTabs`): "Scene" has the engine draw the Scene view (2D or 3D) over the whole surface (grid,
   selection and gizmos are drawn by the engine; mouse, wheel and keys come from the surface; assets dragged from
   Project drop there; a 3D view's overlays go into its own target). Over it the Scene bar (`Shell/Docking/SceneBar`) has the view's
   switches: gizmos and zoom in 2D; lighting, audio, skybox, animated materials, hidden objects, grid, gizmos, snap
   increments, camera settings, axis views (Right, Top, Front...; in place of the navigation gizmo) and the main camera
-  in 3D; "Tools" is the ImGui workspace with
-  the editors still in ImGui (UI Editor, Animator, Inspector tools); "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
+  in 3D; "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
   and the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
@@ -111,7 +111,7 @@ frame):
   Avalonia's animation frames (which with that present ran every other vblank); the shell renders on the GPU.
   **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
   logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while
-  scrolled to the bottom. **Profiler** (`Shell/Diagnostics`): Pause, Save, the summary, the frame graph and each
+  scrolled to the bottom. **Profiler** (`Shell/Diagnostics`, a side tab): Pause, Save, the summary, the frame graph and each
   region's times. **Mixer** (`Shell/Mixing`): a strip per AudioMixer group and Master, as the ImGui mixer had them:
   effects (on switch, parameters on click, Move up, Remove, "+ FX"), mute, the fader (double-click for 0 dB), the peak
   hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. **Script
@@ -123,14 +123,8 @@ frame):
 - **Windows** (`Shell/Dialogs`): About, Preferences, Diagnostics Settings, Build Settings and Import Package (with the file picker) open as the shell's own windows (`EditorApp.ShellWindows`;
   one of each, a second request brings it forward). Without the shell the ImGui windows open instead.
 
-- **Transform bar** (`TransformBar`), above the status line: the selection's world position (typed, or scrubbed by
-  dragging its name), the scene tool, Global or Local handles, and snapping with its move, rotate and scale steps
-  (the same steps as the Scene toolbar's snap menu).
-
-The ImGui workspace keeps the panels not moved yet (Scene, Game, Project and the tools). It has no Hierarchy in the
-shell, and its Inspector shows only what the grid cannot: assets selected in the Project panel and the tools of
-components (particles, tile palette, terrain, browser surfaces, blend shapes, mixers). The shell's
-ImGui layout is saved in `Library/Editor/layout-shell.ini`, apart from the classic one. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+The shell no longer shows the ImGui workspace: the selection's position is edited in Properties and the snap steps in
+the Scene bar. Values Properties cannot edit yet (lists, nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration
@@ -146,7 +140,8 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 - **Layout file:** stored per project in `Library/Editor/layout.ini`. `Library/` is gitignored. Windows are saved under
   stable ids (`###Hierarchy`), so their icon titles can change; layouts saved before the icons are migrated on load.
 - **Font:** the ImGui panels use [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 Regular (SIL OFL 1.1,
-  `Resources/Fonts/JetBrainsMono-Regular.ttf` with its licence, copied beside the editor; `EditorFonts`), for text and
+  kept with the debug UI in `src/Engine/MNVTEngine.DebugUI/Resources/Fonts`, copied beside the editor as
+  `Resources/Fonts/JetBrainsMono-Regular.ttf` with its licence; `EditorFonts`), for text and
   code alike, so the panels look the same on every system. Without the file they fall back to the system font.
 - **Icons:** [Lucide](https://lucide.dev) 1.69.0 (ISC, `src/Editor/MNVTEngine.Editor/Resources/Fonts/lucide.ttf`, embedded in the
   editor assembly) is merged into the editor font. Every glyph can go in any label (`$"{Icons.Save}  Save"`). `Icons.cs` lists the ones

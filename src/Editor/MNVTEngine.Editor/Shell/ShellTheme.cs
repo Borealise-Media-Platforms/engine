@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -80,7 +80,14 @@ internal static class ShellTheme
             },
         };
 
-        return [Dim<Button>(), Dim<ToggleButton>()];
+        // Fluent draws a tab's selection bar over the bottom of its content; the content keeps clear of it.
+        Style ClearOfBar<T>()
+            where T : Control => new(x => x.OfType<T>().Template().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 0, 0, 6)) },
+        };
+
+        return [Dim<Button>(), Dim<ToggleButton>(), ClearOfBar<TabItem>(), ClearOfBar<Avalonia.Controls.Primitives.TabStripItem>()];
     }
 
     /// <summary>A thin vertical line between groups of the toolbar.</summary>

@@ -230,9 +230,6 @@ internal sealed partial class EditorApp
     /// <summary>The top-level menus, each built when it opens.</summary>
     public IReadOnlyList<TopMenu> ShellMenus => Menus();
 
-    /// <summary>The built-in layouts, then the saved ones.</summary>
-    public IReadOnlyList<string> ShellLayouts => [.. EditorLayouts.BuiltIn.Select(l => l.Name), .. EditorLayouts.Saved(LayoutsFolder)];
-
     public ShellState? ShellState => _context is null ? null : new(
         _context.Session.DisplayName,
         _context.Session.IsDirty,
@@ -278,19 +275,6 @@ internal sealed partial class EditorApp
     public void ShellToggleLocal() => Shell(() => _sceneView.LocalSpace = !_sceneView.LocalSpace);
 
     public void ShellToggleSnap() => Shell(() => _sceneView.AlwaysSnap = !_sceneView.AlwaysSnap);
-
-    /// <summary>Switches to a built-in or saved layout, by its name in <see cref="ShellLayouts"/>.</summary>
-    public void ShellLayout(string name) => Shell(() =>
-    {
-        if (EditorLayouts.BuiltIn.FirstOrDefault(l => l.Name == name) is { Name: not null } builtIn)
-        {
-            (_layoutKind, _resetLayout) = (builtIn.Kind, true);
-        }
-        else if (EditorLayouts.FileOf(LayoutsFolder, name) is { } file && File.Exists(file))
-        {
-            _pendingLayoutIni = EditorWindows.MigrateLayout(File.ReadAllText(file));
-        }
-    });
 
     /// <summary>The object the shell's Properties show: the selection, in the scene being edited or played.</summary>
     public GameObject? ShellSelected => _context?.Session.Selection.Asset is null ? _context?.Selected : null;
