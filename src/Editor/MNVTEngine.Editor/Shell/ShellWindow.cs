@@ -204,6 +204,12 @@ internal sealed partial class ShellWindow : Window
         {
             e.Cancel = true; // unsaved changes: the editor asks first, and closes itself when told to
         }
+        else
+        {
+            // Closing the window does not destroy the engine's view through Avalonia (NativeDestroying never comes):
+            // unload now, while the native window exists, or the process ends with the Vulkan device alive and fails fast.
+            Stop();
+        }
     }
 
     private void Stop()
