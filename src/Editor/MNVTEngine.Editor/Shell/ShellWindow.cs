@@ -19,7 +19,7 @@ namespace MNVTEngine.Editor.Shell;
 /// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
-internal sealed class ShellWindow : Window
+internal sealed partial class ShellWindow : Window
 {
     private const double ChromeSeconds = 0.1;
 
@@ -35,6 +35,9 @@ internal sealed class ShellWindow : Window
     private readonly Docking.PanelTabs _bottom = new();
     private readonly Docking.CenterTabs _center;
     private readonly Docking.SceneBar _sceneBar;
+    private readonly Grid _middle = new() { RowDefinitions = new RowDefinitions("*,4,240") };
+    private readonly GridSplitter _splitter = new() { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
+    private Control _menu = null!;
     private double _chromeAt;
     private NativeWindowSurface? _surface;
     private HostedWindow? _engine;
@@ -73,22 +76,20 @@ internal sealed class ShellWindow : Window
         (Width, Height) = (options.Width, options.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ShellTheme.ChromeDark;
-        _toolbar = new ShellToolbar(game);
+        _toolbar = new ShellToolbar(game, ToggleLayout);
         _properties = new Properties.PropertiesPanel(game);
         var root = new DockPanel();
-        var menu = ShellMenu.Build(game.ShellMenus, game.Shell);
+        var menu = _menu = ShellMenu.Build(game.ShellMenus, game.Shell);
         DockPanel.SetDock(menu, Dock.Top);
         DockPanel.SetDock(_toolbar, Dock.Top);
         DockPanel.SetDock(_status, Dock.Bottom);
         DockPanel.SetDock(_side, Dock.Left);
         DockPanel.SetDock(_properties, Dock.Right);
         // The engine's view over the bottom dock, with a splitter between them.
-        var center = new Grid { RowDefinitions = new RowDefinitions("*,4,240") };
-        var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
-        Grid.SetRow(splitter, 1);
+        Grid.SetRow(_splitter, 1);
         Grid.SetRow(_bottom, 2);
-        center.Children.AddRange([_center, splitter, _bottom]);
-        root.Children.AddRange([menu, _toolbar, _status, _side, _properties, center]);
+        _middle.Children.AddRange([_center, _splitter, _bottom]);
+        root.Children.AddRange([menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;

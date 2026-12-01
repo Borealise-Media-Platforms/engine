@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -20,13 +20,16 @@ internal sealed class ShellToolbar : Border
     private readonly Button _undo, _redo, _save;
     private readonly ToggleButton _hand, _move, _rotate, _scale, _pivot, _local, _snap, _play, _pause;
     private readonly Button _step;
-    private readonly StackPanel _handles;
+    private readonly StackPanel _handles, _editing;
+    private readonly ToggleButton _testLayout;
     private readonly TextBlock _scripts = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0) };
     private readonly TextBlock _build = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Warning };
     private readonly TextBlock _time = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Muted, Margin = new Thickness(6, 0) };
 
-    public ShellToolbar(EditorApp editor)
+    /// <param name="toggleLayout">Switches between the editor layout and the test layout (only Scene and Game).</param>
+    public ShellToolbar(EditorApp editor, Action toggleLayout)
     {
+        _testLayout = ShellTheme.Toggle(Icons.Gamepad2, "Test layout: only Scene and Game, with Play, Pause and Step (click again for the editor)", toggleLayout);
         _save = ShellTheme.IconButton(Icons.Save, "Save Scene (Ctrl+S)", editor.ShellSave);
         _undo = ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", editor.ShellUndo);
         _redo = ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", editor.ShellRedo);
@@ -43,9 +46,9 @@ internal sealed class ShellToolbar : Border
         var recompile = ShellTheme.IconButton(Icons.RefreshCw, "Recompile scripts", editor.ShellRecompile, 26);
         _handles = Group(ShellTheme.Separator(), _pivot, _local, _snap);
 
-        var left = Group(_save, ShellTheme.Separator(), _undo, _redo, ShellTheme.Separator(), _hand, _move, _rotate, _scale, _handles,
-            ShellTheme.Separator(), _play, _pause, _step, _time);
-        var right = Group(_build, _scripts, recompile);
+        _editing = Group(_save, ShellTheme.Separator(), _undo, _redo, ShellTheme.Separator(), _hand, _move, _rotate, _scale, _handles, ShellTheme.Separator());
+        var left = Group(_editing, _play, _pause, _step, _time);
+        var right = Group(_build, _scripts, recompile, ShellTheme.Separator(), _testLayout);
         right.HorizontalAlignment = HorizontalAlignment.Right;
 
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -53,6 +56,13 @@ internal sealed class ShellToolbar : Border
         Grid.SetColumn(right, 1);
         row.Children.Add(right);
         (Child, Background, Padding, BorderBrush, BorderThickness) = (row, ShellTheme.Chrome, new Thickness(6, 4), ShellTheme.Line, new Thickness(0, 0, 0, 1));
+    }
+
+    /// <summary>In the test layout only Play, Pause, Step and the layout switch stay.</summary>
+    public void ShowLayout(bool test)
+    {
+        _editing.IsVisible = !test;
+        _testLayout.Show(test);
     }
 
     public void Show(ShellState state)

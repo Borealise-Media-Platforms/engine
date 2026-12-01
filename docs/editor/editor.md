@@ -43,7 +43,9 @@ frame):
   native and ImGui menu bars, filled when each opens.
 - **Toolbar** (`ShellToolbar`), in groups: Save (lit while the scene has unsaved changes); Undo and Redo (their
   action on hover); the scene tools Hand, Move, Rotate and Scale; in 3D, Pivot or Center, Global or Local and snapping;
-  Play, Pause and Step with the play time; on the right the build's and the scripts' state, and Recompile.
+  Play, Pause and Step with the play time; on the right the build's and the scripts' state, Recompile, and the layout
+  switch: the test layout keeps only the Scene and Game tabs with Play, Pause and Step, for trying the game; a second
+  click brings the docks, menus and editors back as they were.
 - **Side tabs** (`Shell/Docking/SideTabs`) down the left edge: Structure, Extensions and Profiler, their names turned
   on their side; a click shows that panel beside them.
 - **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).

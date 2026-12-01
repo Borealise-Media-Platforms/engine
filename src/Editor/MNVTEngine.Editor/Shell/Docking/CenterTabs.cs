@@ -23,6 +23,7 @@ internal sealed class CenterTabs : DockPanel
     private readonly IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> _surfaces;
     private readonly Action<ShellSurface> _show;
     private readonly Control? _sceneBar;
+    private bool _surfacesOnly;
 
     public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null)
     {
@@ -47,6 +48,25 @@ internal sealed class CenterTabs : DockPanel
     }
 
     public IReadOnlyList<ShellPanel> Panels => _panels;
+
+    /// <summary>The test layout: only the engine's surfaces (Scene, Game) have tabs; the editors' are hidden.</summary>
+    public bool SurfacesOnly
+    {
+        get => _surfacesOnly;
+        set
+        {
+            _surfacesOnly = value;
+            for (var i = _surfaces.Count; i < _strip.Items.Count; i++)
+            {
+                ((Control)_strip.Items[i]!).IsVisible = !value;
+            }
+
+            if (value && _strip.SelectedIndex >= _surfaces.Count)
+            {
+                _strip.SelectedIndex = 0;
+            }
+        }
+    }
 
     public void Add(ShellPanel panel)
     {
@@ -82,7 +102,7 @@ internal sealed class CenterTabs : DockPanel
     /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes the one shown.</summary>
     public void Refresh()
     {
-        if (_panels.FindIndex(p => p.WantsFront()) is var front and >= 0)
+        if (_panels.FindIndex(p => p.WantsFront()) is var front and >= 0 && !_surfacesOnly)
         {
             _strip.SelectedIndex = front + _surfaces.Count;
         }
