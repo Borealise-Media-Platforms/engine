@@ -86,7 +86,7 @@ public sealed partial class DiscordClient
                 using (user)
                 {
                     using var activity = user.GameActivity();
-                    friends.Add(new DiscordFriend(user.Id(), user.DisplayName(), user.Status() is not (StatusType.Offline or StatusType.Invisible), activity is not null));
+                    friends.Add(new DiscordFriend(user.Id(), user.DisplayName(), user.Username(), user.Status() is not (StatusType.Offline or StatusType.Invisible), activity is not null));
                 }
             }
         }
