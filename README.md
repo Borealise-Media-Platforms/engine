@@ -127,7 +127,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [HTTP client for web APIs](docs/engine/http.md)
 - [Local data protection (session tokens)](docs/engine/local-protection.md)
 - [WebSocket client for live backend updates](docs/engine/websockets.md)
-- [Discord Rich Presence](docs/engine/discord.md)
+- [Discord: Rich Presence, invitations, friends](docs/engine/discord.md)
 - [Embedded browser](docs/engine/browser.md) ([architecture](docs/architecture/embedded-browser.md))
 - [Mathematics conventions](docs/engine/mathematics.md) and [JSON serialization](docs/serialization/json.md)
 

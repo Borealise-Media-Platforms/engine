@@ -26,7 +26,7 @@ public sealed class DiscordPresenceTests
         }
         finally
         {
-            copy.OnDestroy(); // a copy that woke up connects to a Discord on this machine; let it go
+            copy.OnDestroy();
         }
     }
 }

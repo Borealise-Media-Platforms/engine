@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of MNVTEngine. Last modified 2026-12-01.
 
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Discord;
 using MNVTEngine.Scenes;
@@ -9,42 +10,68 @@ using MNVTEngine.Scenes;
 namespace MNVTEngine;
 
 /// <summary>
-/// Shows what the player does on their Discord profile (Rich Presence), through the Discord client on the same machine.
-/// Put it on an object that lives as long as the game (DontDestroyOnLoad) with the Discord application's id, and call
-/// <see cref="Set"/> whenever the game's state changes: updates are paced to Discord's limits and sent once Discord runs.
-/// Without an id, or without Discord, it does nothing. The activity clears when the component is destroyed.
+/// The game's Discord connection (the Discord Social SDK, <see cref="DiscordClient"/>): Rich Presence on the player's
+/// profile, invitations to join them, and signing in with Discord for their friends. Put it on an object that lives as
+/// long as the game (DontDestroyOnLoad) with the Discord application's id; it runs the SDK every frame. Without an id,
+/// or on a platform without the SDK, <see cref="Client"/> is null and nothing happens; without Discord running, the
+/// activity simply shows nowhere. The activity clears when the component is destroyed.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The connection lives from the first Set to OnDestroy, within the component's lifetime.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The client lives from its first use to OnDestroy, within the component's lifetime.")]
 public sealed class DiscordPresence : Component
 {
-    private DiscordRichPresence? _client;
-    private bool _destroyed;
+    private DiscordClient? _client;
+    private bool _off;
 
     /// <summary>The Discord application's id (client id) from the developer portal; it is public, not a secret.</summary>
     [SerializeField]
     public string ApplicationId { get; set; } = "";
 
-    /// <summary>Whether Discord is connected and accepted the application.</summary>
-    public bool Connected => _client?.Connected == true;
-
     /// <summary>
-    /// The activity to show; null clears it. The first call connects, so <see cref="ApplicationId"/> may be set after
-    /// the component wakes (added from code); without an id nothing happens.
+    /// The client, created on first use, so <see cref="ApplicationId"/> may be set after the component wakes; null
+    /// without a valid id or the SDK's native library. Registers this executable as how Discord starts the game.
     /// </summary>
-    public void Set(DiscordActivity? activity)
+    public DiscordClient? Client
     {
-        if (_destroyed || (_client is null && ApplicationId.Trim().Length == 0))
+        get
         {
-            return;
-        }
+            if (_client is not null || _off)
+            {
+                return _client;
+            }
 
-        _client ??= new DiscordRichPresence(ApplicationId, GameLog.Factory.CreateLogger<DiscordRichPresence>());
-        _client.Set(activity);
+            if (!ulong.TryParse(ApplicationId.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                _off = true;
+                Log.Info("No Discord application id: Discord is off.");
+                return null;
+            }
+
+            try
+            {
+                var launch = Environment.ProcessPath is { } path ? $"\"{path}\"" : null;
+                _client = new DiscordClient(id, GameLog.Factory.CreateLogger<DiscordClient>(), launch);
+            }
+            catch (DllNotFoundException ex)
+            {
+                _off = true;
+                Log.Warn($"The Discord SDK is not available on this platform: {ex.Message}");
+            }
+
+            return _client;
+        }
     }
+
+    /// <summary>Whether the player signed in with Discord (<see cref="DiscordClient.SignedIn"/>).</summary>
+    public bool SignedIn => _client?.SignedIn == true;
+
+    /// <summary>The activity to show; null clears it (<see cref="DiscordClient.Set"/>).</summary>
+    public void Set(DiscordActivity? activity) => Client?.Set(activity);
+
+    public override void Update() => _client?.Update();
 
     public override void OnDestroy()
     {
-        _destroyed = true;
+        _off = true;
         _client?.Dispose();
         _client = null;
     }

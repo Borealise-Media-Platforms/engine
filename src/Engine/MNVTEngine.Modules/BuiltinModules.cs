@@ -190,10 +190,11 @@ public static class BuiltinModules
         BuildAssets = ["shader:particle-3d"],
     };
 
-    public static ModuleDefinition Discord { get; } = new("discord", "Discord Rich Presence", "Shows what the player does on their Discord profile, through the Discord client on the same machine (local IPC, no native library).")
+    public static ModuleDefinition Discord { get; } = new("discord", "Discord", "Rich Presence, invitations and signing in with Discord for friends (the Discord Social SDK).")
     {
         Requires = ["core"],
-        RuntimeAssemblies = ["MNVTEngine.Discord"],
+        RuntimeAssemblies = ["MNVTEngine.Discord", "MNVTEngine.Discord.Sdk"],
+        NativeLibraries = ["discord_partner_sdk.dll"],
         Components = ["MNVTEngine.DiscordPresence"],
     };
 

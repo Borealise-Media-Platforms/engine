@@ -9,32 +9,33 @@ namespace MNVTEngine.Discord.Tests;
 public sealed class DiscordActivityTests
 {
     [Fact]
-    public void ToJson_KeepsDiscordsLimits()
+    public void ToSdk_KeepsDiscordsLimits()
     {
-        var start = DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000);
-        var json = new DiscordActivity(
+        using var activity = new DiscordActivity(
             Details: new string('a', 200),
             State: "x",
-            Start: start,
+            Start: DateTimeOffset.FromUnixTimeMilliseconds(1_700_000_000_000),
             LargeImage: "logo",
-            PartySize: 0,
             PartyMax: 300,
-            Buttons: [new("One", "https://a"), new("Two", "https://b"), new("Three", "https://c")]).ToJson();
+            PartyId: "club",
+            Buttons: [new("One", "https://a"), new("Two", "https://b"), new("Three", "https://c")]).ToSdk();
 
-        Assert.Equal(128, ((string)json["details"]!).Length);
-        Assert.Null(json["state"]); // Discord refuses text shorter than two characters
-        Assert.Equal(1_700_000_000_000, (long)json["timestamps"]!["start"]!);
-        Assert.Equal("logo", (string)json["assets"]!["large_image"]!);
-        Assert.Null(json["assets"]!["small_image"]);
-        Assert.Equal([1, 300], json["party"]!["size"]!.Select(v => (int)v));
-        Assert.Equal(2, json["buttons"]!.Count());
+        Assert.Equal(128, activity.Details()!.Length);
+        Assert.Null(activity.State()); // Discord refuses text shorter than two characters
+        Assert.Equal(1_700_000_000_000UL, activity.Timestamps()!.Start());
+        Assert.Equal("logo", activity.Assets()!.LargeImage());
+        Assert.Equal((1, 300, "club"), (activity.Party()!.CurrentSize(), activity.Party()!.MaxSize(), activity.Party()!.Id()));
+        Assert.Equal(2, activity.GetButtons().Length);
     }
 
     [Fact]
-    public void ToJson_LeavesOutWhatIsNotSet()
+    public void AJoinSecret_NeedsAParty_AndReplacesTheButtons()
     {
-        var json = new DiscordActivity(Details: "In the Hub").ToJson();
+        using var alone = new DiscordActivity(Details: "In the Hub", JoinSecret: "hub").ToSdk();
+        Assert.Null(alone.Secrets());
 
-        Assert.Equal(["details"], json.Properties().Select(p => p.Name));
+        using var party = new DiscordActivity(PartySize: 3, PartyMax: 300, PartyId: "hub", JoinSecret: "hub", Buttons: [new("Site", "https://a")]).ToSdk();
+        Assert.Equal("hub", party.Secrets()!.Join());
+        Assert.Empty(party.GetButtons());
     }
 }
