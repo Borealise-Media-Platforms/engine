@@ -139,6 +139,10 @@ public partial class UIElement
     /// <summary>This element's own style per state, over everything else.</summary>
     public Dictionary<UIState, UIStyle> StateStyles { get; } = [];
 
+    private static readonly UITheme FallbackTheme = UITheme.Dark; // UITheme.Dark builds a new theme on every read
+    private ResolvedStyle _resolved;
+    private (long Version, UITheme? Theme, UIState State, string? Class, Graphics.Text.Font? DefaultFont, int States) _resolvedKey;
+
     public Color? BackgroundColor { get => Style.Background; set { Style.Background = value; InvalidateVisual(); } }
 
     /// <summary>Painted instead of <see cref="BackgroundColor"/> when set (<see cref="UIStyle.BackgroundGradient"/>).</summary>
@@ -332,7 +336,17 @@ public partial class UIElement
     public void Focus() => Context?.SetFocus(this);
 
     /// <summary>The style for the current state, layered from the theme, classes and this element.</summary>
-    public ResolvedStyle ResolveStyle() => (Context?.Theme ?? UITheme.Dark).Resolve(this, StyleType, State, Context?.DefaultFont);
+    public ResolvedStyle ResolveStyle()
+    {
+        var theme = Context?.Theme ?? FallbackTheme;
+        var key = (UIStyle.Version, theme, State, StyleClass, Context?.DefaultFont, StateStyles.Count);
+        if (_resolvedKey != key)
+        {
+            (_resolved, _resolvedKey) = (theme.Resolve(this, StyleType, State, key.DefaultFont), key);
+        }
+
+        return _resolved;
+    }
 
     public void InvalidateLayout() => Context?.MarkLayoutDirty();
 
@@ -342,8 +356,19 @@ public partial class UIElement
 
     internal bool IsHitTestVisible => HitTestVisible ?? DefaultHitTestVisible;
 
-    internal IEnumerable<UIElement> ChildrenInDrawOrder() =>
-        _children.Count < 2 || _children.All(c => c.ZIndex == _children[0].ZIndex) ? _children : _children.OrderBy(c => c.ZIndex);
+    /// <summary>The children back to front: the list itself unless a <see cref="ZIndex"/> reorders them (no copy, per frame).</summary>
+    internal IReadOnlyList<UIElement> ChildrenInDrawOrder()
+    {
+        for (var i = 1; i < _children.Count; i++)
+        {
+            if (_children[i].ZIndex != _children[0].ZIndex)
+            {
+                return [.. _children.OrderBy(c => c.ZIndex)];
+            }
+        }
+
+        return _children;
+    }
 
     internal void Attach(UIContext? context)
     {

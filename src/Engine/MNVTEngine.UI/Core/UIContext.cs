@@ -194,6 +194,17 @@ public sealed partial class UIContext : IDisposable
         }
     }
 
+    private static int CountTree(UIElement element)
+    {
+        var count = 1;
+        foreach (var child in element.Children)
+        {
+            count += CountTree(child);
+        }
+
+        return count;
+    }
+
     /// <summary>Recomputes layout now if anything changed (normally done by <see cref="Update"/>).</summary>
     public void LayoutIfDirty()
     {
@@ -209,7 +220,7 @@ public sealed partial class UIContext : IDisposable
         LayoutEngine.Layout(Overlay, viewport);
         Statistics.LayoutPasses++;
         Statistics.LastLayoutMilliseconds = watch.Elapsed.TotalMilliseconds;
-        Statistics.Elements = Root.Descendants().Count() + Overlay.Descendants().Count(); // structure changes dirty layout
+        Statistics.Elements = CountTree(Root) + CountTree(Overlay); // structure changes dirty layout
         VisualDirty = true;
     }
 
@@ -370,7 +381,7 @@ public sealed partial class UIContext : IDisposable
         }
 
         point = element.UndoOwnTransform(point); // into the element's layout space (it may be moved or scaled)
-        var children = element.ChildrenInDrawOrder().ToList();
+        var children = element.ChildrenInDrawOrder();
         for (var i = children.Count - 1; i >= 0; i--)
         {
             if (HitTest(children[i], point) is { } hit)

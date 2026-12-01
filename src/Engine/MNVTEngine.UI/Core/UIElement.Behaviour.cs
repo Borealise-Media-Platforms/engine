@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Mathematics;
 
@@ -163,7 +163,7 @@ public sealed partial class UITheme
     internal ResolvedStyle Resolve(UIElement element, string type, UIState state, Graphics.Text.Font? defaultFont)
     {
         var style = new UIStyle();
-        style.Apply(Find("UIElement"));
+        style.Layer(Find("UIElement"));
         Layer(style, type, state);
         if (element.StyleClass is { Length: > 0 } classes)
         {
@@ -173,12 +173,12 @@ public sealed partial class UITheme
             }
         }
 
-        style.Apply(element.Style);
+        style.Layer(element.Style);
         foreach (var (flag, own) in element.StateStyles)
         {
             if (flag != UIState.Normal && (state & flag) == flag)
             {
-                style.Apply(own);
+                style.Layer(own);
             }
         }
 
@@ -201,12 +201,12 @@ public sealed partial class UITheme
 
     private void Layer(UIStyle style, string selector, UIState state)
     {
-        style.Apply(Find(selector));
+        style.Layer(Find(selector));
         foreach (var (flag, suffix) in StateSuffixes)
         {
             if ((state & flag) != 0)
             {
-                style.Apply(Find(selector + suffix));
+                style.Layer(Find(selector + suffix));
             }
         }
     }

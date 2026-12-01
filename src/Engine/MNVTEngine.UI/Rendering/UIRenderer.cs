@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using System.Runtime.CompilerServices;
 using MNVTEngine.Graphics;
@@ -165,9 +165,10 @@ public sealed class UIRenderer : IDisposable
         PushOwnClip(element, painter, transformed);
         element.Paint(painter, style);
         PopOwnClip(painter, transformed);
-        foreach (var child in element.ChildrenInDrawOrder())
+        var children = element.ChildrenInDrawOrder();
+        for (var i = 0; i < children.Count; i++) // indexed: no enumerator per element per frame
         {
-            Paint(child, painter, ref visible);
+            Paint(children[i], painter, ref visible);
         }
 
         PushOwnClip(element, painter, transformed);

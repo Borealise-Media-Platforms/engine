@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-01.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Mathematics;
@@ -27,47 +27,63 @@ public enum UIState
 /// </summary>
 public sealed class UIStyle
 {
-    public Color? Background { get; set; }
+    /// <summary>
+    /// Bumped by every change to any style (and to a theme's selectors): elements keep their resolved style until it
+    /// moves, so layout and painting do not layer styles again for every element on every pass.
+    /// </summary>
+    public static long Version { get; internal set; }
+
+    public Color? Background { get; set { field = value; Version++; } }
 
     /// <summary>A gradient painted instead of <see cref="Background"/>; null for the plain color.</summary>
-    public Gradient? BackgroundGradient { get; set; }
+    public Gradient? BackgroundGradient { get; set { field = value; Version++; } }
 
     /// <summary>Frosted glass: what is behind the box, blurred, under its background (which should be translucent).</summary>
-    public bool? Backdrop { get; set; }
+    public bool? Backdrop { get; set { field = value; Version++; } }
 
-    public Color? Foreground { get; set; }
+    public Color? Foreground { get; set { field = value; Version++; } }
 
-    public Color? BorderColor { get; set; }
+    public Color? BorderColor { get; set { field = value; Version++; } }
 
-    public float? BorderWidth { get; set; }
+    public float? BorderWidth { get; set { field = value; Version++; } }
 
-    public float? CornerRadius { get; set; }
+    public float? CornerRadius { get; set { field = value; Version++; } }
 
     /// <summary>Accent: slider fill, checkbox mark, caret, selection, focus ring.</summary>
-    public Color? Accent { get; set; }
+    public Color? Accent { get; set { field = value; Version++; } }
 
-    public Font? Font { get; set; }
+    public Font? Font { get; set { field = value; Version++; } }
 
-    public float? FontSize { get; set; }
+    public float? FontSize { get; set { field = value; Version++; } }
 
-    public Thickness? Padding { get; set; }
+    public Thickness? Padding { get; set { field = value; Version++; } }
 
     /// <summary>Multiplies the element's (and its children's) alpha.</summary>
-    public float? Opacity { get; set; }
+    public float? Opacity { get; set { field = value; Version++; } }
 
     /// <summary>Drop shadow color (offset below-right by <see cref="ShadowOffset"/>); null for none.</summary>
-    public Color? Shadow { get; set; }
+    public Color? Shadow { get; set { field = value; Version++; } }
 
-    public Vector2? ShadowOffset { get; set; }
+    public Vector2? ShadowOffset { get; set { field = value; Version++; } }
 
     /// <summary>Copies every property set on <paramref name="other"/> over this style.</summary>
     public UIStyle Apply(UIStyle? other)
     {
+        var version = Version;
+        Layer(other);
+        Version = version + (other is null ? 0 : 1);
+        return this;
+    }
+
+    /// <summary><see cref="Apply"/> onto a style nobody else holds: no change to announce (style resolution).</summary>
+    internal void Layer(UIStyle? other)
+    {
         if (other is null)
         {
-            return this;
+            return;
         }
 
+        var version = Version; // the setters below count changes; this style is private to its caller
         Background = other.Background ?? Background;
         BackgroundGradient = other.BackgroundGradient ?? BackgroundGradient;
         Backdrop = other.Backdrop ?? Backdrop;
@@ -82,7 +98,7 @@ public sealed class UIStyle
         Opacity = other.Opacity ?? Opacity;
         Shadow = other.Shadow ?? Shadow;
         ShadowOffset = other.ShadowOffset ?? ShadowOffset;
-        return this;
+        Version = version;
     }
 
     public UIStyle Clone() => new UIStyle().Apply(this);
@@ -120,7 +136,7 @@ public sealed partial class UITheme
     public string Name { get; }
 
     /// <summary>Used when nothing sets a font (the context's default font, normally the built-in one).</summary>
-    public float DefaultFontSize { get; set; } = 18f;
+    public float DefaultFontSize { get; set { field = value; UIStyle.Version++; } } = 18f;
 
     public IReadOnlyDictionary<string, UIStyle> Styles => _styles;
 
@@ -132,11 +148,16 @@ public sealed partial class UITheme
             if (!_styles.TryGetValue(selector, out var style))
             {
                 _styles[selector] = style = new UIStyle();
+                UIStyle.Version++;
             }
 
             return style;
         }
-        set => _styles[selector] = value ?? throw new ArgumentNullException(nameof(value));
+        set
+        {
+            _styles[selector] = value ?? throw new ArgumentNullException(nameof(value));
+            UIStyle.Version++;
+        }
     }
 
     /// <summary>Dark theme: near-black panels, light text, blue accent.</summary>
