@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Discord;
 using MNVTEngine.Scenes;
@@ -43,6 +44,15 @@ public sealed class DiscordPresence : Component
             {
                 _off = true;
                 Log.Info("No Discord application id: Discord is off.");
+                return null;
+            }
+
+            // Checked before the SDK's types are touched: a client made without the library fails in its constructor,
+            // and its finalizer then calls into the missing library and takes the process down (Android has no build).
+            if (!NativeLibrary.TryLoad(global::Discord.Sdk.NativeMethods.LibraryName, typeof(global::Discord.Sdk.Client).Assembly, null, out _))
+            {
+                _off = true;
+                Log.Warn("The Discord SDK is not available on this platform: Discord is off.");
                 return null;
             }
 
