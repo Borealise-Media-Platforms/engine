@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using MNVTEngine.Modules;
 
@@ -18,7 +18,7 @@ public class ModuleBoundaryTests
 
     // Engine projects that are not part of a module: the game executable, which hosts the modules, and the tools model
     // import and shader compilation (exported games read imported models and precompiled SPIR-V).
-    private static readonly string[] NotInAModule = ["MNVTEngine.GameHost", "MNVTEngine.CrashHandler", "MNVTEngine.Browser.Host", "MNVTEngine.Assets.Models", "MNVTEngine.Graphics.Vulkan.ShaderCompiler"]; // hosts (the game, its crash handler and browser host processes) and build tooling
+    private static readonly string[] NotInAModule = ["MNVTEngine.GameHost", "MNVTEngine.GameHost.Android", "MNVTEngine.CrashHandler", "MNVTEngine.Browser.Host", "MNVTEngine.Assets.Models", "MNVTEngine.Graphics.Vulkan.ShaderCompiler"]; // hosts (the game on the desktop and on Android, its crash handler and browser host processes) and build tooling
 
     /// <summary>
     /// References that cross module boundaries today. Each must be removed, not added to: the test fails for a new

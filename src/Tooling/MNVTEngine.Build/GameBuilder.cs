@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -105,6 +105,7 @@ public sealed partial class GameBuilder(ILogger logger)
         var output = ResolveOutput(project, profile, options, diagnostics);
         // Browser builds compile the game's code in, as ahead-of-time builds do, and ship plain packages (WebExport).
         var web = WebExport.IsWeb(profile);
+        var android = AndroidExport.IsAndroid(profile); // the desktop's packages, in an APK (AndroidExport)
         var compiledIn = web || profile.ScriptingBackend == "aot";
         profile.Encrypt &= !web;
         ScriptProject? scripts = null;
@@ -230,6 +231,7 @@ public sealed partial class GameBuilder(ILogger logger)
         string? scriptsAssembly = null;
         List<string> modules;
         long? browserHostBytes = null;
+        string? apkBootstrap = null, apkPackageKey = null;
         var aot = profile.ScriptingBackend == "aot" && !web; // a browser build is never a native executable
 
         // Obfuscate the game's compiled assembly. Reads the original (the registry above is loaded from it, and the
@@ -315,6 +317,11 @@ public sealed partial class GameBuilder(ILogger logger)
                 diagnostics.AddRange(LinuxExport.Check(profile, linuxModules, OperatingSystem.IsLinux()));
             }
 
+            if (android && content.Modules is { } androidModules)
+            {
+                diagnostics.AddRange(AndroidExport.Check(profile, androidModules));
+            }
+
             LogContent(logger, content.AssetCount, content.ScriptCount, content.Shaders);
             LogUsage(logger, content);
             if (diagnostics.HasErrors())
@@ -338,15 +345,17 @@ public sealed partial class GameBuilder(ILogger logger)
             var moduleList = modules;
             version.Update(c => c with { Profile = content.Modules.Profile.Id(), Modules = moduleList });
             var embeddedKey = profile.Encrypt ? EmbeddedPackageKey.Encode(key, buildId.ToByteArray()) : null;
+            (apkBootstrap, apkPackageKey) = (bootstrap, embeddedKey); // the APK is built around the finished data folder (step 5)
             diagnostics.AddRange(web
                 ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
+                : android ? []
                 : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version, cancellationToken).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
             }
 
-            if (!web)
+            if (!web && !android)
             {
                 GamePackager.ArrangeLayout(stage, executableName);
             }
@@ -436,6 +445,19 @@ public sealed partial class GameBuilder(ILogger logger)
             return Fail(profile);
         }
 
+        // 5. Android: the APK, with the validated data folder in its assets, is the whole output.
+        if (android)
+        {
+            diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
+                work, data, stage, apkBootstrap!, version, cancellationToken).ConfigureAwait(false));
+            if (diagnostics.HasErrors())
+            {
+                return Fail(profile);
+            }
+
+            Directory.Delete(data, recursive: true);
+        }
+
         try
         {
             ReplaceOutput(stage, output);
@@ -453,7 +475,11 @@ public sealed partial class GameBuilder(ILogger logger)
         BuildReport.Write(BuildReport.Create(new BuildReportInput(project, profile, compiled!, modules.Contains("devtools"), diagnostics) { PackageDirectory = output, Pruning = pruning, ScriptingBackend = profile.ScriptingBackend, BrowserHostBytes = browserHostBytes, Version = version.Info }), reportPath);
         LogReport(logger, reportPath);
 
-        if (options.TestRunFrames is not null && web)
+        if (options.TestRunFrames is not null && android)
+        {
+            diagnostics.Add(BuildDiagnostic.Warning("MNVB130", "Android builds are not test-run; install the APK on a device or emulator (adb install)."));
+        }
+        else if (options.TestRunFrames is not null && web)
         {
             diagnostics.Add(BuildDiagnostic.Warning("MNVB126", "Browser builds are not test-run; serve the output folder over http and open index.html."));
         }
@@ -470,7 +496,7 @@ public sealed partial class GameBuilder(ILogger logger)
             }
         }
 
-        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : GameTargets.Executable(executableName, profile.Target)), diagnostics, watch.Elapsed);
+        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : android ? AndroidExport.ApkFile(executableName) : GameTargets.Executable(executableName, profile.Target)), diagnostics, watch.Elapsed);
     }
 
     /// <summary>
@@ -857,6 +883,10 @@ public sealed partial class GameBuilder(ILogger logger)
         }
     }
 
+    /// <summary>An Android build's output: its APK alone, and the build report beside the folder.</summary>
+    private static bool IsAndroidBuild(string output) =>
+        File.Exists(BuildReport.PathFor(output)) && Directory.EnumerateFileSystemEntries(output).All(e => e.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && File.Exists(e));
+
     /// <summary>Refuses output folders that would destroy something other than a previous build.</summary>
     private static string? ResolveOutput(GameProject project, BuildProfile profile, BuildOptions options, List<BuildDiagnostic> diagnostics)
     {
@@ -880,7 +910,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
 
         if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any()
-            && GamePackage.FindDataDirectory(output) is null)
+            && GamePackage.FindDataDirectory(output) is null && !IsAndroidBuild(output))
         {
             diagnostics.Add(BuildDiagnostic.Error("MNVB104", $"Output folder '{output}' is not empty and does not contain a previous build; refusing to overwrite it."));
             return null;

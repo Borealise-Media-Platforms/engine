@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 namespace MNVTEngine.Runtime;
 
@@ -13,6 +13,9 @@ public static class GameTargets
 {
     public const string Windows = "win-x64";
     public const string Linux = "linux-x64";
+
+    /// <summary>An APK for arm64 devices and x86_64 emulators (not a .NET runtime identifier: the app has both).</summary>
+    public const string Android = "android";
 
     private static readonly Dictionary<string, string> LinuxNames = new(StringComparer.OrdinalIgnoreCase)
     {

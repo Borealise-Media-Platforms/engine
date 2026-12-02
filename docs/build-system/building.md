@@ -82,7 +82,7 @@ Profiles live in the `.mnvtproj` file. A project without profiles gets `debug` a
 |---|---|---|
 | `name` | required | Unique. Letters, digits, `_ - .` |
 | `configuration` | `Release` | `Debug` or `Release` |
-| `target` | `win-x64` | .NET runtime identifier: `win-x64`, `linux-x64` (see [Linux](#linux)), or `browser-wasm` (`web` for short) for 2D games in a web page, see [web export](web-export.md). |
+| `target` | `win-x64` | .NET runtime identifier: `win-x64`, `linux-x64` (see [Linux](#linux)), `browser-wasm` (`web` for short) for 2D games in a web page, see [web export](web-export.md), or `android` for an APK, see [Android export](android-export.md). |
 | `outputDirectory` | `Builds/<name>` | Relative to the project. It may not escape the project folder. |
 | `executableName` | the project name without spaces or symbols | It must differ from the C# scripts assembly name. |
 | `console` | true for Debug, false for Release | Shows a console window with the log. |
@@ -256,7 +256,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 ### Platform requirements
 
 - Windows 10/11 x64.
-- A GPU and driver with **Vulkan 1.4**. `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. Without them the game logs the reason and exits with code 4.
+- A GPU and driver with **Vulkan 1.3** (1.4 with push descriptors is used when present). `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. Without them the game logs the reason and exits with code 4.
 - Nothing else needs to be installed: the .NET runtime, `glfw3.dll` and `vma.dll` (and `soft_oal.dll` when the game uses audio) ship in `Dependencies/`. The shader compiler (shaderc) does not: games run on SPIR-V precompiled at build time, and the validator rejects shaderc in a package (MNVB507). Without an audio device the game runs silently.
 - Shaders compile on first run and are cached with the driver's pipeline cache in `%LOCALAPPDATA%\MNVTEngine\GpuCache\<game>`.
 
@@ -290,7 +290,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 
 | Range | Stage |
 |---|---|
-| MNVB1xx | Project, profile, output folder and key (`100` load, `101` unknown profile, `102` configuration, `103` target, `104` output folder, `105` name clash, `106` engine not found, `107` key created, `108` invalid key file, `109` a project from before [project profiles](../engine/project-profiles.md) mixes 2D and 3D content, `110` warning: building a project from before profiles with its inferred profile, `111` unknown or unavailable scripting backend, `112` signing key unreadable, `113` signing key inside `Assets/`, `114` warning: Release build signed with the development key, `115` invalid DLC name or folder, `116` warning: DLC key file written, for the server only, `120` engine version could not be resolved, `122` invalid bundle root, kind or name, `123` an asset a bundle cannot hold (scripts, refused types), `124` warning: a bundle references an asset that is not in the project, `121` warning: engine built without Git metadata) |
+| MNVB1xx | Project, profile, output folder and key (`100` load, `101` unknown profile, `102` configuration, `103` target, `104` output folder, `105` name clash, `106` engine not found, `107` key created, `108` invalid key file, `109` a project from before [project profiles](../engine/project-profiles.md) mixes 2D and 3D content, `110` warning: building a project from before profiles with its inferred profile, `111` unknown or unavailable scripting backend, `112` signing key unreadable, `113` signing key inside `Assets/`, `114` warning: Release build signed with the development key, `115` invalid DLC name or folder, `116` warning: DLC key file written, for the server only, `120` engine version could not be resolved, `122` invalid bundle root, kind or name, `123` an asset a bundle cannot hold (scripts, refused types), `124` warning: a bundle references an asset that is not in the project, `128` a module without an Android build, `129` ahead-of-time scripts in an Android build, `130` warning: Android builds are not run, `121` warning: engine built without Git metadata) |
 | MNVB2xx | Content (`209` created a missing `.meta`, `201` asset index, `202` unreadable, `203` import settings, `204`/`205` import errors and warnings, `206` missing referenced asset, `207`/`208` scene and prefab loading, `220`/`221` model import errors and warnings, `222` model without an artifact, `223` warning: an unreferenced scene, prefab or audio clip is not shipped, `224` warning: no streaming proxy for a texture) |
 | MNVB3xx, CSxxxx | C# scripts (`301` scripts project missing; compiler errors keep their `CS` codes and source positions) |
 | MNV1xxx–3xxx | `.mnvts` errors from the compiler; see the [language reference](../scripting/language.md) |
@@ -337,7 +337,7 @@ needed, and the first export restores the engine's third-party packages from nug
 
 ## Limitations
 
-- Only `win-x64`, `linux-x64` and `browser-wasm` ([web export](web-export.md)) are supported. Other runtime identifiers are rejected (`MNVB103`).
+- Only `win-x64`, `linux-x64`, `browser-wasm` ([web export](web-export.md)) and `android` ([Android export](android-export.md)) are supported. Other runtime identifiers are rejected (`MNVB103`).
 
 ## Linux
 

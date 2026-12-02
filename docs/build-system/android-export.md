@@ -1,0 +1,63 @@
+# Android export
+
+`mnvt build <project> --target android` (or `"target": "android"` in a profile) exports a game as one APK. The APK
+runs on arm64 phones and on x86_64 emulators with Android 10 (API 29) or later and Vulkan 1.3.
+
+```bash
+scripts\mnvt.cmd build samples/Platformer --target android --output Builds/android
+adb install -r Builds/android/Platformer.apk
+adb logcat -s MNVTEngine:V AndroidRuntime:E DOTNET:E      # the game's log
+```
+
+## Toolchain
+
+- The .NET `android` workload: `dotnet workload install android`.
+- The Android SDK and a JDK. Set `ANDROID_HOME` and `JAVA_HOME`. Without them the build looks in
+  `%LOCALAPPDATA%\Android\Sdk` and `%LOCALAPPDATA%\Android\jdk`, where the workload's installer puts them:
+  `dotnet build -t:InstallAndroidDependencies -f net11.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
+- The engine's sources: the build publishes `src/Engine/MNVTEngine.GameHost.Android` (`MNVB401` without it).
+
+A build takes several minutes and makes a debug-signed APK. Sign it yourself before uploading it to a store.
+
+## What the APK contains
+
+The host is `MNVTEngine.GameHost.Android`, a .NET for Android app. It runs on CoreCLR, so the game's C# loads from its
+signed packages at run time, the same way as on the desktop (`jit` scripting backend only, `MNVB129` for `aot`). Like
+the desktop host, it references only the game's modules (`ModuleBootstrap`).
+
+- `<Game>_Data` (package.json, package.sig, the packages) goes into the APK's assets. On the first start, and after an
+  update changes package.json, the host copies the folder to the app's files directory and loads it from there
+  (`GameData`).
+- `GameActivity` is a full-screen landscape activity holding one `GameView` (a `SurfaceView`). The game runs on its own
+  thread (`GameThread`) inside a `HostedWindow`. The activity gives that thread the `ANativeWindow` whenever Android
+  creates one, and takes it away when Android destroys it.
+- Rendering is the Vulkan backend on `VK_KHR_android_surface` (`NativeWindowSurface`). In the background, the game
+  thread calls `VulkanGraphicsDevice.ReleaseSurface` and pauses. On return it draws to the new window. The swapchain
+  uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
+- Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built
+  with the NDK, because Silk.NET's native package has no Android build:
+
+  ```bash
+  cmake -S openal-soft-1.23.1 -B build -G "Unix Makefiles" -DCMAKE_MAKE_PROGRAM=%NDK%\prebuilt\windows-x86_64\bin\make.exe ^
+    -DCMAKE_TOOLCHAIN_FILE=%NDK%\build\cmake\android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 ^
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DALSOFT_REQUIRE_OPENSL=ON -DLIBTYPE=SHARED -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF ^
+    -DALSOFT_TESTS=OFF -DALSOFT_INSTALL=OFF -DCMAKE_BUILD_TYPE=Release
+  cmake --build build && llvm-strip build/libopenal.so
+  ```
+
+- Logs go to logcat under the `MNVTEngine` tag, and to the `Logs` folder in the app's files directory.
+
+## Input
+
+- The first finger acts as the mouse: the left button, at the finger's position.
+- Keys from a hardware keyboard, or the emulator's, map to `Key`. Back is Escape.
+- While a UI text field has focus (`InputState.TextEntry`), the on-screen keyboard is shown. Its text arrives as typed
+  text. Its delete arrives as Backspace and its action key as Enter.
+
+## Not available
+
+- Modules with native code that has no Android build: `browser`, `browser.audio`, `browser.2d`, `browser.3d` and
+  `devtools` (`MNVB128`).
+- Running the build (`mnvt build --run`): install the APK with `adb` (`MNVB130`).
+- Multi-touch and gestures: only the first finger counts. Portrait orientation.
+- The Discord SDK has no Android library: Discord presence turns itself off.

@@ -1,0 +1,168 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-02.
+
+using System.Diagnostics;
+using MNVTEngine.Core.Logging;
+using MNVTEngine.Graphics.Vulkan;
+using MNVTEngine.Platform;
+
+namespace MNVTEngine.GameHost;
+
+/// <summary>
+/// The game's own thread: it starts the game once the first window exists and runs a frame after another. Android
+/// takes the window away whenever the app leaves the screen; <see cref="WindowDestroyed"/> waits until this thread has
+/// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>), and the game pauses until the next window comes.
+/// </summary>
+internal sealed class GameThread(string baseDirectory, AndroidInput input, GameView view, Action<int> exited)
+{
+    private readonly object _lock = new(); // with Monitor.Wait, so not a Lock
+    private readonly Thread _thread = new(static state => ((GameThread)state!).Run()) { Name = "Game", IsBackground = true };
+    private nint _window; // ANativeWindow*, owned by the activity
+    private int _width, _height;
+    private bool _windowChanged, _sizeChanged, _release, _quit;
+    private VulkanGraphicsDevice? _device;
+
+    public void Start() => _thread.Start(this);
+
+    public void WindowCreated(nint window)
+    {
+        lock (_lock)
+        {
+            (_window, _windowChanged) = (window, true);
+            Monitor.PulseAll(_lock);
+        }
+    }
+
+    public void WindowResized(int width, int height)
+    {
+        lock (_lock)
+        {
+            (_width, _height, _sizeChanged) = (width, height, true);
+            Monitor.PulseAll(_lock);
+        }
+    }
+
+    /// <summary>Returns once the game no longer uses the window, so the activity may release it.</summary>
+    public void WindowDestroyed()
+    {
+        lock (_lock)
+        {
+            _release = true;
+            Monitor.PulseAll(_lock);
+            while (_release && _thread.IsAlive)
+            {
+                Monitor.Wait(_lock, 100);
+            }
+
+            _window = 0;
+        }
+    }
+
+    public void Quit()
+    {
+        lock (_lock)
+        {
+            _quit = true;
+            Monitor.PulseAll(_lock);
+        }
+    }
+
+    private void Run()
+    {
+        // Wait for the first window and its size: the device is made on it.
+        nint window;
+        lock (_lock)
+        {
+            while ((_window == 0 || _width == 0) && !_quit)
+            {
+                Monitor.Wait(_lock);
+            }
+
+            if (_quit)
+            {
+                return;
+            }
+
+            (window, _windowChanged, _sizeChanged) = (_window, false, false);
+        }
+
+        using var hub = new LogHub().AddSink(new LogcatSink());
+        using var surface = new NativeWindowSurface(window);
+        HostedWindow? hosted = null;
+        var exitCode = 0;
+        Task<int>? game = null;
+        try
+        {
+            game = GameStartup.RunAsync([], baseDirectory, hub, tools: null, _ => surface,
+                options =>
+                {
+                    hosted = new HostedWindow(options, surface);
+                    hosted.CloseAsked += Quit;
+                    hosted.Resize(_width, _height, _width, _height);
+                    return hosted;
+                },
+                device => _device = device);
+            if (!game.IsCompleted && hosted is not null)
+            {
+                Frames(hosted, surface);
+                hosted.Stop();
+            }
+
+            exitCode = game.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _release = false; // nothing holds the window any more
+                Monitor.PulseAll(_lock);
+            }
+
+            exited(game is null ? 1 : exitCode);
+        }
+    }
+
+    private void Frames(HostedWindow hosted, NativeWindowSurface surface)
+    {
+        var clock = Stopwatch.StartNew();
+        var paused = false;
+        while (true)
+        {
+            lock (_lock)
+            {
+                if (_release)
+                {
+                    _device?.ReleaseSurface();
+                    (_release, paused) = (false, true);
+                    Monitor.PulseAll(_lock);
+                }
+
+                while (paused && !_windowChanged && !_quit)
+                {
+                    Monitor.Wait(_lock);
+                }
+
+                if (_quit)
+                {
+                    return;
+                }
+
+                if (_windowChanged)
+                {
+                    (surface.Window, _windowChanged, paused) = (_window, false, false);
+                }
+
+                if (_sizeChanged)
+                {
+                    hosted.Resize(_width, _height, _width, _height);
+                    _sizeChanged = false;
+                }
+            }
+
+            input.Drain(hosted);
+            hosted.Frame(clock.Elapsed.TotalSeconds);
+            view.ShowKeyboard(hosted.Input.TextEntry);
+        }
+    }
+}

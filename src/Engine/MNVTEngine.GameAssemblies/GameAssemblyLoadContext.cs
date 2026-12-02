@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-03.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Reflection;
 using System.Runtime.Loader;
@@ -47,7 +47,22 @@ public sealed class GameAssemblyLoadContext : AssemblyLoadContext
             || Default.Assemblies.Any(a => string.Equals(a.GetName().Name, simpleName, StringComparison.OrdinalIgnoreCase))
             || PlatformAssemblies.Value.Contains(simpleName)
             || File.Exists(Path.Combine(AppContext.BaseDirectory, simpleName + ".dll"))
-            || File.Exists(Path.Combine(AppContext.BaseDirectory, ManagedDependenciesFolder, simpleName + ".dll"));
+            || File.Exists(Path.Combine(AppContext.BaseDirectory, ManagedDependenciesFolder, simpleName + ".dll"))
+            || (OperatingSystem.IsAndroid() && ShippedInApp(assemblyName));
+    }
+
+    /// <summary>Android: the app's assemblies are inside its APK, not files, and load by name in the default context.</summary>
+    private static bool ShippedInApp(AssemblyName assemblyName)
+    {
+        try
+        {
+            Default.LoadFromAssemblyName(assemblyName);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false; // not the app's: the game's own, from its package
+        }
     }
 
     /// <summary>Loads an assembly (and its .pdb, for stack traces with line numbers) without locking the files.</summary>

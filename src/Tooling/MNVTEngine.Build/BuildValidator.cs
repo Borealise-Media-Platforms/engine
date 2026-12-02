@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -79,6 +79,14 @@ public static class BuildValidator
         catch (SerializationException ex)
         {
             diagnostics.Add(BuildDiagnostic.Error("MNVB502", ex.Message, ex.SourceName));
+            return diagnostics;
+        }
+
+        if (package.Target == AndroidExport.Target)
+        {
+            // Validated before the APK is built around it: the data folder alone, the host is the APK's.
+            ValidateFiles(gameDirectory, package, diagnostics);
+            ValidateContent(gameDirectory, data, package, keys, diagnostics);
             return diagnostics;
         }
 
@@ -370,7 +378,8 @@ public static class BuildValidator
         var where = $"{dataFolder}/{string.Join(", ", package.PackageFiles)}";
         var host = Path.Combine(gameDirectory, package.ExecutableName + ".dll");
         PackageVerificationKey? signer = null;
-        var compiledHost = package.ScriptingBackend == "aot" || package.Target == WebExport.Target; // keys compiled into native code or WebAssembly
+        // Keys compiled into native code or WebAssembly, or put into the Android app after this check.
+        var compiledHost = package.ScriptingBackend == "aot" || package.Target == WebExport.Target || package.Target == AndroidExport.Target;
         try
         {
             if (!compiledHost)
@@ -397,7 +406,7 @@ public static class BuildValidator
         else if (signer is null && compiledHost)
         {
             // The public key is compiled into the native executable (or the browser host); packages are checked against whichever key signed them.
-            diagnostics.Add(new BuildDiagnostic(BuildSeverity.Info, "MNVB519","Signatures checked for consistency only: an ahead-of-time or browser game's verification key is compiled into its host; run the game for the full check.", where));
+            diagnostics.Add(new BuildDiagnostic(BuildSeverity.Info, "MNVB519","Signatures checked for consistency only: an ahead-of-time, browser or Android game's verification key is compiled into its host; run the game for the full check.", where));
         }
 
         if (keys is null)

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>A modular 2D and 3D game engine in C#, built on Vulkan 1.4 and .NET 11.</strong><br>
+  <strong>A modular 2D and 3D game engine in C#, built on Vulkan and .NET 11.</strong><br>
   Write gameplay in C# or in its own scripting language, edit it live, and ship games whose content is sealed in signed packages.
 </p>
 
@@ -14,7 +14,7 @@
   <a href="https://github.com/notnorelock/MNVTEngine/actions/workflows/build.yml"><img src="https://github.com/notnorelock/MNVTEngine/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4.svg" alt=".NET 11">
-  <img src="https://img.shields.io/badge/Vulkan-1.4-AC162C.svg" alt="Vulkan 1.4">
+  <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4.svg" alt="Windows x64">
 </p>
 
@@ -40,7 +40,7 @@
 
 | Area | What you get |
 |---|---|
-| Rendering | Vulkan 1.4 backend (Silk.NET, VMA, shaderc): sprites, meshes, instancing, skinning and blend shapes, PBR materials, directional, point and spot shadows, tone mapping, texture streaming, 2D lighting |
+| Rendering | Vulkan 1.3+ backend (Silk.NET, VMA, shaderc): sprites, meshes, instancing, skinning and blend shapes, PBR materials, directional, point and spot shadows, tone mapping, texture streaming, 2D lighting |
 | World | Hybrid ECS with a GameObject API, scenes and prefabs, tilemaps, sprite animation, particle systems in 2D and 3D, terrain with roads, rivers and foliage |
 | Physics | Box2D for 2D, BepuPhysics v2 for 3D: rigidbodies, colliders, callbacks, ray casts, character collision |
 | Audio | OpenAL output with spatial audio, a mixer with buses and effects, streamed decoding |
@@ -52,7 +52,7 @@
 
 ## Quick start
 
-You need the .NET 11 SDK (pinned in `global.json`), Windows x64, and a GPU and driver with Vulkan 1.4. The
+You need the .NET 11 SDK (pinned in `global.json`), Windows x64, and a GPU and driver with Vulkan 1.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
@@ -95,7 +95,7 @@ scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux (run with d
 scripts\Package-Release.ps1 -Zip       # release without sources (after build.cmd Release): editor, mnvt, engine packages
 ```
 
-GPU tests need a Vulkan 1.4 device and skip without one. Every push builds and tests on GitHub Actions. Releases are
+GPU tests need a Vulkan 1.3 device and skip without one. Every push builds and tests on GitHub Actions. Releases are
 published from a manual run of the same workflow ([versioning](docs/architecture/versioning.md)).
 
 ## Repository
@@ -142,6 +142,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [WebGL2 backend for browser builds (2D)](docs/graphics/webgl.md)
 - [Web platform: canvas window, DOM input, browser frame loop](docs/engine/web-platform.md)
 - [Web export: 2D games as a static site (`--target web`)](docs/build-system/web-export.md)
+- [Android export: an APK for phones and emulators (`--target android`)](docs/build-system/android-export.md)
 - [Meshes, 3D cameras and 3D rendering](docs/graphics/meshes.md) ([3D plan](docs/graphics/3d-plan.md), [acceptance](docs/graphics/3d-acceptance.md))
 - [Materials, lighting and shadows](docs/graphics/materials-and-lighting.md)
 - [Game UI, text, fonts, splash and loading screens](docs/ui/ui-system.md) [reactivity](docs/ui/reactivity.md) and [components and the design system](docs/ui/components.md), [screens and navigation](docs/ui/screens.md)
