@@ -12,7 +12,8 @@ Gameplay reads input in one of two ways:
 Before scripts run, the `UISystem` updates the game UI. Two things it handles hide input from gameplay for that frame:
 
 - **Focus and pointer.** A focused text field takes the keyboard, and a pointer over UI takes the mouse
-  (`InputState.CaptureForUI`).
+  (`InputState.CaptureForUI`). `InputState.TextEntry` tells hosts without a keyboard that a field wants text: the
+  Android host shows the on-screen keyboard while it is true.
 - **Keys the UI used.** Examples are Escape closing a dialog or letting go of a focused field, Enter or Space clicking
   a focused button, and any key a handler marked `Handled`. These keys stay hidden from gameplay until they are
   released (`InputState.TakeForUI`).

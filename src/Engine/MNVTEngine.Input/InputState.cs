@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using MNVTEngine.Mathematics;
 
@@ -50,6 +50,12 @@ public sealed class InputState
 
     /// <summary>True while the debug UI or the game UI owns the keyboard: gameplay key queries read as released.</summary>
     public bool KeyboardCaptured => KeyboardHidden;
+
+    /// <summary>
+    /// A focused game UI text field takes typing this frame (<see cref="CaptureForUI"/>). Hosts without a keyboard
+    /// (Android) show an on-screen one while it is true.
+    /// </summary>
+    public bool TextEntry => _uiKeyboard;
 
     /// <summary>True while the debug UI or the game UI owns the mouse: button and wheel queries read as idle (the position stays visible).</summary>
     public bool MouseCaptured => MouseHidden;
