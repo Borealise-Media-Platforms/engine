@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
@@ -130,7 +130,7 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
                 _surface = CreateSurface();
             }
 
-            Context = new VulkanContext(_instance, _surface, _khrSurface, options.ResolvePreferredDevice(), logger);
+            Context = new VulkanContext(_instance, _surface, _khrSurface, options.ResolvePreferredDevice(), options.PushDescriptors, logger);
             _allocator = new GpuAllocator(Context);
             _compiler = new ShaderCompiler(options.ShaderCacheDirectory, logger, options.PrecompiledShaders, options.ShaderCompiler?.Invoke());
             _pipelines = new PipelineFactory(Context, options.PipelineCachePath, logger);
@@ -284,6 +284,28 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
         // Budget = what this process may use; usage = what it uses. Available is the room left for this process.
         var available = Math.Max(0, (stats.DeviceLocalBudgetBytes ?? 0) - (stats.DeviceLocalUsageBytes ?? 0));
         return new GpuMemoryInfo(true, total, available, "VK_EXT_memory_budget");
+    }
+
+    /// <summary>
+    /// The native window is going away (Android destroys it when the app leaves the screen): waits for the GPU and
+    /// destroys the swapchain and the surface while the window still exists. The host renders nothing until the window
+    /// is back; the next frame then creates a new surface from the surface source.
+    /// </summary>
+    public void ReleaseSurface()
+    {
+        ThrowIfDisposed();
+        if (_surfaceSource is null || _surface.Handle == 0)
+        {
+            return;
+        }
+
+        Context.Vk.DeviceWaitIdle(Context.Device);
+        _swapchain?.Dispose();
+        _swapchain = null;
+        _imageIndex = -1;
+        _khrSurface!.DestroySurface(_instance.Handle, _surface, null);
+        _surface = default;
+        _surfaceLost = true;
     }
 
     public void ResizeBackBuffer(int width, int height)
@@ -1012,7 +1034,7 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
             switch (result)
             {
                 case Result.Success or Result.SuboptimalKhr:
-                    _swapchainDirty |= result == Result.SuboptimalKhr;
+                    _swapchainDirty |= result == Result.SuboptimalKhr && !_swapchain.RotatedByCompositor;
                     _imageIndex = (int)index;
                     _acquireWaitPending = true;
                     var image = _swapchain.Images[index];
@@ -1053,6 +1075,8 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
         {
             case Result.Success:
                 break;
+            case Result.SuboptimalKhr when _swapchain.RotatedByCompositor:
+                break;
             case Result.SuboptimalKhr or Result.ErrorOutOfDateKhr:
                 _swapchainDirty = true;
                 break;
@@ -1090,7 +1114,11 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
         Context.Vk.DeviceWaitIdle(Context.Device);
         _swapchain?.Dispose();
         _swapchain = null;
-        _khrSurface!.DestroySurface(_instance.Handle, _surface, null);
+        if (_surface.Handle != 0) // ReleaseSurface already destroyed it
+        {
+            _khrSurface!.DestroySurface(_instance.Handle, _surface, null);
+        }
+
         _surface = CreateSurface();
         _surfaceLost = false;
         _swapchainDirty = true;
@@ -1325,12 +1353,56 @@ public sealed unsafe partial class VulkanGraphicsDevice : IGraphicsDevice
             writes[count++] = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstBinding = ShaderCompiler.FragmentUniformBinding, DescriptorCount = 1, DescriptorType = DescriptorType.UniformBuffer, PBufferInfo = &fragmentInfo };
         }
 
-        if (count > 0)
+        if (count > 0 && _slots[FrameSlot].Descriptors is { } sets)
+        {
+            BindSet(shader, sets);
+        }
+        else if (count > 0)
         {
             Context.Vk.CmdPushDescriptorSet(_cmd, PipelineBindPoint.Graphics, shader.Layout, 0, count, writes);
             _pushedLayout = shader.Layout;
             Statistics.RecordDescriptorWrites((int)count);
         }
+    }
+
+    /// <summary>
+    /// Without push descriptors: a new set with every binding of <paramref name="shader"/> as the draws so far left them
+    /// (a set cannot be changed in part once bound), allocated from the frame's pool.
+    /// </summary>
+    private void BindSet(VulkanShader shader, FrameDescriptors sets)
+    {
+        var set = sets.Allocate(shader.SetLayout);
+        var writes = stackalloc WriteDescriptorSet[shader.Samplers.Count + 2];
+        var images = stackalloc DescriptorImageInfo[Math.Max(1, shader.Samplers.Count)];
+        DescriptorBufferInfo vertexInfo, fragmentInfo;
+        var count = 0u;
+        var imageCount = 0;
+        foreach (var sampler in shader.Samplers)
+        {
+            var (view, vkSampler) = _pushedTextures[sampler.Binding];
+            if (view.Handle != 0)
+            {
+                images[imageCount] = new DescriptorImageInfo(vkSampler, view, ImageLayout.ShaderReadOnlyOptimal);
+                writes[count++] = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = sampler.Binding, DescriptorCount = 1, DescriptorType = DescriptorType.CombinedImageSampler, PImageInfo = &images[imageCount++] };
+            }
+        }
+
+        if (shader.VertexBlock is { } vertexBlock)
+        {
+            vertexInfo = new DescriptorBufferInfo(_vertexUniforms.Buffer, _vertexUniforms.Offset, (ulong)vertexBlock.Size);
+            writes[count++] = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = ShaderCompiler.VertexUniformBinding, DescriptorCount = 1, DescriptorType = DescriptorType.UniformBuffer, PBufferInfo = &vertexInfo };
+        }
+
+        if (shader.FragmentBlock is { } fragmentBlock)
+        {
+            fragmentInfo = new DescriptorBufferInfo(_fragmentUniforms.Buffer, _fragmentUniforms.Offset, (ulong)fragmentBlock.Size);
+            writes[count++] = new WriteDescriptorSet { SType = StructureType.WriteDescriptorSet, DstSet = set, DstBinding = ShaderCompiler.FragmentUniformBinding, DescriptorCount = 1, DescriptorType = DescriptorType.UniformBuffer, PBufferInfo = &fragmentInfo };
+        }
+
+        Context.Vk.UpdateDescriptorSets(Context.Device, count, writes, 0, null);
+        Context.Vk.CmdBindDescriptorSets(_cmd, PipelineBindPoint.Graphics, shader.Layout, 0, 1, &set, 0, null);
+        _pushedLayout = shader.Layout;
+        Statistics.RecordDescriptorWrites((int)count);
     }
 
     /// <summary>Writes per-draw matrices (joints, instances) into a <c>mat4</c> array uniform of the stage, up to its length.</summary>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using Microsoft.Extensions.Logging;
 using Silk.NET.Core;
@@ -14,7 +14,8 @@ namespace MNVTEngine.Graphics.Vulkan.Device;
 
 /// <summary>
 /// The chosen physical device and the logical device: one graphics queue (and a present queue, usually the same),
-/// Vulkan 1.3/1.4 core features the renderer relies on (dynamic rendering, synchronization2, push descriptors),
+/// the Vulkan 1.3 core features the renderer relies on (dynamic rendering, synchronization2) and 1.4's push descriptors
+/// where the GPU has them,
 /// <c>VK_KHR_swapchain</c> when presenting and <c>VK_EXT_memory_budget</c> when available.
 /// </summary>
 internal sealed unsafe partial class VulkanContext : IDisposable
@@ -22,7 +23,7 @@ internal sealed unsafe partial class VulkanContext : IDisposable
     private const string MemoryBudgetExtension = "VK_EXT_memory_budget";
     private readonly ILogger _logger;
 
-    public VulkanContext(VulkanInstance instance, SurfaceKHR surface, KhrSurface? khrSurface, string? preferredDevice, ILogger logger)
+    public VulkanContext(VulkanInstance instance, SurfaceKHR surface, KhrSurface? khrSurface, string? preferredDevice, bool pushDescriptors, ILogger logger)
     {
         Instance = instance;
         _logger = logger;
@@ -48,7 +49,7 @@ internal sealed unsafe partial class VulkanContext : IDisposable
         var chosen = PhysicalDeviceSelector.Select(candidates, preferredDevice)
             ?? throw new GraphicsInitializationException(candidates.Count == 0
                 ? "No Vulkan GPU was found. Install or update the GPU driver."
-                : $"No GPU meets the engine's Vulkan 1.4 requirements:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", candidates)}");
+                : $"No GPU meets the engine's Vulkan 1.3 requirements:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", candidates)}");
 
         PhysicalDevice = devices[chosen.Index];
         PhysicalDeviceProperties properties;
@@ -83,9 +84,12 @@ internal sealed unsafe partial class VulkanContext : IDisposable
         queueInfos[0] = new DeviceQueueCreateInfo { SType = StructureType.DeviceQueueCreateInfo, QueueFamilyIndex = GraphicsFamily, QueueCount = 1, PQueuePriorities = &priority };
         queueInfos[1] = new DeviceQueueCreateInfo { SType = StructureType.DeviceQueueCreateInfo, QueueFamilyIndex = PresentFamily, QueueCount = 1, PQueuePriorities = &priority };
 
+        // Push descriptors are core in Vulkan 1.4; on a 1.3 GPU (most Android devices, the emulator) draws bind
+        // descriptor sets from a per-frame pool instead (FrameDescriptors).
+        PushDescriptors = pushDescriptors && SupportsPushDescriptors(vk, PhysicalDevice, properties.ApiVersion);
         var features14 = new PhysicalDeviceVulkan14Features { SType = StructureType.PhysicalDeviceVulkan14Features, PushDescriptor = true };
         // shaderDemoteToHelperInvocation is required by Vulkan 1.3: SPIR-V may use it for discard (overlay layers' shaders do).
-        var features13 = new PhysicalDeviceVulkan13Features { SType = StructureType.PhysicalDeviceVulkan13Features, PNext = &features14, DynamicRendering = true, Synchronization2 = true, ShaderDemoteToHelperInvocation = true };
+        var features13 = new PhysicalDeviceVulkan13Features { SType = StructureType.PhysicalDeviceVulkan13Features, PNext = PushDescriptors ? &features14 : null, DynamicRendering = true, Synchronization2 = true, ShaderDemoteToHelperInvocation = true };
         var features12 = new PhysicalDeviceVulkan12Features { SType = StructureType.PhysicalDeviceVulkan12Features, PNext = &features13, HostQueryReset = true };
         var features = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &features12 };
         var extensionNames = (byte**)SilkMarshal.StringArrayToPtr(enabled);
@@ -132,6 +136,9 @@ internal sealed unsafe partial class VulkanContext : IDisposable
     }
 
     public VulkanInstance Instance { get; }
+
+    /// <summary>Draws push their descriptors (Vulkan 1.4); false: they bind sets allocated from the frame's pool.</summary>
+    public bool PushDescriptors { get; }
 
     public Vk Vk => Instance.Vk;
 
@@ -212,14 +219,13 @@ internal sealed unsafe partial class VulkanContext : IDisposable
             }
         }
 
-        if (!VulkanVersion.AtLeast14(properties.ApiVersion))
+        if (!VulkanVersion.AtLeast13(properties.ApiVersion))
         {
-            missing.Add($"supports Vulkan {VulkanVersion.Format(properties.ApiVersion)}, 1.4 is required");
+            missing.Add($"supports Vulkan {VulkanVersion.Format(properties.ApiVersion)}, 1.3 is required");
         }
         else
         {
-            var features14 = new PhysicalDeviceVulkan14Features { SType = StructureType.PhysicalDeviceVulkan14Features };
-            var features13 = new PhysicalDeviceVulkan13Features { SType = StructureType.PhysicalDeviceVulkan13Features, PNext = &features14 };
+            var features13 = new PhysicalDeviceVulkan13Features { SType = StructureType.PhysicalDeviceVulkan13Features };
             var features12 = new PhysicalDeviceVulkan12Features { SType = StructureType.PhysicalDeviceVulkan12Features, PNext = &features13 };
             var features = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &features12 };
             vk.GetPhysicalDeviceFeatures2(device, &features);
@@ -231,11 +237,6 @@ internal sealed unsafe partial class VulkanContext : IDisposable
             if (!features13.Synchronization2)
             {
                 missing.Add("no synchronization2");
-            }
-
-            if (!features14.PushDescriptor)
-            {
-                missing.Add("no pushDescriptor");
             }
 
             if (!features12.HostQueryReset)
@@ -255,6 +256,19 @@ internal sealed unsafe partial class VulkanContext : IDisposable
         }
 
         return new PhysicalDeviceCandidate(index, name, properties.DeviceType, properties.ApiVersion, deviceLocal, missing);
+    }
+
+    private static bool SupportsPushDescriptors(Vk vk, PhysicalDevice device, uint apiVersion)
+    {
+        if (!VulkanVersion.AtLeast14(apiVersion))
+        {
+            return false;
+        }
+
+        var features14 = new PhysicalDeviceVulkan14Features { SType = StructureType.PhysicalDeviceVulkan14Features };
+        var features = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &features14 };
+        vk.GetPhysicalDeviceFeatures2(device, &features);
+        return features14.PushDescriptor;
     }
 
     private static PhysicalDevice[] EnumeratePhysicalDevices(Vk vk, Silk.NET.Vulkan.Instance instance)

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Core.Logging;
@@ -24,7 +24,7 @@ internal static class VulkanHarness
         }
         catch (GraphicsInitializationException ex)
         {
-            Assert.Skip($"No Vulkan 1.4 device available: {ex.Message}");
+            Assert.Skip($"No Vulkan 1.3 device available: {ex.Message}");
             throw;
         }
 

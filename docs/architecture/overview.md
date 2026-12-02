@@ -126,7 +126,7 @@ Deviations from the original proposal, and why:
 | JSON polymorphism | Never `TypeNameHandling`; explicit registries | Project files are untrusted input |
 | Logging | MEL abstractions + engine `InMemoryLoggerProvider` | Standard structured logging; ring buffer feeds the editor console |
 | Time | `GameClock` takes measured elapsed time; `FixedTimestep` with backlog cap | Deterministic and testable; no hidden system-timer reads |
-| GPU API | Vulkan 1.4 core (dynamic rendering, synchronization2, push descriptors), single graphics thread, 2 frames in flight. Replaced OpenGL 4.5 | Explicit memory, synchronization and validation; modern drivers and tools. See [rendering](../graphics/rendering.md) and [Vulkan migration](../graphics/vulkan-migration.md) |
+| GPU API | Vulkan 1.3 core (dynamic rendering, synchronization2; push descriptors on 1.4, per-frame descriptor sets otherwise), single graphics thread, 2 frames in flight. Replaced OpenGL 4.5 | Explicit memory, synchronization and validation; modern drivers and tools. See [rendering](../graphics/rendering.md) and [Vulkan migration](../graphics/vulkan-migration.md) |
 | Resource lifetime | Explicit `Dispose`, tracker per device, no finalizers | GPU objects are destroyed on the graphics thread after the GPU is done with them (deferred destruction); leaks are reported, not hidden |
 | Input | Engine-owned `Key` enum mapped by name from Silk.NET | Gameplay code never sees backend types |
 | Hybrid ECS | GameObjects are entities; object components live in world pools by concrete type; one component per type per object | Systems query scripts and data alike; see [scenes](../engine/scenes-and-runtime.md) |

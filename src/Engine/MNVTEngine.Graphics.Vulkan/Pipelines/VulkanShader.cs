@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-05.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using MNVTEngine.Graphics.Vulkan.Instance;
 using MNVTEngine.Graphics.Vulkan.Shaders;
@@ -165,7 +165,7 @@ internal sealed unsafe class VulkanShader : Shader
         var setInfo = new DescriptorSetLayoutCreateInfo
         {
             SType = StructureType.DescriptorSetLayoutCreateInfo,
-            Flags = DescriptorSetLayoutCreateFlags.PushDescriptorBit,
+            Flags = context.PushDescriptors ? DescriptorSetLayoutCreateFlags.PushDescriptorBit : DescriptorSetLayoutCreateFlags.None,
             BindingCount = count,
             PBindings = bindings,
         };

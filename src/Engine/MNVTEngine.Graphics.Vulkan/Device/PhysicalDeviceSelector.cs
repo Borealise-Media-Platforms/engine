@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using Silk.NET.Vulkan;
 
@@ -64,6 +64,9 @@ internal static class VulkanVersion
 
     /// <summary>True when <paramref name="version"/> is 1.4 or newer (variant bits ignored).</summary>
     public static bool AtLeast14(uint version) => Major(version) > 1 || (Major(version) == 1 && Minor(version) >= 4);
+
+    /// <summary>True when <paramref name="version"/> is 1.3 or newer (variant bits ignored).</summary>
+    public static bool AtLeast13(uint version) => Major(version) > 1 || (Major(version) == 1 && Minor(version) >= 3);
 
     public static string Format(uint version) => $"{Major(version)}.{Minor(version)}.{Patch(version)}";
 }

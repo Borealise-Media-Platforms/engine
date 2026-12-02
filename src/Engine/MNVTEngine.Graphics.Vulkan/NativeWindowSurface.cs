@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Runtime.InteropServices;
 using Silk.NET.Core.Contexts;
@@ -12,12 +12,13 @@ namespace MNVTEngine.Graphics.Vulkan;
 
 /// <summary>
 /// A Vulkan surface on a window someone else made: a UI toolkit's native child window (the editor's view inside its
-/// Avalonia shell). On Windows the handle is an HWND; on Linux an X11 window id, reached through a display connection
-/// of its own (window ids are the X server's, so any connection can present to it).
+/// Avalonia shell), or an Android <c>ANativeWindow</c>. On Windows the handle is an HWND; on Linux an X11 window id,
+/// reached through a display connection of its own (window ids are the X server's, so any connection can present to
+/// it). Android replaces its window whenever the app comes back to the screen: the host sets <see cref="Window"/> to the
+/// new one after <see cref="VulkanGraphicsDevice.ReleaseSurface"/>, and the next frame makes a surface on it.
 /// </summary>
 public sealed unsafe partial class NativeWindowSurface : IVkSurface, IDisposable
 {
-    private readonly nint _window;
     private readonly nint _display;
     private readonly byte** _extensions;
 
@@ -28,7 +29,7 @@ public sealed unsafe partial class NativeWindowSurface : IVkSurface, IDisposable
             throw new ArgumentException("No native window.", nameof(window));
         }
 
-        _window = window;
+        Window = window;
         if (OperatingSystem.IsLinux())
         {
             _display = XOpenDisplay(0);
@@ -37,13 +38,19 @@ public sealed unsafe partial class NativeWindowSurface : IVkSurface, IDisposable
                 throw new GraphicsInitializationException("The X server could not be reached (DISPLAY is not set?).");
             }
         }
-        else if (!OperatingSystem.IsWindows())
+        else if (!OperatingSystem.IsWindows() && !OperatingSystem.IsAndroid())
         {
-            throw new PlatformNotSupportedException("A native window surface needs Windows or Linux (X11).");
+            throw new PlatformNotSupportedException("A native window surface needs Windows, Linux (X11) or Android.");
         }
 
-        _extensions = (byte**)SilkMarshal.StringArrayToPtr([KhrSurface.ExtensionName, OperatingSystem.IsWindows() ? KhrWin32Surface.ExtensionName : KhrXlibSurface.ExtensionName]);
+        var platform = OperatingSystem.IsWindows() ? KhrWin32Surface.ExtensionName
+            : OperatingSystem.IsAndroid() ? KhrAndroidSurface.ExtensionName
+            : KhrXlibSurface.ExtensionName;
+        _extensions = (byte**)SilkMarshal.StringArrayToPtr([KhrSurface.ExtensionName, platform]);
     }
+
+    /// <summary>The native window surfaces are made on (an HWND, an X11 window id or an <c>ANativeWindow*</c>).</summary>
+    public nint Window { get; set; }
 
     public byte** GetRequiredExtensions(out uint count)
     {
@@ -64,8 +71,18 @@ public sealed unsafe partial class NativeWindowSurface : IVkSurface, IDisposable
                 throw new GraphicsInitializationException("VK_KHR_win32_surface could not be loaded.");
             }
 
-            var info = new Win32SurfaceCreateInfoKHR(hinstance: GetModuleHandleW(0), hwnd: _window);
+            var info = new Win32SurfaceCreateInfoKHR(hinstance: GetModuleHandleW(0), hwnd: Window);
             result = win32.CreateWin32Surface(handle, &info, (AllocationCallbacks*)allocator, &surface);
+        }
+        else if (OperatingSystem.IsAndroid())
+        {
+            if (!vk.TryGetInstanceExtension(handle, out KhrAndroidSurface android))
+            {
+                throw new GraphicsInitializationException("VK_KHR_android_surface could not be loaded.");
+            }
+
+            var info = new AndroidSurfaceCreateInfoKHR(window: (nint*)Window);
+            result = android.CreateAndroidSurface(handle, &info, (AllocationCallbacks*)allocator, &surface);
         }
         else
         {
@@ -74,7 +91,7 @@ public sealed unsafe partial class NativeWindowSurface : IVkSurface, IDisposable
                 throw new GraphicsInitializationException("VK_KHR_xlib_surface could not be loaded.");
             }
 
-            var info = new XlibSurfaceCreateInfoKHR(dpy: (nint*)_display, window: _window);
+            var info = new XlibSurfaceCreateInfoKHR(dpy: (nint*)_display, window: Window);
             result = xlib.CreateXlibSurface(handle, &info, (AllocationCallbacks*)allocator, &surface);
         }
 

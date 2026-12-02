@@ -47,7 +47,7 @@ It records the decisions and is kept up to date as the phases land.
 
 | Topic | Decision | Reason |
 |---|---|---|
-| API level | Vulkan 1.4 core, required. Instance version and device `apiVersion` below 1.4 fail with `GraphicsInitializationException` naming the device and version | Spec. No silent fallback to 1.3 |
+| API level | Vulkan 1.4 core, required. Instance version and device `apiVersion` below 1.4 fail with `GraphicsInitializationException` naming the device and version | Spec. No silent fallback to 1.3. *Since lowered: 1.3 is the floor, for Android drivers and emulators; see [rendering](rendering.md)* |
 | Bindings | Silk.NET.Vulkan 2.23 | Same family as windowing and input; has the 1.4 core entry points |
 | Memory | VMA via `Vortice.VulkanMemoryAllocator`, behind one internal class (`GpuAllocator`) that converts handles. `VK_EXT_memory_budget` is enabled when present | Proven suballocator with statistics and budgets; no hand-written allocator to maintain. Cost: a second binding assembly (`Vortice.Vulkan`, 1.6 MB) and native `vma.dll` (Windows only, the only target platform) |
 | Rendering | Dynamic rendering (`vkCmdBeginRendering`), Synchronization2 barriers, `vkQueueSubmit2` | 1.3 and 1.4 core; no render pass objects |

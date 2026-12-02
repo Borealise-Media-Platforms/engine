@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using Microsoft.Extensions.Logging;
 using MNVTEngine.Graphics.Vulkan.Device;
@@ -40,6 +40,9 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
 
     public VkSemaphore[] RenderFinished { get; private set; } = [];
 
+    /// <summary>The compositor rotates the images to the display (Android): a suboptimal present means nothing then.</summary>
+    public bool RotatedByCompositor { get; private set; }
+
     /// <summary>The images can be copied from (screenshots, ReadPixels of the back buffer).</summary>
     public bool SupportsReadback { get; private set; }
 
@@ -74,6 +77,9 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
             usage |= ImageUsageFlags.TransferSrcBit;
         }
 
+        // Android reports the display's rotation as the current transform. Drawing pre-rotated would mean rotating every
+        // projection, so the compositor rotates the image instead (identity); Android then calls each present suboptimal.
+        var transform = (caps.SupportedTransforms & SurfaceTransformFlagsKHR.IdentityBitKhr) != 0 ? SurfaceTransformFlagsKHR.IdentityBitKhr : caps.CurrentTransform;
         var families = stackalloc uint[] { context.GraphicsFamily, context.PresentFamily };
         var info = new SwapchainCreateInfoKHR
         {
@@ -88,14 +94,14 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
             ImageSharingMode = context.GraphicsFamily == context.PresentFamily ? SharingMode.Exclusive : SharingMode.Concurrent,
             QueueFamilyIndexCount = context.GraphicsFamily == context.PresentFamily ? 0u : 2u,
             PQueueFamilyIndices = families,
-            PreTransform = caps.CurrentTransform,
+            PreTransform = transform,
             CompositeAlpha = (caps.SupportedCompositeAlpha & CompositeAlphaFlagsKHR.OpaqueBitKhr) != 0 ? CompositeAlphaFlagsKHR.OpaqueBitKhr : CompositeAlphaFlagsKHR.InheritBitKhr,
             PresentMode = mode,
             Clipped = true,
             OldSwapchain = old?.Handle ?? default,
         };
 
-        var swapchain = new VulkanSwapchain(context, logger) { Format = format.Format, Extent = extent, PresentMode = mode, SupportsReadback = readback };
+        var swapchain = new VulkanSwapchain(context, logger) { Format = format.Format, Extent = extent, PresentMode = mode, SupportsReadback = readback, RotatedByCompositor = transform != caps.CurrentTransform };
         SwapchainKHR handle;
         VulkanInstance.Check(context.Swapchain!.CreateSwapchain(context.Device, &info, null, &handle), "vkCreateSwapchainKHR");
         swapchain.Handle = handle;

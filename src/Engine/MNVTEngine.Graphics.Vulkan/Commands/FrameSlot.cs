@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using MNVTEngine.Graphics.Vulkan.Device;
 using MNVTEngine.Graphics.Vulkan.Instance;
@@ -12,8 +12,8 @@ namespace MNVTEngine.Graphics.Vulkan.Commands;
 
 /// <summary>
 /// Everything one frame in flight owns: a command pool (reset as a whole when the slot comes round again), its command
-/// buffers, the fence the frame's last submit signals, the semaphore that swapchain acquisition signals, and the
-/// streaming memory for the frame's dynamic data.
+/// buffers, the fence the frame's last submit signals, the semaphore that swapchain acquisition signals, the
+/// streaming memory for the frame's dynamic data and, without push descriptors, its descriptor sets.
 /// </summary>
 internal sealed unsafe class FrameSlot : IDisposable
 {
@@ -41,6 +41,7 @@ internal sealed unsafe class FrameSlot : IDisposable
         ImageAvailable = semaphore;
 
         Stream = new StreamingBuffer(allocator, 4 * 1024 * 1024);
+        Descriptors = context.PushDescriptors ? null : new FrameDescriptors(context);
         context.SetName(ObjectType.CommandPool, pool.Handle, $"Frame{index}.Commands");
         context.SetName(ObjectType.Fence, fence.Handle, $"Frame{index}.Fence");
         context.SetName(ObjectType.Semaphore, semaphore.Handle, $"Frame{index}.ImageAvailable");
@@ -54,6 +55,9 @@ internal sealed unsafe class FrameSlot : IDisposable
 
     public StreamingBuffer Stream { get; }
 
+    /// <summary>The frame's descriptor sets; null when draws push their descriptors.</summary>
+    public FrameDescriptors? Descriptors { get; }
+
     /// <summary>Command buffers recorded this frame (more than one after a mid-frame readback).</summary>
     public int CommandBuffersUsed => _next;
 
@@ -62,6 +66,7 @@ internal sealed unsafe class FrameSlot : IDisposable
     {
         VulkanInstance.Check(_context.Vk.ResetCommandPool(_context.Device, Pool, CommandPoolResetFlags.None), "vkResetCommandPool");
         Stream.Reset();
+        Descriptors?.Reset();
         _next = 0;
     }
 
@@ -86,6 +91,7 @@ internal sealed unsafe class FrameSlot : IDisposable
     {
         var vk = _context.Vk;
         Stream.Dispose();
+        Descriptors?.Dispose();
         vk.DestroySemaphore(_context.Device, ImageAvailable, null);
         vk.DestroyFence(_context.Device, Fence, null);
         vk.DestroyCommandPool(_context.Device, Pool, null); // frees the command buffers

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 namespace MNVTEngine.Graphics.Vulkan;
 
@@ -25,6 +25,12 @@ public sealed record VulkanDeviceOptions
     public string? PreferredDevice { get; init; }
 
     public string ApplicationName { get; init; } = "MNVTEngine";
+
+    /// <summary>
+    /// Push descriptors where the GPU has them (Vulkan 1.4). False binds descriptor sets from a per-frame pool, as on a
+    /// Vulkan 1.3 GPU (most Android devices), so that path can be tested on any machine.
+    /// </summary>
+    public bool PushDescriptors { get; init; } = true;
 
     /// <summary>
     /// Reads precompiled SPIR-V by entry name (<c>Shaders/&lt;hash&gt;.spv</c>, from <see cref="Shaders.VulkanShaderPrecompiler"/>);

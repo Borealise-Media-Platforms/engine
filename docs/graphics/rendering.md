@@ -5,7 +5,7 @@
 | Project | Role |
 |---|---|
 | `MNVTEngine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
-| `MNVTEngine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.4 (dynamic rendering, synchronization2, push descriptors) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
+| `MNVTEngine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
 | `MNVTEngine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). Knows nothing about Graphics. |
 
 The host (runtime, editor, samples) wires them together:
@@ -81,7 +81,7 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 ## Platform requirements
 
-The target needs a GPU and driver with **Vulkan 1.4**: dynamic rendering, synchronization2, push descriptors and host query reset, plus `VK_KHR_swapchain`. Without one, the device throws `GraphicsInitializationException` with the reason. Games then exit with code 4, and the editor prints the reason. GLFW, shaderc and VMA native binaries come with the NuGet packages.
+The target needs a GPU and driver with **Vulkan 1.3**: dynamic rendering, synchronization2 and host query reset, plus `VK_KHR_swapchain`. On a 1.4 device with push descriptors, each draw pushes its descriptors. Without them (Android drivers and emulators often lack them), each draw allocates a descriptor set from pools that belong to its frame slot and are reset with it (`FrameDescriptors`). `VulkanDeviceOptions.PushDescriptors = false` forces that path for tests. Without one, the device throws `GraphicsInitializationException` with the reason. Games then exit with code 4, and the editor prints the reason. GLFW, shaderc and VMA native binaries come with the NuGet packages.
 
 ## Tests
 
@@ -89,4 +89,4 @@ The target needs a GPU and driver with **Vulkan 1.4**: dynamic rendering, synchr
 - `MNVTEngine.Graphics.Vulkan.Tests` covers two kinds of tests:
   - **Unit tests, no GPU needed:** device selection, version rules, swapchain choices, SPIR-V reflection and linking, the shader cache.
   - **Rendering on a headless device**, reading pixels back: orientation, blending, sorting, render targets, scissor, uniforms, mipmaps, frames in flight, deferred destruction, caches, statistics, GPU timing, memory, leak reporting, and a real window's swapchain.
-  The rendering tests request the validation layer and fail on any validation error. They are **skipped**, not passed, without a Vulkan 1.4 device.
+  The rendering tests request the validation layer and fail on any validation error. They are **skipped**, not passed, without a Vulkan 1.3 device.

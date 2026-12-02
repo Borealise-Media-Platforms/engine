@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-14.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -29,7 +29,7 @@ public sealed class VulkanValidationCounters
 }
 
 /// <summary>
-/// The Vulkan instance: requires API 1.4, enables the window's surface extensions, <c>VK_EXT_debug_utils</c> when
+/// The Vulkan instance: asks for API 1.4 and requires a 1.3 runtime, enables the window's surface extensions, <c>VK_EXT_debug_utils</c> when
 /// available (object names, validation messages) and the Khronos validation layer when requested and installed.
 /// </summary>
 internal sealed unsafe partial class VulkanInstance : IDisposable
@@ -48,10 +48,10 @@ internal sealed unsafe partial class VulkanInstance : IDisposable
         uint version = 0;
         Check(vk.EnumerateInstanceVersion(&version), "vkEnumerateInstanceVersion");
         InstanceVersion = version;
-        if (!VulkanVersion.AtLeast14(version))
+        if (!VulkanVersion.AtLeast13(version))
         {
             throw new GraphicsInitializationException(
-                $"Vulkan 1.4 is required, but the installed Vulkan runtime only supports {VulkanVersion.Format(version)}. Update the GPU driver.");
+                $"Vulkan 1.3 is required, but the installed Vulkan runtime only supports {VulkanVersion.Format(version)}. Update the GPU driver.");
         }
 
         var available = EnumerateExtensions(vk);
