@@ -46,6 +46,12 @@ public static class GalaxyConstants
     /// <summary>A connection with no datagram received for this long is considered lost.</summary>
     public const int TimeoutMilliseconds = 5000;
 
+    /// <summary>
+    /// <see cref="TimeoutMilliseconds"/> for a connection over WebSocket. A browser client runs on one thread, so a long
+    /// frame (world load, audio decode, GC) stops its keep-alives; TCP already reports a dead link by closing the socket.
+    /// </summary>
+    public const int WebSocketTimeoutMilliseconds = 30000;
+
     /// <summary>When otherwise idle, a keep-alive is sent this often so the peer's timeout does not trip.</summary>
     public const int HeartbeatMilliseconds = 1000;
 

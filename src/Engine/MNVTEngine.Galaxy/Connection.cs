@@ -37,10 +37,13 @@ internal sealed partial class Connection : IDisposable
     private long _lastReceiveMs;
     private long _lastSendMs;
     private long _nextPingMs;
+    private readonly int _timeoutMs;
     private ushort _fragmentGroup;
 
-    public Connection(uint connectionId, IPEndPoint remote, ITransport transport, SessionCrypto crypto, long nowMs, ILogger logger)
+    public Connection(uint connectionId, IPEndPoint remote, ITransport transport, SessionCrypto crypto, long nowMs, ILogger logger,
+        int timeoutMs = GalaxyConstants.TimeoutMilliseconds)
     {
+        _timeoutMs = timeoutMs;
         ConnectionId = connectionId;
         Remote = remote;
         _transport = transport;
@@ -186,7 +189,7 @@ internal sealed partial class Connection : IDisposable
 
         Flush(nowMs); // Send everything queued this tick, coalesced into as few datagrams as fit.
         Stats.Sample(nowMs);
-        return nowMs - _lastReceiveMs < GalaxyConstants.TimeoutMilliseconds;
+        return nowMs - _lastReceiveMs < _timeoutMs;
     }
 
     /// <summary>Decrypts and processes one payload datagram. Application messages are appended to

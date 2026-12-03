@@ -36,6 +36,9 @@ public sealed class UdpWebSocketTransport(int webSocketPort) : ITransport
             : _udp.TryReceive(buffer, out length, out remote) || _webSockets.TryReceive(buffer, out length, out remote);
     }
 
+    /// <summary>True when <paramref name="remote"/> is connected over WebSocket rather than UDP.</summary>
+    public bool Owns(IPEndPoint remote) => _webSockets.Owns(remote);
+
     public void Send(ReadOnlySpan<byte> data, IPEndPoint remote)
     {
         if (_webSockets.Owns(remote))

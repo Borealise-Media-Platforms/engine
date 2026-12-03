@@ -165,6 +165,20 @@ public sealed class ConnectionTests
         Assert.False(connection.Tick(GalaxyConstants.TimeoutMilliseconds + 1));
     }
 
+    [Fact]
+    public void Tick_UsesGivenTimeout()
+    {
+        var net = new TestNetwork(seed: 1);
+        (SessionCrypto clientCrypto, _) = Handshakes.Pair();
+        ITransport transport = net.Host(ClientAddress);
+        var connection = new Connection(1, ServerAddress, transport, clientCrypto, 0, NullLogger.Instance,
+            GalaxyConstants.WebSocketTimeoutMilliseconds);
+
+        Assert.True(connection.Tick(GalaxyConstants.TimeoutMilliseconds + 1));
+        Assert.True(connection.Tick(GalaxyConstants.WebSocketTimeoutMilliseconds - 1));
+        Assert.False(connection.Tick(GalaxyConstants.WebSocketTimeoutMilliseconds + 1));
+    }
+
     private static void Drain(ITransport transport, Connection connection, long now, List<Message> inbound, List<int>? sink)
     {
         byte[] buffer = new byte[GalaxyConstants.MaxDatagramSize];
