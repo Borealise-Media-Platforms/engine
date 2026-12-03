@@ -54,6 +54,7 @@ export function init(canvasId, keyCodes) {
     canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
     canvas.addEventListener('pointermove', at);
     canvas.addEventListener('touchend', syncKeyboard);
+    canvas.addEventListener('mousedown', e => e.preventDefault()); // the mouse event a tap emulates would focus the canvas and close the keyboard; pointerdown focuses it
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // Safari on iOS ignores user-scalable=no: its own pinch and double-tap zoom are stopped here.
     ['gesturestart', 'gesturechange', 'dblclick'].forEach(type => document.addEventListener(type, e => e.preventDefault(), { passive: false }));
@@ -81,8 +82,9 @@ export function drain(view) {
 
 export function start(frame) {
     running = true;
-    frameNow = now => { if (running) frame(now); };
-    const tick = now => { if (!running) return; frame(now); requestAnimationFrame(tick); };
+    let last = 0; // a touch's own frame runs at performance.now(), later than the next rAF timestamp: time must not go back
+    frameNow = now => { if (running) frame(last = Math.max(last, now)); };
+    const tick = now => { if (!running) return; frameNow(now); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     // A hidden tab gets no requestAnimationFrame, so the game (and its network keep-alives) would stop and game servers
     // drop the player. A worker's timer is not throttled like the page's: it runs frames at 4 Hz while hidden.
