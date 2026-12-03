@@ -47,6 +47,8 @@ public sealed class GameServerTests
         server.Start();
         Assert.Equal((0L, 20.0), (server.Timings.Ticks, server.Timings.BudgetMs));
 
+        server.TickOnce(0.02f); // warm-up: the first tick compiles its code, which on a slow machine takes longer than the budget
+        server.ResetTimings();
         server.TickOnce(0.02f);
         server.SleepMs = 30;
         server.TickOnce(0.02f);
