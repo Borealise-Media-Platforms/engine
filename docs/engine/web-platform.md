@@ -16,7 +16,11 @@ Exported games do all of this through `GameApplication.RunAsync`, with a window 
 ## The frame loop
 
 The browser owns the loop. `RunAsync` calls `IGameLoop.Load`, then `requestAnimationFrame` calls back once per display
-frame. Each callback does the following:
+frame. A hidden tab gets no `requestAnimationFrame`, so a game connected to a game server would stop sending
+keep-alives and be dropped after `GalaxyConstants.WebSocketTimeoutMilliseconds`. While `document.hidden`, a timer in a
+Web Worker runs frames instead, at 4 Hz. A page timer would not do: browsers throttle it to once a second, and to once
+a minute after five minutes hidden. iOS Safari freezes a hidden page completely, so there the game must rejoin on its
+return (Borealise: `WakeRejoin`). Each callback does the following:
 
 1. Starts the input frame.
 2. Drains the queued DOM events.

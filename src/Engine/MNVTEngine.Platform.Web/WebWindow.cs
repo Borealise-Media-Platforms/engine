@@ -11,7 +11,8 @@ namespace MNVTEngine.Platform.Web;
 
 /// <summary>
 /// A canvas on a web page as the game's window. Input comes from DOM events, drained once per frame; the browser's
-/// <c>requestAnimationFrame</c> drives the frame loop (<see cref="RunAsync"/> returns at once, the browser calls back). The
+/// <c>requestAnimationFrame</c> drives the frame loop, a worker timer while the tab is hidden (<see cref="RunAsync"/>
+/// returns at once, the browser calls back). The
 /// page owns layout: position, top-most, icon, size limits and resizability are the page's, and setting them does nothing.
 /// </summary>
 [SupportedOSPlatform("browser")]

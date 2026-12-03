@@ -3,9 +3,9 @@
 // Part of MNVTEngine. Last modified 2026-12-03.
 //
 // The browser side of WebWindow (C#): DOM events queue here and WebWindow drains them once per frame (WebEvents.cs
-// lists the layout); requestAnimationFrame drives the frame loop.
+// lists the layout); requestAnimationFrame drives the frame loop, and a worker timer while the tab is hidden.
 
-let canvas, textInput, frameNow = null, wantsText = false, keys = new Map(), queue = [], pasted = null, running = false;
+let canvas, textInput, frameNow = null, wantsText = false, keys = new Map(), queue = [], pasted = null, running = false, hiddenTicks = null;
 
 const push = (...words) => { queue.push(...words); };
 
@@ -84,9 +84,13 @@ export function start(frame) {
     frameNow = now => { if (running) frame(now); };
     const tick = now => { if (!running) return; frame(now); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
+    // A hidden tab gets no requestAnimationFrame, so the game (and its network keep-alives) would stop and game servers
+    // drop the player. A worker's timer is not throttled like the page's: it runs frames at 4 Hz while hidden.
+    hiddenTicks = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250);'], { type: 'text/javascript' })));
+    hiddenTicks.onmessage = () => { if (running && document.hidden) frame(performance.now()); };
 }
 
-export function stop() { running = false; }
+export function stop() { running = false; hiddenTicks?.terminate(); hiddenTicks = null; }
 
 export function setTitle(title) { document.title = title; }
 
