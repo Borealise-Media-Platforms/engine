@@ -145,19 +145,19 @@ public sealed partial class BrowserService : IDisposable
     }
 
     /// <summary>
-    /// The host executable: <c>MNVT_BROWSER_HOST</c>, then next to the game's executable (exports), then the engine's
-    /// build output (development: the editor, the Player, tests).
+    /// The host executable: next to the game's executable (exports, which ship it there, so the environment cannot
+    /// swap it), then <c>MNVT_BROWSER_HOST</c>, then the engine's build output (development: the editor, the Player, tests).
     /// </summary>
     public static string? FindHost()
     {
-        if (Environment.GetEnvironmentVariable("MNVT_BROWSER_HOST") is { Length: > 0 } configured)
-        {
-            return File.Exists(configured) ? configured : null;
-        }
-
         if (Path.Combine(AppContext.BaseDirectory, BrowserProtocol.HostFileName) is var exported && File.Exists(exported))
         {
             return exported;
+        }
+
+        if (Environment.GetEnvironmentVariable("MNVT_BROWSER_HOST") is { Length: > 0 } configured)
+        {
+            return File.Exists(configured) ? configured : null;
         }
 
         var roots = new List<string>();
