@@ -35,6 +35,13 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         view.Touch += (_, e) => e.Handled = _input.OnTouch(e.Event!);
         SetContentView(view);
         HideSystemBars(); // needs the content view: the window's insets controller is on its decor
+        // The manifest's RECORD_AUDIO is a dangerous permission: without asking at run time the microphone (voice chat)
+        // never opens. Asked once at start; a refusal leaves the game without a microphone, as on a PC without one.
+        if (CheckSelfPermission(Android.Manifest.Permission.RecordAudio) != Permission.Granted)
+        {
+            RequestPermissions([Android.Manifest.Permission.RecordAudio], 1);
+        }
+
         view.RequestFocus();
 
         var baseDirectory = GameData.Prepare(Assets!, FilesDir!.AbsolutePath);
