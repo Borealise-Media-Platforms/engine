@@ -10,9 +10,10 @@ using MNVTEngine.Audio;
 namespace MNVTEngine.WebHost;
 
 /// <summary>
-/// The browser's speakers: a Web Audio <c>ScriptProcessorNode</c> asks for each block on the page's one thread, so the
-/// mixer renders into it with no locking questions. (An AudioWorklet runs on another thread, which .NET in the browser
-/// here has no way to feed.) The context starts suspended and resumes on the first touch, click or key press.
+/// The browser's speakers: an AudioWorklet asks for each block over its port and the mixer renders it on the page's one
+/// thread, so there are no locking questions; the worklet plays from a short queue on the audio thread. Where there is
+/// no AudioWorklet (plain http, old Safari) a <c>ScriptProcessorNode</c> asks instead. The context starts suspended and
+/// resumes on the first touch, click or key press.
 /// </summary>
 internal sealed partial class WebAudioOutput : IAudioOutput
 {

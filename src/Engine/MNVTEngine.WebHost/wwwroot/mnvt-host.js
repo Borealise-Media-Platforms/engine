@@ -13,28 +13,80 @@ export async function verify(spki, data, signature) {
     return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, bytes(data));
 }
 
-// Web Audio output (WebAudioOutput.cs). ScriptProcessorNode is deprecated but is the one node that asks for samples on
-// the main thread, where the game runs; it works in every browser, Safari on iOS included.
+// Web Audio output (WebAudioOutput.cs). The game renders on the main thread; an AudioWorklet asks it for blocks over
+// its port and plays them from a small queue on the audio thread. Without AudioWorklet (plain http, old Safari) a
+// ScriptProcessorNode asks for each block on the main thread instead.
+const WORKLET_BLOCK = 1024, WORKLET_QUEUE = 2048; // frames per request, frames kept queued (~43 ms at 48 kHz)
+const workletSource = `
+class MnvtOutput extends AudioWorkletProcessor {
+    constructor() {
+        super();
+        this.queue = []; this.offset = 0; this.queued = 0; this.asked = 0;
+        this.port.onmessage = e => { this.queue.push(e.data); const frames = e.data.length / 2; this.queued += frames; this.asked = Math.max(0, this.asked - frames); };
+    }
+    process(inputs, outputs) {
+        const [left, right] = outputs[0];
+        let i = 0;
+        while (i < left.length && this.queue.length) {
+            const b = this.queue[0];
+            for (; i < left.length && this.offset < b.length; i++, this.offset += 2) { left[i] = b[this.offset]; right[i] = b[this.offset + 1]; }
+            if (this.offset >= b.length) { this.queue.shift(); this.offset = 0; }
+        }
+        this.queued -= i;
+        left.fill(0, i); right.fill(0, i);
+        while (this.queued + this.asked < ${WORKLET_QUEUE}) { this.port.postMessage(${WORKLET_BLOCK}); this.asked += ${WORKLET_BLOCK}; }
+        return true;
+    }
+}
+registerProcessor('mnvt-output', MnvtOutput);`;
 let audio = null, block = null;
+
+function render(fill, frames) {
+    block = null;
+    fill(frames);
+    return block ?? new Float32Array(frames * 2); // nothing pushed: silence
+}
+
+function scriptProcessor(context, fill) {
+    const node = context.createScriptProcessor(2048, 1, 2); // an input channel is required by Safari
+    node.onaudioprocess = e => {
+        const samples = render(fill, e.outputBuffer.length);
+        const left = e.outputBuffer.getChannelData(0), right = e.outputBuffer.getChannelData(1);
+        for (let i = 0; i < left.length; i++) { left[i] = samples[2 * i]; right[i] = samples[2 * i + 1]; }
+    };
+    return node;
+}
+
+function connect(node) {
+    audio.node?.disconnect();
+    audio.node = node;
+    node.connect(audio.context.destination);
+}
 
 export function audioOpen(fill) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return 0;
     const context = new Context({ latencyHint: 'interactive' });
-    const node = context.createScriptProcessor(2048, 1, 2); // an input channel is required by Safari
-    node.onaudioprocess = e => {
-        block = null;
-        fill(e.outputBuffer.length);
-        if (!block) return; // silence: the buffer starts zeroed
-        const left = e.outputBuffer.getChannelData(0), right = e.outputBuffer.getChannelData(1);
-        for (let i = 0; i < left.length; i++) { left[i] = block[2 * i]; right[i] = block[2 * i + 1]; }
-    };
-    node.connect(context.destination);
     // Browsers keep audio suspended until a gesture; iOS also needs it from a touch's own event.
     const resume = () => { if (context.state !== 'running') context.resume(); };
     const events = ['pointerup', 'touchend', 'keydown'];
     events.forEach(type => window.addEventListener(type, resume, { passive: true }));
-    audio = { context, node, resume, events };
+    audio = { context, node: null, resume, events };
+    if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') {
+        connect(scriptProcessor(context, fill));
+        return context.sampleRate;
+    }
+
+    const url = URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' }));
+    context.audioWorklet.addModule(url).then(() => {
+        if (audio?.context !== context) return; // closed meanwhile
+        const node = new AudioWorkletNode(context, 'mnvt-output', { numberOfInputs: 0, outputChannelCount: [2] });
+        node.port.onmessage = e => { const samples = render(fill, e.data); node.port.postMessage(samples, [samples.buffer]); };
+        connect(node);
+    }, error => {
+        console.warn('AudioWorklet failed, using ScriptProcessorNode:', error);
+        if (audio?.context === context) connect(scriptProcessor(context, fill));
+    }).finally(() => URL.revokeObjectURL(url));
     return context.sampleRate;
 }
 
@@ -43,7 +95,7 @@ export function audioPush(view) { block = new Float32Array(view.slice().buffer);
 export function audioClose() {
     if (!audio) return;
     audio.events.forEach(type => window.removeEventListener(type, audio.resume));
-    audio.node.disconnect();
+    audio.node?.disconnect();
     audio.context.close();
     audio = null;
 }
