@@ -16,7 +16,10 @@ export async function verify(spki, data, signature) {
 // Web Audio output (WebAudioOutput.cs). The game renders on the main thread; an AudioWorklet asks it for blocks over
 // its port and plays them from a small queue on the audio thread. Without AudioWorklet (plain http, old Safari) a
 // ScriptProcessorNode asks for each block on the main thread instead.
-const WORKLET_BLOCK = 1024, WORKLET_QUEUE = 2048; // frames per request, frames kept queued (~43 ms at 48 kHz)
+// Frames per request and frames kept queued (~170 ms at 48 kHz). The main thread renders every block between frames,
+// world loading and GC pauses, all on one thread: with 43 ms queued, music had a dropout every ~80 ms (measured on a
+// recording of app.borealise.com). Sound effects start up to the queue's length late.
+const WORKLET_BLOCK = 2048, WORKLET_QUEUE = 8192;
 const workletSource = `
 class MnvtOutput extends AudioWorkletProcessor {
     constructor() {
@@ -48,7 +51,7 @@ function render(fill, frames) {
 }
 
 function scriptProcessor(context, fill) {
-    const node = context.createScriptProcessor(2048, 1, 2); // an input channel is required by Safari
+    const node = context.createScriptProcessor(4096, 1, 2); // an input channel is required by Safari; 4096: see WORKLET_QUEUE
     node.onaudioprocess = e => {
         const samples = render(fill, e.outputBuffer.length);
         const left = e.outputBuffer.getChannelData(0), right = e.outputBuffer.getChannelData(1);
