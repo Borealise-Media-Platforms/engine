@@ -364,7 +364,7 @@ public sealed class InteractionTests
     public void ScrollView_ScrollsWithTheWheel_WithinItsContent()
     {
         using var ui = new UIHarness();
-        var scroll = ui.Context.Root.AddChild(new ScrollView { Width = 200, Height = 100 });
+        var scroll = ui.Context.Root.AddChild(new ScrollView { Width = 200, Height = 100, Smoothing = 0f }); // instant: the glide has its own test
         for (var i = 0; i < 20; i++)
         {
             scroll.Content.AddChild(new Label { Text = $"Item {i}", Height = 20 });

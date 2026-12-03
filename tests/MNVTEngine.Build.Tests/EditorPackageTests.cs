@@ -141,7 +141,8 @@ public sealed class EditorPackageTests : IDisposable
     public void Import_IntoAProjectWithoutScripts_CreatesItsScriptsProject()
     {
         var project = NewProject();
-        File.WriteAllText(project.ProjectFile, """{ "schemaVersion": 2, "name": "T", "profile": "2d" }""");
+        Directory.Delete(Path.Combine(project.RootDirectory, "Scripts"), recursive: true);
+        File.WriteAllText(project.ProjectFile, """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.mnvt" }""");
         project = GameProject.Load(project.ProjectFile);
         using var package = EditorPackageFile.Open(WritePackage("Kit", "1.0"));
 
@@ -158,9 +159,9 @@ public sealed class EditorPackageTests : IDisposable
     private GameProject NewProject()
     {
         var directory = Path.Combine(_root, "Game" + Guid.NewGuid().ToString("N")[..6]);
-        Write(directory, "Game.mnvtproj", """{ "schemaVersion": 2, "name": "T", "profile": "2d", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
+        Write(directory, "Game.mnvtproj", """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.mnvt", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
+        Write(directory, "Assets/Main.mnvt", "{}"); // a project needs its startup scene to load
         Write(directory, "Scripts/Game.Scripts.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
-        Directory.CreateDirectory(Path.Combine(directory, "Assets"));
         return GameProject.Load(Path.Combine(directory, "Game.mnvtproj"));
     }
 

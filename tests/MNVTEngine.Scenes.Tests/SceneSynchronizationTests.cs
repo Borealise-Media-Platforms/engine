@@ -46,11 +46,11 @@ public sealed class SceneSynchronizationTests
         var awaiter = scene.CreateGameObject("A").AddComponent<Awaiter>();
         scene.Start();
         scene.Update(Frame);
-        var gameThread = Environment.CurrentManagedThreadId;
 
         await Task.Run(() => awaiter.Work.SetResult(42), TestContext.Current.CancellationToken);
         Assert.Null(awaiter.Result); // queued, not run on the worker
 
+        var gameThread = Environment.CurrentManagedThreadId; // the thread that runs the scene: the test itself resumes on any thread
         scene.Update(Frame with { FrameCount = 2 });
         Assert.Equal(42, awaiter.Result);
         Assert.Equal(gameThread, awaiter.ResumedThread);
@@ -97,7 +97,8 @@ public sealed class SceneSynchronizationTests
         scene.Update(Frame);
 
         await Task.Run(thrower.Work.SetResult, TestContext.Current.CancellationToken);
-        scene.Update(Frame);
+        scene.Update(Frame); // resumes and throws: an async void method posts its exception to the context,
+        scene.Update(Frame); // so it surfaces at the next update
 
         Assert.Equal(1, scene.ScriptExceptionCount);
         Assert.IsType<InvalidOperationException>(scene.RecentScriptErrors.Single().Exception);

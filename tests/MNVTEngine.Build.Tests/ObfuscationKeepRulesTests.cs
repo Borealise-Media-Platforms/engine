@@ -49,6 +49,7 @@ public sealed class ObfuscationKeepRulesTests : IDisposable
             Path.Combine(_root, "out"),
             Path.Combine(_root, "reports"),
             new ObfuscationSettings { Strings = false, Seed = "keep-rules" },
+            renameMemberTypes: new HashSet<string>(StringComparer.Ordinal) { "Wire.Contract", "Secret.Codec" }, // public fields count as serialized: kept unless listed here
             keepRulesFile: rules);
 
         Assert.True(outcome.Success, string.Join("\n", outcome.Errors));
