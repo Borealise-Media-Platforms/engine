@@ -21,6 +21,9 @@ Before scripts run, the `UISystem` updates the game UI. Two things it handles hi
 Touch screens report a finger as the mouse's left button. `Input.PointerIsTouch` (`InputState.PointerIsTouch`) says
 whether the last press came from a finger: always on Android, and in a browser when the pointer event was not a mouse.
 Show touch-only controls by it, not by the platform, since a desktop browser has a mouse.
+`Application.TouchScreen` (`InputState.TouchScreen`, set by the host) is known before any touch: the device's main
+pointer is a finger. Android sets it; a browser asks the `(pointer: coarse)` media query, which also knows an iPad
+(its user agent says Mac). Lay out touch controls and tap hints by it.
 
 So one press never acts twice. The first Escape closes the dialog or blurs the field. The next Escape reaches the game,
 which can then close its menu.

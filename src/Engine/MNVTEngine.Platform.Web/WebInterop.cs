@@ -40,6 +40,10 @@ internal static partial class WebInterop
     [JSImport("setTextEntry", Module)]
     public static partial void SetTextEntry(bool on, string name, bool password);
 
+    /// <summary>The <c>(pointer: coarse)</c> media query: the main pointer is a finger. Unlike the user agent it also knows an iPad, which says it is a Mac.</summary>
+    [JSImport("touchScreen", Module)]
+    public static partial bool TouchScreen();
+
     [JSImport("clipboard", Module)]
     public static partial string? Clipboard();
 

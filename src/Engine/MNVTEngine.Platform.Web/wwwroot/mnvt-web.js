@@ -124,6 +124,8 @@ export function setTextEntry(on, name, password) {
     if (!on) textInput.blur();
 }
 
+export function touchScreen() { return matchMedia('(pointer: coarse)').matches; }
+
 export function clipboard() { return pasted; }
 
 export function setClipboard(text) { pasted = text; navigator.clipboard?.writeText(text).catch(() => {}); }

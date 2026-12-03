@@ -101,6 +101,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 options =>
                 {
                     hosted = new HostedWindow(options, surface);
+                    hosted.Input.TouchScreen = true;
                     hosted.CloseAsked += Quit;
                     Resize(hosted);
                     return hosted;

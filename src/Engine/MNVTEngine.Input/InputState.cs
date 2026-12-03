@@ -45,6 +45,12 @@ public sealed class InputState
     /// </summary>
     public bool PointerIsTouch { get; set; }
 
+    /// <summary>
+    /// The device's main pointer is a finger (a phone or tablet), set by the host: Android always, a browser by the
+    /// <c>(pointer: coarse)</c> media query. Unlike <see cref="PointerIsTouch"/> it is known before the first touch.
+    /// </summary>
+    public bool TouchScreen { get; set; }
+
     /// <summary>Cursor movement since the previous frame.</summary>
     public Vector2 MouseDelta { get; private set; }
 

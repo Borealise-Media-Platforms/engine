@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Assets;
 using MNVTEngine.Graphics;
@@ -29,6 +29,8 @@ public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, As
     public int FramebufferWidth => window.FramebufferWidth;
 
     public int FramebufferHeight => window.FramebufferHeight;
+
+    public bool TouchScreen => window.Input.TouchScreen;
 
     public WindowMode Mode
     {

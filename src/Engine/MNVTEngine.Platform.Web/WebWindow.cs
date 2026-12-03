@@ -37,6 +37,7 @@ public sealed class WebWindow : IGameWindow
 
         (CanvasId, Options, _title) = (canvasId, options, options.Title);
         FixedStep = new FixedTimestep(options.FixedTimestep);
+        Input.TouchScreen = WebInterop.TouchScreen();
         Poll(); // sizes are known before Load
         WebInterop.SetTitle(options.Title);
     }

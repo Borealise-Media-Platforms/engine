@@ -33,6 +33,9 @@ public interface IApplicationWindow
     /// <summary>Top-left corner in screen coordinates.</summary>
     (int X, int Y) Position { get; set; }
 
+    /// <summary>The device's main pointer is a finger: a phone or a tablet, in the Android app or a browser.</summary>
+    bool TouchScreen { get; }
+
     /// <summary>Resizes the client area (windowed and borderless modes).</summary>
     void SetSize(int width, int height);
 
@@ -54,6 +57,12 @@ public static class Application
 
     /// <summary>True when a host window exists.</summary>
     public static bool HasWindow => _window is not null;
+
+    /// <summary>
+    /// The game runs on a touch screen (<see cref="IApplicationWindow.TouchScreen"/>): show touch controls and tap
+    /// hints in place of keys. False without a window (the editor's Play Mode).
+    /// </summary>
+    public static bool TouchScreen => _window?.TouchScreen ?? false;
 
     /// <summary>
     /// Keeps the game updating (not drawing) while it is off the screen, where the platform would otherwise stop it:
