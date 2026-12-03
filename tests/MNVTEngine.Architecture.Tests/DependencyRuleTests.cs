@@ -208,7 +208,7 @@ public class DependencyRuleTests
         [
             "MNVTEngine.Graphics.Vulkan", "MNVTEngine.Graphics.Vulkan.ShaderCompiler", "MNVTEngine.Platform",
             "MNVTEngine.DebugUI", "MNVTEngine.World2D.Rendering", "MNVTEngine.World3D.Rendering", "MNVTEngine.Runtime",
-            "MNVTEngine.Audio.OpenAL", "MNVTEngine.GameAssemblies", "MNVTEngine.GameHost", "MNVTEngine.CrashHandler",
+            "MNVTEngine.Audio.OpenAL", "MNVTEngine.GameAssemblies", "MNVTEngine.GameHost", "MNVTEngine.GameHost.Android", "MNVTEngine.CrashHandler",
             "MNVTEngine.Browser.Host", "MNVTEngine.Galaxy.Server", "MNVTEngine.Graphics.WebGL", "MNVTEngine.Platform.Web", "MNVTEngine.WebHost",
         ];
         var sdk = Graph["MNVTEngine.Sdk"].ProjectReferences;

@@ -41,6 +41,7 @@
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.DebugUI/MNVTEngine.DebugUI.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameAssemblies/MNVTEngine.GameAssemblies.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameHost/MNVTEngine.GameHost.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameHost.Android/MNVTEngine.GameHost.Android.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Galaxy.Server/MNVTEngine.Galaxy.Server.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan/MNVTEngine.Graphics.Vulkan.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan.ShaderCompiler/MNVTEngine.Graphics.Vulkan.ShaderCompiler.csproj" />
