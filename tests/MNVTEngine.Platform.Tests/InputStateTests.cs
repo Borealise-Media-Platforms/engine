@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Mathematics;
 
@@ -8,6 +8,21 @@ namespace MNVTEngine.Platform.Tests;
 
 public class InputStateTests
 {
+    [Fact]
+    public void TextEntry_FollowsTheUIsFocusedField_AndClearsEachFrame()
+    {
+        var input = new InputState();
+        input.BeginFrame();
+        input.CaptureForUI(keyboard: true, mouse: false);
+        input.DescribeTextEntry("Password", password: true);
+        Assert.True(input.TextEntry);
+        Assert.Equal(("Password", true), (input.TextEntryName, input.TextEntryPassword));
+
+        input.BeginFrame();
+        Assert.False(input.TextEntry);
+        Assert.Equal(("", false), (input.TextEntryName, input.TextEntryPassword));
+    }
+
     [Fact]
     public void Press_IsAnEdgeForOneFrame()
     {

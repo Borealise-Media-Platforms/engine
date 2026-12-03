@@ -147,7 +147,7 @@ public sealed class WebWindow : IGameWindow
             }
 
             _frames!.Run(nowMilliseconds / 1000.0);
-            WebInterop.SetTextEntry(Input.TextEntry); // set after the UI decided this frame; a tap then opens the keyboard
+            WebInterop.SetTextEntry(Input.TextEntry, Input.TextEntryName, Input.TextEntryPassword); // set after the UI decided this frame; a tap then opens the keyboard
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Mathematics;
 
@@ -56,6 +56,15 @@ public sealed class InputState
     /// (Android) show an on-screen one while it is true.
     /// </summary>
     public bool TextEntry => _uiKeyboard;
+
+    /// <summary>The focused text field's name (its placeholder), for hosts that mirror it in a native field (the web's).</summary>
+    public string TextEntryName { get; private set; } = "";
+
+    /// <summary>The focused text field hides what is typed.</summary>
+    public bool TextEntryPassword { get; private set; }
+
+    /// <summary>The game UI names the focused text field this frame (<see cref="TextEntryName"/>). Cleared by <see cref="BeginFrame"/>.</summary>
+    public void DescribeTextEntry(string name, bool password) => (TextEntryName, TextEntryPassword) = (name ?? "", password);
 
     /// <summary>True while the debug UI or the game UI owns the mouse: button and wheel queries read as idle (the position stays visible).</summary>
     public bool MouseCaptured => MouseHidden;
@@ -176,6 +185,7 @@ public sealed class InputState
         _scroll = Vector2.Zero;
         _text.Clear();
         (_uiKeyboard, _uiMouse) = (false, false);
+        (TextEntryName, TextEntryPassword) = ("", false);
         for (var i = 0; i < _keySuppressed.Length; i++)
         {
             _keySuppressed[i] &= _keyDown[i]; // a suppressed key stays hidden until released

@@ -39,6 +39,12 @@ DOM events queue in JavaScript. One call per frame copies them into an Int32 buf
 - **Mouse** uses pointer events on the canvas. The position is in CSS pixels from the canvas's top-left corner.
   The right-click menu is suppressed.
 - **Wheel**: one notch scrolls 1, and up is positive, as on the desktop.
+- **Text fields**: a visually hidden `<input>` (real size, opacity 0, never `display:none`) mirrors the game UI's focused
+  field (`InputState.TextEntry`). It is named after that field's placeholder (`aria-label`, `placeholder`) and becomes
+  `type=password` for a password field, so screen readers and automation reach it: Playwright's
+  `getByPlaceholder('you@example.com').fill(...)` types into the game's field after Tab has focused it. A tap on a
+  phone focuses it, which opens the on-screen keyboard. Text that comes without a usable `keydown` (Android keyboards,
+  `fill()`, IME composition) is read from its `input` and `compositionend` events.
 - **Focus**: losing it releases every key and button.
 - **Size**: the framebuffer is the canvas's CSS size times `devicePixelRatio`. `WindowWidth` and `WindowHeight` are the
   CSS size. The page's layout sizes the canvas.
@@ -51,4 +57,3 @@ DOM events queue in JavaScript. One call per frame copies them into an Int32 buf
 - **Window placement**: `Position`, `TopMost`, `Center`, `SetIcon`, `SetSizeLimits` and `Resizable` do nothing,
   because the page owns layout. `SetSize` sets the canvas's CSS size.
 - **Closing**: `CloseRequested` is never asked.
-- **Text input**: IME composition and mobile on-screen keyboards are not supported.

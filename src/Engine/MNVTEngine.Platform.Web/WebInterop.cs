@@ -38,7 +38,7 @@ internal static partial class WebInterop
 
     /// <summary>A focused text field wants typing: the next touch on the canvas focuses the hidden input that opens a phone's keyboard.</summary>
     [JSImport("setTextEntry", Module)]
-    public static partial void SetTextEntry(bool on);
+    public static partial void SetTextEntry(bool on, string name, bool password);
 
     [JSImport("clipboard", Module)]
     public static partial string? Clipboard();

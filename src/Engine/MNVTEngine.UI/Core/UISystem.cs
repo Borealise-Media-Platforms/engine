@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.ECS;
 using MNVTEngine.Graphics;
@@ -130,6 +130,11 @@ public sealed class UISystem : GameSystem
             context.Update(input.ForUI, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
+            if (context.WantsKeyboard && context.Focused is Widgets.TextInputBase field)
+            {
+                input.DescribeTextEntry(field.Placeholder, field is Widgets.TextField { Password: true });
+            }
+
             foreach (var key in context.TakenKeys)
             {
                 input.TakeForUI(key);

@@ -21,13 +21,26 @@ export function init(canvasId, keyCodes) {
     if (!canvas) return false;
     // Phone keyboards open only for a focused input, and only from a touch's own event: focus() in pointerup.
     textInput = document.createElement('input');
-    Object.assign(textInput, { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, ariaHidden: 'true' });
+    // In the accessibility tree, named after the game's focused field (setTextEntry): screen readers and automation
+    // (Playwright's getByLabel / getByPlaceholder) reach it. Visually hidden with a real size, never display:none.
+    Object.assign(textInput, { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     textInput.setAttribute('autocorrect', 'off');
     textInput.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; // 16px: Safari zooms smaller fields
     document.body.appendChild(textInput);
     // Safari still scrolls toward a focused field and keeps the offset after the keyboard closes: half the screen black.
     const unscroll = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
     textInput.addEventListener('blur', unscroll);
+    // Text that arrives without a usable keydown (Android keyboards send key 229; fill() and paste send none): typed
+    // characters as from keydown, a deletion as Backspace. Printable keydowns are prevented, so nothing comes twice.
+    const backspace = () => { const k = keys.get('Backspace'); if (k !== undefined) push(1, k, 0, 2, k, 0); };
+    const type = text => { for (const ch of text ?? '') push(3, ch.codePointAt(0), 0); };
+    textInput.addEventListener('input', e => {
+        if (e.isComposing) return; // compositionend has the result
+        if (e.inputType === 'deleteContentBackward') backspace();
+        else if (e.inputType.startsWith('insert')) type(e.data ?? textInput.value);
+        textInput.value = '';
+    });
+    textInput.addEventListener('compositionend', e => { type(e.data); textInput.value = ''; });
     window.visualViewport?.addEventListener('resize', unscroll);
     window.visualViewport?.addEventListener('scroll', unscroll);
     keyCodes.forEach((code, i) => { if (code) keys.set(code, i); });
@@ -103,8 +116,11 @@ export function setFullscreen(on) {
 
 export function setSize(w, h) { canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
 
-export function setTextEntry(on) {
+export function setTextEntry(on, name, password) {
     wantsText = on;
+    textInput.type = on && password ? 'password' : 'text';
+    textInput.placeholder = on ? name : '';
+    textInput.setAttribute('aria-label', on && name ? name : 'Game text input');
     if (!on) textInput.blur();
 }
 
