@@ -20,6 +20,7 @@ namespace MNVTEngine.Galaxy.Transport;
 internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
 {
     private const int MaxQueued = 1024;
+    private static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(1);
 
     private readonly ClientWebSocket _socket = new();
     private readonly CancellationTokenSource _stop = new();
@@ -27,6 +28,7 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
     private readonly Channel<byte[]> _outgoing = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
     private readonly IPEndPoint _remote;
     private readonly Stopwatch _clock;
+    private Task _sending = Task.CompletedTask;
     private int _disposed;
 
     /// <param name="remote">The endpoint received datagrams report, the one the client knows the server by.</param>
@@ -72,10 +74,10 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
         try
         {
             await _socket.ConnectAsync(address, _stop.Token).ConfigureAwait(false);
-            var sending = SendLoopAsync();
+            _sending = SendLoopAsync();
             await ReceiveLoopAsync().ConfigureAwait(false);
             _outgoing.Writer.TryComplete();
-            await sending.ConfigureAwait(false);
+            await _sending.ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
         {
@@ -142,13 +144,36 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
             return;
         }
 
-        _stop.Cancel();
+        // The last datagrams (the client's disconnect) are still queued: send them before closing, or the server
+        // only notices the client gone at its timeout.
         _outgoing.Writer.TryComplete();
-        _socket.Abort();
-        _socket.Dispose();
-        while (_received.TryDequeue(out var datagram))
+        _ = CloseAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        try
         {
-            DatagramReceiver.Return(datagram);
+            if (_socket.State == WebSocketState.Open)
+            {
+                await _sending.WaitAsync(CloseGrace).ConfigureAwait(false);
+                using var timeout = new CancellationTokenSource(CloseGrace);
+                await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException or WebSocketException or ObjectDisposedException or InvalidOperationException)
+        {
+            // The connection was already going: closing it hard below is all that is left to do.
+        }
+        finally
+        {
+            _stop.Cancel();
+            _socket.Abort();
+            _socket.Dispose();
+            while (_received.TryDequeue(out var datagram))
+            {
+                DatagramReceiver.Return(datagram);
+            }
         }
     }
 }
