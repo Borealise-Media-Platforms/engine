@@ -283,7 +283,8 @@ public sealed partial class GalaxyClient : IDisposable
             return;
         }
 
-        _connection = new Connection(connectionId, _server!, _transport!, crypto, now, _logger);
+        _connection = new Connection(connectionId, _server!, _transport!, crypto, now, _logger,
+            _transport is WebSocketClientTransport ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds);
         lock (Live)
         {
             Live.Add(this);

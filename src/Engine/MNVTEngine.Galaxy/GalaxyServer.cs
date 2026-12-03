@@ -295,7 +295,9 @@ public sealed partial class GalaxyServer : IDisposable
         int length = HandshakePackets.BuildAccept(accept, connectionId, serverPublicKey, identityPublicKey, signature);
         accept = accept[..length];
 
-        var connection = new Connection(connectionId, remote, _transport!, crypto, now, _logger);
+        bool overWebSocket = _transport is WebSocketServerTransport || (_transport is UdpWebSocketTransport mixed && mixed.Owns(remote));
+        var connection = new Connection(connectionId, remote, _transport!, crypto, now, _logger,
+            overWebSocket ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds);
         _peers[connectionId] = new Peer(connection, accept);
         _byEndpoint[remote] = connectionId;
         _perAddress[remote.Address] = _perAddress.GetValueOrDefault(remote.Address) + 1;
