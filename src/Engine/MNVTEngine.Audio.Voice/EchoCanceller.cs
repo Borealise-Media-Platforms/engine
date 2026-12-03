@@ -186,6 +186,7 @@ public sealed class EchoCanceller
             return; // the prediction hurts: wait for it to settle or for the reset
         }
 
+
         _adaptedBlocks++;
         Array.Clear(_re, 0, BlockSamples);
         Array.Copy(_error, 0, _re, BlockSamples, BlockSamples);
@@ -206,7 +207,7 @@ public sealed class EchoCanceller
             var (wr, wi, pr, pi) = (_wRe[p], _wIm[p], _xRe[(_head + p) % _partitions], _xIm[(_head + p) % _partitions]);
             for (var k = 0; k < Size; k++)
             {
-                var mu = step / (_power[k] + regular);
+                var mu = step / (_partitions * (_power[k] + regular)); // shared by the partitions: each taking the full step, together they overshoot and never settle
                 wr[k] += mu * ((pr[k] * _re[k]) + (pi[k] * _im[k])); // conj(X) * E
                 wi[k] += mu * ((pr[k] * _im[k]) - (pi[k] * _re[k]));
             }
