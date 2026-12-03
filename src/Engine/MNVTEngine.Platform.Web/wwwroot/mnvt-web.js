@@ -89,7 +89,7 @@ export function start(frame) {
     // A hidden tab gets no requestAnimationFrame, so the game (and its network keep-alives) would stop and game servers
     // drop the player. A worker's timer is not throttled like the page's: it runs frames at 4 Hz while hidden.
     hiddenTicks = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250);'], { type: 'text/javascript' })));
-    hiddenTicks.onmessage = () => { if (running && document.hidden) frame(performance.now()); };
+    hiddenTicks.onmessage = () => { if (document.hidden) frameNow(performance.now()); };
 }
 
 export function stop() { running = false; hiddenTicks?.terminate(); hiddenTicks = null; }
