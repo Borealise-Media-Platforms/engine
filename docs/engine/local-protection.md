@@ -5,7 +5,8 @@ machine, such as a session token or a remembered sign-in, unreadable outside thi
 file, another user or another machine gets nothing. On Windows it is DPAPI for the current user. On Linux it is
 AES-GCM with a random key in `~/.local/share/MNVTEngine/local-protection.key` (`KeyFileProtection`), created 0600 in a
 0700 folder, with a subkey per purpose: another account cannot read the key, and a copied data file is useless
-without it.
+without it. On Android it is the same key file in the app's private storage, which no other app can read (the APK
+turns backups off, so the key does not leave the phone).
 
 ```csharp
 using MNVTEngine.Security;
