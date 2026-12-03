@@ -30,7 +30,7 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
 - **Game code**: compiled into the host, as in ahead-of-time builds. The generated `GameComponents` registers the
   components, and DLC code is compiled in too (`content.dlcCode`). A browser cannot load assemblies the trimmer did
   not see, so there is no code loading and no hot reload. Obfuscation keeps type names for the same reason.
-- **Audio**: silent for now. The audio module runs on the silent device, and `AudioSource`s play without output.
+- **Audio**: Web Audio (`WebAudioOutput`: a `ScriptProcessorNode` the mixer renders into, on the page's one thread). The browser keeps it suspended until the first touch, click or key press; on iOS the silent switch mutes it. Voice chat and microphones are not available.
 
 ## Content and trust
 
@@ -49,8 +49,12 @@ Modules a browser cannot run fail the build with `MNVB125`:
 
 - `world.3d`, `particles.3d`, `physics.3d`, `terrain`: 3D needs the Vulkan backend.
 - `browser*`: the embedded browser (CEF) is native code.
-- `networking`: UDP sockets do not exist in browsers.
 - `devtools`: ImGui is native code. Debug builds leave it out for this target.
+
+`networking` works: browsers have no UDP, so `GalaxyClient.Connect(host, port)` connects over WebSocket instead
+(`wss://host:port/`, `ws://` for this machine). The server listens for it with `GameServerOptions.WebSocketPort`
+(plain ws; put a TLS proxy in front of it for wss). Galaxy's encryption runs in the browser on BouncyCastle's managed
+P-256, HKDF and AES-GCM, so the protocol is the same as over UDP.
 
 The validator also checks the site:
 
@@ -63,4 +67,4 @@ Other limits:
 
 - **Memory.** The packages live in memory twice: as downloads, and in the in-memory file system.
 - **Threads.** The game runs on one thread, the page's. Code that blocks on another thread, or starts one, fails.
-- **Input.** There is no IME text composition and no on-screen keyboard.
+- **Input.** There is no IME text composition. On touch screens a tap on the canvas opens the phone keyboard while a game UI text field is focused (`InputState.TextEntry`, a hidden `<input>` focused from the tap); keys that arrive without a `code` (soft keyboards) match by `key`.

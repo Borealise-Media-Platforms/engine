@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using MNVTEngine.IO.Packages;
 using MNVTEngine.Modules;
@@ -16,7 +16,7 @@ public static class WebExport
 {
     public const string Target = "browser-wasm";
 
-    /// <summary>Modules that cannot run in a browser: 3D rendering, native code (CEF, ImGui), UDP networking.</summary>
+    /// <summary>Modules that cannot run in a browser: 3D rendering, native code (CEF, ImGui).</summary>
     public static IReadOnlyDictionary<string, string> UnsupportedModules { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["world.3d"] = "3D rendering needs the Vulkan backend",
@@ -27,7 +27,6 @@ public static class WebExport
         ["browser.audio"] = "the embedded browser (CEF) is native code",
         ["browser.2d"] = "the embedded browser (CEF) is native code",
         ["browser.3d"] = "the embedded browser (CEF) is native code",
-        ["networking"] = "it uses UDP sockets, which browsers do not have",
         ["devtools"] = "the debug UI (ImGui) is native code",
     };
 
@@ -38,8 +37,8 @@ public static class WebExport
     /// <summary>Assemblies of the game's modules that the browser host does not contain, so they are not trimming roots.</summary>
     public static IReadOnlySet<string> DesktopOnlyAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        "MNVTEngine.Audio.OpenAL", "MNVTEngine.Audio.Voice", "MNVTEngine.GameAssemblies", "MNVTEngine.Graphics.Vulkan",
-        "MNVTEngine.Graphics.Vulkan.ShaderCompiler", "MNVTEngine.Security", "System.Security.Cryptography.ProtectedData",
+        "MNVTEngine.Audio.OpenAL", "MNVTEngine.Galaxy.Server", "MNVTEngine.GameAssemblies", "MNVTEngine.Graphics.Vulkan",
+        "MNVTEngine.Graphics.Vulkan.ShaderCompiler",
     };
 
     public static bool IsWeb(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;
