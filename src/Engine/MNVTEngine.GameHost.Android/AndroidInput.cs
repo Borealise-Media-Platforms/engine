@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Collections.Concurrent;
 using Android.Views;
@@ -10,7 +10,8 @@ using MNVTEngine.Platform;
 namespace MNVTEngine.GameHost;
 
 /// <summary>
-/// Android input as the game's mouse and keyboard: the first finger is the left mouse button at its position, keys of a
+/// Android input as the game's mouse and keyboard: the first finger is the left mouse button at its position (in
+/// density-independent pixels, as the window is), keys of a
 /// hardware keyboard (or the emulator's) map to <see cref="Key"/>, and Back is Escape. Events arrive on the UI thread
 /// and are handed to the game thread, which applies them before each frame (<see cref="Drain"/>).
 /// </summary>
@@ -19,9 +20,12 @@ internal sealed class AndroidInput
     private static readonly Dictionary<Keycode, Key> Keys = BuildKeys();
     private readonly ConcurrentQueue<Action<InputState>> _events = new();
 
+    /// <summary>Screen pixels per density-independent pixel: touch positions are divided by it to match the window.</summary>
+    public float Density { get; set; } = 1f;
+
     public bool OnTouch(MotionEvent e)
     {
-        var position = new Vector2(e.GetX(0), e.GetY(0));
+        var position = new Vector2(e.GetX(0), e.GetY(0)) / Density;
         switch (e.ActionMasked)
         {
             case MotionEventActions.Down:

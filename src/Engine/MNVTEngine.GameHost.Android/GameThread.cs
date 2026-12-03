@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 using MNVTEngine.Core.Logging;
@@ -99,7 +99,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 {
                     hosted = new HostedWindow(options, surface);
                     hosted.CloseAsked += Quit;
-                    hosted.Resize(_width, _height, _width, _height);
+                    Resize(hosted);
                     return hosted;
                 },
                 device => _device = device);
@@ -122,6 +122,10 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
             exited(game is null ? 1 : exitCode);
         }
     }
+
+    /// <summary>The window in density-independent pixels, as a HiDPI desktop window: the UI and touch use those.</summary>
+    private void Resize(HostedWindow hosted) =>
+        hosted.Resize((int)MathF.Round(_width / input.Density), (int)MathF.Round(_height / input.Density), _width, _height);
 
     private void Frames(HostedWindow hosted, NativeWindowSurface surface)
     {
@@ -155,7 +159,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
 
                 if (_sizeChanged)
                 {
-                    hosted.Resize(_width, _height, _width, _height);
+                    Resize(hosted);
                     _sizeChanged = false;
                 }
             }

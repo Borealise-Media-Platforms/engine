@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Runtime.InteropServices;
 using Android.App;
@@ -29,6 +29,7 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
     {
         base.OnCreate(savedInstanceState);
         Window!.AddFlags(WindowManagerFlags.KeepScreenOn);
+        _input.Density = Math.Max(1f, Resources!.DisplayMetrics!.Density);
         var view = new GameView(this, _input);
         view.Holder!.AddCallback(this);
         view.Touch += (_, e) => e.Handled = _input.OnTouch(e.Event!);

@@ -45,6 +45,10 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   cmake --build build && llvm-strip build/libopenal.so
   ```
 
+- The window is in density-independent pixels (screen pixels / `DisplayMetrics.Density`, about 900 x 410 on a phone in
+  landscape) and the framebuffer in screen pixels, as on a HiDPI desktop: the UI sizes for the eye, and touch
+  positions are in the same units. A game whose UI fits a desktop width (`UIContext.ReferenceWidth`) picks a smaller
+  reference on Android.
 - Logs go to logcat under the `MNVTEngine` tag, and to the `Logs` folder in the app's files directory.
 
 ## Input
