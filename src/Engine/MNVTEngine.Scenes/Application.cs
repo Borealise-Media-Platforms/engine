@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 
@@ -54,6 +54,13 @@ public static class Application
 
     /// <summary>True when a host window exists.</summary>
     public static bool HasWindow => _window is not null;
+
+    /// <summary>
+    /// Keeps the game updating (not drawing) while it is off the screen, where the platform would otherwise stop it:
+    /// music, voice and the network go on. On Android the host then keeps the app alive with a media-playback
+    /// notification. A desktop window updates while minimized anyway. Off by default: it costs battery.
+    /// </summary>
+    public static bool RunInBackground { get; set; }
 
     /// <summary>Raised by <see cref="Quit"/>; the host closes the window at the end of the frame.</summary>
     public static event Action? QuitRequested;

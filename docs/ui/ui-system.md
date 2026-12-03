@@ -175,6 +175,8 @@ They are validated when the project loads. At runtime, `Application.Window` expo
 
 `Application.OpenUrl(uri)` opens an http or https page in the player's default browser (anything else is refused and returns false).
 
+`Application.RunInBackground = true` keeps the game updating, without drawing, while it is off the screen: on Android the host keeps the app alive with a notification ([Android export](../build-system/android-export.md)). Off by default, it costs battery.
+
 `Application.Quit()` closes the game; in the editor, it stops Play Mode. Play Mode has no game window of its own (`Application.HasWindow` is false), so game code checks it before using `Application.Window`.
 
 ## Splash and loading screens

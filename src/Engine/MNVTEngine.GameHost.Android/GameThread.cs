@@ -12,7 +12,8 @@ namespace MNVTEngine.GameHost;
 /// <summary>
 /// The game's own thread: it starts the game once the first window exists and runs a frame after another. Android
 /// takes the window away whenever the app leaves the screen; <see cref="WindowDestroyed"/> waits until this thread has
-/// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>), and the game pauses until the next window comes.
+/// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>), and the game pauses until the next window comes,
+/// or with <see cref="Application.RunInBackground"/> goes on updating without drawing (a framebuffer of no area).
 /// </summary>
 internal sealed class GameThread(string baseDirectory, AndroidInput input, GameView view, Action<int> exited)
 {
@@ -22,6 +23,8 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
     private int _width, _height;
     private bool _windowChanged, _sizeChanged, _release, _quit;
     private VulkanGraphicsDevice? _device;
+
+    private const int BackgroundFrameMs = 50; // 20 updates a second off the screen: enough to stream music and keep the session
 
     public void Start() => _thread.Start(this);
 
@@ -138,12 +141,19 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_release)
                 {
                     _device?.ReleaseSurface();
+                    hosted.Resize(0, 0, 0, 0); // as a minimized desktop window: updates go on, nothing renders or lays out
                     (_release, paused) = (false, true);
                     Monitor.PulseAll(_lock);
                 }
 
                 while (paused && !_windowChanged && !_quit)
                 {
+                    if (Application.RunInBackground)
+                    {
+                        Monitor.Wait(_lock, BackgroundFrameMs);
+                        break; // a frame that updates without drawing
+                    }
+
                     Monitor.Wait(_lock);
                 }
 
@@ -155,6 +165,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_windowChanged)
                 {
                     (surface.Window, _windowChanged, paused) = (_window, false, false);
+                    _sizeChanged = true; // the framebuffer had no area while away
                 }
 
                 if (_sizeChanged)

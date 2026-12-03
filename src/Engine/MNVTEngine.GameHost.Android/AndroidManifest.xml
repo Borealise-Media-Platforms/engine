@@ -3,6 +3,9 @@
   <application android:allowBackup="false" android:supportsRtl="true" android:hardwareAccelerated="true" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-feature android:name="android.hardware.vulkan.version" android:version="0x403000" android:required="true" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 </manifest>

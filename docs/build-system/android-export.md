@@ -32,7 +32,13 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   thread (`GameThread`) inside a `HostedWindow`. The activity gives that thread the `ANativeWindow` whenever Android
   creates one, and takes it away when Android destroys it.
 - Rendering is the Vulkan backend on `VK_KHR_android_surface` (`NativeWindowSurface`). In the background, the game
-  thread calls `VulkanGraphicsDevice.ReleaseSurface` and pauses. On return it draws to the new window. The swapchain
+  thread calls `VulkanGraphicsDevice.ReleaseSurface` and pauses. On return it draws to the new window.
+- A game that sets `Application.RunInBackground` (music, voice, a network session) does not pause: off the screen it
+  updates 20 times a second with a framebuffer of no area, as a minimized desktop window, so nothing renders. The
+  host then runs `BackgroundService`, a media-playback foreground service with a "running in the background"
+  notification, because Android freezes the process of an app with nothing on the screen. It starts as the activity
+  stops and ends when it starts again. The APK asks for the microphone and, on Android 13 and later, for notifications
+  at start. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
 - Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built
   with the NDK, because Silk.NET's native package has no Android build:
