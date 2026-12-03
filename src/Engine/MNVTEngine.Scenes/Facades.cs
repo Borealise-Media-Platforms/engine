@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Core.Timing;
 using MNVTEngine.Mathematics;
@@ -104,6 +104,9 @@ public static class Input
 
     /// <summary>Cursor position in window pixels, origin top-left. Convert with <see cref="Camera.ScreenToWorld"/>.</summary>
     public static Vector2 MousePosition => State.MousePosition;
+
+    /// <summary>The last press was a finger on a touch screen, not a mouse (<see cref="InputState.PointerIsTouch"/>).</summary>
+    public static bool PointerIsTouch => State.PointerIsTouch;
 
     public static Vector2 ScrollDelta => State.ScrollDelta;
 }

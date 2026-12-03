@@ -18,6 +18,10 @@ Before scripts run, the `UISystem` updates the game UI. Two things it handles hi
   a focused button, and any key a handler marked `Handled`. These keys stay hidden from gameplay until they are
   released (`InputState.TakeForUI`).
 
+Touch screens report a finger as the mouse's left button. `Input.PointerIsTouch` (`InputState.PointerIsTouch`) says
+whether the last press came from a finger: always on Android, and in a browser when the pointer event was not a mouse.
+Show touch-only controls by it, not by the platform, since a desktop browser has a mouse.
+
 So one press never acts twice. The first Escape closes the dialog or blurs the field. The next Escape reaches the game,
 which can then close its menu.
 

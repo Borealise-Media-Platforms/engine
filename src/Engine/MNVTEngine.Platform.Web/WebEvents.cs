@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Mathematics;
 
@@ -9,7 +9,8 @@ namespace MNVTEngine.Platform.Web;
 /// <summary>
 /// What the browser reported since the last frame, as wwwroot/mnvt-web.js writes it: a header of six Int32 words
 /// (event count, framebuffer width and height in pixels, canvas width and height in CSS pixels, fullscreen), then
-/// three words per event (kind, a, b). Mouse positions are 1/64 CSS pixel; scroll is 1/1000 of a notch.
+/// three words per event (kind, a, b). Mouse positions are 1/64 CSS pixel; scroll is 1/1000 of a notch; a button
+/// press has b = 1 when a finger made it (PointerEvent.pointerType other than mouse).
 /// </summary>
 internal static class WebEvents
 {
@@ -56,6 +57,11 @@ internal static class WebEvents
                     break;
                 case ButtonDown or ButtonUp when e[1] is >= 0 and <= 2:
                     input.SetMouseButton((MouseButton)e[1], e[0] == ButtonDown);
+                    if (e[0] == ButtonDown)
+                    {
+                        input.PointerIsTouch = e[2] == 1;
+                    }
+
                     break;
                 case MouseMove:
                     input.SetMousePosition(new Vector2(e[1] / 64f, e[2] / 64f));

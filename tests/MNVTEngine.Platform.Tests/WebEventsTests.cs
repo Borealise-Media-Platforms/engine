@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.Platform.Web;
@@ -56,5 +56,19 @@ public class WebEventsTests
         WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.Blur, 0, 0], input);
 
         Assert.False(input.IsKeyDown(Key.W));
+    }
+
+    [Fact]
+    public void Apply_ButtonDownTellsATouchFromAMouse()
+    {
+        var input = new InputState();
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 1], input);
+        Assert.True(input.PointerIsTouch);
+
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonUp, (int)MouseButton.Left, 0], input);
+        Assert.True(input.PointerIsTouch); // until the next press
+
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 0], input);
+        Assert.False(input.PointerIsTouch);
     }
 }

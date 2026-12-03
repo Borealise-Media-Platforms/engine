@@ -39,6 +39,12 @@ public sealed class InputState
     /// <summary>Cursor position in window pixels, origin top-left.</summary>
     public Vector2 MousePosition { get; private set; }
 
+    /// <summary>
+    /// The left button's last press came from a finger, not a mouse: always on Android, and in a browser for a touch
+    /// screen (the host reports touches as the left button). Games show touch-only controls by it.
+    /// </summary>
+    public bool PointerIsTouch { get; set; }
+
     /// <summary>Cursor movement since the previous frame.</summary>
     public Vector2 MouseDelta { get; private set; }
 
@@ -248,6 +254,8 @@ public sealed record InputAxis(IReadOnlyList<Key> Negative, IReadOnlyList<Key> P
 public readonly struct InputView(InputState state)
 {
     public Vector2 MousePosition => state.MousePosition;
+
+    public bool PointerIsTouch => state.PointerIsTouch;
 
     public bool KeyboardAvailable => !state.DebugKeyboardCaptured;
 

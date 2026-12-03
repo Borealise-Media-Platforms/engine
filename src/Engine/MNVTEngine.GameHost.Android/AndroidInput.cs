@@ -33,6 +33,7 @@ internal sealed class AndroidInput
                 {
                     s.SetMousePosition(position);
                     s.SetMouseButton(MouseButton.Left, true);
+                    s.PointerIsTouch = true;
                 });
                 return true;
             case MotionEventActions.Move:

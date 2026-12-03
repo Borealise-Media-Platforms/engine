@@ -56,7 +56,7 @@ export function init(canvasId, keyCodes) {
     window.addEventListener('paste', e => { pasted = e.clipboardData ? e.clipboardData.getData('text') : null; });
     const button = b => b === 0 ? 0 : b === 2 ? 1 : b === 1 ? 2 : -1;
     const at = e => { const r = canvas.getBoundingClientRect(); push(6, Math.round((e.clientX - r.left) * 64), Math.round((e.clientY - r.top) * 64)); };
-    canvas.addEventListener('pointerdown', e => { at(e); const b = button(e.button); if (b >= 0) push(4, b, 0); canvas.setPointerCapture(e.pointerId); canvas.focus(); });
+    canvas.addEventListener('pointerdown', e => { at(e); const b = button(e.button); if (b >= 0) push(4, b, e.pointerType === 'mouse' ? 0 : 1); canvas.setPointerCapture(e.pointerId); canvas.focus(); });
     const up = e => {
         at(e);
         if (e.type === 'pointerup' && e.pointerType !== 'mouse') syncKeyboard();
