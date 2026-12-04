@@ -18,9 +18,19 @@ export function createTextInput(): HTMLInputElement {
     document.body.appendChild(input);
     // Safari still scrolls toward a focused field and keeps the offset after the keyboard closes: half the screen black.
     const unscroll = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
-    input.addEventListener('blur', unscroll);
-    window.visualViewport?.addEventListener('resize', unscroll);
-    window.visualViewport?.addEventListener('scroll', unscroll);
+    // Phone keyboards cover the bottom of the page (Chrome and Safari shrink only the visual viewport): while the field
+    // has focus the page takes the part above the keyboard, so the game lays its field out where it can be seen.
+    const fit = () => {
+        const view = window.visualViewport, body = document.body.style;
+        const on = view && document.activeElement === input;
+        body.top = on ? view.offsetTop + 'px' : '';
+        body.height = on ? view.height + 'px' : '';
+    };
+    const settle = () => { unscroll(); fit(); };
+    input.addEventListener('focus', fit);
+    input.addEventListener('blur', settle);
+    window.visualViewport?.addEventListener('resize', settle);
+    window.visualViewport?.addEventListener('scroll', settle);
     // Text that arrives without a usable keydown (Android keyboards send key 229; fill() and paste send none): typed
     // characters as from keydown, a deletion as Backspace. Printable keydowns are prevented, so nothing comes twice.
     const backspace = () => { const k = keys.get('Backspace'); if (k !== undefined) push(1, k, 0, 2, k, 0); };

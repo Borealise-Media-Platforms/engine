@@ -45,7 +45,9 @@ DOM events queue in JavaScript. One call per frame copies them into an Int32 buf
   `type=password` for a password field, so screen readers and automation reach it: Playwright's
   `getByPlaceholder('you@example.com').fill(...)` types into the game's field after Tab has focused it. A tap on a
   phone focuses it, which opens the on-screen keyboard. Text that comes without a usable `keydown` (Android keyboards,
-  `fill()`, IME composition) is read from its `input` and `compositionend` events.
+  `fill()`, IME composition) is read from its `input` and `compositionend` events. While it has focus the page's body
+  takes the visual viewport (the part above the on-screen keyboard, which Chrome and Safari lay over the page), so the
+  canvas shrinks and a field at the bottom of the game's UI stays in sight.
 - **Focus**: losing it releases every key and button.
 - **Size**: the framebuffer is the canvas's CSS size times `devicePixelRatio`. `WindowWidth` and `WindowHeight` are the
   CSS size. The page's layout sizes the canvas.
