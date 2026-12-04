@@ -63,6 +63,17 @@ public sealed class WebWindow : IGameWindow
         set => WebInterop.SetClipboard(value ?? "");
     }
 
+    /// <summary>
+    /// Goes to <paramref name="url"/> in this tab: a new tab is blocked unless opened in the click's own event, and the
+    /// game asks after a frame (or an await). Leaving the page ends the game; the page it goes to links back.
+    /// </summary>
+    public static bool OpenUrl(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        WebInterop.OpenUrl(url.AbsoluteUri);
+        return true;
+    }
+
     public int FramebufferWidth { get; private set; }
 
     public int FramebufferHeight { get; private set; }

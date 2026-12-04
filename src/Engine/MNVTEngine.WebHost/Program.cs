@@ -54,6 +54,7 @@ internal static partial class Program
             await WebGLGraphicsDevice.ImportAsync(HostScript.Url).ConfigureAwait(true);
             await WebWindow.ImportAsync(HostScript.Url).ConfigureAwait(true);
             ShowStatus("");
+            Application.UrlOpener = WebWindow.OpenUrl;
             return await GameApplication.RunAsync(
                 [],
                 (window, _) => WebGLGraphicsDevice.Create(((WebWindow)window).CanvasId, window.FramebufferWidth, window.FramebufferHeight),

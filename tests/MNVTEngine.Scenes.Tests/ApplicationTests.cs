@@ -23,4 +23,21 @@ public sealed class ApplicationTests
         Assert.False(Application.IsWebAddress(new Uri("download", UriKind.Relative)));
         Assert.False(Application.OpenUrl(new Uri("C:/game/evil.exe")));
     }
+
+    [Fact]
+    public void A_HostsOpener_GetsWebAddresses_Only()
+    {
+        var opened = new List<Uri>();
+        Application.UrlOpener = url => { opened.Add(url); return true; };
+        try
+        {
+            Assert.True(Application.OpenUrl(new Uri("https://example.com/checkout")));
+            Assert.False(Application.OpenUrl(new Uri("file:///C:/Windows/System32/calc.exe")));
+            Assert.Equal([new Uri("https://example.com/checkout")], opened);
+        }
+        finally
+        {
+            Application.UrlOpener = null;
+        }
+    }
 }

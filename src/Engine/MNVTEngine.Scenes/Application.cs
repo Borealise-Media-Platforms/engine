@@ -89,6 +89,11 @@ public static class Application
             return false;
         }
 
+        if (UrlOpener is { } open)
+        {
+            return open(url);
+        }
+
         try
         {
             using var process = Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
@@ -98,7 +103,17 @@ public static class Application
         {
             return false; // no browser registered for the scheme
         }
+        catch (PlatformNotSupportedException)
+        {
+            return false; // no processes here (the browser) and no UrlOpener
+        }
     }
+
+    /// <summary>
+    /// Set by a host that opens pages itself instead of starting the system browser (the web host navigates its own tab).
+    /// Gets only addresses <see cref="IsWebAddress"/> accepts.
+    /// </summary>
+    public static Func<Uri, bool>? UrlOpener { get; set; }
 
     /// <summary>Whether <see cref="OpenUrl"/> accepts <paramref name="url"/>.</summary>
     public static bool IsWebAddress(Uri? url) => url is { IsAbsoluteUri: true } && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp) && url.Host.Length > 0;

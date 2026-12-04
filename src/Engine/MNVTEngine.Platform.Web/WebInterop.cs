@@ -49,4 +49,7 @@ internal static partial class WebInterop
 
     [JSImport("web.setClipboard", Module)]
     public static partial void SetClipboard(string text);
+
+    [JSImport("web.openUrl", Module)]
+    public static partial void OpenUrl(string url);
 }
