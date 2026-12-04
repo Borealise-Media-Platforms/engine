@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -350,6 +350,11 @@ public sealed partial class GameBuilder(ILogger logger)
                 ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
                 : android ? []
                 : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version, cancellationToken).ConfigureAwait(false));
+            if (web && !diagnostics.HasErrors())
+            {
+                WebExport.CopyGameSite(project.RootDirectory, stage, diagnostics);
+            }
+
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);

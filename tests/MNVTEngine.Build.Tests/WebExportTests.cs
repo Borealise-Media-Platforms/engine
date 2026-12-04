@@ -69,4 +69,25 @@ public sealed class WebExportTests : IDisposable
         Assert.Contains(diagnostics, d => d.Message.Contains("mnvt.<hash>.js", StringComparison.Ordinal));
         Assert.Contains(diagnostics, d => d.Message.Contains("MNVTEngine.DebugUI", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void CopyGameSite_AddsTheGamesFiles_ButNeverReplacesTheHosts()
+    {
+        var project = Path.Combine(_root, "Game");
+        var site = Path.Combine(_root, "site");
+        Directory.CreateDirectory(Path.Combine(project, "Web", "img"));
+        Directory.CreateDirectory(site);
+        File.WriteAllText(Path.Combine(project, "Web", "404.html"), "lost");
+        File.WriteAllText(Path.Combine(project, "Web", "img", "logo.svg"), "<svg/>");
+        File.WriteAllText(Path.Combine(project, "Web", "index.html"), "mine");
+        File.WriteAllText(Path.Combine(site, "index.html"), "host");
+        var diagnostics = new List<BuildDiagnostic>();
+
+        WebExport.CopyGameSite(project, site, diagnostics);
+
+        Assert.Equal("lost", File.ReadAllText(Path.Combine(site, "404.html")));
+        Assert.True(File.Exists(Path.Combine(site, "img", "logo.svg")));
+        Assert.Equal("host", File.ReadAllText(Path.Combine(site, "index.html")));
+        Assert.Equal("MNVB523", Assert.Single(diagnostics).Code);
+    }
 }

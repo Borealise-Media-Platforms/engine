@@ -112,6 +112,34 @@ public static class WebExport
         return diagnostics;
     }
 
+    /// <summary>
+    /// Copies the game's own site files, <c>Web/</c> in the project (a 404.html, robots.txt, icons), to the site's root
+    /// beside the host's. MNVB523: one would replace a file of the host's (index.html, the script, <c>_framework/</c>).
+    /// </summary>
+    public static void CopyGameSite(string projectDirectory, string packageDirectory, List<BuildDiagnostic> diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostics);
+        var site = Path.Combine(projectDirectory, "Web");
+        if (!Directory.Exists(site))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(site, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(site, file);
+            var target = Path.Combine(packageDirectory, relative);
+            if (File.Exists(target))
+            {
+                diagnostics.Add(BuildDiagnostic.Error("MNVB523", $"Web/{relative.Replace('\\', '/')} would replace the browser host's own file; rename it.", file));
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+    }
+
     /// <summary>MNVB521: the site is incomplete; MNVB522: it carries desktop-only or native engine code.</summary>
     public static void ValidateSite(string gameDirectory, List<BuildDiagnostic> diagnostics)
     {
