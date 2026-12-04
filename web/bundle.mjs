@@ -23,8 +23,6 @@ const script = { entry: 'index.ts', out: 'mnvt.js', external: ['./_framework/dot
 const header = [
     '// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>',
     '// SPDX-License-Identifier: MIT',
-    "// Part of MNVTEngine. The browser host's one script: it starts .NET, and the engine's [JSImport]s call it.",
-    `// Generated from web/src/${script.entry} by web/bundle.mjs.`,
     '',
 ].join('\n');
 
