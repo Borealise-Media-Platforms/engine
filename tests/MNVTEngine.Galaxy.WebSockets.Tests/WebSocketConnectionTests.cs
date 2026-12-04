@@ -127,6 +127,48 @@ public sealed class WebSocketConnectionTests : IDisposable
     }
 
     [Fact]
+    public async Task Subprotocols_AreOffered_InTheRealHandshake()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var options = new WebSocketOptions { Url = new Uri($"ws://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/live"), Reconnect = false };
+        options.Subprotocols.AddRange(["game", "bearer.abc-123_x"]);
+        using var connection = new WebSocketConnection(options);
+        var opened = Signal(h => connection.Opened += h);
+        connection.Start();
+
+        using var accepted = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Wait, TestContext.Current.CancellationToken);
+        var stream = accepted.GetStream();
+        var request = await ReadRequestAsync(stream);
+        var key = request.Single(l => l.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))[18..].Trim();
+        Assert.Contains(request, l => l.Equals("Sec-WebSocket-Protocol: game, bearer.abc-123_x", StringComparison.OrdinalIgnoreCase));
+#pragma warning disable CA5350 // RFC 6455 fixes SHA-1 for the handshake
+        var accept = Convert.ToBase64String(System.Security.Cryptography.SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+#pragma warning restore CA5350
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\nSec-WebSocket-Protocol: game\r\n\r\n"),
+            TestContext.Current.CancellationToken);
+        await opened.WaitAsync(Wait, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<List<string>> ReadRequestAsync(Stream stream)
+    {
+        var text = new StringBuilder();
+        var buffer = new byte[1];
+        while (!text.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
+        {
+            if (await stream.ReadAsync(buffer, TestContext.Current.CancellationToken) == 0)
+            {
+                break;
+            }
+
+            text.Append((char)buffer[0]);
+        }
+
+        return [.. text.ToString().Split("\r\n")];
+    }
+
+    [Fact]
     public void OnlyWebSocketUrls_AreAccepted() =>
         Assert.Throws<ArgumentException>(() => new WebSocketConnection(new WebSocketOptions { Url = new Uri("https://game.example/live") }));
 

@@ -15,8 +15,17 @@ public sealed class WebSocketOptions
     /// <summary>The server, <c>ws://</c> or <c>wss://</c>.</summary>
     public required Uri Url { get; init; }
 
-    /// <summary>Sent with every connection attempt (e.g. <c>Authorization</c>); change them between attempts if a token rotates.</summary>
+    /// <summary>
+    /// Sent with every connection attempt (e.g. <c>Authorization</c>); change them between attempts if a token rotates.
+    /// Browsers send no headers on a WebSocket: there a connection with headers fails; use <see cref="Subprotocols"/>.
+    /// </summary>
     public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Offered in <c>Sec-WebSocket-Protocol</c> with every attempt, in this order; the server must pick one of them. The
+    /// one place a browser lets a WebSocket carry a credential.
+    /// </summary>
+    public List<string> Subprotocols { get; } = [];
 
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
@@ -81,7 +90,7 @@ public sealed class WebSocketConnection : IDisposable
         }
 
         _options = options;
-        _connect = connect ?? ((url, headers, cancellationToken) => ConnectClientAsync(url, headers, options.KeepAlive, cancellationToken));
+        _connect = connect ?? ((url, headers, cancellationToken) => ConnectClientAsync(url, headers, [.. options.Subprotocols], options.KeepAlive, cancellationToken));
     }
 
     /// <summary>Each time a connection opens (after a reconnect too).</summary>
@@ -138,15 +147,32 @@ public sealed class WebSocketConnection : IDisposable
         _stop.Dispose();
     }
 
-    private static async Task<WebSocket> ConnectClientAsync(Uri url, IReadOnlyDictionary<string, string> headers, TimeSpan keepAlive, CancellationToken cancellationToken)
+    private static async Task<WebSocket> ConnectClientAsync(Uri url, IReadOnlyDictionary<string, string> headers, List<string> subprotocols, TimeSpan keepAlive,
+        CancellationToken cancellationToken)
     {
         var socket = new ClientWebSocket();
         try
         {
-            socket.Options.KeepAliveInterval = keepAlive;
-            foreach (var (name, value) in headers)
+            if (OperatingSystem.IsBrowser())
             {
-                socket.Options.SetRequestHeader(name, value);
+                // the browser keeps the socket alive itself and refuses both settings (PlatformNotSupportedException)
+                if (headers.Count > 0)
+                {
+                    throw new PlatformNotSupportedException("Browsers send no headers on a WebSocket; pass the credential in WebSocketOptions.Subprotocols.");
+                }
+            }
+            else
+            {
+                socket.Options.KeepAliveInterval = keepAlive;
+                foreach (var (name, value) in headers)
+                {
+                    socket.Options.SetRequestHeader(name, value);
+                }
+            }
+
+            foreach (var subprotocol in subprotocols)
+            {
+                socket.Options.AddSubProtocol(subprotocol);
             }
 
             await socket.ConnectAsync(url, cancellationToken).ConfigureAwait(false);

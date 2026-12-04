@@ -33,6 +33,10 @@ public sealed class LiveFeed : Component
   `MaxReconnectDelay`, with jitter so clients do not return in step. `Opened` fires again on every connection, which
   is the place to fetch what was missed. `Reconnect = false` stops at the first loss (`State` becomes `Closed`).
 - **Headers** are read on every attempt, so a rotated token can be set before the next one.
+- **In the browser** (WebAssembly) a WebSocket carries no headers and keeps itself alive: `Headers` must stay empty
+  (a connection with headers fails) and `KeepAlive` is not used. Pass a credential in `Subprotocols` instead, offered
+  in `Sec-WebSocket-Protocol` (for example `["myapp", $"bearer.{token}"]`); the server reads it and answers with one
+  of them (`myapp`), or the browser drops the connection.
 - **Limits.** A ping every `KeepAlive` (20 s) keeps proxies from closing an idle socket. An incoming message over
   `MaxMessageBytes` (1 MB) closes the connection with code 1009. `Send` queues up to `MaxQueuedMessages` and returns
   false when the socket is not open or the queue is full; nothing is kept for a later connection.
