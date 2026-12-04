@@ -17,6 +17,13 @@ public sealed class FitAndScrollTests
     public void FitScale_FollowsTheWindowWidth_WithinLimits(float window, float expected) =>
         Assert.Equal(expected, UIContext.FitScale(window, 2048f, 1f / 2.2f, 1f), 3);
 
+    [Theory]
+    [InlineData(390f, 844f, 390f / 410f)] // a phone upright: its width is the short side
+    [InlineData(844f, 390f, 390f / 410f)] // turned: its height is
+    [InlineData(1280f, 800f, 1f)] // larger than the design: not grown
+    public void FitScale_WithBothReferences_FollowsTheShortSide(float width, float height, float expected) =>
+        Assert.Equal(expected, UIContext.FitScale(width, height, 410f, 410f, 1f / 2.2f, 1f), 3);
+
     [Fact]
     public void FitScale_WithoutReference_IsOne() => Assert.Equal(1f, UIContext.FitScale(800f, null, 0.5f, 1f));
 

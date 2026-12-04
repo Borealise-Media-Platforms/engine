@@ -71,7 +71,7 @@ public sealed partial class UIContext : IDisposable
     }
 
     /// <summary>
-    /// Window pixels per logical pixel: the zoom set here times the fit to the window's width (<see cref="ReferenceWidth"/>).
+    /// Window pixels per logical pixel: the zoom set here times the fit to the window (<see cref="ReferenceWidth"/>, <see cref="ReferenceHeight"/>).
     /// 2 makes everything twice as large. Reads give the effective scale.
     /// </summary>
     public float Scale
@@ -155,7 +155,7 @@ public sealed partial class UIContext : IDisposable
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
         Dispatcher.Drain();
-        _fit = FitScale(windowSize.X, ReferenceWidth, MinFit, MaxFit);
+        _fit = FitScale(windowSize.X, windowSize.Y, ReferenceWidth, ReferenceHeight, MinFit, MaxFit);
         var size = windowSize / Scale;
         if (size != Size || framebufferScale != FramebufferScale)
         {
