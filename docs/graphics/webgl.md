@@ -8,7 +8,7 @@
 
 A call from WebAssembly into JavaScript costs more than the GL call it makes, so the device does not call WebGL
 per draw. Every resource and draw call is recorded into a `WebGLStream`: little-endian Int32 words, floats as their
-bits, byte data padded to whole words. `Present()` hands the whole stream to `flush` in `wwwroot/mnvt-webgl.js`,
+bits, byte data padded to whole words. `Present()` hands the whole stream to `webgl.flush` in `mnvt.js` (`web/src/webgl`),
 which executes it in one call. `ReadPixels` flushes first. The browser shows the canvas when the frame's callback
 returns.
 
@@ -49,6 +49,6 @@ var device = WebGLGraphicsDevice.Create("canvas-id", width, height); // e.g. in 
 
 `CreateAsync` does both.
 
-The host serves `mnvt-webgl.js` next to `index.html`. The project copies it to the output as content, and
-`CreateAsync` imports it from `../mnvt-webgl.js`, a path relative to `_framework/dotnet.js`. The types are marked
+The JS side is part of the host's one script, `mnvt.js`, served next to `index.html` ([web export](../build-system/web-export.md#the-script)).
+`ImportAsync` imports it as `mnvt-webgl` from `../mnvt.js`, a path relative to `_framework/dotnet.js`. The types are marked
 `[SupportedOSPlatform("browser")]`.

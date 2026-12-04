@@ -11,8 +11,4 @@
   <ItemGroup>
     <ProjectReference Include="..\MNVTEngine.Graphics\MNVTEngine.Graphics.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- The command executor the browser host serves next to the app (WebGLGraphicsDevice.CreateAsync imports it). -->
-    <Content Include="wwwroot\mnvt-webgl.js" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
 </Project>

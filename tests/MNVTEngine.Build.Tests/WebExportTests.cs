@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Xml.Linq;
 using MNVTEngine.Modules;
@@ -54,7 +54,7 @@ public sealed class WebExportTests : IDisposable
     public void ValidateSite_ReportsMissingFilesAndDesktopCode()
     {
         Directory.CreateDirectory(Path.Combine(_root, "_framework"));
-        foreach (var file in new[] { "index.html", "main.js", "_framework/dotnet.js", "mnvt-webgl.js", "mnvt-web.js" })
+        foreach (var file in new[] { "index.html", "_framework/dotnet.js" })
         {
             File.WriteAllText(Path.Combine(_root, file), "");
         }
@@ -66,7 +66,7 @@ public sealed class WebExportTests : IDisposable
         WebExport.ValidateSite(_root, diagnostics);
 
         Assert.Equal(["MNVB521", "MNVB522"], diagnostics.Select(d => d.Code).Order(StringComparer.Ordinal));
-        Assert.Contains(diagnostics, d => d.Message.Contains("mnvt-host.js", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, d => d.Message.Contains("mnvt.<hash>.js", StringComparison.Ordinal));
         Assert.Contains(diagnostics, d => d.Message.Contains("MNVTEngine.DebugUI", StringComparison.Ordinal));
     }
 }

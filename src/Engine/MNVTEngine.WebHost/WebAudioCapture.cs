@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -51,19 +51,19 @@ internal sealed partial class WebAudioCapture : IAudioCapture
         }
     }
 
-    [JSImport("captureOpen", "mnvt-host")]
+    [JSImport("host.captureOpen", "mnvt-host")]
     private static partial int CaptureOpen(int sampleRate);
 
-    [JSImport("captureRecord", "mnvt-host")]
+    [JSImport("host.captureRecord", "mnvt-host")]
     private static partial void Record(bool on);
 
-    [JSImport("captureAvailable", "mnvt-host")]
+    [JSImport("host.captureAvailable", "mnvt-host")]
     private static partial int CaptureAvailable();
 
-    [JSImport("captureRead", "mnvt-host")]
+    [JSImport("host.captureRead", "mnvt-host")]
     private static partial int CaptureRead([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
 
-    [JSImport("captureClose", "mnvt-host")]
+    [JSImport("host.captureClose", "mnvt-host")]
     private static partial void CaptureClose();
 
     private sealed class Microphones : IAudioCaptureSource

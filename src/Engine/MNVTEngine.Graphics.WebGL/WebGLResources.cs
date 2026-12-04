@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 namespace MNVTEngine.Graphics.WebGL;
 
-/// <summary>A WebGL object: its id in the browser's tables (wwwroot/mnvt-webgl.js), freed through the stream.</summary>
+/// <summary>A WebGL object: its id in the browser's tables (mnvt.js (web/src/webgl)), freed through the stream.</summary>
 internal interface IWebGLObject
 {
     int Id { get; }

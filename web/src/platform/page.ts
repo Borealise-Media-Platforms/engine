@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine.
+//
+// What the modules share: the canvas, the hidden text field, the game's frame callback and the last paste.
+
+export interface Page {
+    canvas: HTMLCanvasElement;
+    textInput: HTMLInputElement;
+    /** The game's focused field takes text: a touch opens the phone keyboard. */
+    wantsText: boolean;
+    /** Runs one frame now (a touch's own event); null before start. */
+    frameNow: ((now: number) => void) | null;
+    /** The last text pasted into the page, for the game's clipboard. */
+    pasted: string | null;
+}
+
+/** Filled by hookPage before anything else runs. */
+export const page = { wantsText: false, frameNow: null, pasted: null } as unknown as Page;

@@ -1,0 +1,15 @@
+{
+  "name": "mnvtengine-web",
+  "private": true,
+  "description": "TypeScript sources of the engine's browser scripts and the bundler that writes them into the wwwroot folders",
+  "type": "module",
+  "scripts": {
+    "build": "node bundle.mjs",
+    "check": "tsc --noEmit && node bundle.mjs && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@babel/core": "8.1.5",
+    "@babel/preset-typescript": "8.1.5",
+    "typescript": "7.0.2"
+  }
+}

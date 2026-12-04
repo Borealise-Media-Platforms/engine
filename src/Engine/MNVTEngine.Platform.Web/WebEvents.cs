@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using MNVTEngine.Mathematics;
 
 namespace MNVTEngine.Platform.Web;
 
 /// <summary>
-/// What the browser reported since the last frame, as wwwroot/mnvt-web.js writes it: a header of six Int32 words
+/// What the browser reported since the last frame, as mnvt.js (web/src/platform/events.ts) writes it: a header of six Int32 words
 /// (event count, framebuffer width and height in pixels, canvas width and height in CSS pixels, fullscreen), then
 /// three words per event (kind, a, b). Mouse positions are 1/64 CSS pixel; scroll is 1/1000 of a notch; a button
 /// press has b = 1 when a finger made it (PointerEvent.pointerType other than mouse).

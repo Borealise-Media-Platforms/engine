@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices;
 
 namespace MNVTEngine.Graphics.WebGL;
 
-/// <summary>Opcodes of the command stream; wwwroot/mnvt-webgl.js reads each with the words listed.</summary>
+/// <summary>Opcodes of the command stream; mnvt.js (web/src/webgl) reads each with the words listed.</summary>
 internal enum WebGLOp
 {
     /// <summary>id, width, height, filter, wrap, mipmaps, byte count, bytes.</summary>

@@ -1,7 +1,8 @@
 # Web platform
 
 `MNVTEngine.Platform.Web` runs the game loop on a web page. `WebWindow` implements `IGameWindow` on a `<canvas>`,
-and `wwwroot/mnvt-web.js` is its browser side. It pairs with the [WebGL2 backend](../graphics/webgl.md).
+and the `web` namespace of the host's one script, `mnvt.js` (`web/src/platform`, see
+[web export](../build-system/web-export.md#the-script)), is its browser side. It pairs with the [WebGL2 backend](../graphics/webgl.md).
 
 ```csharp
 await WebGLGraphicsDevice.ImportAsync();

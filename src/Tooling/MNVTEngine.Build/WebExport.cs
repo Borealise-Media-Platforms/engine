@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using MNVTEngine.IO.Packages;
 using MNVTEngine.Modules;
@@ -116,12 +116,17 @@ public static class WebExport
     public static void ValidateSite(string gameDirectory, List<BuildDiagnostic> diagnostics)
     {
         ArgumentNullException.ThrowIfNull(diagnostics);
-        foreach (var required in new[] { "index.html", "main.js", "_framework/dotnet.js", "mnvt-webgl.js", "mnvt-web.js", "mnvt-host.js" })
+        foreach (var required in new[] { "index.html", "_framework/dotnet.js" })
         {
             if (!File.Exists(Path.Combine(gameDirectory, required)))
             {
                 diagnostics.Add(BuildDiagnostic.Error("MNVB521", $"The browser build has no {required}.", gameDirectory));
             }
+        }
+
+        if (!Directory.Exists(gameDirectory) || Directory.GetFiles(gameDirectory, "mnvt.*.js").Length != 1)
+        {
+            diagnostics.Add(BuildDiagnostic.Error("MNVB521", "The browser build needs exactly one mnvt.<hash>.js, the page's script.", gameDirectory));
         }
 
         var framework = Path.Combine(gameDirectory, "_framework");

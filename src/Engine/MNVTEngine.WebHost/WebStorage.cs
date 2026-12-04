@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices.JavaScript;
 
@@ -96,15 +96,15 @@ internal static partial class WebStorage
         }
     }
 
-    [JSImport("storageKeys", "mnvt-host")]
+    [JSImport("host.storageKeys", "mnvt-host")]
     private static partial string[] StorageKeys(string prefix);
 
-    [JSImport("storageGet", "mnvt-host")]
+    [JSImport("host.storageGet", "mnvt-host")]
     private static partial string StorageGet(string key);
 
-    [JSImport("storageSet", "mnvt-host")]
+    [JSImport("host.storageSet", "mnvt-host")]
     private static partial bool StorageSet(string key, string value);
 
-    [JSImport("storageRemove", "mnvt-host")]
+    [JSImport("host.storageRemove", "mnvt-host")]
     private static partial void StorageRemove(string key);
 }

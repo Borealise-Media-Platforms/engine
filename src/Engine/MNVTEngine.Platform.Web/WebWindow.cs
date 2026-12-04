@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -25,7 +25,7 @@ public sealed class WebWindow : IGameWindow
     private string _title;
     private bool _fullscreen;
 
-    /// <summary>Hooks the canvas's events; wwwroot/mnvt-web.js must be imported (<see cref="ImportAsync"/>).</summary>
+    /// <summary>Hooks the canvas's events; mnvt.js must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="InvalidOperationException">The page has no element with id <paramref name="canvasId"/>.</exception>
     public WebWindow(string canvasId, GameWindowOptions options)
     {
@@ -42,8 +42,8 @@ public sealed class WebWindow : IGameWindow
         WebInterop.SetTitle(options.Title);
     }
 
-    /// <summary>Imports wwwroot/mnvt-web.js from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>).</summary>
-    public static Task ImportAsync(string moduleUrl = "../mnvt-web.js") => JSHost.ImportAsync(WebInterop.Module, moduleUrl);
+    /// <summary>Imports mnvt.js from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>).</summary>
+    public static Task ImportAsync(string moduleUrl = "../mnvt.js") => JSHost.ImportAsync(WebInterop.Module, moduleUrl);
 
     /// <summary>The canvas's element id; the graphics device renders into it.</summary>
     public string CanvasId { get; }

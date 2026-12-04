@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices.JavaScript;
 using MNVTEngine.IO.Packages;
@@ -29,7 +29,7 @@ internal static partial class WebContent
     /// <exception cref="HttpRequestException">A file could not be downloaded.</exception>
     public static async Task<GamePackage> DownloadAsync(HttpClient http, PackageVerificationKey signer)
     {
-        await JSHost.ImportAsync("mnvt-host", "../mnvt-host.js").ConfigureAwait(true);
+        await JSHost.ImportAsync("mnvt-host", HostScript.Url).ConfigureAwait(true);
         System.IO.Directory.CreateDirectory(Directory);
         var manifest = await http.GetByteArrayAsync(Folder + GamePackage.ManifestFile).ConfigureAwait(true);
         var signature = (await http.GetStringAsync(Folder + GamePackage.SignatureFile).ConfigureAwait(true)).Trim();
@@ -51,6 +51,6 @@ internal static partial class WebContent
     }
 
     /// <summary>ECDSA P-256 / SHA-256 with a 64-byte r||s signature, as <see cref="PackageVerificationKey.VerifyDetached"/>; false for a malformed signature.</summary>
-    [JSImport("verify", "mnvt-host")]
+    [JSImport("host.verify", "mnvt-host")]
     private static partial Task<bool> Verify(string spkiBase64, string dataBase64, string signatureBase64);
 }

@@ -14,12 +14,34 @@ signature, only there.
 ## What the build contains
 
 ```text
-index.html, main.js          the page: a full-window canvas, a status line, the .NET start-up
-mnvt-webgl.js, mnvt-web.js   the WebGL2 backend and the canvas window (see below)
-mnvt-host.js                 signature checks through Web Crypto
-_framework/                  .NET for WebAssembly, the engine and the game's code, trimmed
-<Game>_Data/                 package.json, package.sig and the .mnvtpack packages
+index.html     the page: a full-window canvas and a status line
+mnvt.<hash>.js the one script: the .NET start-up, the WebGL2 backend, the canvas window, audio, storage, signatures
+_framework/    .NET for WebAssembly, the engine and the game's code, trimmed
+<Game>_Data/   package.json, package.sig and the .mnvtpack packages
 ```
+
+## The script
+
+The script is written in TypeScript in [`web/src`](../../web/src) and bundled into `web/dist` (not in git) by
+`web/bundle.mjs`, a small bundler on Babel. `MNVTEngine.WebHost` runs it before it builds (`MnvtBundleWeb`: `npm ci`
+the first time, then only when `web/src` changed) and publishes `web/dist` at the site's root. Projects have no
+`wwwroot`. **Browser builds need Node.js 24 or later** (MNVB404 without it).
+
+- **One file, one line.** The modules go one after another in one scope: dependencies first, types stripped, then
+  minified by Babel's generator (no comments or spaces; names are kept, so a stack trace still reads). Two modules
+  declaring the same top-level name fail the bundle instead of being renamed.
+- **One module for three callers.** The page loads `mnvt.js`, which starts .NET (`main.ts`, without a top-level await:
+  .NET imports the same module while the game starts, and an import waits for the module's evaluation to end). .NET
+  then imports it as `mnvt-host`, `mnvt-web` and `mnvt-webgl` and calls one namespace each:
+  `[JSImport("webgl.flush", "mnvt-webgl")]`.
+- **Worklets and workers** are modules too: `import source from './output.worklet?source'` bundles the file on its own
+  and inlines its code as a string, which the page loads from a Blob.
+- **A new address per build.** The script is `mnvt.<hash>.js` (its content's SHA-256) and the page loads it as
+  `mnvt.<hash>.js?built=<unix time>`, so browsers and CDNs never serve a stale one. The time stays while the script
+  does. `main.ts` publishes its own address (`mnvtScript`) and .NET imports exactly that (`HostScript`): another
+  address would load a second copy of the module.
+- **By hand**, in `web/`: `npm run build`, or `npm run build -- --pretty` for a readable bundle to debug in a browser.
+  CI runs `npm run check`: types (`tsc`), the bundle, and the bundler's tests (`node --test`).
 
 The host is `MNVTEngine.WebHost`, a .NET WebAssembly app. It is built per game with the game's modules only, from the
 same generated bootstrap as the desktop host (`ModuleBootstrap`).

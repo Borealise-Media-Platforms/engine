@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -66,13 +66,13 @@ internal sealed partial class WebAudioOutput : IAudioOutput
     }
 
     /// <summary>Creates the context; returns its sample rate (0: no Web Audio). <paramref name="fill"/> is called per block.</summary>
-    [JSImport("audioOpen", "mnvt-host")]
+    [JSImport("host.audioOpen", "mnvt-host")]
     private static partial int Open([JSMarshalAs<JSType.Function<JSType.Number>>] Action<int> fill);
 
     /// <summary>The block being filled: interleaved stereo float samples, valid for this call only.</summary>
-    [JSImport("audioPush", "mnvt-host")]
+    [JSImport("host.audioPush", "mnvt-host")]
     private static partial void Push([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
 
-    [JSImport("audioClose", "mnvt-host")]
+    [JSImport("host.audioClose", "mnvt-host")]
     private static partial void Close();
 }

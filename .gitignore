@@ -9,3 +9,7 @@ artifacts/
 # Per-project generated data
 **/Library/
 **/Builds/
+
+# web/ tooling (npm ci)
+node_modules/
+web/dist/

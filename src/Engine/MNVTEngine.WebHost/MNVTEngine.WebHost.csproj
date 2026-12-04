@@ -21,6 +21,35 @@
     <AssemblyMetadata Include="MNVTEngine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
     <AssemblyMetadata Include="MNVTEngine.DataFolder" Value="$(MnvtGameName)_Data" Condition="'$(MnvtGameName)' != ''" />
   </ItemGroup>
+  <!--
+    The page and its one script are bundled from web/src into web/dist (not in git) by Node.js before the build, and
+    published at the site's root (the SDK's wwwroot is only where it collects the site). The script, mnvt.<hash>.js, is
+    also the JS side of Platform.Web and Graphics.WebGL, which import it as mnvt-web and mnvt-webgl (HostScript).
+  -->
+  <PropertyGroup>
+    <MnvtWebRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..\..\web'))</MnvtWebRoot>
+  </PropertyGroup>
+  <Target Name="MnvtBundleWeb" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths"
+          Inputs="@(MnvtWebSource);$(MnvtWebRoot)bundle.mjs;$(MnvtWebRoot)bundler.mjs;$(MnvtWebRoot)package-lock.json"
+          Outputs="$(MnvtWebRoot)dist\index.html">
+    <Exec Command="node --version" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_MnvtNodeExit" />
+    </Exec>
+    <Error Condition="'$(_MnvtNodeExit)' != '0'" Code="MNVB404"
+           Text="Browser builds bundle the page's script (web/src, TypeScript) with Node.js, which was not found. Install Node.js 24 or later." />
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(MnvtWebRoot)" Condition="!Exists('$(MnvtWebRoot)node_modules')" />
+    <Exec Command="node bundle.mjs" WorkingDirectory="$(MnvtWebRoot)" />
+  </Target>
+  <ItemGroup>
+    <MnvtWebSource Include="$(MnvtWebRoot)src\**\*" />
+  </ItemGroup>
+  <!-- After the bundle (a clean checkout has no web/dist when the project is read); also when it was up to date. -->
+  <Target Name="MnvtAddWebContent" AfterTargets="MnvtBundleWeb" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths">
+    <ItemGroup>
+      <_MnvtWebFile Include="$(MnvtWebRoot)dist\index.html;$(MnvtWebRoot)dist\mnvt.*.js" />
+      <Content Include="@(_MnvtWebFile)" Link="wwwroot\%(_MnvtWebFile.Filename)%(_MnvtWebFile.Extension)" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="BouncyCastle.Cryptography" />

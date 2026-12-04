@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -33,14 +33,14 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
 
     /// <summary>Imports the executor from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>) and creates the context on the canvas.</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>
-    public static async Task<WebGLGraphicsDevice> CreateAsync(string canvasId, int width, int height, string moduleUrl = "../mnvt-webgl.js")
+    public static async Task<WebGLGraphicsDevice> CreateAsync(string canvasId, int width, int height, string moduleUrl = "../mnvt.js")
     {
         await ImportAsync(moduleUrl).ConfigureAwait(true);
         return Create(canvasId, width, height);
     }
 
     /// <summary>Imports the executor (relative to <c>_framework/dotnet.js</c>), so <see cref="Create"/> can run where code cannot wait, as in <c>IGameLoop.Load</c>.</summary>
-    public static Task ImportAsync(string moduleUrl = "../mnvt-webgl.js") => JSHost.ImportAsync(WebGLInterop.Module, moduleUrl);
+    public static Task ImportAsync(string moduleUrl = "../mnvt.js") => JSHost.ImportAsync(WebGLInterop.Module, moduleUrl);
 
     /// <summary>Creates the context on the canvas; the executor must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>

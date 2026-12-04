@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-03.
+// Part of MNVTEngine. Last modified 2026-12-04.
 
 using System.Reflection;
 using System.Runtime.InteropServices.JavaScript;
@@ -51,8 +51,8 @@ internal static partial class Program
 
         using (content)
         {
-            await WebGLGraphicsDevice.ImportAsync().ConfigureAwait(true);
-            await WebWindow.ImportAsync().ConfigureAwait(true);
+            await WebGLGraphicsDevice.ImportAsync(HostScript.Url).ConfigureAwait(true);
+            await WebWindow.ImportAsync(HostScript.Url).ConfigureAwait(true);
             ShowStatus("");
             return await GameApplication.RunAsync(
                 [],
