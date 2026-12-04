@@ -30,7 +30,7 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
 - **Game code**: compiled into the host, as in ahead-of-time builds. The generated `GameComponents` registers the
   components, and DLC code is compiled in too (`content.dlcCode`). A browser cannot load assemblies the trimmer did
   not see, so there is no code loading and no hot reload. Obfuscation keeps type names for the same reason.
-- **Audio**: Web Audio (`WebAudioOutput`: an AudioWorklet asks the mixer for blocks, which render on the page's one thread, and plays from about 170 ms queued so a long frame or a GC pause does not cut the sound; sound effects start that much late. A `ScriptProcessorNode` of 4096 frames takes over where AudioWorklet is missing, as on plain http). The browser keeps it suspended until the first touch, click or key press; on iOS the silent switch mutes it. Voice chat and microphones are not available.
+- **Audio**: Web Audio (`WebAudioOutput`: an AudioWorklet asks the mixer for blocks, which render on the page's one thread, and plays from about 170 ms queued so a long frame or a GC pause does not cut the sound; sound effects start that much late. A `ScriptProcessorNode` of 4096 frames takes over where AudioWorklet is missing, as on plain http). The browser keeps it suspended until the first touch, click or key press; on iOS the silent switch mutes it. The microphone (`WebAudioCapture`, getUserMedia with the browser's echo cancellation) records on an AudioWorklet that posts ~43 ms chunks, so a busy page delays the voice instead of cutting it; without AudioWorklet a 4096-frame `ScriptProcessorNode` records.
 
 ## Content and trust
 

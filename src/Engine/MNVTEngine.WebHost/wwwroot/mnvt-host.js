@@ -118,8 +118,26 @@ export function storageSet(key, value) {
 export function storageRemove(key) { localStorage.removeItem(key); }
 
 // Microphone (WebAudioCapture.cs): its own context at the rate voice chat asks for; samples wait as 16-bit chunks until
-// read. getUserMedia asks the player first; until they allow it, nothing is recorded.
+// read. getUserMedia asks the player first; until they allow it, nothing is recorded. An AudioWorklet records on the
+// audio thread and posts ~43 ms chunks, which wait in the port while the page's one thread is busy (a frame, a GC
+// pause); a ScriptProcessorNode runs on that thread, and every callback it missed was a gap in the player's voice.
 let mic = null;
+const CAPTURE_CHUNK = 2048;
+const captureSource = `
+class MnvtCapture extends AudioWorkletProcessor {
+    constructor() { super(); this.chunk = new Int16Array(${CAPTURE_CHUNK}); this.n = 0; }
+    process(inputs) {
+        const input = inputs[0] && inputs[0][0];
+        if (input) {
+            for (let i = 0; i < input.length; i++) {
+                this.chunk[this.n++] = Math.max(-1, Math.min(1, input[i])) * 32767;
+                if (this.n === this.chunk.length) { this.port.postMessage(this.chunk, [this.chunk.buffer]); this.chunk = new Int16Array(${CAPTURE_CHUNK}); this.n = 0; }
+            }
+        }
+        return true;
+    }
+}
+registerProcessor('mnvt-capture', MnvtCapture);`;
 
 export function captureOpen(sampleRate) {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -134,19 +152,40 @@ export function captureOpen(sampleRate) {
         if (mic !== state) { stream.getTracks().forEach(t => t.stop()); return; }
         state.stream = stream;
         const source = context.createMediaStreamSource(stream);
-        const node = context.createScriptProcessor(1024, 1, 1);
-        node.onaudioprocess = e => {
+        const take = chunk => {
             if (!state.recording) return;
-            const input = e.inputBuffer.getChannelData(0), chunk = new Int16Array(input.length);
-            for (let i = 0; i < input.length; i++) chunk[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
             state.chunks.push(chunk);
             state.available += chunk.length;
             while (state.available > sampleRate * 2) state.available -= state.chunks.shift().length; // keep 2 s at most
         };
-        source.connect(node);
-        node.connect(context.destination); // outputs silence; the node only runs when connected
-        state.node = node;
-        resume();
+        const fallback = () => {
+            const node = context.createScriptProcessor(4096, 1, 1); // the largest: fewer callbacks for a busy page to miss
+            node.onaudioprocess = e => {
+                const input = e.inputBuffer.getChannelData(0), chunk = new Int16Array(input.length);
+                for (let i = 0; i < input.length; i++) chunk[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+                take(chunk);
+            };
+            return node;
+        };
+        const connect = node => {
+            if (mic !== state) return;
+            source.connect(node);
+            node.connect(context.destination); // outputs silence; the node only runs when connected
+            state.node = node;
+            resume();
+        };
+        if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') { connect(fallback()); return; }
+        const url = URL.createObjectURL(new Blob([captureSource], { type: 'text/javascript' }));
+        context.audioWorklet.addModule(url).then(() => {
+            URL.revokeObjectURL(url);
+            const node = new AudioWorkletNode(context, 'mnvt-capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+            node.port.onmessage = e => take(e.data);
+            connect(node);
+        }, error => {
+            URL.revokeObjectURL(url);
+            console.warn('AudioWorklet failed for the microphone, using ScriptProcessorNode:', error);
+            connect(fallback());
+        });
     }, () => { state.denied = true; });
     mic = state;
     return context.sampleRate;
