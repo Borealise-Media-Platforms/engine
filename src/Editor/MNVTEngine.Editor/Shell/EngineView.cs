@@ -129,7 +129,10 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        e.Handled = true; // Tab, arrows and Alt stay in the engine instead of moving the shell's focus
+        // Only Tab, arrows and Alt are kept from moving the shell's focus: a handled key down makes Avalonia drop its
+        // WM_CHAR, so the game's text fields would get no text.
+        e.Handled = e.Key is Avalonia.Input.Key.Tab or Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left
+            or Avalonia.Input.Key.Right or Avalonia.Input.Key.LeftAlt or Avalonia.Input.Key.RightAlt or Avalonia.Input.Key.F10;
         var key = ShellKeys.ToEngine(e.PhysicalKey);
         if (key == Key.V && e.KeyModifiers.HasFlag(KeyModifiers.Control) && ReadClipboard is { } read && Engine is { } engine)
         {
