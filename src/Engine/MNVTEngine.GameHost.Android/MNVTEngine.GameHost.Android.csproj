@@ -25,6 +25,9 @@
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <!-- The game's code loads at run time and calls whatever engine API it likes: nothing may be trimmed away. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- The SDK turns ReadyToRun on for Release on CoreCLR, then its assembly pipeline cannot rewrite the precompiled
+         assemblies (XALNS7015 "Writing mixed-mode assemblies is not supported", Android SDK 37 preview). -->
+    <PublishReadyToRun>false</PublishReadyToRun>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->

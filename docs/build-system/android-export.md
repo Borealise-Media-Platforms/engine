@@ -17,6 +17,12 @@ adb logcat -s MNVTEngine:V AndroidRuntime:E DOTNET:E      # the game's log
   `dotnet build -t:InstallAndroidDependencies -f net11.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
 - The engine's sources: the build publishes `src/Engine/MNVTEngine.GameHost.Android` (`MNVB401` without it).
 
+- A Linux build machine needs glibc 2.33 or newer: the SDK's zip tool (`libZipSharpNative`) does not load on older
+  ones (`XAJVC7000`).
+
+The host is not compiled ReadyToRun (`PublishReadyToRun` is off): the SDK's assembly pipeline cannot rewrite
+precompiled assemblies (`XALNS7015`), so the app's C# starts on the JIT.
+
 A build takes several minutes and makes a debug-signed APK. Sign it yourself before uploading it to a store.
 
 ## What the APK contains
