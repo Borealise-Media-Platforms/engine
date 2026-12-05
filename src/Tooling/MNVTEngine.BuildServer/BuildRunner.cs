@@ -103,7 +103,8 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             arguments.AddRange(["--signing-key", key]);
         }
 
-        Dictionary<string, string> buildEnvironment = new(engineVersion);
+        // The CLI runs from <workspace>/cli, outside the engine's tree, so it is told where the engine is.
+        Dictionary<string, string> buildEnvironment = new(engineVersion) { ["MNVT_ENGINE_ROOT"] = workspace.Engine };
         foreach (var (name, value) in profile.Environment)
         {
             buildEnvironment[name] = value; // the profile's own settings win
