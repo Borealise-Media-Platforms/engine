@@ -9,8 +9,8 @@ using System.Text.Json;
 namespace MNVTEngine.BuildServer;
 
 /// <summary>
-/// Runs one build: checks out the engine's branch and the game's commit, builds each profile with the engine's
-/// <c>mnvt build</c>, zips its output to <c>&lt;profile&gt;.zip</c> and runs its hook. The hook runs in the game's
+/// Runs one build: checks out the engine's branch and the game's commit, builds the engine's CLI once, builds each
+/// profile with its <c>mnvt build</c>, zips its output to <c>&lt;profile&gt;.zip</c> and runs its hook. The hook runs in the game's
 /// checkout with <c>MNVT_BUILD_ID</c>, <c>MNVT_BUILD_REF</c>, <c>MNVT_BUILD_COMMIT</c>, <c>MNVT_BUILD_PROFILE</c>,
 /// <c>MNVT_BUILD_OUTPUT</c> (the game as built), <c>MNVT_BUILD_PACKAGE</c> (the zip), <c>MNVT_BUILD_REPORT</c> and
 /// <c>MNVT_BUILD_VERSION</c>. Everything goes to the build's <c>log.txt</c>.
@@ -43,6 +43,15 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             await checkedOut().ConfigureAwait(false);
         }
 
+        // The engine's CLI, built once for every profile (dotnet run would check and start it again for each).
+        var cli = Path.Combine(Path.GetFullPath(options.Workspace), "cli");
+        List<string> tool = ["build", Path.Combine(workspace.Engine, "src", "Tooling", "MNVTEngine.CLI", "MNVTEngine.CLI.csproj"), "-c", "Release", "-o", cli, "-nologo", "-v:q"];
+        if (await runner.RunAsync(new Command("dotnet", tool, workspace.Sources, new Dictionary<string, string>(), "dotnet " + string.Join(' ', tool)), log, cancellationToken).ConfigureAwait(false) != 0)
+        {
+            Finish(job, "The engine's CLI did not build; see the log.");
+            return;
+        }
+
         var trigger = options.Triggers.First(t => t.Name == job.Trigger);
         foreach (var result in job.Profiles)
         {
@@ -54,7 +63,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             store.Save(job);
             try
             {
-                result.State = await BuildAsync(job, profile, result, folder, log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
+                result.State = await BuildAsync(job, profile, result, folder, Path.Combine(cli, "mnvt.dll"), log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -69,7 +78,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         Finish(job, job.Profiles.All(p => p.State == BuildState.Succeeded) ? null : "A profile failed; see the log.");
     }
 
-    private async Task<bool> BuildAsync(BuildJob job, ProfileOptions profile, ProfileResult result, string folder, TextWriter log, CancellationToken cancellationToken)
+    private async Task<bool> BuildAsync(BuildJob job, ProfileOptions profile, ProfileResult result, string folder, string cli, TextWriter log, CancellationToken cancellationToken)
     {
         var output = Path.Combine(folder, "out", profile.Profile);
         if (Directory.Exists(output))
@@ -77,8 +86,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             Directory.Delete(output, recursive: true);
         }
 
-        List<string> arguments = ["run", "--project", Path.Combine(workspace.Engine, "src", "Tooling", "MNVTEngine.CLI", "MNVTEngine.CLI.csproj"), "-c", "Release", "--",
-            "build", Path.Combine(workspace.Game, options.Project), "--profile", profile.Profile, "--output", output];
+        List<string> arguments = [cli, "build", Path.Combine(workspace.Game, options.Project), "--profile", profile.Profile, "--output", output];
         if (profile.Obfuscate)
         {
             arguments.AddRange(["--obfuscate", "--obfuscate-scheme", profile.ObfuscationScheme ?? "letters"]);
@@ -100,7 +108,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         result.Package = $"{profile.Profile}.zip";
         var package = Path.Combine(folder, result.Package);
         File.Delete(package);
-        await ZipFile.CreateFromDirectoryAsync(output, package, CompressionLevel.Optimal, includeBaseDirectory: false, cancellationToken).ConfigureAwait(false);
+        await ZipFile.CreateFromDirectoryAsync(output, package, CompressionLevel.Fastest, includeBaseDirectory: false, cancellationToken).ConfigureAwait(false);
         try
         {
             if (profile.Hook is not { Length: > 0 } hook)

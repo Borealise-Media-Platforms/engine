@@ -35,7 +35,9 @@ public sealed class BuildRunnerTests : IDisposable
         Assert.Equal((BuildState.Succeeded, Commit, Commit, 1), (job.State, job.GameCommit, job.EngineCommit, checkedOut));
         Assert.Contains(processes.Commands, c => c.File == "git" && c.Arguments.SequenceEqual(["checkout", "--force", "--detach", "origin/main"]));
         Assert.Contains(processes.Commands, c => c.File == "git" && c.Arguments.SequenceEqual(["checkout", "--force", "--detach", Commit]));
-        var builds = processes.Commands.Where(c => c.File == "dotnet").ToList();
+        Assert.Single(processes.Commands, c => c.File == "dotnet" && c.Arguments[0] == "build"); // the CLI, once
+        var builds = processes.Commands.Where(c => c.File == "dotnet" && c.Arguments.Contains("--profile")).ToList();
+        Assert.All(builds, b => Assert.EndsWith("mnvt.dll", b.Arguments[0], StringComparison.Ordinal));
         Assert.Equal(["web", "linux"], builds.Select(b => b.Arguments[b.Arguments.ToList().IndexOf("--profile") + 1]));
         Assert.All(job.Profiles, p => Assert.Equal((BuildState.Succeeded, "1.2.3.4"), (p.State, p.Version)));
         using (var zip = ZipFile.OpenRead(Path.Combine(store.Folder(job.Id), "web.zip")))
@@ -46,7 +48,7 @@ public sealed class BuildRunnerTests : IDisposable
         var hook = Assert.Single(processes.Commands, c => c.Display == "deploy");
         Assert.Equal(("web", "1.2.3.4", Commit), (hook.Environment["MNVT_BUILD_PROFILE"], hook.Environment["MNVT_BUILD_VERSION"], hook.Environment["MNVT_BUILD_COMMIT"]));
         Assert.False(Directory.Exists(Path.Combine(store.Folder(job.Id), "out"))); // the packages keep the builds
-        Assert.Contains("$ dotnet run", File.ReadAllText(Path.Combine(store.Folder(job.Id), "log.txt")), StringComparison.Ordinal);
+        Assert.Contains("$ dotnet build", File.ReadAllText(Path.Combine(store.Folder(job.Id), "log.txt")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,7 +95,7 @@ public sealed class BuildRunnerTests : IDisposable
                 await log.WriteLineAsync(Commit.AsMemory(), cancellationToken);
             }
 
-            if (command.File == "dotnet")
+            if (command.File == "dotnet" && command.Arguments.Contains("--profile"))
             {
                 if (failBuild)
                 {

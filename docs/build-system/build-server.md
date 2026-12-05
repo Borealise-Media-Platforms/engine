@@ -13,10 +13,11 @@ between them, so a build redoes only what changed.
 2. A push to the game builds that ref and commit with the first trigger whose `ref` matches. A push to the engine's
    branch builds the game's branch at its head. Other refs and repositories are ignored.
 3. A waiting build of a branch is superseded by a newer push of it (tags never are).
-4. The build checks out the engine's branch and the game's commit under `<workspace>/src`, then for each profile runs
-   `dotnet run --project <engine>/src/Tooling/MNVTEngine.CLI -c Release -- build <game>/<project> --profile <name>
-   --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output to
-   `<workspace>/builds/<id>/<profile>.zip` and runs the profile's hook.
+4. The build checks out the engine's branch and the game's commit under `<workspace>/src`, builds the engine's CLI
+   once into `<workspace>/cli`, then for each profile runs `dotnet <workspace>/cli/mnvt.dll build <game>/<project>
+   --profile <name> --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output
+   (fastest compression: the packages are already compressed) to `<workspace>/builds/<id>/<profile>.zip` and runs
+   the profile's hook.
 5. With a GitHub token, the commit gets a status (`mnvt-build/<trigger>`): pending, then success or failure, linked
    to the build.
 
