@@ -51,7 +51,8 @@ public sealed unsafe class ShadercCompiler : IGlslCompiler
         {
             _api.CompileOptionsRelease(_options);
             _api.CompilerRelease(_compiler);
-            _api.Dispose();
+            // Not _api.Dispose(): unloading shaderc leaves its static destructors pointing at unmapped code, and the
+            // process crashes at exit on Linux (exit code 139 after a successful build).
             _api = null;
         }
     }
