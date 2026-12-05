@@ -82,6 +82,7 @@ both kinds of build.
 | `--no-crash-reporter`, `MNVT_CRASH_REPORTER=0` | No handler process: the program runs in the first process (no reports) |
 | a debugger attached | Same: the debugger sees the crash itself |
 | `MNVT_CRASH_UI=0` / `1` | Never / always show the window |
+| `MNVT_SENTRY=0` | The game sends nothing to Sentry on this machine |
 
 The window only shows for people. It does not show on CI (`CI`, `TF_BUILD`), without an interactive desktop, or when
 both stdout and stderr go to pipes or files (a test runner or a script). Then the handler prints one line to stderr:
@@ -93,7 +94,31 @@ both stdout and stderr go to pipes or files (a test runner or a script). Then th
   exception and the log, and the runtime's createdump variables still apply.
 - The handler adds a second, idle process (a few megabytes) for the game's lifetime. `Ctrl+C` goes to the game;
   the handler ignores it and returns the game's exit code.
-- Reports stay on the machine. There is no upload of its own; a game that sends them reads them back (below).
+- Reports stay on the machine unless the game has a Sentry project (below); otherwise a game that sends them reads them
+  back (further below).
+- Obfuscated game code has no symbols that match it: its frames in Sentry show renamed names, without lines (the
+  build's obfuscation map turns them back by hand). Web and Android games send nothing to Sentry yet.
+
+## Sentry
+
+A game with a Sentry project sends its crashes there on its own, without asking the player (say so in the game's
+privacy policy):
+
+```json
+"crashReporting": { "sentryDsn": "https://<key>@o1.ingest.sentry.io/2", "sentryOrg": "studio", "sentryProject": "game" }
+```
+
+- The build stamps the DSN into the executable, with the release (`<Game>@<build id>`) and the environment (the build
+  profile). The game, the editor's Play Mode and the Player send nothing.
+- The game starts Sentry's .NET SDK (`SentryReporting` in the game host): unhandled .NET exceptions go with their
+  frames, and the log before them as breadcrumbs. No user name, IP address or machine name.
+- The handler sends native crashes (no .NET exception) to Sentry's minidump endpoint: `crash.dmp`, with `report.txt`
+  and the log attached. Sentry walks the dump's stacks.
+- With `sentryOrg` and `sentryProject` too, release builds write the symbols (`.pdb`) and keep them out of the game,
+  in `Library/Build/<profile>/Symbols`, and upload them to the project's debug files; Sentry then shows files and
+  lines. The upload reads the auth token from `SENTRY_AUTH_TOKEN` (never from the project): without it, or when it
+  fails, the build warns (MNVB411, MNVB412) and the symbols stay there to upload again.
+- `sentryUrl` points the upload at a self-hosted Sentry (default `https://sentry.io/`).
 
 ## Reading reports back
 

@@ -289,6 +289,9 @@ public sealed class GameProject
     /// <summary>Optional C# game code; null when the game uses only built-in components.</summary>
     public ScriptSettings? Scripts { get; set; }
 
+    /// <summary>Crash reports sent to the game's Sentry project, and its symbols uploaded by release builds.</summary>
+    public CrashReportingSettings CrashReporting { get; set; } = new();
+
     /// <summary>Runtime debug UI, debug drawing, profiler and performance budgets (the "diagnostics" section).</summary>
     public Diagnostics.DiagnosticsSettings Diagnostics { get; set; } = new();
 
@@ -660,6 +663,11 @@ public sealed class GameProject
         if (!Enum.IsDefined(Window.Mode))
         {
             Error("window.mode", $"Unknown window mode {(int)Window.Mode}.");
+        }
+
+        if (CrashReporting.SentryDsn is { } dsn && !CrashReportingSettings.IsDsn(dsn))
+        {
+            Error("crashReporting.sentryDsn", $"'{dsn}' is not a Sentry DSN (https://key@host/project).");
         }
 
         if (Window.Icon is { Length: > 0 } icon)

@@ -31,7 +31,10 @@ internal static class Crashes
         CrashReporting.CrashReporter.Run(args, new CrashReporting.CrashReporterOptions(
             typeof(Program).Assembly.GetName().Name!,
             CrashReporting.CrashReports.GameDirectory,
-            Path.Combine(AppContext.BaseDirectory, "Logs", "game.log")));
+            Path.Combine(AppContext.BaseDirectory, "Logs", "game.log"))
+        {
+            Sentry = SentryReporting.Target,
+        });
 }
 
 internal static class Game
@@ -40,6 +43,7 @@ internal static class Game
     public static int Run(string[] args)
     {
         using var hub = new LogHub().AddSink(new ConsoleLogSink());
+        using var sentry = SentryReporting.Start(hub); // disposed after the game: it sends what is queued
 #if MNVT_DEVTOOLS
         var debugLogs = new InMemoryLoggerProvider(capacity: 5000);
         hub.AddSink(debugLogs);

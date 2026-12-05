@@ -14,6 +14,7 @@
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
     <PackageVersion Include="ImGui.NET" Version="1.91.6.1" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageVersion Include="Sentry" Version="7.1.0" />
     <!-- Obfuscation tooling: rewrites the game's compiled assembly (MIT). -->
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <!-- Embedded browser host only (MNVTEngine.Browser.Host): Chromium 156 via CEF; see docs/architecture/embedded-browser.md. -->

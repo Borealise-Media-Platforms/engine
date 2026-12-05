@@ -77,14 +77,20 @@ public static class CrashHandler
         }
 
         var report = new CrashReport(arguments.Options, staging, game.Id, exitCode, started, [.. arguments.Game.Skip(1)]);
+        CrashReportResult result;
         if (CrashWindow.ShouldShow(arguments.Quiet))
         {
-            CrashWindow.Show(arguments.Options, report);
+            result = CrashWindow.Show(arguments.Options, report);
         }
         else
         {
-            var result = report.Collect(null);
+            result = report.Collect(null);
             Report($"{arguments.Options.ProductName} crashed ({CrashReport.Describe(exitCode)}). Crash report: {result.Folder}");
+        }
+
+        if (arguments.Options.Sentry is { } sentry && result is { HasDump: true, Exception: null })
+        {
+            SentryUpload.Send(sentry, result.Folder, Path.GetFileName(arguments.Options.LogFile), exitCode); // .NET exceptions: the game sent them
         }
 
         return exitCode;
@@ -163,6 +169,7 @@ public static class CrashHandler
             {
                 EngineVersion = Get(CrashProtocol.Engine) ?? "dev",
                 KeepReports = int.TryParse(Get(CrashProtocol.Keep), CultureInfo.InvariantCulture, out var keep) ? keep : 10,
+                Sentry = Get(CrashProtocol.SentryDsn) is { } dsn ? new SentryTarget(dsn, Get(CrashProtocol.SentryRelease) ?? "unknown", Get(CrashProtocol.SentryEnvironment) ?? "production") : null,
             };
             return new Arguments(options, quiet, [.. args.Skip(i + 1)]);
         }

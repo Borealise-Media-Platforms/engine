@@ -17,6 +17,9 @@ public sealed record CrashReporterOptions(string ProductName, string ReportsDire
 {
     public int KeepReports { get; init; } = 10;
 
+    /// <summary>The Sentry project native crashes go to, with their minidump; null keeps reports on this machine only.</summary>
+    public SentryTarget? Sentry { get; init; }
+
     /// <summary>The engine version shown in the title and report; defaults to this engine build's (its assemblies carry it).</summary>
     public string EngineVersion { get; init; } = DefaultEngineVersion;
 
@@ -159,6 +162,11 @@ public static partial class CrashReporter
         if (quiet)
         {
             list.Add(CrashProtocol.Quiet);
+        }
+
+        if (options.Sentry is { } sentry && !SentryTarget.Disabled)
+        {
+            list.AddRange(sentry.Arguments);
         }
 
         // The game again: the executable, or `dotnet app.dll` when started through the dotnet host.

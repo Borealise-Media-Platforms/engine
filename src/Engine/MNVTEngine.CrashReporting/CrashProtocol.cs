@@ -31,6 +31,9 @@ public static class CrashProtocol
     /// </summary>
     public const string Reports = "--reports", Product = "--product", Engine = "--engine", Keep = "--keep", Log = "--log", Quiet = "--quiet";
 
+    /// <summary>The game's Sentry project (<see cref="SentryTarget"/>): <c>--sentry-dsn dsn --sentry-release r --sentry-environment e</c>.</summary>
+    public const string SentryDsn = "--sentry-dsn", SentryRelease = "--sentry-release", SentryEnvironment = "--sentry-environment";
+
     /// <summary>A minidump of the game: written by .NET's createdump (native crashes) or by the handler (managed ones).</summary>
     public static string DumpFile(int processId) => $"crash-{processId}.dmp";
 

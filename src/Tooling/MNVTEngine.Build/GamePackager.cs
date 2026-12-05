@@ -33,8 +33,9 @@ public static class GamePackager
     /// <param name="verificationKey">The public key the game verifies its packages and manifest with.</param>
     /// <param name="version">The build's engine version (<see cref="PipelineVersion"/>) the engine assemblies are stamped with; null for a development version.</param>
     /// <param name="icon">The executable's Windows icon (<see cref="ExecutableIcon"/>); null keeps the default.</param>
+    /// <param name="sentry">The game's Sentry project, stamped into the host (it then writes symbols in Release too, for <see cref="SentrySymbols"/>).</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishHostAsync(
-        string engineRoot, BuildProfile profile, string executableName, string? packageKey, PackageVerificationKey verificationKey, string workDirectory, string packageDirectory, bool devTools, string? bootstrap = null, PipelineVersion? version = null, string? icon = null, CancellationToken cancellationToken = default)
+        string engineRoot, BuildProfile profile, string executableName, string? packageKey, PackageVerificationKey verificationKey, string workDirectory, string packageDirectory, bool devTools, string? bootstrap = null, PipelineVersion? version = null, string? icon = null, CrashReporting.SentryTarget? sentry = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -64,7 +65,12 @@ public static class GamePackager
         ];
         if (profile.Configuration == "Release")
         {
-            arguments.Add("-p:DebugType=none");
+            arguments.Add(sentry is null ? "-p:DebugType=none" : "-p:DebugType=portable"); // Sentry's symbols; moved out of the game
+        }
+
+        if (sentry is not null)
+        {
+            arguments.AddRange([$"-p:MnvtSentryDsn={sentry.Dsn}", $"-p:MnvtSentryRelease={sentry.Release}", $"-p:MnvtSentryEnvironment={sentry.Environment}"]);
         }
 
         if (bootstrap is not null)

@@ -350,7 +350,8 @@ public sealed partial class GameBuilder(ILogger logger)
                 ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
                 : android ? []
                 : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version,
-                    profile.Target.StartsWith("win", StringComparison.Ordinal) ? ExecutableIcon.Write(project, Path.Combine(work, "Icon"), diagnostics) : null, cancellationToken).ConfigureAwait(false));
+                    profile.Target.StartsWith("win", StringComparison.Ordinal) ? ExecutableIcon.Write(project, Path.Combine(work, "Icon"), diagnostics) : null,
+                    project.CrashReporting.SentryDsn is { } dsn ? new CrashReporting.SentryTarget(dsn, $"{executableName}@{buildId:N}", profile.Name) : null, cancellationToken).ConfigureAwait(false));
             if (web && !diagnostics.HasErrors())
             {
                 WebExport.CopyGameSite(project.RootDirectory, stage, diagnostics);
@@ -364,6 +365,16 @@ public sealed partial class GameBuilder(ILogger logger)
             if (!web && !android)
             {
                 GamePackager.ArrangeLayout(stage, executableName);
+                if (project.CrashReporting.SentryDsn is not null && profile.Configuration == "Release")
+                {
+                    var symbols = Path.Combine(work, "Symbols");
+                    var collected = SentrySymbols.Collect(stage, symbols, aot ? null : scriptsOutput, obfuscatedAssembly is not null);
+                    LogSymbols(logger, collected, symbols);
+                    if (await SentrySymbols.UploadAsync(project.CrashReporting, symbols, cancellationToken: cancellationToken).ConfigureAwait(false) is { } upload)
+                    {
+                        diagnostics.Add(upload);
+                    }
+                }
             }
 
             if (aot)
@@ -992,6 +1003,9 @@ public sealed partial class GameBuilder(ILogger logger)
             File.Copy(file, destination);
         }
     }
+
+    [LoggerMessage(EventId = 8034, Level = LogLevel.Information, Message = "{Count} symbol files kept out of the game for Sentry, in {Directory}")]
+    private static partial void LogSymbols(ILogger logger, int count, string directory);
 
     [LoggerMessage(EventId = 8000, Level = LogLevel.Information, Message = "Building '{Project}' with profile '{Profile}' ({Configuration}, {Target})")]
     private static partial void LogBuilding(ILogger logger, string project, string profile, string configuration, string target);

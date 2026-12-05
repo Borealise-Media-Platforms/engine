@@ -28,7 +28,7 @@
     <MnvtDevTools Condition="'$(MnvtDevTools)' == '' and '$(Configuration)' != 'Release'">true</MnvtDevTools>
     <DefineConstants Condition="'$(MnvtDevTools)' == 'true'">$(DefineConstants);MNVT_DEVTOOLS</DefineConstants>
     <!-- Game settings only concern this executable; engine libraries build the same for every game. -->
-    <MnvtGameProperties>MnvtGameName;MnvtIcon;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
+    <MnvtGameProperties>MnvtGameName;MnvtIcon;MnvtSentryDsn;MnvtSentryRelease;MnvtSentryEnvironment;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
   </PropertyGroup>
   <!-- mnvt build passes the game's generated module bootstrap (ModuleBootstrap.g.props): references to the modules the
        game uses and the code that creates them. Without it (development builds, tests) the host has every module. -->
@@ -37,9 +37,14 @@
     <!-- The package key (masked, see EmbeddedPackageKey) and the public key that packages and the manifest must be signed with. -->
     <AssemblyMetadata Include="MNVTEngine.PackageKey" Value="$(MnvtPackageKey)" Condition="'$(MnvtPackageKey)' != ''" />
     <AssemblyMetadata Include="MNVTEngine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
+    <!-- The game's Sentry project (crashReporting.sentryDsn), see SentryReporting. -->
+    <AssemblyMetadata Include="MNVTEngine.SentryDsn" Value="$(MnvtSentryDsn)" Condition="'$(MnvtSentryDsn)' != ''" />
+    <AssemblyMetadata Include="MNVTEngine.SentryRelease" Value="$(MnvtSentryRelease)" Condition="'$(MnvtSentryDsn)' != ''" />
+    <AssemblyMetadata Include="MNVTEngine.SentryEnvironment" Value="$(MnvtSentryEnvironment)" Condition="'$(MnvtSentryDsn)' != ''" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Sentry" />
   </ItemGroup>
   <!-- An installed engine (a release without sources, docs/build-system/building.md) sets MnvtEnginePackages in its
        Directory.Build.props: the host then references the engine's packages from its local feed instead. -->
