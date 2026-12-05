@@ -349,7 +349,8 @@ public sealed partial class GameBuilder(ILogger logger)
             diagnostics.AddRange(web
                 ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
                 : android ? []
-                : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version, cancellationToken).ConfigureAwait(false));
+                : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version,
+                    profile.Target.StartsWith("win", StringComparison.Ordinal) ? ExecutableIcon.Write(project, Path.Combine(work, "Icon"), diagnostics) : null, cancellationToken).ConfigureAwait(false));
             if (web && !diagnostics.HasErrors())
             {
                 WebExport.CopyGameSite(project.RootDirectory, stage, diagnostics);

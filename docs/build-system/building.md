@@ -353,4 +353,6 @@ the same as on Windows: the executable (the game's name, no extension) with its 
 - `--test-run` is skipped when building for another system (`MNVB521`).
 - If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `MNVB404`.
 - `.mnvts` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
-- There is no installer, icon or version resource, and no Authenticode signing of the executable (packages and the manifest are signed; see above).
+- The Windows executable carries the project's window icon (`window.icon`, as an `.ico` at 16 to 256 pixels). A game
+  without one, or whose icon cannot be read (warning MNVB410), gets the engine's icon, in the window too.
+- There is no installer or version resource, and no Authenticode signing of the executable (packages and the manifest are signed; see above).

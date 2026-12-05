@@ -32,8 +32,9 @@ public static class GamePackager
     /// <param name="packageKey">The packages' encryption key as embedded (<see cref="EmbeddedPackageKey"/>); null for unencrypted packages.</param>
     /// <param name="verificationKey">The public key the game verifies its packages and manifest with.</param>
     /// <param name="version">The build's engine version (<see cref="PipelineVersion"/>) the engine assemblies are stamped with; null for a development version.</param>
+    /// <param name="icon">The executable's Windows icon (<see cref="ExecutableIcon"/>); null keeps the default.</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishHostAsync(
-        string engineRoot, BuildProfile profile, string executableName, string? packageKey, PackageVerificationKey verificationKey, string workDirectory, string packageDirectory, bool devTools, string? bootstrap = null, PipelineVersion? version = null, CancellationToken cancellationToken = default)
+        string engineRoot, BuildProfile profile, string executableName, string? packageKey, PackageVerificationKey verificationKey, string workDirectory, string packageDirectory, bool devTools, string? bootstrap = null, PipelineVersion? version = null, string? icon = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -69,6 +70,11 @@ public static class GamePackager
         if (bootstrap is not null)
         {
             arguments.Add($"-p:MnvtBootstrap={bootstrap}");
+        }
+
+        if (icon is not null)
+        {
+            arguments.Add($"-p:MnvtIcon={icon}");
         }
 
         if (version is not null)

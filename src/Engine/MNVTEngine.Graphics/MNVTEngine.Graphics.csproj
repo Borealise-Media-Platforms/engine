@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-logo.svg" LogicalName="MNVTEngine.Graphics.mnvtengine-logo.svg" Link="Svg\mnvtengine-logo.svg" />
+    <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-icon.svg" LogicalName="MNVTEngine.Graphics.mnvtengine-icon.svg" Link="Svg\mnvtengine-icon.svg" />
   </ItemGroup>
 </Project>

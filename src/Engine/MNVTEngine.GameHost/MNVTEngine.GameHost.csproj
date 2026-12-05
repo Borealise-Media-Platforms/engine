@@ -17,6 +17,7 @@
     <OutputType Condition="'$(MnvtConsole)' == 'false'">WinExe</OutputType>
     <OutputType Condition="'$(MnvtConsole)' != 'false'">Exe</OutputType>
     <AssemblyName Condition="'$(MnvtGameName)' != ''">$(MnvtGameName)</AssemblyName>
+    <ApplicationIcon Condition="'$(MnvtIcon)' != ''">$(MnvtIcon)</ApplicationIcon>
     <RootNamespace>MNVTEngine.GameHost</RootNamespace>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -27,7 +28,7 @@
     <MnvtDevTools Condition="'$(MnvtDevTools)' == '' and '$(Configuration)' != 'Release'">true</MnvtDevTools>
     <DefineConstants Condition="'$(MnvtDevTools)' == 'true'">$(DefineConstants);MNVT_DEVTOOLS</DefineConstants>
     <!-- Game settings only concern this executable; engine libraries build the same for every game. -->
-    <MnvtGameProperties>MnvtGameName;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
+    <MnvtGameProperties>MnvtGameName;MnvtIcon;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
   </PropertyGroup>
   <!-- mnvt build passes the game's generated module bootstrap (ModuleBootstrap.g.props): references to the modules the
        game uses and the code that creates them. Without it (development builds, tests) the host has every module. -->

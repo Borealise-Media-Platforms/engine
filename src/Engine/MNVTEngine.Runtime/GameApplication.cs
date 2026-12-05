@@ -209,12 +209,12 @@ public static partial class GameApplication
         return runtime.ExitCode;
     }
 
-    /// <summary>The project's window icon at the standard sizes; none (with a warning) when it cannot be read.</summary>
+    /// <summary>The project's window icon at the standard sizes; the engine's icon when it sets none or it cannot be read (with a warning).</summary>
     private static IReadOnlyList<WindowIcon> WindowIcons(GameProject project, GameContent? content, ILogger logger)
     {
         if (project.Window.Icon is not { Length: > 0 } icon)
         {
-            return [];
+            return RuntimeWindow.IconsFrom(Graphics.Svg.EngineLogo.Icon());
         }
 
         try
@@ -227,11 +227,11 @@ public static partial class GameApplication
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
         {
             LogIconFailed(logger, ex, icon);
-            return [];
+            return RuntimeWindow.IconsFrom(Graphics.Svg.EngineLogo.Icon());
         }
     }
 
-    [LoggerMessage(EventId = 3203, Level = LogLevel.Warning, Message = "Window icon {Icon} could not be loaded; using the default")]
+    [LoggerMessage(EventId = 3203, Level = LogLevel.Warning, Message = "Window icon {Icon} could not be loaded; using the engine's")]
     private static partial void LogIconFailed(ILogger logger, Exception exception, string icon);
 
     /// <summary>The system's text font (<see cref="SystemFonts"/>); otherwise the debug UI's built-in font.</summary>
