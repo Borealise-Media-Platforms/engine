@@ -16,6 +16,19 @@ namespace MNVTEngine;
 /// </summary>
 public static partial class SceneInputActions
 {
+    /// <summary>True when <paramref name="assembly"/> may hold input processors: it references the input assembly.</summary>
+    private static bool References(Assembly assembly, string? name)
+    {
+        try
+        {
+            return assembly.GetReferencedAssemblies().Any(r => r.Name == name);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return true; // NativeAOT keeps no reference lists: scan it, the marked types decide
+        }
+    }
+
     [RequiresUnreferencedCode("Discovers input processors by reflection.")]
     public static InputManager Create(ILogger logger)
     {
@@ -23,7 +36,7 @@ public static partial class SceneInputActions
         var input = typeof(InputManager).Assembly;
         var name = input.GetName().Name;
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a == input || (!a.IsDynamic && a.GetReferencedAssemblies().Any(r => r.Name == name)));
+            .Where(a => a == input || (!a.IsDynamic && References(a, name)));
         var manager = new InputManager(InputProcessorRegistry.Discover(assemblies));
         if (logger.IsEnabled(LogLevel.Information))
         {
