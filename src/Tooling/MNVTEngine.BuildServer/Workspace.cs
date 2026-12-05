@@ -45,6 +45,16 @@ public sealed class Workspace(BuildServerOptions options, IProcessRunner runner)
             : null;
     }
 
+    /// <summary>The commit time of <paramref name="folder"/>'s HEAD in Unix seconds; null when git cannot say.</summary>
+    public async Task<long?> CommitTimeAsync(string folder, CancellationToken cancellationToken)
+    {
+        var output = new StringWriter();
+        return await GitAsync(folder, output, cancellationToken, "log", "-1", "--format=%ct", "HEAD").ConfigureAwait(false) == 0
+            && long.TryParse(output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault(),
+                System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? seconds : null;
+    }
+
     /// <summary>The target to check out for a ref of the game: a tag as itself, a branch as its remote head.</summary>
     public static string Target(string reference) =>
         reference.StartsWith("refs/heads/", StringComparison.Ordinal) ? $"origin/{reference[11..]}" : reference;

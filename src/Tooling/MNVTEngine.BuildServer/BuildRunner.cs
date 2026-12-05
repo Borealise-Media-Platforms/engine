@@ -43,6 +43,12 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             await checkedOut().ConfigureAwait(false);
         }
 
+        // The engine's version from its commit alone (reproducible: fixed time and number, derived build id), so its
+        // assemblies only change, and compile again, when the engine does: not with every build of the game.
+        Dictionary<string, string> engineVersion = await workspace.CommitTimeAsync(workspace.Engine, cancellationToken).ConfigureAwait(false) is { } committed
+            ? new() { ["MNVT_REPRODUCIBLE"] = "true", ["SOURCE_DATE_EPOCH"] = committed.ToString(System.Globalization.CultureInfo.InvariantCulture), ["MNVT_BUILD_NUMBER"] = "0" }
+            : [];
+
         // The engine's CLI, built once for every profile (dotnet run would check and start it again for each).
         var cli = Path.Combine(Path.GetFullPath(options.Workspace), "cli");
         List<string> tool = ["build", Path.Combine(workspace.Engine, "src", "Tooling", "MNVTEngine.CLI", "MNVTEngine.CLI.csproj"), "-c", "Release", "-o", cli, "-nologo", "-v:q"];
@@ -63,7 +69,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             store.Save(job);
             try
             {
-                result.State = await BuildAsync(job, profile, result, folder, Path.Combine(cli, "mnvt.dll"), log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
+                result.State = await BuildAsync(job, profile, result, folder, Path.Combine(cli, "mnvt.dll"), engineVersion, log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -78,7 +84,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         Finish(job, job.Profiles.All(p => p.State == BuildState.Succeeded) ? null : "A profile failed; see the log.");
     }
 
-    private async Task<bool> BuildAsync(BuildJob job, ProfileOptions profile, ProfileResult result, string folder, string cli, TextWriter log, CancellationToken cancellationToken)
+    private async Task<bool> BuildAsync(BuildJob job, ProfileOptions profile, ProfileResult result, string folder, string cli, Dictionary<string, string> engineVersion, TextWriter log, CancellationToken cancellationToken)
     {
         var output = Path.Combine(folder, "out", profile.Profile);
         if (Directory.Exists(output))
@@ -97,7 +103,13 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             arguments.AddRange(["--signing-key", key]);
         }
 
-        if (await runner.RunAsync(new Command("dotnet", arguments, workspace.Sources, profile.Environment, "dotnet " + string.Join(' ', arguments)), log, cancellationToken).ConfigureAwait(false) != 0)
+        Dictionary<string, string> buildEnvironment = new(engineVersion);
+        foreach (var (name, value) in profile.Environment)
+        {
+            buildEnvironment[name] = value; // the profile's own settings win
+        }
+
+        if (await runner.RunAsync(new Command("dotnet", arguments, workspace.Sources, buildEnvironment, "dotnet " + string.Join(' ', arguments)), log, cancellationToken).ConfigureAwait(false) != 0)
         {
             await log.WriteLineAsync($"{profile.Profile}: the build failed.".AsMemory(), cancellationToken).ConfigureAwait(false);
             return false;

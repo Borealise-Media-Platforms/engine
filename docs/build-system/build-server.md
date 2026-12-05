@@ -19,6 +19,10 @@ between them, so a build redoes only what changed.
    --profile <name> --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output
    (fastest compression: the packages are already compressed) to `<workspace>/builds/<id>/<profile>.zip` and runs
    the profile's hook.
+   The builds version the engine from its commit alone (`MNVT_REPRODUCIBLE=true`, `SOURCE_DATE_EPOCH` the engine
+   commit's time, `MNVT_BUILD_NUMBER=0`), so its assemblies stay identical, and are not compiled again, until the
+   engine changes; the game's script builds share one output folder per configuration for the same reason. Set
+   `MNVT_CHANNEL` in the server's environment for the channel (`release`, not the `development` default).
 5. With a GitHub token, the commit gets a status (`mnvt-build/<trigger>`): pending, then success or failure, linked
    to the build.
 
