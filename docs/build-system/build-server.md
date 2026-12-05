@@ -12,7 +12,8 @@ between them, so a build redoes only what changed.
    *push*). Add the webhook to the game's repository and to the engine's.
 2. A push to the game builds that ref and commit with the first trigger whose `ref` matches. A push to the engine's
    branch builds the game's branch at its head. Other refs and repositories are ignored.
-3. A waiting build of a branch is superseded by a newer push of it (tags never are).
+3. A newer push of a branch supersedes its older build: skipped while it waits, stopped (its processes killed) while
+   it runs, so the newest commit is built at once. Tags never are.
 4. The build checks out the engine's branch and the game's commit under `<workspace>/src`, builds the engine's CLI
    once into `<workspace>/cli`, then for each profile runs `dotnet <workspace>/cli/mnvt.dll build <game>/<project>
    --profile <name> --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output
