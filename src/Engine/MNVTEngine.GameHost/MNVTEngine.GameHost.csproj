@@ -28,6 +28,12 @@
     <MnvtDevTools Condition="'$(MnvtDevTools)' == '' and '$(Configuration)' != 'Release'">true</MnvtDevTools>
     <DefineConstants Condition="'$(MnvtDevTools)' == 'true'">$(DefineConstants);MNVT_DEVTOOLS</DefineConstants>
     <!-- Game settings only concern this executable; engine libraries build the same for every game. -->
+    <!-- Sentry (SentryReporting) without its build-time extras: its module initializer would run before HostLayout can
+         find Sentry.dll in Dependencies/Managed; sentry-native would compete with MNVTCrashHandler in AOT games; and the
+         build uploads the symbols itself (SentrySymbols), not through sentry-cli. -->
+    <SentryDisableSourceGenerator>true</SentryDisableSourceGenerator>
+    <SentryNative>false</SentryNative>
+    <UseSentryCLI>false</UseSentryCLI>
     <MnvtGameProperties>MnvtGameName;MnvtIcon;MnvtSentryDsn;MnvtSentryRelease;MnvtSentryEnvironment;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
   </PropertyGroup>
   <!-- mnvt build passes the game's generated module bootstrap (ModuleBootstrap.g.props): references to the modules the
