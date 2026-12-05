@@ -125,8 +125,8 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         Assert.Equal(ProjectFolderKind.ExportedGame, Assert.Throws<NotAProjectException>(() => GameProject.Load(Output)).Kind);
         Assert.Throws<NotAProjectException>(() => GameProject.Load(data));
 
-        // Assets, bytecode and C# game code are only in the signed, encrypted packages: code in globals, the scene in
-        // level0, engine-generated SPIR-V in the default resources.
+        // Assets and bytecode are only in the signed, encrypted packages: the scene in level0, engine-generated SPIR-V in
+        // the default resources. The C# game code is merged into the executable's assembly, not packaged.
         var key = IO.Packages.PackageEncryptionKey.FromHex(File.ReadAllText(Path.Combine(game.ProjectDirectory, ContentKeys.RelativePath)));
         Assert.Equal(key.Id, ContentKeys.ReadFromHost(Path.Combine(Output, "PackTest.dll"))!.Id);
         Assert.DoesNotContain(key.ToHex(), File.ReadAllText(Path.Combine(Output, "PackTest.dll"), System.Text.Encoding.Latin1), StringComparison.OrdinalIgnoreCase); // masked, not a plain string
@@ -135,9 +135,10 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         using (var content = package.OpenContent(data, new IO.Packages.PackageOpenOptions(new IO.Packages.PackageKeyRing(key), [signer], RequireSignature: true)))
         {
             Assert.All(content.Packages, p => Assert.Equal((IO.Packages.PackageSignatureStatus.Trusted, true, package.BuildId), (p.Signature, p.Info.IsEncrypted, p.Info.BuildId)));
-            Assert.Equal("globals.mnvtpack", content.PackageOf("Scripts/PackTest.Scripts.dll"));
+            Assert.DoesNotContain(content.Entries, e => e.StartsWith("Scripts/", StringComparison.Ordinal));
+            Assert.True(package.ScriptsInExecutable);
+            Assert.Null(package.ScriptsAssembly);
             Assert.Equal("globals.mnvtpack", content.PackageOf(GameProject.RuntimeConfigEntry));
-            Assert.DoesNotContain("Scripts/MNVTEngine.Scenes.dll", content.Entries); // the host's copy is used
             Assert.Equal("level0.mnvtpack", content.PackageOf("Assets/Scenes/Main.mnvt"));
             Assert.Single(content.Entries, e => e.StartsWith("Bytecode/", StringComparison.Ordinal));
             Assert.All(content.Entries.Where(e => e.StartsWith("Shaders/", StringComparison.Ordinal)), e => Assert.Equal("defaultresources.mnvtpack", content.PackageOf(e)));

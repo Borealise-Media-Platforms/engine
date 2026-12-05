@@ -229,6 +229,7 @@ public sealed partial class GameBuilder(ILogger logger)
         DeleteDirectory(contentDirectory);
         Directory.CreateDirectory(contentDirectory);
         string? scriptsAssembly = null;
+        var scriptsInExecutable = false;
         List<string> modules;
         long? browserHostBytes = null;
         string? apkBootstrap = null, apkPackageKey = null;
@@ -365,21 +366,11 @@ public sealed partial class GameBuilder(ILogger logger)
             if (!web && !android)
             {
                 GamePackager.ArrangeLayout(stage, executableName);
-                if (project.CrashReporting.SentryDsn is not null && profile.Configuration == "Release")
-                {
-                    var symbols = Path.Combine(work, "Symbols");
-                    var collected = SentrySymbols.Collect(stage, symbols, aot ? null : scriptsOutput, obfuscatedAssembly is not null);
-                    LogSymbols(logger, collected, symbols);
-                    if (await SentrySymbols.UploadAsync(project.CrashReporting, symbols, cancellationToken: cancellationToken).ConfigureAwait(false) is { } upload)
-                    {
-                        diagnostics.Add(upload);
-                    }
-                }
             }
 
             if (aot)
             {
-                GamePackager.RemoveSymbols(stage, executableName, profile.Configuration == "Release");
+                GamePackager.RemoveSymbols(stage, executableName, profile.Configuration == "Release" && project.CrashReporting.SentryDsn is null); // Sentry takes the executable's below
             }
             else if (scripts is not null && !web)
             {
@@ -388,7 +379,25 @@ public sealed partial class GameBuilder(ILogger logger)
                     File.Copy(obfuscatedAssembly, scriptsAssemblyPath!, overwrite: true); // ship the obfuscated assembly, not the original
                 }
 
-                scriptsAssembly = GamePackager.AddGameCode(archive.Globals, scriptsOutput!, scripts.AssemblyName, stage, profile.Configuration == "Debug", diagnostics);
+                if (!android && project.Content.DlcCode.Count == 0) // DLC code is built against the game's own assembly name
+                {
+                    scriptsInExecutable = GameCodeMerge.Merge(stage, executableName, scriptsOutput!, scripts.AssemblyName, diagnostics);
+                }
+                else
+                {
+                    scriptsAssembly = GamePackager.AddGameCode(archive.Globals, scriptsOutput!, scripts.AssemblyName, stage, profile.Configuration == "Debug", diagnostics);
+                }
+            }
+
+            if (!web && !android && project.CrashReporting.SentryDsn is not null && profile.Configuration == "Release")
+            {
+                var symbols = Path.Combine(work, "Symbols");
+                var collected = SentrySymbols.Collect(stage, symbols, aot || scriptsInExecutable ? null : scriptsOutput, obfuscatedAssembly is not null);
+                LogSymbols(logger, collected, symbols);
+                if (await SentrySymbols.UploadAsync(project.CrashReporting, symbols, cancellationToken: cancellationToken).ConfigureAwait(false) is { } upload)
+                {
+                    diagnostics.Add(upload);
+                }
             }
 
             if (!web && GameTargets.IsWindows(profile.Target))
@@ -451,6 +460,7 @@ public sealed partial class GameBuilder(ILogger logger)
             EngineVersion = version.Info.Version,
             Engine = Stamp(version),
             ScriptsAssembly = scriptsAssembly,
+            ScriptsInExecutable = scriptsInExecutable,
             Packages = [.. packages],
         }, signer);
 

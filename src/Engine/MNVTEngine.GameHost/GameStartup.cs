@@ -124,7 +124,11 @@ internal static class GameStartup
         var host = new GameAssemblyHost();
         var ok = true;
         byte[]? Read(string file) => content.TryRead(GamePackage.ScriptsEntryFolder + file);
-        if (package.ScriptsAssembly is { } scripts)
+        if (package.ScriptsInExecutable)
+        {
+            ok = Report(GameAssemblyHost.RegisterBuiltIn(registry, typeof(GameStartup).Assembly)); // merged into this assembly by the build
+        }
+        else if (package.ScriptsAssembly is { } scripts)
         {
             var folder = scripts[..(scripts.LastIndexOf('/') + 1)];
             var load = host.Load(scripts[folder.Length..], file => content.TryRead(folder + file));

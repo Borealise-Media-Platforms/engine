@@ -122,6 +122,9 @@ public sealed partial class GamePackage
     /// <summary>The game's C# code: package entry such as "Scripts/MyGame.Scripts.dll"; null without C# scripts.</summary>
     public string? ScriptsAssembly { get; set; }
 
+    /// <summary>The game's C# code is merged into the executable's assembly (desktop games without DLC code); <see cref="ScriptsAssembly"/> is then null.</summary>
+    public bool ScriptsInExecutable { get; set; }
+
     /// <summary>Content packages in mount order.</summary>
     public List<ContentPackage> Packages { get; set; } = [];
 

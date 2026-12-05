@@ -147,6 +147,30 @@ public sealed class GameAssemblyHost
     }
 
     /// <summary>
+    /// Registers the components of game code that is part of the executable (merged into it by the build), not loaded
+    /// into a context: it cannot be unloaded, and that is fine for an exported game.
+    /// </summary>
+    public static IReadOnlyList<ScriptDiagnostic> RegisterBuiltIn(ComponentRegistry registry, Assembly executable)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(executable);
+        var diagnostics = new List<ScriptDiagnostic>();
+        foreach (var type in Components(executable, diagnostics))
+        {
+            try
+            {
+                registry.Register(type);
+            }
+            catch (InvalidOperationException ex)
+            {
+                diagnostics.Add(new ScriptDiagnostic(ScriptDiagnosticSeverity.Error, "LOAD004", ex.Message));
+            }
+        }
+
+        return diagnostics;
+    }
+
+    /// <summary>
     /// Adds the current generation's components to <paramref name="registry"/> after removing those of
     /// <paramref name="previous"/>. Id conflicts are reported, not thrown.
     /// </summary>

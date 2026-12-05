@@ -123,7 +123,14 @@ The steps run in this order. Every step reports diagnostics as `file(line,col): 
    - With the `browser` module, `MNVTBrowserHost.exe` is published next to the game on its private runtime (AOT games get a `Dependencies/Runtime` for it: CefSharp needs CoreCLR), CefSharp into `Dependencies/Managed` and CEF with CefSharp's C++/CLI assemblies into `Dependencies/Native/Chromium`, with the `en-US` locale only and the CEF and CefSharp licenses; `build-report.json` gets a `browser` section with the bytes it added. `MNVB406` when that fails. See [Embedded browser](../engine/browser.md#exports).
    - The packager then moves every other managed assembly to `Dependencies/Managed` and every native library to `Dependencies/Native`, and removes `deps.json`.
    - **Framework pruning** (`FrameworkPruner`, on unless the build profile sets `"pruneFramework": false`): a runtime-pack assembly stays when the host, a shipped dependency or the game's C# code references it, directly or through other assemblies. Through a type-forwarding facade (`netstandard`, `mscorlib`) only the assemblies of the forwarded types actually named count. Whole files only, no IL trimming. The runtime itself, `createdump` and the DAC (crash dumps) and the assemblies CoreLib loads by name stay; the alternative GCs and natives whose assembly went are removed. The framework `deps.json` is rewritten to list exactly what remains. Games that load framework assemblies by name at run time turn it off.
-   - The game's C# assemblies go into the globals package under `Scripts/`, except assemblies the host already ships, because the host's copy is always used at run time.
+   - Desktop games: the game's C# is merged into the executable's assembly, `<Game>.dll`, after obfuscation
+     (`GameCodeMerge`, with ILRepack): its scripts assembly and the .NET libraries it brings that the host does not
+     ship. The game's types keep their namespaces, the host registers their components from itself, and the manifest
+     says `scriptsInExecutable`. The code is then an ordinary file of the game folder (signed in the manifest, not
+     encrypted): obfuscate a release that should be hard to read. A merge failure is an error (MNVB413).
+   - Games with DLC code (`content.dlcCode`, built against the game's own assembly name) and Android games keep their
+     C# assemblies in the globals package under `Scripts/`, except assemblies the host already ships, because the
+     host's copy is always used at run time.
    - The packages are completed: index, signature, header.
 5. **Manifest.** Writes `<Game>_Data/package.json`: name, profile, configuration, target, engine version, build id, the game's modules, the scripts assembly, each package's GUID and header hash, and the size and SHA-256 of every other file; and its signature, `package.sig`.
 6. **Validation** (`BuildValidator`). Validates the staged game (see [Validation](#validation)).
@@ -170,7 +177,7 @@ Size is about 89 MB, mostly the .NET runtime. Trimming is not enabled because co
 
 `--scripting-backend jit|aot` (or `"scriptingBackend"` in a build profile) chooses how the game's C# runs:
 
-- **`jit`** (default): IL assemblies on a private .NET runtime, as described above.
+- **`jit`** (default): IL assemblies on a private .NET runtime, as described above; the game's code is in `<Game>.dll`.
 - **`aot`**: NativeAOT. One native executable holds the engine modules and the game's C#, with no .NET runtime and no IL; about 25-32 MB instead of about 82 MB for the samples. It needs the MSVC linker on the build machine. Game components are registered from generated code, and reflection-heavy assemblies are preserved whole. Hot reload does not apply.
 - `il2cpp` is refused (MNVB111): MNVTEngine has no IL-to-C++ backend, and Unity's IL2CPP cannot be reused.
 
