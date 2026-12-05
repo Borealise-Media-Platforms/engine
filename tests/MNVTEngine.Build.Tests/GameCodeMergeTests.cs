@@ -34,6 +34,22 @@ public sealed class GameCodeMergeTests : IDisposable
     }
 
     [Fact]
+    public void TheMergedExecutable_CarriesTheGamesVersion_NotTheHosts()
+    {
+        var package = Directory.CreateDirectory(Path.Combine(_root, "Package")).FullName;
+        var scripts = Directory.CreateDirectory(Path.Combine(_root, "Scripts")).FullName;
+        Directory.CreateDirectory(Path.Combine(package, MNVTEngine.Runtime.GamePackage.ManagedFolder));
+        Assembly("Game", new Version(1, 0, 0, 0), Path.Combine(package, "Game.dll"));
+        Assembly("Game.Code", new Version(0, 1, 622, 0), Path.Combine(scripts, "Game.Code.dll"));
+        var diagnostics = new List<BuildDiagnostic>();
+
+        Assert.True(GameCodeMerge.Merge(package, "Game", scripts, "Game.Code", diagnostics), string.Join('\n', diagnostics));
+
+        var merged = System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(package, "Game.dll"));
+        Assert.Equal(("Game", new Version(0, 1, 622, 0)), (merged.Name, merged.Version));
+    }
+
+    [Fact]
     public void ComponentsBuiltIntoTheExecutable_AreRegisteredFromItsAssembly()
     {
         var registry = ComponentRegistry.CreateDefault();
@@ -41,6 +57,15 @@ public sealed class GameCodeMergeTests : IDisposable
         Assert.Empty(GameAssemblyHost.RegisterBuiltIn(registry, typeof(GameCodeMergeTests).Assembly));
         Assert.True(registry.TryGetType("MNVTEngine.Build.Tests.MergedMarker", out var type));
         Assert.Equal(typeof(MergedMarker), type);
+    }
+
+    /// <summary>A minimal library with one type, as a host or a game's code.</summary>
+    private static void Assembly(string name, Version version, string path)
+    {
+        using var assembly = Mono.Cecil.AssemblyDefinition.CreateAssembly(new Mono.Cecil.AssemblyNameDefinition(name, version), name, Mono.Cecil.ModuleKind.Dll);
+        var module = assembly.MainModule;
+        module.Types.Add(new Mono.Cecil.TypeDefinition(name, "Marker", Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class, module.TypeSystem.Object));
+        assembly.Write(path);
     }
 }
 

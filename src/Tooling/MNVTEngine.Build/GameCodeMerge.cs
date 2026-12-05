@@ -11,7 +11,8 @@ namespace MNVTEngine.Build;
 /// Puts a desktop game's C# code into its executable's assembly (<c>&lt;Game&gt;.dll</c>, the game host) instead of the
 /// content archive: the scripts assembly (obfuscated, when the profile obfuscates) and the libraries it brings that
 /// the game does not ship already are merged into the host with ILRepack. The game's types keep their namespaces; the
-/// host registers their components from itself (<see cref="GamePackage.ScriptsInExecutable"/>).
+/// host registers their components from itself (<see cref="GamePackage.ScriptsInExecutable"/>), and the merged assembly
+/// takes the scripts assembly's version.
 /// </summary>
 public static class GameCodeMerge
 {
@@ -38,6 +39,8 @@ public static class GameCodeMerge
                 CopyAttributes = false,
                 XmlDocumentation = false,
                 TargetKind = ILRepack.Kind.SameAsPrimaryAssembly,
+                // The executable's assembly is the game now: it carries the game's version, not the engine host's.
+                Version = System.Reflection.AssemblyName.GetAssemblyName(code[0]).Version,
             }, log);
             repack.Repack();
         }
