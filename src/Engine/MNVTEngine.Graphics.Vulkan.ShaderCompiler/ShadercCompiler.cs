@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of MNVTEngine. Last modified 2026-12-05.
 
 using System.Runtime.InteropServices;
 using System.Text;
 using MNVTEngine.Graphics.Vulkan.Shaders;
+using Silk.NET.Core.Contexts;
 using Silk.NET.Shaderc;
 using ShadercApi = Silk.NET.Shaderc.Shaderc;
 using ShadercUniformKind = Silk.NET.Shaderc.UniformKind;
@@ -37,6 +38,13 @@ public sealed unsafe class ShadercCompiler : IGlslCompiler
         }
     }
 
+    private static string? Bundled()
+    {
+        var name = OperatingSystem.IsWindows() ? "shaderc_shared.dll" : OperatingSystem.IsMacOS() ? "libshaderc_shared.dylib" : "libshaderc_shared.so";
+        var path = Path.Combine(AppContext.BaseDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", name);
+        return File.Exists(path) ? path : null;
+    }
+
     public void Dispose()
     {
         if (_api is not null)
@@ -62,7 +70,9 @@ public sealed unsafe class ShadercCompiler : IGlslCompiler
         }
         catch (Exception ex) when (ex is DllNotFoundException or FileNotFoundException or EntryPointNotFoundException)
         {
-            throw new GraphicsInitializationException("The shader compiler (shaderc_shared) could not be loaded.", ex);
+            // Silk's own search skips runtimes/<rid>/native on Linux, where the package puts the library.
+            api = Bundled() is { } bundled ? new ShadercApi(new DefaultNativeContext(bundled))
+                : throw new GraphicsInitializationException("The shader compiler (shaderc_shared) could not be loaded.", ex);
         }
 
         _compiler = api.CompilerInitialize();
