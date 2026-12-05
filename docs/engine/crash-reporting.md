@@ -96,8 +96,8 @@ both stdout and stderr go to pipes or files (a test runner or a script). Then th
   the handler ignores it and returns the game's exit code.
 - Reports stay on the machine unless the game has a Sentry project (below); otherwise a game that sends them reads them
   back (further below).
-- Obfuscated game code has no symbols that match it: its frames in Sentry show renamed names, without lines (the
-  build's obfuscation map turns them back by hand).
+- Obfuscated game code has no symbols that match it: its frames have no lines, and their names are renamed unless
+  the crashes go through a relay that turns them back (Sentry, below).
 
 ## Sentry
 
@@ -131,3 +131,12 @@ is there). `CrashReports.MarkHandled(report)` writes a `.handled` marker so it i
 until pruned. `CrashReports.GameDirectory` is an exported game's reports folder. A game can use this on its next start
 to show what happened, or to send the text to its own backend once the player agrees; the dump holds the process's
 memory (tokens, chat) and is better kept on the machine.
+
+### Names of obfuscated games
+
+An obfuscated release build uploads its obfuscation map (`ObfuscationReports/mapping.json`) as the file
+`mapping.json` of its Sentry release (`<Game>@<build id>`), with the same token as the symbols. Sentry itself does not
+read it: a relay between the game and Sentry does, such as the game's backend. The game's DSN names the relay's host;
+the relay reads the release of each envelope (`SentryEnvelope.Release`), loads that release's map
+(`ObfuscationMap.Load`), turns the exception types and frames back (`SentryEnvelope.Deobfuscate`) and forwards the
+envelope to Sentry. The game's SDK reports frames as type and method name (`StackTraceMode.Original`) for this.

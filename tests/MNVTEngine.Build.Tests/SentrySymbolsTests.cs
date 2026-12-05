@@ -61,6 +61,38 @@ public sealed class SentrySymbolsTests : IDisposable
         Assert.Equal("MNVB411", (await SentrySymbols.UploadAsync(settings, symbols, handler, TestContext.Current.CancellationToken))?.Code); // no token: kept, not sent
     }
 
+    [Fact]
+    public async Task UploadMap_MakesTheRelease_ThenAddsTheMapAsItsFile()
+    {
+        var map = Path.Combine(_root, "mapping.json");
+        File.WriteAllText(map, "{}");
+        var settings = new CrashReportingSettings { SentryDsn = "https://k@h/1", SentryOrg = "studio", SentryProject = "game" };
+        var handler = new Requests();
+        Environment.SetEnvironmentVariable(SentrySymbols.TokenVariable, "test-token");
+        try
+        {
+            Assert.Null(await SentrySymbols.UploadMapAsync(settings, "Game@1", map, handler, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(SentrySymbols.TokenVariable, null);
+        }
+
+        Assert.Equal(["https://sentry.io/api/0/organizations/studio/releases/", "https://sentry.io/api/0/organizations/studio/releases/Game%401/files/"], handler.Urls);
+    }
+
+    private sealed class Requests : HttpMessageHandler
+    {
+        public List<string> Urls { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal("Bearer test-token", request.Headers.Authorization?.ToString());
+            Urls.Add(request.RequestUri!.ToString());
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created));
+        }
+    }
+
     private sealed class Recording : HttpMessageHandler
     {
         public string? Url { get; private set; }

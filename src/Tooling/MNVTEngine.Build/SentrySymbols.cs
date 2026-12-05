@@ -4,6 +4,7 @@
 
 using System.IO.Compression;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using MNVTEngine.Runtime;
 
 namespace MNVTEngine.Build;
@@ -82,6 +83,52 @@ public static class SentrySymbols
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             return BuildDiagnostic.Warning("MNVB412", $"Symbols not uploaded to Sentry: {ex.Message}. They are in {symbolsDirectory}.");
+        }
+    }
+
+    /// <summary>The obfuscation map's name among the release's files, which the game's crash relay downloads.</summary>
+    public const string MapFileName = "mapping.json";
+
+    /// <summary>
+    /// Uploads an obfuscated build's map as a file of its Sentry release (made if missing), for a relay that turns the
+    /// names of its crashes back (CrashReporting.SentryEnvelope). Problems are warnings, as for the symbols.
+    /// </summary>
+    public static async Task<BuildDiagnostic?> UploadMapAsync(CrashReportingSettings settings, string release, string mapPath, HttpMessageHandler? handler = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (!settings.UploadsSymbols)
+        {
+            return null;
+        }
+
+        if (Environment.GetEnvironmentVariable(TokenVariable) is not { Length: > 0 } token)
+        {
+            return BuildDiagnostic.Warning("MNVB411", $"Obfuscation map not uploaded to Sentry: set {TokenVariable}. It is {mapPath}.");
+        }
+
+        using var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+        client.Timeout = UploadTimeout;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var releases = new Uri(settings.SentryUrl, $"api/0/organizations/{Uri.EscapeDataString(settings.SentryOrg!)}/releases/");
+        try
+        {
+            using var made = await client.PostAsync(releases, JsonContent.Create(new { version = release, projects = new[] { settings.SentryProject } }), cancellationToken).ConfigureAwait(false);
+            if (!made.IsSuccessStatusCode)
+            {
+                return BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: release {(int)made.StatusCode} {made.ReasonPhrase}. It is {mapPath}.");
+            }
+
+            var file = new ByteArrayContent(await File.ReadAllBytesAsync(mapPath, cancellationToken).ConfigureAwait(false));
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            using var form = new MultipartFormDataContent { { file, "file", MapFileName }, { new StringContent(MapFileName), "name" } };
+            using var sent = await client.PostAsync(new Uri(releases, $"{Uri.EscapeDataString(release)}/files/"), form, cancellationToken).ConfigureAwait(false);
+            return sent.IsSuccessStatusCode || sent.StatusCode == System.Net.HttpStatusCode.Conflict // the same build, uploaded before
+                ? null
+                : BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: {(int)sent.StatusCode} {sent.ReasonPhrase}. It is {mapPath}.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: {ex.Message}. It is {mapPath}.");
         }
     }
 

@@ -41,6 +41,7 @@ internal static class SentryReporting
             o.AutoSessionTracking = false;
             o.IsGlobalModeEnabled = true; // one player, one scope for the whole process
             o.MaxBreadcrumbs = 200;
+            o.StackTraceMode = StackTraceMode.Original; // frames as type and method name, which a relay can turn back (SentryEnvelope)
         });
         hub.AddSink(new Breadcrumbs());
         return sdk;

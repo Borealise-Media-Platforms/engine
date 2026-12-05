@@ -401,6 +401,13 @@ public sealed partial class GameBuilder(ILogger logger)
                 }
             }
 
+            var map = Path.Combine(work, "ObfuscationReports", SentrySymbols.MapFileName);
+            if (obfuscatedAssembly is not null && File.Exists(map) && SentryOf(project, executableName, buildId, profile) is { } release
+                && await SentrySymbols.UploadMapAsync(project.CrashReporting, release.Release, map, cancellationToken: cancellationToken).ConfigureAwait(false) is { } mapUpload)
+            {
+                diagnostics.Add(mapUpload);
+            }
+
             if (!web && GameTargets.IsWindows(profile.Target))
             {
                 diagnostics.AddRange(await GamePackager.PublishCrashHandlerAsync(engineRoot, profile, work, stage, aot, version, cancellationToken).ConfigureAwait(false));
