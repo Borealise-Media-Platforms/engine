@@ -46,7 +46,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         // The engine's version from its commit alone (reproducible: fixed time and number, derived build id), so its
         // assemblies only change, and compile again, when the engine does: not with every build of the game.
         Dictionary<string, string> engineVersion = await workspace.CommitTimeAsync(workspace.Engine, cancellationToken).ConfigureAwait(false) is { } committed
-            ? new() { ["MNVT_REPRODUCIBLE"] = "true", ["SOURCE_DATE_EPOCH"] = committed.ToString(System.Globalization.CultureInfo.InvariantCulture), ["MNVT_BUILD_NUMBER"] = "0" }
+            ? new() { ["MNVT_REPRODUCIBLE"] = "true", ["SOURCE_DATE_EPOCH"] = committed.ToString(System.Globalization.CultureInfo.InvariantCulture), ["MNVT_BUILD_NUMBER"] = "1" }
             : [];
 
         // The engine's CLI, built once for every profile (dotnet run would check and start it again for each).

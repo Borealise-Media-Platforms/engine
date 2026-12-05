@@ -38,7 +38,7 @@ public sealed class BuildRunnerTests : IDisposable
         Assert.Single(processes.Commands, c => c.File == "dotnet" && c.Arguments[0] == "build"); // the CLI, once
         var builds = processes.Commands.Where(c => c.File == "dotnet" && c.Arguments.Contains("--profile")).ToList();
         Assert.All(builds, b => Assert.EndsWith("mnvt.dll", b.Arguments[0], StringComparison.Ordinal));
-        Assert.All(builds, b => Assert.Equal(("true", "1764921600", "0"), (b.Environment["MNVT_REPRODUCIBLE"], b.Environment["SOURCE_DATE_EPOCH"], b.Environment["MNVT_BUILD_NUMBER"])));
+        Assert.All(builds, b => Assert.Equal(("true", "1764921600", "1"), (b.Environment["MNVT_REPRODUCIBLE"], b.Environment["SOURCE_DATE_EPOCH"], b.Environment["MNVT_BUILD_NUMBER"])));
         Assert.All(builds, b => Assert.Equal(Path.Combine(_root, "src", "Engine"), b.Environment["MNVT_ENGINE_ROOT"]));
         Assert.Equal(["web", "linux"], builds.Select(b => b.Arguments[b.Arguments.ToList().IndexOf("--profile") + 1]));
         Assert.All(job.Profiles, p => Assert.Equal((BuildState.Succeeded, "1.2.3.4"), (p.State, p.Version)));
