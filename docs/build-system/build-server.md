@@ -86,7 +86,7 @@ The server listens on `http://127.0.0.1:5090` by default: put a reverse proxy wi
 
 ## Machine
 
-A Linux machine with the .NET SDK of `global.json`, git, the `wasm-tools` workload for browser profiles, and a JDK
+A Linux machine with the .NET SDK of `global.json`, git, the `wasm-tools` workload and Node.js 24 for browser profiles, and a JDK
 with the Android SDK for Android profiles ([Android export](android-export.md)). Windows profiles build on Linux too
 (`win-x64` is a cross build); ahead-of-time profiles build only for the system they run on.
 
