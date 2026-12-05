@@ -85,6 +85,13 @@ public static class SentrySymbols
         }
     }
 
+    /// <summary>The MSBuild properties that stamp <paramref name="target"/> into a game host (see GameHost/Sentry.props).</summary>
+    public static IEnumerable<string> HostProperties(CrashReporting.SentryTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return [$"-p:MnvtSentryDsn={target.Dsn}", $"-p:MnvtSentryRelease={target.Release}", $"-p:MnvtSentryEnvironment={target.Environment}"];
+    }
+
     /// <summary>Sentry's debug information file endpoint of the project.</summary>
     public static Uri UploadUrl(CrashReportingSettings settings)
     {

@@ -50,7 +50,7 @@ public static class WebExport
 
     /// <summary>Publishes the browser host (with the game's bootstrap) and copies its site into <paramref name="packageDirectory"/>.</summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishHostAsync(string engineRoot, BuildProfile profile, string executableName, PackageVerificationKey verificationKey,
-        string workDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken)
+        string workDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -79,6 +79,11 @@ public static class WebExport
         if (profile.Configuration == "Release")
         {
             arguments.Add("-p:DebugType=none");
+        }
+
+        if (sentry is not null)
+        {
+            arguments.AddRange(SentrySymbols.HostProperties(sentry));
         }
 
         if (version is not null)

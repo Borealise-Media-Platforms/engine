@@ -97,7 +97,7 @@ both stdout and stderr go to pipes or files (a test runner or a script). Then th
 - Reports stay on the machine unless the game has a Sentry project (below); otherwise a game that sends them reads them
   back (further below).
 - Obfuscated game code has no symbols that match it: its frames in Sentry show renamed names, without lines (the
-  build's obfuscation map turns them back by hand). Web and Android games send nothing to Sentry yet.
+  build's obfuscation map turns them back by hand).
 
 ## Sentry
 
@@ -110,8 +110,11 @@ privacy policy):
 
 - The build stamps the DSN into the executable, with the release (`<Game>@<build id>`) and the environment (the build
   profile). The game, the editor's Play Mode and the Player send nothing.
-- The game starts Sentry's .NET SDK (`SentryReporting` in the game host): unhandled .NET exceptions go with their
-  frames, and the log before them as breadcrumbs. No user name, IP address or machine name.
+- Every game host starts Sentry's .NET SDK (`SentryReporting`, shared through `GameHost/Sentry.props`): desktop,
+  browser and Android. Unhandled .NET exceptions go with their frames, and so do fatal errors the engine caught
+  itself (logged as critical: the browser host's game loop catches everything); the log before them goes as
+  breadcrumbs. No user name, IP address or machine name.
+- On Android, Sentry's Android SDK comes with it and takes Java and native (NDK) crashes.
 - The handler sends native crashes (no .NET exception) to Sentry's minidump endpoint: `crash.dmp`, with `report.txt`
   and the log attached. Sentry walks the dump's stacks.
 - With `sentryOrg` and `sentryProject` too, release builds write the symbols (`.pdb`) and keep them out of the game,

@@ -346,13 +346,14 @@ public sealed partial class GameBuilder(ILogger logger)
             var moduleList = modules;
             version.Update(c => c with { Profile = content.Modules.Profile.Id(), Modules = moduleList });
             var embeddedKey = profile.Encrypt ? EmbeddedPackageKey.Encode(key, buildId.ToByteArray()) : null;
+            var sentry = SentryOf(project, executableName, buildId, profile);
             (apkBootstrap, apkPackageKey) = (bootstrap, embeddedKey); // the APK is built around the finished data folder (step 5)
             diagnostics.AddRange(web
-                ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken).ConfigureAwait(false)
+                ? await WebExport.PublishHostAsync(engineRoot, profile, executableName, signer.PublicKey, work, stage, bootstrap, version, cancellationToken, sentry).ConfigureAwait(false)
                 : android ? []
                 : await GamePackager.PublishHostAsync(engineRoot, profile, executableName, embeddedKey, signer.PublicKey, work, stage, modules.Contains("devtools"), bootstrap, version,
                     profile.Target.StartsWith("win", StringComparison.Ordinal) ? ExecutableIcon.Write(project, Path.Combine(work, "Icon"), diagnostics) : null,
-                    project.CrashReporting.SentryDsn is { } dsn ? new CrashReporting.SentryTarget(dsn, $"{executableName}@{buildId:N}", profile.Name) : null, cancellationToken).ConfigureAwait(false));
+                    sentry, cancellationToken).ConfigureAwait(false));
             if (web && !diagnostics.HasErrors())
             {
                 WebExport.CopyGameSite(project.RootDirectory, stage, diagnostics);
@@ -476,7 +477,7 @@ public sealed partial class GameBuilder(ILogger logger)
         if (android)
         {
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
-                work, data, stage, apkBootstrap!, version, cancellationToken).ConfigureAwait(false));
+                work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile)).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
@@ -1013,6 +1014,10 @@ public sealed partial class GameBuilder(ILogger logger)
             File.Copy(file, destination);
         }
     }
+
+    /// <summary>The game's Sentry project as its hosts are stamped with it: the release is the game and the build id.</summary>
+    private static CrashReporting.SentryTarget? SentryOf(GameProject project, string executableName, Guid buildId, BuildProfile profile) =>
+        project.CrashReporting.SentryDsn is { } dsn ? new CrashReporting.SentryTarget(dsn, $"{executableName}@{buildId:N}", profile.Name) : null;
 
     [LoggerMessage(EventId = 8034, Level = LogLevel.Information, Message = "{Count} symbol files kept out of the game for Sentry, in {Directory}")]
     private static partial void LogSymbols(ILogger logger, int count, string directory);

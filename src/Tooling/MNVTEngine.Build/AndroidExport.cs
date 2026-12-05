@@ -53,7 +53,7 @@ public static class AndroidExport
     /// copies the signed APK to <paramref name="packageDirectory"/>. Release builds are signed with the SDK's debug key.
     /// </summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -84,6 +84,11 @@ public static class AndroidExport
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
         arguments.AddRange(ToolchainProperties());
+        if (sentry is not null)
+        {
+            arguments.AddRange(SentrySymbols.HostProperties(sentry));
+        }
+
         if (version is not null)
         {
             arguments.Add(version.MsBuildProperty);

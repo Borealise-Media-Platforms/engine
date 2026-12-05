@@ -70,7 +70,7 @@ public static class GamePackager
 
         if (sentry is not null)
         {
-            arguments.AddRange([$"-p:MnvtSentryDsn={sentry.Dsn}", $"-p:MnvtSentryRelease={sentry.Release}", $"-p:MnvtSentryEnvironment={sentry.Environment}"]);
+            arguments.AddRange(SentrySymbols.HostProperties(sentry));
         }
 
         if (bootstrap is not null)

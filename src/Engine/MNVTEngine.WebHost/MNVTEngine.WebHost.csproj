@@ -70,4 +70,5 @@
     <ProjectReference Include="..\MNVTEngine.UI\MNVTEngine.UI.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.World2D.Rendering\MNVTEngine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
   </ItemGroup>
+  <Import Project="..\MNVTEngine.GameHost\Sentry.props" />
 </Project>
