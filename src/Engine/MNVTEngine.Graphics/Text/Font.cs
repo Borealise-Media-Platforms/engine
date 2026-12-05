@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-05.
 
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
@@ -137,17 +137,26 @@ public sealed unsafe class Font : IDisposable
     /// <summary>True when this font itself (not a fallback) has a glyph for <paramref name="codePoint"/>.</summary>
     public bool HasGlyph(int codePoint) => GlyphIndex(codePoint) != 0;
 
-    /// <summary>The font and glyph that render <paramref name="codePoint"/>: this font, else the first fallback that has it, else this font's "missing" glyph (index 0).</summary>
+    /// <summary>
+    /// The font and glyph that render <paramref name="codePoint"/>: this font, else the first fallback that has it, else
+    /// the same for the character's plain form (<see cref="PlainLetters"/>: the styled letters of names and titles,
+    /// 𝙳𝚓𝚛𝚞𝚖 or ｆｕｌｌｗｉｄｔｈ, show as Djrum and fullwidth instead of boxes), else
+    /// this font's "missing" glyph (index 0).
+    /// </summary>
     public (Font Font, int Glyph) Resolve(int codePoint)
     {
-        var glyph = GlyphIndex(codePoint);
-        if (glyph != 0)
+        if (ResolveExact(codePoint) is { } found)
         {
-            return (this, glyph);
+            return found;
         }
 
-        var visited = new HashSet<Font> { this };
-        return ResolveFallback(codePoint, visited) ?? (this, 0);
+        return PlainLetters.Of(codePoint) is { } plain && ResolveExact(plain) is { } styled ? styled : (this, 0);
+    }
+
+    private (Font, int)? ResolveExact(int codePoint)
+    {
+        var glyph = GlyphIndex(codePoint);
+        return glyph != 0 ? (this, glyph) : ResolveFallback(codePoint, [this]);
     }
 
     internal int GlyphIndex(int codePoint)

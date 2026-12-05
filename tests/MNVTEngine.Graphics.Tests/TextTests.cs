@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of MNVTEngine. Last modified 2026-12-05.
 
 using MNVTEngine.Graphics.Text;
 using MNVTEngine.Mathematics;
@@ -88,6 +88,16 @@ public sealed class TextTests : IDisposable
         Assert.False(_ttf.HasGlyph(chessKing));
         _ttf.Fallbacks.Insert(0, symbolFont);
         Assert.Same(symbolFont, _ttf.Resolve(chessKing).Font);
+    }
+
+    [Fact]
+    public void StyledLetters_NoFontHas_ShowAsTheirPlainForm()
+    {
+        Assert.Equal(_ttf.Resolve('D'), _ttf.Resolve(0x1D673)); // MATHEMATICAL MONOSPACE CAPITAL D
+        Assert.Equal(_ttf.Resolve('a'), _ttf.Resolve(0xFF41));  // FULLWIDTH LATIN SMALL LETTER A
+        Assert.Equal(_ttf.Resolve('7'), _ttf.Resolve(0x1D7D5)); // MATHEMATICAL BOLD DIGIT SEVEN
+        Assert.Equal((_ttf, 0), _ttf.Resolve(0x4E2D));          // no plain form: still the missing glyph
+        Assert.Equal((_ttf, 0), _ttf.Resolve(0x3392));          // SQUARE MHZ is three letters: not one glyph
     }
 
     [Fact]
