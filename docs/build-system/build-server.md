@@ -65,6 +65,8 @@ Secrets go in the environment, never in a repository:
 - `BuildServer__AdminKey`: the API's bearer key. Without it the API is off.
 - `BuildServer__GitHubToken`: clones private repositories and sets commit statuses (fine-grained token: contents
   read, commit statuses read and write).
+  A private repository can be cloned with a read-only deploy key instead: give it as `git@github.com:owner/name.git`
+  and put the key in the server user's `~/.ssh` (with a `Host github.com` entry naming it).
 - Whatever the builds need, which they inherit: `SENTRY_AUTH_TOKEN` ([Sentry](../engine/crash-reporting.md#sentry)),
   `MNVT_OBFUSCATION_SEED`, the hooks' keys.
 

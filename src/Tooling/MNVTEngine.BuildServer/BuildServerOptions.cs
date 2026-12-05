@@ -49,7 +49,7 @@ public sealed class BuildServerOptions
 /// <summary>A repository checked out in the workspace.</summary>
 public sealed class RepositoryOptions
 {
-    /// <summary>The clone address, <c>https://github.com/owner/name.git</c>.</summary>
+    /// <summary>The clone address: <c>https://github.com/owner/name.git</c>, or <c>git@github.com:owner/name.git</c> for a deploy key.</summary>
     public string Url { get; set; } = "";
 
     /// <summary>The branch built when nothing names a commit.</summary>
@@ -63,7 +63,9 @@ public sealed class RepositoryOptions
     {
         get
         {
-            var path = Uri.TryCreate(Url, UriKind.Absolute, out var uri) ? uri.AbsolutePath.Trim('/') : "";
+            var path = Url.StartsWith("git@", StringComparison.Ordinal) && Url.IndexOf(':', StringComparison.Ordinal) is var colon and > 0 ? Url[(colon + 1)..].Trim('/')
+                : Uri.TryCreate(Url, UriKind.Absolute, out var uri) ? uri.AbsolutePath.Trim('/')
+                : "";
             return path.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? path[..^4] : path;
         }
     }

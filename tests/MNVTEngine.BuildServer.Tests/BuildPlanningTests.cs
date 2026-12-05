@@ -58,6 +58,11 @@ public sealed class BuildPlanningTests
         Assert.Null(BuildPlanner.Plan(Options(), new PushEvent("someone/Else", "refs/heads/master", Commit, null), Now));
     }
 
+    [Theory]
+    [InlineData("https://github.com/studio/Game.git")]
+    [InlineData("git@github.com:studio/Game.git")]
+    public void ARepository_IsNamedAsWebhooksNameIt(string url) => Assert.Equal("studio/Game", new RepositoryOptions { Url = url }.FullName);
+
     [Fact]
     public void EnginePushes_BuildTheGamesBranchAtItsHead()
     {
