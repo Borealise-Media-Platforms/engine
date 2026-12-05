@@ -148,6 +148,9 @@ return GameApplication.Run(args,
     - physics bodies, keeping their velocity, now colliding with the new scene;
     - a playing `AudioSource` keeps playing (its voice and clip move);
     - a `UIDocument` keeps its context and the fonts it uses.
+    - a context built in code follows with `context.MoveToScene(GameObject.Scene)` from the component's
+      `OnMovedToScene`: the same elements, animations and focus, without a frame of rebuilding (a loading screen stays
+      up through the load). False when either scene has no UI.
   - Unlike Unity there is no separate "DontDestroyOnLoad" scene: the objects are part of the new scene (`Find`,
     `FindObjectsOfType`, the editor's Hierarchy in Play Mode).
   - Only roots persist: for a child it logs a warning and does nothing.

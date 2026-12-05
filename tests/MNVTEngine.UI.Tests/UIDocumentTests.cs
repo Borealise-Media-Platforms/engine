@@ -134,6 +134,25 @@ public sealed class UIDocumentTests
         Assert.Equal(0, scene.ScriptExceptionCount);
     }
 
+    [Fact]
+    public void MoveToScene_TakesACodeBuiltContext_IntoTheNextScenesUI_AsItIs()
+    {
+        var first = new Scene();
+        var old = UISystem.Attach(first, new UIServices(UIHarness.Font, null, null, null));
+        var context = old.CreateContext();
+        var label = context.Root.AddChild(new Label { Text = "Loading" });
+        var second = new Scene();
+        var next = UISystem.Attach(second, new UIServices(UIHarness.Font, null, null, null));
+
+        Assert.True(context.MoveToScene(second));
+        Assert.DoesNotContain(context, old.Contexts);
+        Assert.Contains(context, next.Contexts);
+        Assert.Same(label, context.Root.Children[0]); // the same elements, not rebuilt
+        Assert.True(context.MoveToScene(second)); // already there
+        Assert.False(context.MoveToScene(new Scene())); // no UI in that scene
+        Assert.Contains(context, next.Contexts);
+    }
+
     private sealed class RecordingLoader : ISceneLoader
     {
         public List<string> Requests { get; } = [];

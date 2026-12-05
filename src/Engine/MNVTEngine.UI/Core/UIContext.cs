@@ -318,7 +318,28 @@ public sealed partial class UIContext : IDisposable
     /// <summary>The scene whose context game event handlers run in; null for standalone contexts.</summary>
     internal Scene? Scene => _system?.Scene;
 
-    /// <summary>Moves this context to another scene's UI system (a DontDestroyOnLoad UIDocument).</summary>
+    /// <summary>
+    /// Takes this context, as it is (elements, animations, focus), into <paramref name="scene"/>'s UI with the fonts it
+    /// may use: for UI that a DontDestroyOnLoad object keeps across scene loads, called from its <c>OnMovedToScene</c>.
+    /// False when this context or that scene has no UI system; the caller then builds its UI again or drops it.
+    /// </summary>
+    public bool MoveToScene(Scene scene)
+    {
+        if (_system is not { } old || UISystem.For(scene) is not { } target)
+        {
+            return false;
+        }
+
+        if (old != target)
+        {
+            target.AdoptFonts(old);
+            MoveTo(target);
+        }
+
+        return true;
+    }
+
+    /// <summary>Moves this context to another scene's UI system.</summary>
     internal void MoveTo(UISystem target)
     {
         _system?.Remove(this);

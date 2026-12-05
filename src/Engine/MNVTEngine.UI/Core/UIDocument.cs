@@ -73,17 +73,12 @@ public sealed class UIDocument : Component
     /// <summary>Moved by DontDestroyOnLoad: the context joins the new scene's UI (with the fonts it may use).</summary>
     protected override void OnMovedToScene(Scene previous)
     {
-        if (Context is null || UISystem.For(previous) is not { } old)
+        if (Context is null || UISystem.For(previous) is null)
         {
             return;
         }
 
-        if (UISystem.For(GameObject.Scene) is { } current)
-        {
-            current.AdoptFonts(old);
-            Context.MoveTo(current);
-        }
-        else
+        if (!Context.MoveToScene(GameObject.Scene))
         {
             Context.Dispose(); // no UI in the new scene
             (Context, Root) = (null, null);
