@@ -143,6 +143,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [Web platform: canvas window, DOM input, browser frame loop](docs/engine/web-platform.md)
 - [Web export: 2D games as a static site (`--target web`)](docs/build-system/web-export.md)
 - [Android export: an APK for phones and emulators (`--target android`)](docs/build-system/android-export.md)
+- [Build server: a game built on its own machine when its repository changes](docs/build-system/build-server.md)
 - [Meshes, 3D cameras and 3D rendering](docs/graphics/meshes.md) ([3D plan](docs/graphics/3d-plan.md), [acceptance](docs/graphics/3d-acceptance.md))
 - [Materials, lighting and shadows](docs/graphics/materials-and-lighting.md)
 - [Game UI, text, fonts, splash and loading screens](docs/ui/ui-system.md) [reactivity](docs/ui/reactivity.md) and [components and the design system](docs/ui/components.md), [screens and navigation](docs/ui/screens.md)

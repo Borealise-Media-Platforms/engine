@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The build server (docs/build-system/build-server.md): builds a game on a machine of its own when its GitHub
+    repository (or the engine's) changes, with the engine's `mnvt build` from a checkout next to the game's, and keeps
+    the builds, their logs and packages. A game's own steps after a build (deploying, publishing) are its scripts.
+  -->
+  <PropertyGroup>
+    <RootNamespace>MNVTEngine.BuildServer</RootNamespace>
+    <AssemblyName>mnvt-build-server</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MNVTEngine.BuildServer.Tests" />
+  </ItemGroup>
+</Project>
