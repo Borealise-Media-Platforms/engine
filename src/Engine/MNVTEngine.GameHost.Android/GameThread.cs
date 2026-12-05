@@ -91,6 +91,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         }
 
         using var hub = new LogHub().AddSink(new LogcatSink());
+        using var sentry = GameHost.SentryReporting.Start(hub); // also Sentry's Android SDK: Java and native crashes
         using var surface = new NativeWindowSurface(window);
         HostedWindow? hosted = null;
         var exitCode = 0;

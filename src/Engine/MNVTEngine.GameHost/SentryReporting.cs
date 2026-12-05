@@ -11,10 +11,12 @@ using Sentry;
 namespace MNVTEngine.GameHost;
 
 /// <summary>
-/// The game's crashes in its Sentry project (<c>crashReporting.sentryDsn</c>, stamped into this executable by the
-/// build): the SDK sends unhandled .NET exceptions with frames Sentry resolves from the uploaded symbols, and the log
-/// before them as breadcrumbs. Native crashes go from the crash handler, with their minidump (<see cref="Target"/>).
-/// Nothing is sent without a DSN, or with <c>MNVT_SENTRY=0</c>.
+/// The game's crashes in its Sentry project (<c>crashReporting.sentryDsn</c>, stamped into the game's host by the
+/// build), in every host (desktop, browser, Android; see Sentry.props): the SDK sends unhandled .NET exceptions and the
+/// fatal errors the engine caught itself (logged as critical, as the browser host's game loop does), with frames Sentry
+/// resolves from the uploaded symbols, and the log before them as breadcrumbs. On the desktop native crashes go from
+/// the crash handler with their minidump (<see cref="Target"/>); on Android, Sentry's Android SDK takes them. Nothing
+/// is sent without a DSN, or with <c>MNVT_SENTRY=0</c>.
 /// </summary>
 internal static class SentryReporting
 {
@@ -57,6 +59,11 @@ internal static class SentryReporting
     {
         public void Write(LogEntry entry)
         {
+            if (entry is { Level: LogLevel.Critical, Exception: { } fatal })
+            {
+                SentrySdk.CaptureException(fatal); // caught by the engine, so the SDK's own hook never sees it
+            }
+
             if (entry.Level >= LogLevel.Information)
             {
                 SentrySdk.AddBreadcrumb(entry.Message, entry.Category, level: entry.Level switch

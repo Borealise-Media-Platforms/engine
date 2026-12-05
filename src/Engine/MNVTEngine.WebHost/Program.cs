@@ -27,6 +27,7 @@ internal static partial class Program
     {
         PackageCipher.Factory = (key, tagSize) => new BrowserPackageCipher(key, tagSize);
         using var hub = new LogHub().AddSink(new ConsoleLogSink()); // the browser's console
+        using var sentry = GameHost.SentryReporting.Start(hub);
         using var loggerFactory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Information).AddProvider(hub));
         GameLog.Factory = loggerFactory;
         var logger = loggerFactory.CreateLogger("Game");
