@@ -125,8 +125,8 @@ The steps run in this order. Every step reports diagnostics as `file(line,col): 
    - **Framework pruning** (`FrameworkPruner`, on unless the build profile sets `"pruneFramework": false`): a runtime-pack assembly stays when the host, a shipped dependency or the game's C# code references it, directly or through other assemblies. Through a type-forwarding facade (`netstandard`, `mscorlib`) only the assemblies of the forwarded types actually named count. Whole files only, no IL trimming. The runtime itself, `createdump` and the DAC (crash dumps) and the assemblies CoreLib loads by name stay; the alternative GCs and natives whose assembly went are removed. The framework `deps.json` is rewritten to list exactly what remains. Games that load framework assemblies by name at run time turn it off.
    - Desktop games: the game's C# is merged into the executable's assembly, `<Game>.dll`, after obfuscation
      (`GameCodeMerge`, with ILRepack): its scripts assembly and the .NET libraries it brings that the host does not
-     ship. The game's types keep their namespaces, the host registers their components from itself, and the manifest
-     says `scriptsInExecutable`. The code is then an ordinary file of the game folder (signed in the manifest, not
+     ship. The game's types keep their namespaces, the host registers their components from itself, the merged
+     assembly takes the scripts assembly's version, and the manifest says `scriptsInExecutable`. The code is then an ordinary file of the game folder (signed in the manifest, not
      encrypted): obfuscate a release that should be hard to read. A merge failure is an error (MNVB413).
    - Games with DLC code (`content.dlcCode`, built against the game's own assembly name) and Android games keep their
      C# assemblies in the globals package under `Scripts/`, except assemblies the host already ships, because the
