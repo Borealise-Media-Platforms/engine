@@ -191,16 +191,26 @@ public static partial class ScriptCompiler
         ArgumentException.ThrowIfNullOrEmpty(outputDirectory);
         var development = Path.GetFullPath(outputDirectory) == Path.GetFullPath(project.OutputDirectory);
         var stamp = development ? project.ComputeSourceStamp() : null; // taken before building: edits made during the build trigger another one
+        // An export builds into one folder per project and configuration, then copies: -o reaches every referenced
+        // project, so a different folder for each build profile changed their references and recompiled the engine
+        // each time instead of reusing what the last build compiled.
+        var buildDirectory = development ? outputDirectory : SharedOutput(project, configuration);
         Directory.CreateDirectory(outputDirectory);
+        Directory.CreateDirectory(buildDirectory);
 
         var result = await DotnetCli.RunAsync(
-            ["build", project.ProjectFile, "-c", configuration, "-o", outputDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"],
+            ["build", project.ProjectFile, "-c", configuration, "-o", buildDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"],
             project.SourceDirectory,
             Timeout,
             cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } startError)
         {
             return Failed(startError, result.Duration);
+        }
+
+        if (result.ExitCode == 0 && !development)
+        {
+            CopyTree(buildDirectory, outputDirectory);
         }
 
         var assemblyPath = Path.Combine(outputDirectory, project.AssemblyName + ".dll");
@@ -218,6 +228,23 @@ public static partial class ScriptCompiler
         }
 
         return new ScriptBuildResult(succeeded, succeeded ? assemblyPath : null, diagnostics, result.Output, result.Duration);
+    }
+
+    /// <summary>Where exports build <paramref name="project"/>: <c>Library/ScriptBuilds/&lt;assembly&gt;/&lt;configuration&gt;</c>.</summary>
+    public static string SharedOutput(ScriptProject project, string configuration)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(project.OutputDirectory))!, "ScriptBuilds", project.AssemblyName, configuration);
+    }
+
+    private static void CopyTree(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
     }
 
     /// <summary>Parses MSBuild/compiler lines like <c>C:\x\A.cs(12,5): error CS1002: ; expected [C:\x\A.csproj]</c>.</summary>

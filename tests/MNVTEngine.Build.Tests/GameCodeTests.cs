@@ -165,6 +165,24 @@ public sealed class GameCodeTests : IDisposable
     }
 
     [Fact]
+    public async Task Exports_BuildIntoOneFolder_SoAnotherProfileReusesTheCompiledEngine()
+    {
+        WriteSource(V1);
+        var first = Path.Combine(_root, "Library", "Build", "web", "Scripts");
+        var second = Path.Combine(_root, "Library", "Build", "linux", "Scripts");
+        Assert.True((await ScriptCompiler.BuildAsync(Project, "Release", first, TestContext.Current.CancellationToken)).Succeeded);
+        var shared = ScriptCompiler.SharedOutput(Project, "Release");
+        var engine = File.GetLastWriteTimeUtc(Path.Combine(shared, "MNVTEngine.Core.dll"));
+
+        var build = await ScriptCompiler.BuildAsync(Project, "Release", second, TestContext.Current.CancellationToken);
+
+        Assert.True(build.Succeeded);
+        Assert.Equal(Path.Combine(second, "TestGame.dll"), build.AssemblyPath);
+        Assert.True(File.Exists(Path.Combine(first, "TestGame.dll")));
+        Assert.Equal(engine, File.GetLastWriteTimeUtc(Path.Combine(shared, "MNVTEngine.Core.dll"))); // not compiled again
+    }
+
+    [Fact]
     public async Task CompileErrors_AreReportedWithLocation()
     {
         WriteSource("""
