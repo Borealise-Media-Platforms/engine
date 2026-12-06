@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-06.
+
 namespace MNVTEngine.Scripting.Cil.Tests;
 
 /// <summary>Synced fields and network calls turn into bytes and back, and bytes from the network cannot do more.</summary>
