@@ -80,18 +80,22 @@ public sealed class SandboxTests
     [Fact]
     public void AGuestClass_DerivesFromAHostBaseClass_WhoseMembersSeeIt()
     {
-        var api = Guest.Compile("namespace Api { public abstract class Behaviour { protected int Bonus => 0; protected void Add(int x) { } } }");
+        var api = Guest.Compile("namespace Api { public abstract class Behaviour { protected int Bonus => 0; protected void Add(int x) { } public virtual void Used() { } public virtual void Seen() { } } }");
         var image = Guest.Compile("""
             public sealed class Counter : Api.Behaviour
             {
                 public int Step = 1;
                 public void Bump() => Add(Bonus + Step);
+                public override void Used() { base.Used(); Step = 2; }
             }
-            public static class Program { public static int Run() { var c = new Counter(); c.Bump(); c.Bump(); return c.Step; } }
+            public static class Program
+            {
+                public static int Run() { var c = new Counter(); c.Bump(); c.Bump(); Api.Behaviour b = c; b.Seen(); b.Used(); return c.Step; }
+            }
             """, references: [api]);
         var added = new List<(string, int)>();
         var host = CilHost.Standard()
-            .BaseClass("Api.Behaviour")
+            .BaseClass("Api.Behaviour", "Used", "Seen")
             .Method("Api.Behaviour::get_Bonus()", _ => CilValue.I4(10))
             .Method("Api.Behaviour::Add(System.Int32)", c =>
             {
@@ -99,7 +103,7 @@ public sealed class SandboxTests
                 return default;
             });
 
-        Assert.Equal(1, Guest.Interpret(CilModule.Load(image, host), typeof(int))); // its field initializer ran
+        Assert.Equal(2, Guest.Interpret(CilModule.Load(image, host), typeof(int))); // its initializer ran, and its override through the base
         Assert.Equal([("Counter", 11), ("Counter", 11)], added);
         Assert.Contains("it uses Api.Behaviour", Assert.Throws<CilVerificationException>(() => CilModule.Load(image, CilHost.Standard())).Message, StringComparison.Ordinal);
     }

@@ -140,13 +140,32 @@ public sealed class CilHost
     }
 
     /// <summary>
-    /// Lets guest classes derive from a host class (<c>class Lamp : Api.Behaviour</c>) that has no fields and no virtual
-    /// members: its parameterless constructor does nothing, and the members the guest calls are bound with
-    /// <see cref="Method"/> like any other, <c>this</c> being the guest's own object.
+    /// Lets guest classes derive from a host class (<c>class Lamp : Api.Behaviour</c>) that has no fields: its
+    /// parameterless constructor does nothing, and the members the guest calls are bound with <see cref="Method"/> like
+    /// any other, <c>this</c> being the guest's own object. <paramref name="events"/> are its virtual methods, each
+    /// <c>void Name()</c> doing nothing, for guests to override (<c>public override void Interact()</c>).
     /// </summary>
-    public CilHost BaseClass(string fullName)
+    public CilHost BaseClass(string fullName, params string[] events)
     {
-        _baseClasses[fullName] = new CilType(fullName, isValueType: false, isInterface: false) { Initialized = true };
+        ArgumentNullException.ThrowIfNull(events);
+        var type = new CilType(fullName, isValueType: false, isInterface: false) { Initialized = true };
+        foreach (var name in events)
+        {
+            var method = new CilMethod(type, name)
+            {
+                IsVirtual = true,
+                IsNewSlot = true,
+                ParameterSlots = [],
+                Native = (_, _) => default,
+                Key = name + "()",
+                OpenKey = name + "()",
+            };
+            method.Slot = method;
+            type.MethodList.Add(method);
+            type.VirtualTable[method] = method;
+        }
+
+        _baseClasses[fullName] = type;
         return Method($"{fullName}::.ctor()", _ => default);
     }
 

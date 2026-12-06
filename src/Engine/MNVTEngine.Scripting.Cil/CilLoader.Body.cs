@@ -377,6 +377,11 @@ internal sealed partial class CilLoader
             return Refuse($"it calls {declaring}::{key}, which scripts cannot.");
         }
 
+        if (_host.HostBaseClass(declaring)?.MethodList.Find(m => m.Key == key) is { } hostEvent)
+        {
+            return hostEvent; // a host base class's virtual event; its other members are bindings
+        }
+
         var hostType = parent is GenericSig generic ? GenericSlot(generic) : null;
         if (parent is GenericSig && hostType is null)
         {

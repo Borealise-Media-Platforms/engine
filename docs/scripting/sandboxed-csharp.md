@@ -48,9 +48,11 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   `Predicate` and `Comparison`, combining (`+=`, `-=`) and events. A host lets guests pass delegates to it by binding a
   method that takes one (`Api.Timer::Every(System.Action`1<System.Int32>)`); it receives a `CilCallback` and runs it
   later with `module.Invoke(callback, arguments)`, under fresh budgets. `CilHost.Delegate` names more delegate types.
-- Deriving from a host base class the host names with `CilHost.BaseClass("Api.Behaviour")`: a class with no fields
-  and no virtual members, whose members are host bindings (`Api.Behaviour::TakeOwnership()`) that get the guest's own
-  object as `this`. Its constructor does nothing. This is how a game gives scripts a base class with its API.
+- Deriving from a host base class the host names with `CilHost.BaseClass("Api.Behaviour", "Start", "Interact")`: a
+  class with no fields, whose members are host bindings (`Api.Behaviour::TakeOwnership()`) that get the guest's own
+  object as `this`, and whose named events are virtual `void Name()` methods that do nothing, for the guest to
+  override (`base.Interact()` works too). Its constructor does nothing. This is how a game gives scripts a base class
+  with its API, as Unity's `MonoBehaviour` or UdonSharp's `UdonSharpBehaviour` do.
 - `throw`, `try`/`catch` (with `when` filters), `finally`, `using` and `lock`. The common exceptions are built in
   (`Exception`, `InvalidOperationException`, `ArgumentException` and its kinds, `NotSupportedException`,
   `FormatException`, `KeyNotFoundException`, the arithmetic ones and the runtime's `NullReferenceException`,
