@@ -13,12 +13,14 @@ namespace MNVTEngine.Scripting.Cil;
 public sealed class CilModule
 {
     private readonly Dictionary<string, CilType> _types;
+    private readonly CilScheduler _scheduler;
 
     private CilModule(IReadOnlyList<CilType> types, CilLimits limits)
     {
         Types = types;
         Limits = limits;
         _types = types.ToDictionary(t => t.FullName, StringComparer.Ordinal);
+        _scheduler = new CilScheduler(limits);
     }
 
     public IReadOnlyList<CilType> Types { get; }
@@ -35,14 +37,10 @@ public sealed class CilModule
 
     public CilType? FindType(string fullName) => _types.GetValueOrDefault(fullName);
 
-    /// <summary>
-    /// Runs a guest method (with <c>this</c> first for an instance method; a virtual one dispatches on it) with fresh
-    /// budgets. Throws <see cref="CilRuntimeException"/> when the guest faults.
-    /// </summary>
     /// <summary>Runs a delegate the guest gave the host (an event handler, a callback) with fresh budgets.</summary>
     public CilValue Invoke(CilCallback target, params ReadOnlySpan<CilValue> arguments)
     {
-        var execution = new CilExecution(Limits);
+        var execution = new CilExecution(Limits, _scheduler);
         try
         {
             return execution.Invoke(target, arguments);
@@ -53,6 +51,10 @@ public sealed class CilModule
         }
     }
 
+    /// <summary>
+    /// Runs a guest method (with <c>this</c> first for an instance method; a virtual one dispatches on it) with fresh
+    /// budgets. Throws <see cref="CilRuntimeException"/> when the guest faults.
+    /// </summary>
     public CilValue Invoke(CilMethod method, params ReadOnlySpan<CilValue> arguments)
     {
         ArgumentNullException.ThrowIfNull(method);
@@ -61,7 +63,7 @@ public sealed class CilModule
             throw new ArgumentException($"{method} takes {method.ArgumentCount} arguments, not {arguments.Length}.", nameof(arguments));
         }
 
-        var execution = new CilExecution(Limits);
+        var execution = new CilExecution(Limits, _scheduler);
         var values = new CilValue[arguments.Length];
         var first = method.IsStatic ? 0 : 1;
         for (var i = 0; i < values.Length; i++)
@@ -85,6 +87,23 @@ public sealed class CilModule
                 Method = method.ToString(),
                 GuestException = thrown.Value,
             };
+        }
+    }
+
+    /// <summary>
+    /// Advances the module's clock by <paramref name="elapsed"/> and resumes the async methods whose awaits finished
+    /// (<c>Task.Delay</c>, <c>Task.Yield</c>, the tasks they wait on), all under one set of fresh budgets. Call it once
+    /// a frame. A fault stops the tick; the methods not yet resumed run on the next one.
+    /// </summary>
+    public void Tick(TimeSpan elapsed)
+    {
+        try
+        {
+            _scheduler.Tick(elapsed, new CilExecution(Limits, _scheduler));
+        }
+        catch (CilGuestException thrown)
+        {
+            throw new CilRuntimeException(CilFaultKind.Unhandled, $"Unhandled {thrown.Message}", thrown) { GuestException = thrown.Value };
         }
     }
 

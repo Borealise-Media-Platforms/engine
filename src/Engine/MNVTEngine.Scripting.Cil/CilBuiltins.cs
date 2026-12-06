@@ -29,6 +29,9 @@ internal static class CilBuiltins
         Abstract(enumerator, "MoveNext", [], CilSlot.Boolean);
         Abstract(enumerator, "get_Current", [], CilSlot.Object);
         Abstract(enumerator, "Reset", [], null);
+        var machine = Interface("System.Runtime.CompilerServices.IAsyncStateMachine");
+        Abstract(machine, "MoveNext", [], null);
+        Abstract(machine, "SetStateMachine", [CilSlot.GuestType(machine)], null);
         var enumerable = Interface("System.Collections.IEnumerable");
         Abstract(enumerable, "GetEnumerator", [], CilSlot.GuestType(enumerator));
 

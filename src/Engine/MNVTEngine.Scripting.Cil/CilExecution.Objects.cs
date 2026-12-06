@@ -336,7 +336,7 @@ internal sealed partial class CilExecution
         };
     }
 
-    private static CilValue This(CilObject o) => o.Type.IsValueType ? Boxed(o) : CilValue.Ref(o);
+    internal static CilValue This(CilObject o) => o.Type.IsValueType ? Boxed(o) : CilValue.Ref(o);
 
     private static int StableHash(string text)
     {

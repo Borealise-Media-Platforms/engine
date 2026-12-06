@@ -10,8 +10,11 @@ namespace MNVTEngine.Scripting.Cil;
 /// One call from the host into the guest and everything it calls, with its budgets. The loader has checked the
 /// stack shape of every method, so the loop indexes its stack freely; value kinds are checked as instructions run.
 /// </summary>
-internal sealed partial class CilExecution(CilLimits limits)
+internal sealed partial class CilExecution(CilLimits limits, CilScheduler scheduler)
 {
+    /// <summary>The module's async methods and timers.</summary>
+    public CilScheduler Scheduler => scheduler;
+
     private long _instructions = limits.MaxInstructions;
     private long _allocations = limits.MaxAllocations;
     private int _depth;

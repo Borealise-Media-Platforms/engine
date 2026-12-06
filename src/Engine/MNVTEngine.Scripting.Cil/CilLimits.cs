@@ -25,4 +25,7 @@ public sealed record CilLimits
     public int MaxArrayLength { get; init; } = 1_000_000;
 
     public int MaxStringLength { get; init; } = 1_000_000;
+
+    /// <summary>Async methods waiting and timers running at once, kept between calls (unlike the budgets above).</summary>
+    public int MaxPendingTasks { get; init; } = 10_000;
 }

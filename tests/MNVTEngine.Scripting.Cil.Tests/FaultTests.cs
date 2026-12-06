@@ -151,6 +151,7 @@ public sealed class FaultTests
     [InlineData("delegates")]
     [InlineData("collections")]
     [InlineData("iterators")]
+    [InlineData("async")]
     public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
     {
         var original = Guest.Compile(GuestPrograms.All[program]);

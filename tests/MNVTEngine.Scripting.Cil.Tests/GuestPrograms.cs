@@ -582,5 +582,37 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["async"] = """
+            using System;
+            using System.Threading.Tasks;
+            public struct Point { public int X; }
+            public class Counter
+            {
+                public int Count;
+                public async Task<int> AddAsync(int n) { await Task.CompletedTask; Count += n; return Count; }
+            }
+            public static class Program
+            {
+                static string log = "";
+                static async Task<int> Square(int n) { await Task.Delay(0); return n * n; }
+                static async Task<string> Describe(int n) { var s = await Square(n); var p = new Point { X = s }; return $"{n}^2={p.X}"; }
+                static async Task Fail() { await Task.FromResult(1); throw new InvalidOperationException("broken"); }
+                static async Task<int> Sum(int[] values) { int total = 0; foreach (var v in values) total += await Task.FromResult(v); return total; }
+                static async void Fire() { log += "fired;"; await Task.CompletedTask; }
+                public static string Run()
+                {
+                    log += Describe(7).Result + ";";
+                    var task = Sum(new[] { 1, 2, 3, 4 });
+                    log += task.IsCompleted + " " + task.GetAwaiter().GetResult() + ";";
+                    try { Fail().GetAwaiter().GetResult(); } catch (InvalidOperationException e) { log += "caught " + e.Message + ";"; }
+                    var counter = new Counter();
+                    log += counter.AddAsync(2).Result + counter.AddAsync(3).Result + ";";
+                    Fire();
+                    Func<int, Task<int>> lambda = async x => await Square(x) + 1;
+                    log += lambda(3).Result;
+                    return log;
+                }
+            }
+            """,
     };
 }

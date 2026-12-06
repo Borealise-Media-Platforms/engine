@@ -60,6 +60,13 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   overrides; their order is the runtime's (insertion order, reused slots after removals), the same on every machine.
 - Iterators (`yield return`, `IEnumerable<T>`, `IEnumerator<T>`, non-generic `IEnumerator`), and guest classes that
   implement those interfaces: foreach runs over them like over a collection. An endless iterator runs out of budget.
+- `async` and `await` over `Task` and `Task<T>`: `Task.CompletedTask`, `Task.FromResult`, `Task.Delay(ms)`,
+  `Task.Yield()` and the guest's own async methods (`async void` too). Nothing runs in the background: the host calls
+  `module.Tick(elapsed)` once a frame, which advances the module's clock and resumes the methods whose awaits
+  finished, under one set of fresh budgets. `Task.Yield()` resumes on the next tick, so `while (true) { ...; await
+  Task.Yield(); }` is a per-frame loop. An exception escaping an `async void` method faults the call or tick that
+  raised it. Blocking on a task (`Wait`, `ContinueWith`, custom awaiters) is not bound; `.Result` of an unfinished
+  task throws `InvalidOperationException`, since the module's one thread could never see it finish.
 
 ## What it may not do (yet)
 
@@ -73,7 +80,6 @@ Rejected when the assembly loads:
 | Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
 | Host generic types the host does not bind (LINQ, `IEnumerable<T>` of the guest's own) | the allowlist |
-| `async` | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
 ## Semantics
@@ -125,6 +131,9 @@ failing round).
 
 ## Limits of this version
 
+- At most `MaxPendingTasks` (10,000) async methods and timers wait at once; past that, `Budget`.
+- `.Result` of a faulted task throws the guest's exception itself, not an `AggregateException`; a `Task<int>` passes a
+  cast to `Task<string>`.
 - Budgets are per call. Memory a guest keeps between calls (in static fields) is not measured yet; a host that runs
   a guest every frame should watch for growth.
 - Enum values box as their underlying number: `ToString()` of a guest enum gives `6`, not `Blue`.
