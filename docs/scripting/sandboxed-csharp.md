@@ -97,6 +97,10 @@ byte[] call = shape.WriteCall(knock, CilValue.I4(3));       // ask for a callabl
 if (shape.TryReadCall(call, out var method, out var args)) module.Invoke(method!, [CilValue.Ref(door), .. args]);
 ```
 
+A host binding that lets the guest ask for a call by name (`Network.CallAll(this, nameof(Knock), 3)`, with a
+`params object[]`) passes the name and the array to `TryWriteCall`, which refuses arguments not exactly of the
+parameters' types.
+
 - Synced fields and callable parameters are numbers, bools, chars, enums, strings and arrays of them; anything else,
   a static callable or one returning a value rejects the shape with `CilVerificationException`.
 - The bytes carry no names: both sides load the same assembly, fields go in declaration order (inherited first),

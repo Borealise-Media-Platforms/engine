@@ -33,6 +33,7 @@ internal static partial class CilStandardLibrary
         AddDelegates(host);
         AddCollections(host);
         AddTasks(host);
+        host.Method("System.Array::Empty``1()", c => CilValue.Ref(new CilArray(c.MethodArguments[0], []))); // an empty params array
         host.Method("System.Environment::get_CurrentManagedThreadId()", _ => CilValue.I4(1)); // iterators ask; a module has one thread
         AddInterpolation(host);
         host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })

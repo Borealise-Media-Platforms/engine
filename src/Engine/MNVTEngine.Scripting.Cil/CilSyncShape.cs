@@ -113,6 +113,55 @@ public sealed class CilSyncShape
         return output.WrittenSpan.ToArray();
     }
 
+    /// <summary>
+    /// A call a guest asked for by name, with its arguments boxed in an <c>object[]</c> (a <c>params</c> array): false
+    /// when no callable has the name or an argument is not exactly of its parameter's type (an <c>int</c> for a
+    /// <c>float</c> parameter too, as reflection would refuse it).
+    /// </summary>
+    public bool TryWriteCall(string name, object? arguments, out byte[] call)
+    {
+        call = [];
+        var items = arguments switch
+        {
+            null => [],
+            CilArray array => array.Items,
+            _ => null,
+        };
+        if (items is null || _callables.Find(m => m.Name == name) is not { } method || items.Length != method.ParameterSlots.Length)
+        {
+            return false;
+        }
+
+        var values = new CilValue[items.Length];
+        for (var i = 0; i < items.Length; i++)
+        {
+            if (!Unbox(method.ParameterSlots[i], items[i].Reference, out values[i]))
+            {
+                return false;
+            }
+        }
+
+        call = WriteCall(method, values);
+        return true;
+    }
+
+    private static bool Unbox(CilSlot slot, object? boxed, out CilValue value)
+    {
+        value = CilValue.Ref(boxed);
+        if (!slot.IsPrimitive)
+        {
+            return boxed is null || slot.IsInstance(boxed);
+        }
+
+        if (boxed?.GetType() != slot.Host)
+        {
+            return false; // a guest enum boxes as its underlying number, so it matches its parameter here
+        }
+
+        value = slot.Unbox(boxed);
+        return true;
+    }
+
     /// <summary>Reads a call: which callable, and its arguments (without <c>this</c>); false when malformed.</summary>
     public bool TryReadCall(ReadOnlySpan<byte> data, out CilMethod? method, out CilValue[] arguments)
     {

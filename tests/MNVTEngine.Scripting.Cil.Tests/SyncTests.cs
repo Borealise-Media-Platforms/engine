@@ -78,6 +78,46 @@ public sealed class SyncTests
     }
 
     [Fact]
+    public void ACallByName_TakesTheGuestsBoxedArguments_OnlyOfTheRightTypes()
+    {
+        var host = CilHost.Standard();
+        byte[]? sent = null;
+        CilSyncShape? shape = null;
+        host.Method("Net.Wire::Send(System.Object,System.String,System.Object[])", c =>
+        {
+            sent = shape!.TryWriteCall(c.String(1)!, CilSlot.Reference(c[2]), out var call) ? call : null;
+            return default;
+        });
+        var wire = Guest.Compile("namespace Net { public static class Wire { public static void Send(object script, string method, params object[] arguments) { } } }");
+        var image = Guest.Compile("""
+            using Net;
+            public class Door
+            {
+                public string Log = "";
+                [Callable] public void Knock(int times, string who) { Log += who + times; }
+                public void Right() => Wire.Send(this, nameof(Knock), 2, "Bo");
+                public void Wrong() => Wire.Send(this, nameof(Knock), 2.0f, "Bo");
+                public void Missing() => Wire.Send(this, "Open");
+            }
+            """, references: [Api, wire]);
+        var module = CilModule.Load(image, host);
+        var type = module.FindType("Door")!;
+        shape = CilSyncShape.Of(type, Synced, Callable);
+        var door = module.New(type);
+
+        foreach (var (method, works) in new[] { ("Wrong", false), ("Missing", false), ("Right", true) })
+        {
+            sent = null;
+            module.Invoke(type.FindMethod(method)!, CilValue.Ref(door));
+            Assert.Equal(works, sent is not null);
+        }
+
+        Assert.True(shape.TryReadCall(sent, out var knock, out var arguments));
+        module.Invoke(knock!, [CilValue.Ref(door), .. arguments]);
+        Assert.Equal("Bo2", door["Log"].Reference);
+    }
+
+    [Fact]
     public void AFieldThatCannotBeSent_RejectsTheShape()
     {
         var image = Guest.Compile("using Net; public class Bad { [Synced] public object Anything; [Callable] public int Answer() => 1; }", references: [Api]);
