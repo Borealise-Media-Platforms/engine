@@ -44,7 +44,7 @@ public static class ModuleBootstrap
         ["particles.3d"] = new("new global::MNVTEngine.Particles3D.Particles3DModule()", ["MNVTEngine.Particles3D"]),
         ["physics.2d"] = new("new global::MNVTEngine.Physics2DModule()", ["MNVTEngine.Physics2D"]),
         ["physics.3d"] = new("new global::MNVTEngine.Physics3DModule()", ["MNVTEngine.Physics3D"]),
-        ["scripting"] = new("new global::MNVTEngine.ScriptingModule()", ["MNVTEngine.Scripting.Bindings"]),
+        ["scripting"] = new("new global::MNVTEngine.ScriptingModule()", ["MNVTEngine.Scripting.Bindings", "MNVTEngine.Scripting.Cil"]), // Cil: the bindings do not use it, but it is a runtime assembly the build roots
         ["terrain"] = new("new global::MNVTEngine.TerrainModule()", ["MNVTEngine.Terrain.Components"]),
         ["ui"] = new("new global::MNVTEngine.UI.UIModule()", ["MNVTEngine.UI"]),
         ["world.2d"] = new("new global::MNVTEngine.World2D.Rendering.World2DModule()", ["MNVTEngine.World2D.Rendering"]),
