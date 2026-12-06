@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-06.
+
 namespace MNVTEngine.Scripting.Cil;
 
 /// <summary>The guest assembly uses something the sandbox does not allow or support; nothing of it was loaded.</summary>

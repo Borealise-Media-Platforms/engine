@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-06.
+
 namespace MNVTEngine.Scripting.Cil;
 
 /// <summary>A host function's arguments (<c>this</c> first for instance methods), addresses already dereferenced.</summary>
