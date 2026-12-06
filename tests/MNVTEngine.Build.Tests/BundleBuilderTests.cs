@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 // Part of MNVTEngine. Last modified 2026-11-26.
 
+using Microsoft.Extensions.Logging.Abstractions;
 using MNVTEngine.Bundles;
 using MNVTEngine.Runtime;
+using MNVTEngine.Serialization;
 
 namespace MNVTEngine.Build.Tests;
 
@@ -68,5 +70,18 @@ public sealed class BundleBuilderTests : IDisposable
         Assert.Null(result.File);
         Assert.Contains(result.Diagnostics, d => d.Code == "MNVB123");
         Assert.False(Directory.Exists(Path.Combine(_root, "out")) && Directory.EnumerateFiles(Path.Combine(_root, "out")).Any());
+    }
+
+    [Fact]
+    public async Task TheCli_PacksASandboxedAssembly_OnlyWhenAllowed()
+    {
+        const string Code = "8c1d0000-0000-4000-8000-000000000006";
+        Project(PrefabReferencing(Code));
+        Write("Assets/Scripts/Lamp.cilasm", "checked by the game, not the builder", Code);
+        string[] bundle = ["package", "bundle", _root, "--root", "Lounge.mnvtprefab", "--kind", "game.world", "--name", "Lounge", "--output", Path.Combine(_root, "out")];
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Equal(CLI.Cli.Failed, await CLI.Cli.RunAsync(bundle, TextWriter.Null, NullLoggerFactory.Instance, ct));
+        Assert.Equal(CLI.Cli.Ok, await CLI.Cli.RunAsync([.. bundle, "--allow", AssetTypes.CilAssembly], TextWriter.Null, NullLoggerFactory.Instance, ct));
     }
 }

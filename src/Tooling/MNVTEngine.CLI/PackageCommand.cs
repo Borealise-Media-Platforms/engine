@@ -97,13 +97,16 @@ internal static class PackageCommand
 
             case "bundle":
             {
-                const string usage = "Use: mnvt package bundle <project> --root <Assets/...prefab> --kind <kind> --name <Name> [--provided <folder>[,<folder>...]] [--output <folder>].";
+                const string usage = "Use: mnvt package bundle <project> --root <Assets/...prefab> --kind <kind> --name <Name> [--provided <folder>[,<folder>...]] [--allow <type>[,<type>...]] [--output <folder>].";
                 var request = new BundleRequest(
                     command.Value("--root") ?? throw new FormatException(usage),
                     command.Value("--kind") ?? throw new FormatException(usage),
                     command.Value("--name") ?? throw new FormatException(usage),
                     command.Value("--output"),
-                    command.Value("--provided")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    command.Value("--provided")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                    Policy: command.Value("--allow") is { } allow
+                        ? new Bundles.ContentBundlePolicy { AllowedAssetTypes = new HashSet<string>([.. Bundles.ContentBundlePolicy.DataTypes, .. allow.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)], StringComparer.Ordinal) }
+                        : null);
                 var result = BundleBuilder.Build(GameProject.Load(target), request);
                 Cli.Report(output, result.Diagnostics);
                 output.WriteLine(result.File is null ? "Bundle packaging FAILED." : $"{result.Assets} assets in {result.File}.");

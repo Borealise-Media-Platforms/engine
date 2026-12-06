@@ -95,7 +95,8 @@ result is logged). `BundleBuilder` packages the root prefab and everything it re
 `--provided` folders (relative to Assets, comma separated), which the game already ships. References are read from the
 assets themselves (`asset:` strings in prefabs, clips, materials and other JSON documents), so nothing has to be
 imported first. A referenced script or an
-asset type the policy refuses fails the build (`MNVB123`); a reference to an asset not in the project warns
+asset type the policy refuses fails the build (`MNVB123`); `--allow CilAssembly` (comma separated types) builds with a
+policy that also accepts those, for a game whose policy does (sandboxed scripts: [sandboxed C#](../scripting/sandboxed-csharp.md)); a reference to an asset not in the project warns
 (`MNVB124`); a missing or non-prefab root, or a bad kind or name, is `MNVB122`. The file goes to `Builds/bundles/`
 (or `--output`), named after the bundle. Its package identity comes from the content, so rebuilding an unchanged
 bundle gives the same file; the builder opens the written file with the policy before reporting success.
