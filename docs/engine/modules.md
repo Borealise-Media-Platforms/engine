@@ -36,7 +36,7 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 | `assets` | 2D, 3D | always | core, graphics | | Assets (database, core importers) |
 | `runtime` | 2D, 3D | always | core, platform, graphics, assets | | Runtime, GameAssemblies, CrashReporting, logging |
 | `audio` | 2D, 3D | auto | core | | Audio, Audio.OpenAL (output and microphones), Audio.Voice ([voice](voice.md): Opus via Concentus), NVorbis, NLayer, SharpJaad.AAC; `soft_oal.dll` |
-| `scripting` | 2D, 3D | auto | core | | Scripting, Missions, Bindings |
+| `scripting` | 2D, 3D | auto | core | | Scripting, Missions, Bindings, Cil (sandboxed C#) |
 | `networking` | 2D, 3D | auto | core | | Galaxy (encrypted reliable-UDP client/server), Galaxy.Server (headless dedicated-server framework), Galaxy.Replication (scene state replication), Http (HTTP client for web APIs); see [Networking](../architecture/networking.md) and [HTTP client](http.md) |
 | `ui` | 2D, 3D | auto | core, graphics, runtime | | UI (screen-space, the same in both profiles) |
 | `devtools` | 2D, 3D | opt-in | runtime | | DebugUI, ImGui.NET; `cimgui.dll` |
@@ -103,7 +103,7 @@ From there it follows every reference the importers recorded: scene to prefab (n
 | Evidence | Example |
 |---|---|
 | A module's component in a shipped scene or prefab | `Rigidbody2D in Scenes/Main.mnvt` enables `physics.2d` |
-| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.mnvts` scripts `scripting` |
+| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.mnvts` scripts and `.cilasm` assemblies `scripting` |
 | `audio.*` calls in a shipped mission script | enables `audio` |
 | A type the C# scripts reference from a module's assembly | `C# scripts use AudioSource (MNVTEngine.Audio)` |
 

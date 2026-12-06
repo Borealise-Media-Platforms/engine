@@ -80,7 +80,7 @@ public static class BuiltinModules
     {
         Requires = ["core"],
         RuntimeAssemblies = ["MNVTEngine.Scripting", "MNVTEngine.Scripting.Missions", "MNVTEngine.Scripting.Bindings", "MNVTEngine.Scripting.Cil"],
-        AssetTypes = ["Script"],
+        AssetTypes = ["Script", "CilAssembly"],
         Components = ["MNVTEngine.MissionRunner"],
     };
 
