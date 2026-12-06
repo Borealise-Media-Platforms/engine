@@ -48,6 +48,12 @@ public static class AssetTypes
     /// <summary>A particle system (<c>.mnvtparticle</c>).</summary>
     public const string ParticleSystem = "ParticleSystem";
 
+    /// <summary>
+    /// A sandboxed C# assembly (<c>.cilasm</c>): IL that <c>MNVTEngine.Scripting.Cil</c> interprets, never loaded by the
+    /// runtime. It is code, so no bundle policy allows it unless the game names it and checks the assembly itself.
+    /// </summary>
+    public const string CilAssembly = "CilAssembly";
+
     /// <summary>A web page file (<c>.html</c>, <c>.css</c>, <c>.js</c>) loaded by embedded browsers through <c>mnvt://game/</c>.</summary>
     public const string Web = "Web";
     public const string Unknown = "Unknown";

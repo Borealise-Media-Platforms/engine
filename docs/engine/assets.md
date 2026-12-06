@@ -62,6 +62,7 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 | Web | .html .htm .css .js .mjs | Web | Valid UTF-8; line count. Files under `Assets/Web` are served to [embedded browsers](browser.md) at `mnvt://game/` and always ship. |
 | Audio | .wav .ogg | Audio | RIFF/WAVE or OggS signature. Decoding arrives with the audio subsystem. |
 | Font | .ttf .otf | Font | TrueType/OpenType signature |
+| CilAssembly | .cilasm | CilAssembly | A PE image: a [sandboxed C#](../scripting/sandboxed-csharp.md) assembly. Code, so bundles carry it only when the game's policy names the type and the game checks the assembly. |
 | Model | .fbx .gltf .glb | Model | Assimp (FBX) or SharpGLTF (glTF); writes the `model` artifact. See [models](models.md). Without the model importer (runtime), model files only get the Model type. |
 
 Any other extension still gets a GUID, with type `Unknown`.

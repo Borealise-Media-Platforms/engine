@@ -112,6 +112,7 @@ public static class AssetImporters
             [".ttf"] = FontFormat,
             [".otf"] = FontFormat,
         }),
+        new MagicImporter("CilAssembly", AssetTypes.CilAssembly, new Dictionary<string, Func<byte[], string?>> { [".cilasm"] = d => d.Length > 64 && d[0] == 'M' && d[1] == 'Z' ? "pe" : null }),
     ];
 
     /// <summary>Collects every <c>"asset:&lt;guid&gt;"</c> string (with or without a <c>#part</c>) in a JSON document.</summary>

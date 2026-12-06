@@ -255,10 +255,11 @@ public sealed class AssetDatabaseTests : IDisposable
     {
         File.WriteAllBytes(Path.Combine(AssetsDir, "s.wav"), [.. "RIFF\0\0\0\0WAVE"u8]);
         File.WriteAllBytes(Path.Combine(AssetsDir, "f.ttf"), [0, 1, 0, 0, 0]);
+        File.WriteAllBytes(Path.Combine(AssetsDir, "a.cilasm"), [(byte)'M', (byte)'Z', .. new byte[100]]);
         Write("shader.glsl", "#version 450 core\nvoid main() {}\n");
         var db = OpenEditing();
         Assert.All(db.Assets, a => Assert.Equal(AssetImportStatus.Imported, a.Status));
-        Assert.Equal(new[] { AssetTypes.Font, AssetTypes.Audio, AssetTypes.Shader }, db.Assets.OrderBy(a => a.Path, StringComparer.Ordinal).Select(a => a.Type));
+        Assert.Equal(new[] { AssetTypes.CilAssembly, AssetTypes.Font, AssetTypes.Audio, AssetTypes.Shader }, db.Assets.OrderBy(a => a.Path, StringComparer.Ordinal).Select(a => a.Type));
     }
 
     [Fact]
