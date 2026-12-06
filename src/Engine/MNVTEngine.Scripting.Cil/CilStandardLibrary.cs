@@ -32,6 +32,7 @@ internal static partial class CilStandardLibrary
         AddComparisons(host);
         AddDelegates(host);
         AddCollections(host);
+        host.Method("System.Environment::get_CurrentManagedThreadId()", _ => CilValue.I4(1)); // iterators ask; a module has one thread
         AddInterpolation(host);
         host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })
             .Method("System.Threading.Monitor::Exit(System.Object)", c => { c.Object(0); return default; }); // one thread: lock only marks the block

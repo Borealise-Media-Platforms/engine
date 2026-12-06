@@ -23,10 +23,14 @@ internal static class CilBuiltins
 
     static CilBuiltins()
     {
-        var disposable = new CilType("System.IDisposable", isValueType: false, isInterface: true) { Initialized = true };
-        disposable.MethodList.Add(new CilMethod(disposable, "Dispose") { IsVirtual = true, IsNewSlot = true, IsAbstract = true, Key = "Dispose()" });
-        disposable.MethodList[0].Slot = disposable.MethodList[0];
-        Types[disposable.FullName] = disposable;
+        var disposable = Interface("System.IDisposable");
+        Abstract(disposable, "Dispose", [], null);
+        var enumerator = Interface("System.Collections.IEnumerator");
+        Abstract(enumerator, "MoveNext", [], CilSlot.Boolean);
+        Abstract(enumerator, "get_Current", [], CilSlot.Object);
+        Abstract(enumerator, "Reset", [], null);
+        var enumerable = Interface("System.Collections.IEnumerable");
+        Abstract(enumerable, "GetEnumerator", [], CilSlot.GuestType(enumerator));
 
         var root = DefineException();
         Types[Exception] = root;
@@ -48,6 +52,37 @@ internal static class CilBuiltins
     }
 
     public static CilType? Find(string fullName) => Types.GetValueOrDefault(fullName);
+
+    /// <summary>A built-in interface (one that is not generic; the loader makes IEnumerable&lt;T&gt; per type argument).</summary>
+    public static CilType Interface(string fullName, bool shared = true)
+    {
+        var type = new CilType(fullName, isValueType: false, isInterface: true) { Initialized = true };
+        if (shared)
+        {
+            Types[fullName] = type;
+        }
+
+        return type;
+    }
+
+    /// <summary>A method of a built-in interface, for guest types to implement.</summary>
+    public static CilMethod Abstract(CilType type, string name, CilSlot[] parameters, CilSlot? returns)
+    {
+        var key = $"{name}({string.Join(",", parameters.Select(p => p.Name))})";
+        var method = new CilMethod(type, name)
+        {
+            IsVirtual = true,
+            IsNewSlot = true,
+            IsAbstract = true,
+            ParameterSlots = parameters,
+            Return = returns,
+            Key = key,
+            OpenKey = key,
+        };
+        method.Slot = method;
+        type.MethodList.Add(method);
+        return method;
+    }
 
     /// <summary>A built-in exception with this message, as the sandbox raises it for a fault a handler catches.</summary>
     public static CilObject Create(string type, string message)
@@ -146,6 +181,7 @@ internal static class CilBuiltins
             Native = native,
             Key = $"{name}({string.Join(",", parameters.Select(p => p.Name))})",
         };
+        method.OpenKey = method.Key;
         method.Slot = method;
         type.MethodList.Add(method);
         return method;

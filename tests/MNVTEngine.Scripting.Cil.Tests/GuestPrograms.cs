@@ -549,5 +549,38 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["iterators"] = """
+            using System;
+            using System.Collections;
+            using System.Collections.Generic;
+            public class Countdown : IEnumerable<int>
+            {
+                int from; public Countdown(int from) { this.from = from; }
+                public IEnumerator<int> GetEnumerator() { for (int i = from; i > 0; i--) yield return i; }
+                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+            }
+            public static class Program
+            {
+                static string log = "";
+                static IEnumerable<int> Evens(int limit) { for (int i = 0; i <= limit; i += 2) yield return i; }
+                static IEnumerable<string> Words() { yield return "alpha"; try { yield return "beta"; } finally { log += "(done)"; } yield return "gamma"; }
+                static IEnumerator Steps() { log += "a"; yield return null; log += "b"; yield return 2.5; log += "c"; }
+                static IEnumerable<T> Twice<T>(IEnumerable<T> source) { foreach (var item in source) { yield return item; yield return item; } }
+                public static string Run()
+                {
+                    foreach (var n in Evens(6)) log += n;
+                    log += ";";
+                    foreach (var w in Words()) { log += w[0]; if (w == "beta") break; }
+                    log += ";";
+                    var steps = Steps(); while (steps.MoveNext()) log += "[" + steps.Current + "]";
+                    log += ";";
+                    foreach (var n in new Countdown(3)) log += n;
+                    foreach (var n in Twice(new Countdown(2))) log += n;
+                    log += ";";
+                    var list = new List<int>(); foreach (var n in Evens(4)) list.Add(n); log += list.Count;
+                    return log;
+                }
+            }
+            """,
     };
 }

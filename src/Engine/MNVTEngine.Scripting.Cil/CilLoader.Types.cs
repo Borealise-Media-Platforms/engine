@@ -203,6 +203,11 @@ internal sealed partial class CilLoader
                 : null;
         }
 
+        if (BuiltinGeneric(generic) is { } builtin)
+        {
+            return Cached(generic.Name, () => CilSlot.GuestType(builtin));
+        }
+
         var host = _host.HostType(generic.Name) ?? _host.HostType(generic.Definition.Name)
             ?? (generic.Definition is NamedSig { Handle.Kind: HandleKind.TypeDefinition } ? typeof(CilCallback) : null);
         if (host is null)

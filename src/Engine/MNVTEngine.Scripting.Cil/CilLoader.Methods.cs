@@ -215,7 +215,7 @@ internal sealed partial class CilLoader
         }
 
         var reference = _md.GetMemberReference((MemberReferenceHandle)declaration);
-        return reference.Parent.Kind is HandleKind.TypeSpecification or HandleKind.TypeDefinition
+        return reference.Parent.Kind is HandleKind.TypeSpecification or HandleKind.TypeDefinition or HandleKind.TypeReference
             && Slot(Sig(reference.Parent))?.Guest is { } owner && Require(owner, CilTypePhase.MethodsDeclared)
             ? owner.MethodList.Find(m => m.OpenKey == OpenKey(_md.GetString(reference.Name), reference.DecodeMethodSignature(CilSignatureProvider.Instance, null)))
             : null;

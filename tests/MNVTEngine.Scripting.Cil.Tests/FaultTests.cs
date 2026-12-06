@@ -33,6 +33,7 @@ public sealed class FaultTests
     [InlineData("var l = new System.Collections.Generic.List<int> { 1, 2, 3 }; try { l.Sort((x, y) => { while (true) { } }); } catch (System.Exception) { }", CilFaultKind.Budget)]
     [InlineData("var s = $\"{1}\"; while (true) s = $\"{s}{s}\";", CilFaultKind.Budget)]
     [InlineData("new System.Collections.Generic.Queue<int>().Dequeue();", CilFaultKind.Unhandled)]
+    [InlineData("foreach (var n in Forever()) { }", CilFaultKind.Budget)]
     public void AMisbehavingCall_Faults_AndTheModuleStillRuns(string body, CilFaultKind kind)
     {
         var module = Guest.Load($$"""
@@ -40,6 +41,7 @@ public sealed class FaultTests
             {
                 public static void Run() { {{body}} }
                 public static int Fine() => 7;
+                static System.Collections.Generic.IEnumerable<int> Forever() { while (true) yield return 1; }
             }
             """);
 
@@ -131,6 +133,7 @@ public sealed class FaultTests
     [InlineData("generics")]
     [InlineData("delegates")]
     [InlineData("collections")]
+    [InlineData("iterators")]
     public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
     {
         var original = Guest.Compile(GuestPrograms.All[program]);

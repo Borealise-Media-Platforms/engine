@@ -357,6 +357,11 @@ internal sealed partial class CilLoader
 
         var key = OpenKey(name, signature);
         var declaring = parent.Name;
+        if (parent is GenericSig builtinParent && BuiltinGeneric(builtinParent) is { } builtinGeneric)
+        {
+            return builtinGeneric.MethodList.Find(m => m.OpenKey == key) ?? Refuse($"it calls {declaring}::{key}, which scripts cannot.");
+        }
+
         if (CilBuiltins.Find(declaring) is { } builtin)
         {
             for (var type = builtin; type is not null; type = type.BaseType)

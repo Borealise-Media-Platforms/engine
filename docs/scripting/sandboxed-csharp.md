@@ -58,6 +58,8 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   (`$"{score:F1}"`, with alignment and formats), and the collections `List<T>`, `Dictionary<TKey, TValue>`,
   `HashSet<T>`, `Queue<T>` and `Stack<T>` with `foreach`. Dictionaries and sets use guest `Equals` and `GetHashCode`
   overrides; their order is the runtime's (insertion order, reused slots after removals), the same on every machine.
+- Iterators (`yield return`, `IEnumerable<T>`, `IEnumerator<T>`, non-generic `IEnumerator`), and guest classes that
+  implement those interfaces: foreach runs over them like over a collection. An endless iterator runs out of budget.
 
 ## What it may not do (yet)
 
@@ -71,7 +73,7 @@ Rejected when the assembly loads:
 | Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
 | Host generic types the host does not bind (LINQ, `IEnumerable<T>` of the guest's own) | the allowlist |
-| `async`, iterators (`yield`) | not supported yet |
+| `async` | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
 ## Semantics
