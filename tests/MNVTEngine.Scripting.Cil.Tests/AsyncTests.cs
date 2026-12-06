@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-06.
+
 namespace MNVTEngine.Scripting.Cil.Tests;
 
 /// <summary>Awaits that wait: the host's ticks resume them, in order, under budgets and the pending limit.</summary>
