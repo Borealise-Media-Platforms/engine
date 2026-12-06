@@ -18,7 +18,7 @@ internal sealed partial class CilExecution(CilLimits limits)
 
     public CilValue Call(CilMethod method, CilValue[] arguments)
     {
-        if (method.Code.Length == 0)
+        if (method.Code.Length == 0 && method.Native is null)
         {
             throw CilFault.InvalidProgram($"calls {method}, which has no body");
         }
@@ -36,7 +36,7 @@ internal sealed partial class CilExecution(CilLimits limits)
                 Initialize(method.DeclaringType);
             }
 
-            return Run(method, arguments);
+            return method.Native is { } native ? native(this, arguments) : Run(method, arguments);
         }
         catch (ArithmeticException exception)
         {
@@ -88,16 +88,29 @@ internal sealed partial class CilExecution(CilLimits limits)
 
     private CilValue Run(CilMethod method, CilValue[] args)
     {
-        var code = method.Code;
         var locals = new CilValue[method.Locals.Length];
         for (var i = 0; i < locals.Length; i++)
         {
             locals[i] = method.Locals[i].Default();
         }
 
-        var stack = new CilValue[method.MaxStack + 1];
+        var frame = new CilFrame(method, args, locals, new CilValue[method.MaxStack + 1]);
+        return method.Regions.Length == 0 ? Execute(frame, 0, null, CilFrameMode.Body) : RunProtected(frame);
+    }
+
+    /// <summary>
+    /// Runs the frame's IL from <paramref name="pc"/>: the body until it returns, or a finally (filter) block until its
+    /// endfinally (endfilter). A handler starts with the exception it caught on the stack.
+    /// </summary>
+    private CilValue Execute(CilFrame frame, int pc, CilObject? exception, CilFrameMode mode)
+    {
+        var (method, code, args, locals, stack) = (frame.Method, frame.Method.Code, frame.Args, frame.Locals, frame.Stack);
         var sp = 0;
-        var pc = 0;
+        if (exception is not null)
+        {
+            stack[sp++] = CilValue.Ref(exception);
+        }
+
         CilSlot? constrained = null;
         while (true)
         {
@@ -106,6 +119,7 @@ internal sealed partial class CilExecution(CilLimits limits)
                 throw CilFault.Budget($"Ran more than {limits.MaxInstructions} instructions in one call (endless loop?).");
             }
 
+            frame.Current = pc;
             var op = code[pc++];
             switch (op.Code)
             {
@@ -280,8 +294,21 @@ internal sealed partial class CilExecution(CilLimits limits)
                 case ILOpCode.Newobj:
                     sp = New(op, stack, sp);
                     break;
+                case ILOpCode.Throw:
+                    throw new CilGuestException(CilSlot.Reference(stack[--sp]) as CilObject ?? throw CilFault.NullReference());
+                case ILOpCode.Rethrow:
+                    throw new CilGuestException(Caught(frame));
+                case ILOpCode.Leave:
+                    Leave(frame, (int)op.Number);
+                    pc = (int)op.Number;
+                    sp = 0;
+                    break;
+                case ILOpCode.Endfinally when mode == CilFrameMode.Finally:
+                    return default;
+                case ILOpCode.Endfilter when mode == CilFrameMode.Filter:
+                    return stack[--sp];
                 default:
-                    throw CilFault.InvalidProgram($"uses {op.Code}, which the interpreter does not run");
+                    throw CilFault.InvalidProgram($"uses {op.Code}, which the interpreter does not run here");
             }
 
             constrained = null;

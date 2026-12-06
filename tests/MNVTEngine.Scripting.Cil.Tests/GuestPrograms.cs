@@ -306,5 +306,69 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["exceptions"] = """
+            using System;
+            public class GameOver : InvalidOperationException
+            {
+                public int Score;
+                public GameOver(int score) : base("over at " + score) { Score = score; }
+                public override string Message => "game " + base.Message;
+            }
+            public class Door : IDisposable
+            {
+                public static string Log = "";
+                string name;
+                public Door(string name) { this.name = name; Log += "open " + name + ";"; }
+                public void Dispose() => Log += "close " + name + ";";
+            }
+            public static class Program
+            {
+                static string log = "";
+                static int Divide(int a, int b) { try { return a / b; } finally { log += "div;"; } }
+                static void Deep(int n) { if (n == 0) throw new GameOver(42); try { Deep(n - 1); } finally { log += n; } }
+                static int Filtered(int code)
+                {
+                    try { throw new ArgumentException("bad", "code" + code); }
+                    catch (ArgumentException e) when (code > 1) { return 1; }
+                    catch (ArgumentException e) { return e.ParamName == null ? 2 : 3; }
+                }
+                static string Kind(Exception e) => e switch
+                {
+                    DivideByZeroException => "div0",
+                    NullReferenceException => "null",
+                    IndexOutOfRangeException => "index",
+                    InvalidCastException => "cast",
+                    OverflowException => "overflow",
+                    GameOver g => "over" + g.Score,
+                    ArithmeticException => "arith",
+                    _ => "other",
+                };
+                public static string Run()
+                {
+                    try { Divide(1, 0); } catch (DivideByZeroException e) { log += Kind(e) + ";"; }
+                    try { Deep(3); } catch (GameOver e) { log += e.Message + ";" + Kind(e) + ";"; }
+                    string s = null; int[] a = new int[2]; object o = "x";
+                    try { log += s.Length; } catch (Exception e) { log += Kind(e) + ";"; }
+                    try { a[5] = 1; } catch (Exception e) { log += Kind(e) + ";"; }
+                    try { log += (int)o; } catch (Exception e) { log += Kind(e) + ";"; }
+                    try { int big = int.MaxValue; log += checked(big + 1); } catch (Exception e) { log += Kind(e) + ";"; }
+                    log += Filtered(2) + "" + Filtered(0) + ";";
+                    using (var d = new Door("a")) using (var e = new Door("b")) { log += "inside;"; }
+                    try { using (new Door("c")) throw new NotSupportedException(); } catch (NotSupportedException) { log += "ns;"; }
+                    try
+                    {
+                        try { throw new FormatException("inner"); }
+                        catch (FormatException e) { throw new InvalidOperationException("outer", e); }
+                    }
+                    catch (InvalidOperationException e) { log += e.Message + "<" + e.InnerException.Message + ";"; }
+                    try { try { throw new GameOver(7); } catch { log += "re;"; throw; } } catch (GameOver e) { log += e.Score + ";"; }
+                    object gate = new object();
+                    lock (gate) { log += "locked;"; }
+                    for (int i = 0; i < 3; i++) { try { if (i == 1) continue; log += i; } finally { log += "f"; } }
+                    log += new Exception().Message.Length > 0 ? "msg;" : "nomsg;";
+                    return log + Door.Log;
+                }
+            }
+            """,
     };
 }

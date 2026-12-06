@@ -15,8 +15,6 @@ public sealed class SandboxTests
     [InlineData("var m = typeof(Program).GetMethods();", "reflection")]
     [InlineData("var l = new System.Collections.Generic.List<int>();", "generic types are not supported yet")]
     [InlineData("System.Func<int, int> f = x => x + 1;", "generic types are not supported yet")]
-    [InlineData("try { Run(); } catch { }", "try, catch, finally")]
-    [InlineData("object o = new object(); lock (o) { }", "try, catch, finally")]
     [InlineData("unsafe { int* p = stackalloc int[4]; p[0] = 1; }", "localloc")]
     [InlineData("var h = System.Runtime.InteropServices.Marshal.AllocHGlobal(10);", "System.Runtime.InteropServices.Marshal::AllocHGlobal(System.Int32)")]
     [InlineData("var x = GetTickCount();", "native code")]
@@ -40,9 +38,7 @@ public sealed class SandboxTests
     }
 
     [Theory]
-    [InlineData("public class Oops : System.Exception { }", "System.Exception")]
     [InlineData("public class Stream : System.IO.MemoryStream { }", "System.IO.MemoryStream")]
-    [InlineData("public class D : System.IDisposable { public void Dispose() { } }", "System.IDisposable")]
     [InlineData("public class Field { public System.IO.FileInfo? File; }", "System.IO.FileInfo")]
     public void ForbiddenTypes_AreRejected(string source, string named)
     {

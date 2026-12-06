@@ -155,6 +155,12 @@ public sealed class CilMethod
 
     internal CilInstruction[] Code { get; set; } = [];
 
+    /// <summary>The try blocks and their handlers, innermost first (as metadata orders them).</summary>
+    internal CilRegion[] Regions { get; set; } = [];
+
+    /// <summary>A method the interpreter implements itself (the built-in exceptions'); it has no IL.</summary>
+    internal Func<CilExecution, CilValue[], CilValue>? Native { get; set; }
+
     /// <summary>Arguments with <c>this</c>.</summary>
     internal int ArgumentCount => ParameterSlots.Length + (IsStatic ? 0 : 1);
 

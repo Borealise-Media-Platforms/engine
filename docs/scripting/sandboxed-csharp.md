@@ -41,6 +41,11 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   (implicit and explicit), overriding `ToString`, `Equals` and `GetHashCode`, static fields and static constructors.
 - Single-dimensional arrays (array initializers too), `ref`, `out` and `ref` locals, boxing, `is`, `as`, casts,
   `switch` on numbers and strings, checked and unchecked arithmetic.
+- `throw`, `try`/`catch` (with `when` filters), `finally`, `using` and `lock`. The common exceptions are built in
+  (`Exception`, `InvalidOperationException`, `ArgumentException` and its kinds, `NotSupportedException`,
+  `FormatException`, `KeyNotFoundException`, the arithmetic ones and the runtime's `NullReferenceException`,
+  `IndexOutOfRangeException`, `InvalidCastException`), and guest exceptions derive from them. So does
+  `IDisposable`. Their messages are the runtime's own.
 - Everything its host binds, and `CilHost.Standard()`: `object`, `string` (ordinal comparisons), primitives'
   `ToString` (invariant culture, so every player sees the same text), `Math` and `MathF`.
 
@@ -53,8 +58,7 @@ Rejected when the assembly loads:
 | Any member or type of another assembly without a binding | the allowlist |
 | P/Invoke, `extern`, pointers, `stackalloc`, function pointers, `calli` | memory safety |
 | Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
-| Deriving from or implementing a host type (`Exception`, `IDisposable`) | host code would call guest code |
-| `try`/`catch`/`finally`, `using`, `lock`, `throw` | not supported yet |
+| Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
 | Generic types and methods (`List<T>`), delegates and lambdas, `async` | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
@@ -67,9 +71,14 @@ Rejected when the assembly loads:
 - Each `Invoke` starts a fresh budget (`CilLimits`): instructions (1,000,000), call depth (128), values allocated
   (4,000,000, counting fields, array elements and string characters), array length and string length. Going over
   stops the call with a `CilRuntimeException` of kind `Budget`.
-- Faults (null reference, index out of range, invalid cast, arithmetic, a host refusing its arguments) stop the call
-  with a `CilRuntimeException` naming the guest method. Guests cannot catch them. The module keeps its state and can
-  be called again.
+- Faults (null reference, index out of range, invalid cast, arithmetic, a host refusing its arguments) reach the guest
+  as the matching built-in exception, which it may catch. If it does not, the call stops with a `CilRuntimeException`
+  naming the guest method; an exception the guest threw and did not catch stops it with kind `Unhandled` and the
+  exception object in `GuestException`. Budget faults and invalid programs are never catchable: a `catch` or a
+  `finally` cannot keep a script past its limits. The module keeps its state and can be called again.
+- `lock` only marks its block: a module runs on one thread. Exceptions carry no stack trace.
+- Filters run as the search for a handler reaches them, after the `finally` blocks inside them; the runtime runs all
+  filters first. Only a filter with side effects can tell the difference.
 - `GetHashCode` of a string is stable across machines (FNV-1a), unlike the runtime's randomized one, so scripts on
   different players' machines agree.
 

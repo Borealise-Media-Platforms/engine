@@ -28,11 +28,6 @@ internal sealed partial class CilLoader
         }
 
         var body = _pe.GetMethodBody(definition.RelativeVirtualAddress);
-        if (body.ExceptionRegions.Length > 0)
-        {
-            Problem("try, catch, finally, using and lock are not supported yet.");
-            return;
-        }
 
         if (body.Size > MaxCodeSize || body.MaxStack > MaxLocalsOrStack)
         {
@@ -67,6 +62,8 @@ internal sealed partial class CilLoader
             code.Add(instruction);
         }
 
+        var ilSize = reader.Offset;
+
         foreach (var (index, targets) in branches)
         {
             var indexes = new int[targets.Length];
@@ -91,6 +88,31 @@ internal sealed partial class CilLoader
             Problem("its body is empty.");
             return;
         }
+
+        offsets[ilSize] = code.Count; // a block may end at the end of the method
+        var regions = new List<CilRegion>();
+        foreach (var region in body.ExceptionRegions)
+        {
+            if (!offsets.TryGetValue(region.TryOffset, out var tryStart) || !offsets.TryGetValue(region.TryOffset + region.TryLength, out var tryEnd)
+                || !offsets.TryGetValue(region.HandlerOffset, out var handlerStart) || !offsets.TryGetValue(region.HandlerOffset + region.HandlerLength, out var handlerEnd)
+                || tryStart >= tryEnd || handlerStart >= handlerEnd || handlerStart >= code.Count
+                || (region.Kind == ExceptionRegionKind.Filter && (!offsets.TryGetValue(region.FilterOffset, out _) || offsets[region.FilterOffset] >= code.Count)))
+            {
+                Problem("a try block or handler does not line up with its instructions.");
+                return;
+            }
+
+            var catchType = region.Kind == ExceptionRegionKind.Catch ? Slot(Sig(region.CatchType)) : null;
+            if (region.Kind == ExceptionRegionKind.Catch && catchType is null)
+            {
+                return;
+            }
+
+            regions.Add(new CilRegion(region.Kind, tryStart, tryEnd, handlerStart, handlerEnd,
+                region.Kind == ExceptionRegionKind.Filter ? offsets[region.FilterOffset] : -1, catchType));
+        }
+
+        method.Regions = [.. regions];
 
         VerifyStack(method);
     }
@@ -154,12 +176,6 @@ internal sealed partial class CilLoader
 
         if (op.IsBranch())
         {
-            if (op is ILOpCode.Leave or ILOpCode.Leave_s)
-            {
-                Problem("try, catch and finally are not supported yet.");
-                return null;
-            }
-
             var offset = op.GetBranchOperandSize() == 1 ? reader.ReadSByte() : reader.ReadInt32();
             targets = [reader.Offset + offset];
             return new CilInstruction(Long(op), 0, null);
@@ -223,6 +239,7 @@ internal sealed partial class CilLoader
         ILOpCode.Bgt_un_s => ILOpCode.Bgt_un,
         ILOpCode.Ble_un_s => ILOpCode.Ble_un,
         ILOpCode.Blt_un_s => ILOpCode.Blt_un,
+        ILOpCode.Leave_s => ILOpCode.Leave,
         _ => op,
     };
 
@@ -303,6 +320,19 @@ internal sealed partial class CilLoader
         var name = _md.GetString(reference.Name);
         var key = $"{name}({string.Join(",", signature.ParameterTypes.Select(p => p.Name))})";
         var declaring = Sig(reference.Parent).Name;
+        if (CilBuiltins.Find(declaring) is { } builtin)
+        {
+            for (var type = builtin; type is not null; type = type.BaseType)
+            {
+                if (type.MethodList.Find(m => m.Key == key) is { } method)
+                {
+                    return method;
+                }
+            }
+
+            return Refuse($"it calls {declaring}::{key}, which scripts cannot.");
+        }
+
         var binding = _host.Binding($"{declaring}::{key}");
         if (binding is null || binding.IsField)
         {
@@ -354,6 +384,7 @@ internal sealed partial class CilLoader
     private static bool Supported(ILOpCode op) => op switch
     {
         ILOpCode.Nop or ILOpCode.Ldnull or ILOpCode.Dup or ILOpCode.Pop or ILOpCode.Ret => true,
+        ILOpCode.Throw or ILOpCode.Rethrow or ILOpCode.Endfinally or ILOpCode.Endfilter => true,
         >= ILOpCode.Ldind_i1 and <= ILOpCode.Stind_r8 => true,
         >= ILOpCode.Add and <= ILOpCode.Conv_u8 => true,
         ILOpCode.Conv_r_un or ILOpCode.Ldlen or ILOpCode.Ckfinite => true,

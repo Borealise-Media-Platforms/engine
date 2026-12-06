@@ -23,6 +23,8 @@ public enum CilFaultKind
     Argument,
     /// <summary>IL the loader could not rule out, wrong at run time (a float used as a reference).</summary>
     InvalidProgram,
+    /// <summary>The guest threw an exception and did not catch it (<see cref="CilRuntimeException.GuestException"/>).</summary>
+    Unhandled,
 }
 
 /// <summary>The guest failed while running: the call that faulted is abandoned; the guest's state stays as it was then.</summary>
@@ -32,6 +34,12 @@ public sealed class CilRuntimeException(CilFaultKind kind, string message, Excep
 
     /// <summary>The guest method that faulted, filled in on the way out.</summary>
     public string? Method { get; internal set; }
+
+    /// <summary>The guest's exception object: the one it threw, or this fault as the guest saw it (a NullReferenceException).</summary>
+    public CilObject? GuestException { get; internal set; }
+
+    /// <summary>The message without the method.</summary>
+    internal string Fault => base.Message;
 
     public override string Message => Method is null ? base.Message : $"{base.Message} (in {Method})";
 }

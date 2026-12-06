@@ -60,7 +60,18 @@ public sealed class CilModule
             method = target.Type.VirtualTable.GetValueOrDefault(method.DeclaringType.IsInterface ? method : method.Slot, method);
         }
 
-        return execution.Call(method, values);
+        try
+        {
+            return execution.Call(method, values);
+        }
+        catch (CilGuestException thrown)
+        {
+            throw new CilRuntimeException(CilFaultKind.Unhandled, $"Unhandled {thrown.Message}", thrown)
+            {
+                Method = method.ToString(),
+                GuestException = thrown.Value,
+            };
+        }
     }
 
     /// <summary>Creates an instance of a guest class with the constructor taking these arguments.</summary>

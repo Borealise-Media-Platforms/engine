@@ -189,6 +189,7 @@ internal sealed partial class CilExecution
             }
         }
 
+        var raw = System.Array.Exists(values, v => v.Kind == CilKind.Address) ? (CilValue[])values.Clone() : null;
         for (var i = 0; i < values.Length; i++)
         {
             values[i] = values[i].Kind == CilKind.Address ? values[i].AsAddress.Load() : values[i];
@@ -206,14 +207,14 @@ internal sealed partial class CilExecution
             return Call(guest, values);
         }
 
-        return Host(host, values);
+        return Host(host, values, raw);
     }
 
-    private CilValue Host(CilHostCall host, CilValue[] values)
+    private CilValue Host(CilHostCall host, CilValue[] values, CilValue[]? raw = null)
     {
         try
         {
-            return host.Binding.Function(new CilCall(this, values));
+            return host.Binding.Function(new CilCall(this, values, raw));
         }
         catch (ArgumentException exception)
         {

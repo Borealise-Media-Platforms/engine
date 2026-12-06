@@ -78,6 +78,7 @@ internal sealed partial class CilLoader
             LinkType(handle);
         }
 
+        CloseInterfaces(ordered.Select(h => _types[h]).ToList());
         foreach (var handle in ordered)
         {
             LayOutFields(handle);
@@ -132,7 +133,8 @@ internal sealed partial class CilLoader
             Problem("generic types are not supported yet.");
         }
 
-        if (baseName is not (null or "System.Object" or "System.ValueType" or "System.Enum") && (type.BaseType.IsNil || type.BaseType.Kind != HandleKind.TypeDefinition))
+        if (baseName is not (null or "System.Object" or "System.ValueType" or "System.Enum") && CilBuiltins.Find(baseName) is not { IsInterface: false }
+            && (type.BaseType.IsNil || type.BaseType.Kind != HandleKind.TypeDefinition))
         {
             Problem(baseName == "System.MulticastDelegate"
                 ? "delegates (lambdas, events) are not supported yet."
@@ -181,6 +183,10 @@ internal sealed partial class CilLoader
         {
             type.BaseType = GuestType((TypeDefinitionHandle)definition.BaseType);
         }
+        else if (BaseName(definition) is { } baseName && CilBuiltins.Find(baseName) is { IsInterface: false } builtin)
+        {
+            type.BaseType = builtin; // a guest exception
+        }
 
         foreach (var implementation in definition.GetInterfaceImplementations())
         {
@@ -189,6 +195,10 @@ internal sealed partial class CilLoader
             {
                 type.Interfaces.Add(guest);
                 type.Interfaces.AddRange(guest.Interfaces.Except(type.Interfaces).ToList());
+            }
+            else if (@interface.Kind == HandleKind.TypeReference && CilBuiltins.Find(Sig(@interface).Name) is { IsInterface: true } builtin)
+            {
+                type.Interfaces.Add(builtin);
             }
             else if (@interface.Kind != HandleKind.TypeDefinition)
             {
@@ -213,6 +223,21 @@ internal sealed partial class CilLoader
                         ? underlying
                         : CilSlot.Int32;
                 }
+            }
+        }
+    }
+
+    /// <summary>Every type lists all the interfaces it implements, through its interfaces and base classes too.</summary>
+    private static void CloseInterfaces(List<CilType> types)
+    {
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            foreach (var type in types)
+            {
+                var all = type.Interfaces.SelectMany(i => i.Interfaces).Concat(type.BaseType?.Interfaces ?? []).Except(type.Interfaces).ToList();
+                changed |= all.Count > 0;
+                type.Interfaces.AddRange(all);
             }
         }
     }
@@ -342,6 +367,11 @@ internal sealed partial class CilLoader
             return !_attributes.Contains(handle) && GuestType(handle) is { } guest
                 ? Cached(sig.Name, () => CilSlot.GuestType(guest))
                 : null;
+        }
+
+        if (CilBuiltins.Find(named.FullName) is { } builtinType)
+        {
+            return Cached(sig.Name, () => CilSlot.GuestType(builtinType));
         }
 
         if (_host.HostType(named.FullName) is { } host)

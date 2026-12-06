@@ -29,6 +29,8 @@ internal static class CilStandardLibrary
         AddFormatting(host);
         AddMath(host);
         AddCharSpans(host);
+        host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })
+            .Method("System.Threading.Monitor::Exit(System.Object)", c => { c.Object(0); return default; }); // one thread: lock only marks the block
         host.Method("System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(System.Array,System.RuntimeFieldHandle)", InitializeArray);
         return host;
     }

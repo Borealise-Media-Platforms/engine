@@ -8,11 +8,13 @@ namespace MNVTEngine.Scripting.Cil;
 public readonly ref struct CilCall
 {
     private readonly CilExecution _execution;
+    private readonly ReadOnlySpan<CilValue> _raw;
 
-    internal CilCall(CilExecution execution, ReadOnlySpan<CilValue> arguments)
+    internal CilCall(CilExecution execution, ReadOnlySpan<CilValue> arguments, ReadOnlySpan<CilValue> raw = default)
     {
         _execution = execution;
         Arguments = arguments;
+        _raw = raw;
     }
 
     public ReadOnlySpan<CilValue> Arguments { get; }
@@ -37,6 +39,17 @@ public readonly ref struct CilCall
 
     /// <summary>A reference argument that must not be null.</summary>
     public object Object(int index) => CilSlot.Reference(this[index]) ?? throw CilFault.NullReference();
+
+    /// <summary>Writes through a <c>ref</c> or <c>out</c> argument.</summary>
+    public void Store(int index, CilValue value)
+    {
+        if ((uint)index >= (uint)_raw.Length || _raw[index].Kind != CilKind.Address)
+        {
+            throw CilFault.InvalidProgram("passes a value where a host method takes a ref");
+        }
+
+        _raw[index].AsAddress.Store(value);
+    }
 
     /// <summary>A string the host made: counted against the budget, refused when over the longest string allowed.</summary>
     public CilValue Return(string value) => CilValue.Ref(_execution.ChargeString(value));

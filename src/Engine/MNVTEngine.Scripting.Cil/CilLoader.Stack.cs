@@ -21,6 +21,25 @@ internal sealed partial class CilLoader
         var pending = new Stack<int>();
         depths[0] = 0;
         pending.Push(0);
+        foreach (var region in method.Regions)
+        {
+            // A handler starts with the exception on the stack (a catch, a filter) or with nothing (finally, fault).
+            var entry = region.Kind is ExceptionRegionKind.Catch or ExceptionRegionKind.Filter ? 1 : 0;
+            foreach (var start in region.FilterStart >= 0 ? [region.HandlerStart, region.FilterStart] : new[] { region.HandlerStart })
+            {
+                if (depths[start] is not -1 and var known && known != entry)
+                {
+                    Problem($"handler {start} is entered with different stack depths.");
+                    return;
+                }
+
+                if (depths[start] == -1)
+                {
+                    depths[start] = entry;
+                    pending.Push(start);
+                }
+            }
+        }
         while (pending.Count > 0)
         {
             var pc = pending.Pop();
@@ -39,7 +58,7 @@ internal sealed partial class CilLoader
                 return;
             }
 
-            depth += pushes - pops;
+            depth = instruction.Code == ILOpCode.Leave ? 0 : depth + pushes - pops; // leave empties the stack
             if (depth > method.MaxStack)
             {
                 Problem($"instruction {pc} grows the stack past its declared size.");
@@ -72,9 +91,9 @@ internal sealed partial class CilLoader
     {
         switch (instruction.Code)
         {
-            case ILOpCode.Ret:
+            case ILOpCode.Ret or ILOpCode.Throw or ILOpCode.Rethrow or ILOpCode.Endfinally or ILOpCode.Endfilter:
                 yield break;
-            case ILOpCode.Br:
+            case ILOpCode.Br or ILOpCode.Leave:
                 yield return (int)instruction.Number;
                 yield break;
             case ILOpCode.Switch:
@@ -97,8 +116,10 @@ internal sealed partial class CilLoader
         var code = instruction.Code;
         switch (code)
         {
-            case ILOpCode.Nop or ILOpCode.Br or ILOpCode.Constrained:
+            case ILOpCode.Nop or ILOpCode.Br or ILOpCode.Constrained or ILOpCode.Leave or ILOpCode.Rethrow or ILOpCode.Endfinally:
                 return (0, 0);
+            case ILOpCode.Throw or ILOpCode.Endfilter:
+                return (1, 0);
             case ILOpCode.Ldarg or ILOpCode.Ldarga or ILOpCode.Ldloc or ILOpCode.Ldloca or ILOpCode.Ldnull or ILOpCode.Ldc_i4
                 or ILOpCode.Ldc_i8 or ILOpCode.Ldc_r4 or ILOpCode.Ldc_r8 or ILOpCode.Ldstr or ILOpCode.Ldsfld or ILOpCode.Ldsflda or ILOpCode.Ldtoken:
                 return (0, 1);

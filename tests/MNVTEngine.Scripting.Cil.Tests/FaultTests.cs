@@ -24,6 +24,11 @@ public sealed class FaultTests
     [InlineData("int big = int.MaxValue; var n = checked(big + 1);", CilFaultKind.Arithmetic)]
     [InlineData("int n = -1; var a = new int[n];", CilFaultKind.Arithmetic)]
     [InlineData("var x = \"abc\".Substring(5);", CilFaultKind.Argument)]
+    [InlineData("while (true) { try { while (true) { } } catch { } }", CilFaultKind.Budget)]
+    [InlineData("try { Run(); } catch { }", CilFaultKind.Budget)]
+    [InlineData("try { } finally { while (true) { } }", CilFaultKind.Budget)]
+    [InlineData("try { var a = new int[50_000_000]; } catch (System.Exception) { }", CilFaultKind.Budget)]
+    [InlineData("throw new System.InvalidOperationException(\"no\");", CilFaultKind.Unhandled)]
     public void AMisbehavingCall_Faults_AndTheModuleStillRuns(string body, CilFaultKind kind)
     {
         var module = Guest.Load($$"""
@@ -39,6 +44,21 @@ public sealed class FaultTests
         Assert.Equal(kind, fault.Kind);
         Assert.Contains("Program::Run", fault.Message, StringComparison.Ordinal);
         Assert.Equal(7, module.Invoke(module.FindType("Program")!.FindMethod("Fine")!).AsInt32);
+    }
+
+    [Fact]
+    public void AnUncaughtGuestException_ReachesTheHost_WithItsObject()
+    {
+        var module = Guest.Load("""
+            public class Lost : System.Exception { public int Code = 3; public Lost() : base("lost it") { } }
+            public static class Program { public static void Run() { try { throw new Lost(); } finally { } } }
+            """);
+
+        var fault = Assert.Throws<CilRuntimeException>(() => module.Invoke(module.FindType("Program")!.FindMethod("Run")!));
+
+        Assert.Equal(CilFaultKind.Unhandled, fault.Kind);
+        Assert.Contains("Lost: lost it", fault.Message, StringComparison.Ordinal);
+        Assert.Equal(3, fault.GuestException!["Code"].AsInt32);
     }
 
     [Fact]
@@ -83,6 +103,7 @@ public sealed class FaultTests
     [InlineData("classes")]
     [InlineData("structs")]
     [InlineData("enums and switches")]
+    [InlineData("exceptions")]
     public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
     {
         var original = Guest.Compile(GuestPrograms.All[program]);
