@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-05.
+// Part of MNVTEngine. Last modified 2026-12-06.
 
 using ILRepacking;
 using MNVTEngine.Runtime;
