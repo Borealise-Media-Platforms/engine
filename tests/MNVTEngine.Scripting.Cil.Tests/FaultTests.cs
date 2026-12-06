@@ -111,6 +111,23 @@ public sealed class FaultTests
     }
 
     [Fact]
+    public void AFinallyInsideItsOwnTry_IsRejected()
+    {
+        var image = Guest.Compile("public static class Program { static int x; public static void Run() { try { x++; } finally { x--; } } }");
+        var il = Body(image, "Run");
+        var size = BitConverter.ToInt32(image, il - 8); // the fat header's code size
+        var clause = ((il + size + 3) & ~3) + 4;        // a small exception section: its header, then the first clause
+        Assert.Equal(2, image[clause]);                 // a finally clause
+        image[clause + 5] = image[clause + 2];          // the handler now starts where the try does, inside it
+        image[clause + 6] = image[clause + 3];
+        image[clause + 7] = image[clause + 4];          // and spans it
+
+        var rejected = Assert.Throws<CilVerificationException>(() => CilModule.Load(image, CilHost.Standard()));
+
+        Assert.Contains(rejected.Problems, p => p.Contains("line up", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void BrokenIl_IsRejected_BeforeItRuns()
     {
         var image = Guest.Compile("public static class Program { public static int Run() => 1234567; }");
@@ -140,12 +157,18 @@ public sealed class FaultTests
         var random = new Random(20261206);
         var limits = new CilLimits { MaxInstructions = 200_000 };
         var rounds = int.TryParse(Environment.GetEnvironmentVariable("MNVT_CIL_FUZZ_ROUNDS"), out var n) ? n : 1500;
+        var from = int.TryParse(Environment.GetEnvironmentVariable("MNVT_CIL_FUZZ_FROM"), out var f) ? f : 0; // replays one failing round
         for (var round = 0; round < rounds; round++)
         {
             var image = (byte[])original.Clone();
             for (var flips = random.Next(1, 4); flips > 0; flips--)
             {
                 image[random.Next(image.Length)] = (byte)random.Next(256);
+            }
+
+            if (round < from)
+            {
+                continue;
             }
 
             var attempt = Task.Run(() =>

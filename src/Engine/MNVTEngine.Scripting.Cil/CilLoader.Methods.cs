@@ -177,6 +177,11 @@ internal sealed partial class CilLoader
                 && implementation.MethodBody.Kind == HandleKind.MethodDefinition
                 && type.MethodList.Find(m => m.Definition == (MethodDefinitionHandle)implementation.MethodBody) is { } body)
             {
+                if (body.IsStatic || !SameSignature(body, slot))
+                {
+                    Problem($"{body} implements {slot}, whose signature differs.");
+                }
+
                 type.VirtualTable[slot.Slot] = body;
             }
             else
@@ -220,6 +225,10 @@ internal sealed partial class CilLoader
             ? owner.MethodList.Find(m => m.OpenKey == OpenKey(_md.GetString(reference.Name), reference.DecodeMethodSignature(CilSignatureProvider.Instance, null)))
             : null;
     }
+
+    /// <summary>Whether a call made for one method can run the other: the same parameters and return, slot for slot.</summary>
+    private static bool SameSignature(CilMethod a, CilMethod b) =>
+        a.Return?.Name == b.Return?.Name && a.ParameterSlots.Select(p => p.Name).SequenceEqual(b.ParameterSlots.Select(p => p.Name));
 
     private static CilMethod? Overridden(CilType? type, string key)
     {

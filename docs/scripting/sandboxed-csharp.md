@@ -112,12 +112,16 @@ The loader checks, before any guest code runs:
   that asks for new instantiations without end (`C<T>` using `C<C<T>>`) is rejected quickly;
 - every path through a method keeps a consistent stack depth, never underflows or outgrows `.maxstack`, returns
   with exactly the return value, and never runs off the end;
-- local, argument and branch indexes are in range; switch tables and method sizes are bounded.
+- local, argument and branch indexes are in range; switch tables and method sizes are bounded;
+- no handler (or filter) lies inside the try block it handles, and finally and filter blocks count as calls against
+  `MaxCallDepth`, so a `leave` cannot run its own finally without end;
+- an explicit interface implementation has the signature of the method it implements.
 
 The interpreter is plain managed C#: guest values live in `CilValue` slots and `CilObject` field arrays, never in raw
 memory, so a wrong value kind at run time is a fault, not a corruption. A fuzz test corrupts compiled assemblies at
 random and checks that nothing but `CilVerificationException` and `CilRuntimeException` ever leaves the sandbox
-(`MNVT_CIL_FUZZ_ROUNDS` sets how many rounds; 1,500 per program by default).
+(`MNVT_CIL_FUZZ_ROUNDS` sets how many rounds; 1,500 per program by default; `MNVT_CIL_FUZZ_FROM` replays from a
+failing round).
 
 ## Limits of this version
 

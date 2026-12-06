@@ -77,7 +77,7 @@ internal sealed partial class CilExecution
                     frame.Caught[i] = exception;
                     return region.HandlerStart;
                 case ExceptionRegionKind.Finally or ExceptionRegionKind.Fault:
-                    Execute(frame, region.HandlerStart, null, CilFrameMode.Finally);
+                    Nested(frame, region.HandlerStart, null, CilFrameMode.Finally);
                     break;
             }
         }
@@ -89,7 +89,7 @@ internal sealed partial class CilExecution
     {
         try
         {
-            return IsTrue(Execute(frame, region.FilterStart, exception, CilFrameMode.Filter));
+            return IsTrue(Nested(frame, region.FilterStart, exception, CilFrameMode.Filter));
         }
         catch (Exception thrown) when (IsCatchable(thrown))
         {
@@ -105,8 +105,27 @@ internal sealed partial class CilExecution
         {
             if (region.Kind == ExceptionRegionKind.Finally && region.Protects(from) && !region.Protects(target))
             {
-                Execute(frame, region.HandlerStart, null, CilFrameMode.Finally);
+                Nested(frame, region.HandlerStart, null, CilFrameMode.Finally);
             }
+        }
+    }
+
+    /// <summary>A finally or filter block, run on the host's stack: it counts as a call, so nesting them has the same limit.</summary>
+    private CilValue Nested(CilFrame frame, int pc, CilObject? exception, CilFrameMode mode)
+    {
+        if (++_depth > limits.MaxCallDepth)
+        {
+            _depth--;
+            throw CilFault.Budget($"Calls nested deeper than {limits.MaxCallDepth} (endless recursion?).");
+        }
+
+        try
+        {
+            return Execute(frame, pc, exception, mode);
+        }
+        finally
+        {
+            _depth--;
         }
     }
 

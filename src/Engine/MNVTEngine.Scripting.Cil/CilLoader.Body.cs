@@ -98,6 +98,8 @@ internal sealed partial class CilLoader
             if (!offsets.TryGetValue(region.TryOffset, out var tryStart) || !offsets.TryGetValue(region.TryOffset + region.TryLength, out var tryEnd)
                 || !offsets.TryGetValue(region.HandlerOffset, out var handlerStart) || !offsets.TryGetValue(region.HandlerOffset + region.HandlerLength, out var handlerEnd)
                 || tryStart >= tryEnd || handlerStart >= handlerEnd || handlerStart >= code.Count
+                || (handlerStart < tryEnd && tryStart < handlerEnd) // a handler inside its own try would run itself without end
+                || (region.Kind == ExceptionRegionKind.Filter && offsets.TryGetValue(region.FilterOffset, out var filter) && filter >= tryStart && filter < tryEnd)
                 || (region.Kind == ExceptionRegionKind.Filter && (!offsets.TryGetValue(region.FilterOffset, out _) || offsets[region.FilterOffset] >= code.Count)))
             {
                 Problem("a try block or handler does not line up with its instructions.");
