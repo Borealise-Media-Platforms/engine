@@ -496,5 +496,58 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["collections"] = """
+            using System;
+            using System.Collections.Generic;
+            public struct Cell { public int X, Y; public Cell(int x, int y) { X = x; Y = y; } }
+            public class Name
+            {
+                public string Text; public Name(string text) { Text = text; }
+                public override bool Equals(object o) => o is Name n && n.Text == Text;
+                public override int GetHashCode() => Text.Length;
+            }
+            public static class Program
+            {
+                public static string Run()
+                {
+                    var log = "";
+                    var list = new List<int> { 5, 3, 9 };
+                    list.Add(1); list.Insert(0, 7); list.Remove(3); list.RemoveAt(list.Count - 1);
+                    log += $"{list.Count} {list[0]} {list.IndexOf(9)} {list.Contains(4)};";
+                    list.Sort(); foreach (var n in list) log += n + ","; log += ";";
+                    list.Sort((a, b) => b.CompareTo(a)); log += string.Join("|", list.ToArray()) + ";";
+                    log += list.Find(n => n < 7) + " " + list.FindIndex(n => n == 5) + " " + list.Exists(n => n > 100) + ";";
+                    log += list.RemoveAll(n => n % 2 == 1) + " left " + list.Count + ";";
+                    var cells = new List<Cell> { new Cell(1, 2) };
+                    var cell = cells[0]; cell.X = 50; log += cells[0].X + ";";
+                    var names = new List<string> { "b", "c", "a" }; names.Sort(); names.Reverse(); log += string.Join("", names.ToArray()) + ";";
+                    var ages = new Dictionary<string, int>();
+                    ages["ann"] = 30; ages["bob"] = 25; ages.Add("cy", 41); ages["ann"] = 31;
+                    log += ages.Count + " " + ages["ann"] + " " + ages.ContainsKey("bob") + " " + ages.ContainsValue(41) + ";";
+                    foreach (var pair in ages) log += pair.Key + "=" + pair.Value + ",";
+                    ages.Remove("bob"); ages["dee"] = 9;
+                    foreach (var (key, value) in ages) log += key + value;
+                    foreach (var key in ages.Keys) log += key[0];
+                    foreach (var value in ages.Values) log += value % 10;
+                    log += ages.TryGetValue("zed", out var missing) + "" + missing + ages.TryGetValue("cy", out var found) + found + ";";
+                    try { var x = ages["zed"]; } catch (KeyNotFoundException e) { log += e.Message + ";"; }
+                    try { ages.Add("cy", 1); } catch (ArgumentException e) { log += e.Message + ";"; }
+                    var byName = new Dictionary<Name, int> { [new Name("x")] = 1 };
+                    byName[new Name("x")] = 2; byName[new Name("yy")] = 3; log += byName.Count + "" + byName[new Name("x")] + ";";
+                    var seen = new HashSet<int>(); log += seen.Add(4) + "" + seen.Add(4) + seen.Contains(4) + seen.Remove(4) + seen.Count + ";";
+                    var queue = new Queue<string>(); queue.Enqueue("a"); queue.Enqueue("b"); log += queue.Dequeue() + queue.Peek() + queue.Count;
+                    foreach (var q in queue) log += q;
+                    log += queue.TryDequeue(out var last) + last + queue.TryDequeue(out var none) + (none == null) + ";";
+                    try { queue.Dequeue(); } catch (InvalidOperationException e) { log += e.Message + ";"; }
+                    var stack = new Stack<int>(); stack.Push(1); stack.Push(2); stack.Push(3); log += stack.Pop() + "" + stack.Peek();
+                    foreach (var v in stack) log += v; log += ";";
+                    try { foreach (var n in list) list.Add(n); } catch (InvalidOperationException e) { log += e.Message + ";"; }
+                    try { var bad = list[99]; } catch (ArgumentOutOfRangeException) { log += "range;"; }
+                    double pi = 3.14159; int count = 42; char c = 'z'; bool yes = true; long big = 1234567890123;
+                    log += $"[{pi:F2}] [{count,5}] [{count,-5}] [{count:X}] [{c}] [{yes}] [{big:N0}] [{null}] [{cells[0].Y}] [{new Name("n").Text}] [{1.5f}]";
+                    return log;
+                }
+            }
+            """,
     };
 }

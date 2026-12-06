@@ -11,7 +11,7 @@ namespace MNVTEngine.Scripting.Cil;
 /// The host members of <see cref="CilHost.Standard"/>. Text is ordinal and numbers format with the invariant culture,
 /// so a script gives the same strings on every player's machine.
 /// </summary>
-internal static class CilStandardLibrary
+internal static partial class CilStandardLibrary
 {
     private const string D = "System.Double";
     private const string F = "System.Single";
@@ -31,6 +31,8 @@ internal static class CilStandardLibrary
         AddCharSpans(host);
         AddComparisons(host);
         AddDelegates(host);
+        AddCollections(host);
+        AddInterpolation(host);
         host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })
             .Method("System.Threading.Monitor::Exit(System.Object)", c => { c.Object(0); return default; }); // one thread: lock only marks the block
         host.Method("System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(System.Array,System.RuntimeFieldHandle)", InitializeArray);

@@ -29,6 +29,10 @@ public sealed class FaultTests
     [InlineData("try { } finally { while (true) { } }", CilFaultKind.Budget)]
     [InlineData("try { var a = new int[50_000_000]; } catch (System.Exception) { }", CilFaultKind.Budget)]
     [InlineData("throw new System.InvalidOperationException(\"no\");", CilFaultKind.Unhandled)]
+    [InlineData("var l = new System.Collections.Generic.List<int>(); while (true) l.Add(1);", CilFaultKind.Budget)]
+    [InlineData("var l = new System.Collections.Generic.List<int> { 1, 2, 3 }; try { l.Sort((x, y) => { while (true) { } }); } catch (System.Exception) { }", CilFaultKind.Budget)]
+    [InlineData("var s = $\"{1}\"; while (true) s = $\"{s}{s}\";", CilFaultKind.Budget)]
+    [InlineData("new System.Collections.Generic.Queue<int>().Dequeue();", CilFaultKind.Unhandled)]
     public void AMisbehavingCall_Faults_AndTheModuleStillRuns(string body, CilFaultKind kind)
     {
         var module = Guest.Load($$"""
@@ -42,7 +46,7 @@ public sealed class FaultTests
         var fault = Assert.Throws<CilRuntimeException>(() => module.Invoke(module.FindType("Program")!.FindMethod("Run")!));
 
         Assert.Equal(kind, fault.Kind);
-        Assert.Contains("Program::Run", fault.Message, StringComparison.Ordinal);
+        Assert.Matches(@"^Program(\+<>c)?::<?Run", fault.Method!); // the guest method that faulted: Run, or a lambda inside it
         Assert.Equal(7, module.Invoke(module.FindType("Program")!.FindMethod("Fine")!).AsInt32);
     }
 
@@ -59,6 +63,26 @@ public sealed class FaultTests
         Assert.Equal(CilFaultKind.Unhandled, fault.Kind);
         Assert.Contains("Lost: lost it", fault.Message, StringComparison.Ordinal);
         Assert.Equal(3, fault.GuestException!["Code"].AsInt32);
+    }
+
+    [Fact]
+    public void AKeyThatChangesItsDictionary_FromItsEquality_IsRefused()
+    {
+        var module = Guest.Load("""
+            using System.Collections.Generic;
+            public class Sneaky
+            {
+                public static Dictionary<Sneaky, int> Map = new Dictionary<Sneaky, int>();
+                public override int GetHashCode() { Map[new Sneaky()] = 1; return 1; }
+                public override bool Equals(object o) => false;
+            }
+            public static class Program { public static void Run() => Sneaky.Map[new Sneaky()] = 0; }
+            """);
+
+        var fault = Assert.Throws<CilRuntimeException>(() => module.Invoke(module.FindType("Program")!.FindMethod("Run")!));
+
+        Assert.Equal(CilFaultKind.Unhandled, fault.Kind);
+        Assert.Contains("exclusive access", fault.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -106,6 +130,7 @@ public sealed class FaultTests
     [InlineData("exceptions")]
     [InlineData("generics")]
     [InlineData("delegates")]
+    [InlineData("collections")]
     public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
     {
         var original = Guest.Compile(GuestPrograms.All[program]);

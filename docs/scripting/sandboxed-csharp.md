@@ -54,7 +54,10 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   `IndexOutOfRangeException`, `InvalidCastException`), and guest exceptions derive from them. So does
   `IDisposable`. Their messages are the runtime's own.
 - Everything its host binds, and `CilHost.Standard()`: `object`, `string` (ordinal comparisons), primitives'
-  `ToString` (invariant culture, so every player sees the same text), `Math` and `MathF`.
+  `ToString` (invariant culture, so every player sees the same text), `Math` and `MathF`, interpolated strings
+  (`$"{score:F1}"`, with alignment and formats), and the collections `List<T>`, `Dictionary<TKey, TValue>`,
+  `HashSet<T>`, `Queue<T>` and `Stack<T>` with `foreach`. Dictionaries and sets use guest `Equals` and `GetHashCode`
+  overrides; their order is the runtime's (insertion order, reused slots after removals), the same on every machine.
 
 ## What it may not do (yet)
 
@@ -67,7 +70,7 @@ Rejected when the assembly loads:
 | Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
 | Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
-| Host generic types the host does not bind (`List<T>` for now) | the allowlist |
+| Host generic types the host does not bind (LINQ, `IEnumerable<T>` of the guest's own) | the allowlist |
 | `async`, iterators (`yield`) | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
@@ -86,6 +89,10 @@ Rejected when the assembly loads:
   exception object in `GuestException`. Budget faults and invalid programs are never catchable: a `catch` or a
   `finally` cannot keep a script past its limits. The module keeps its state and can be called again.
 - `lock` only marks its block: a module runs on one thread. Exceptions carry no stack trace.
+- Each value added to a collection counts against the allocation budget, and no collection grows past
+  `MaxArrayLength`. A collection refuses to be used from inside guest code it is running (a key's `Equals` changing
+  its own dictionary) with an `InvalidOperationException`: the runtime's collections could otherwise loop forever.
+- `List<string>.Sort()` compares ordinally, unlike the runtime's culture-aware default.
 - Filters run as the search for a handler reaches them, after the `finally` blocks inside them; the runtime runs all
   filters first. Only a filter with side effects can tell the difference.
 - `GetHashCode` of a string is stable across machines (FNV-1a), unlike the runtime's randomized one, so scripts on

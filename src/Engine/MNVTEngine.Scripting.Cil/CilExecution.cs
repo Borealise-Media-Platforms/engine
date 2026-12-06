@@ -75,6 +75,17 @@ internal sealed partial class CilExecution(CilLimits limits)
         }
     }
 
+    public int MaxStringLength => limits.MaxStringLength;
+
+    /// <summary>A collection may not hold more values than the longest array allowed.</summary>
+    public void CheckLength(long length)
+    {
+        if (length > limits.MaxArrayLength)
+        {
+            throw CilFault.Budget($"A collection longer than {limits.MaxArrayLength} values.");
+        }
+    }
+
     public string ChargeString(string value)
     {
         if (value.Length > limits.MaxStringLength)

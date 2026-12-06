@@ -128,6 +128,11 @@ internal sealed partial class CilExecution
                 arguments[0] = Address(arguments[0]).Load(); // a reference type behind the pointer: call it as usual
             }
 
+            if (method.Native is null && method.DeclaringType.Definition.IsNil && method.Name == "Dispose" && Target(arguments[0]) is not CilObject)
+            {
+                return sp; // IDisposable.Dispose on a host object (a collection's enumerator, after foreach): nothing to release
+            }
+
             if (op.Code == ILOpCode.Callvirt && method.IsVirtual)
             {
                 method = Resolve(method, Receiver(arguments[0]));
@@ -143,9 +148,11 @@ internal sealed partial class CilExecution
         return sp;
     }
 
+    private static object? Target(CilValue self) => self.Kind == CilKind.Address ? self.AsAddress.Load().Reference : CilSlot.Reference(self);
+
     private static CilType Receiver(CilValue self)
     {
-        var target = self.Kind == CilKind.Address ? self.AsAddress.Load().Reference : CilSlot.Reference(self);
+        var target = Target(self);
         return target switch
         {
             CilObject o => o.Type,
@@ -219,6 +226,18 @@ internal sealed partial class CilExecution
         catch (ArgumentException exception)
         {
             throw new CilRuntimeException(CilFaultKind.Argument, exception.Message, exception);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            // The host's own refusals (an empty queue, a missing key) reach the guest as the exceptions the runtime throws.
+            Charge(1);
+            var type = exception switch
+            {
+                KeyNotFoundException => "System.Collections.Generic.KeyNotFoundException",
+                FormatException => "System.FormatException",
+                _ => "System.InvalidOperationException",
+            };
+            throw new CilGuestException(CilBuiltins.Create(type, exception.Message));
         }
     }
 
