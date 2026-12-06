@@ -99,6 +99,7 @@ public sealed class CilHost
 {
     private readonly Dictionary<string, CilBinding> _bindings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _delegates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CilType> _baseClasses = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Type> _types = new(StringComparer.Ordinal)
     {
         ["System.Object"] = typeof(object),
@@ -137,6 +138,19 @@ public sealed class CilHost
         _delegates[fullName] = parameters;
         return Type(fullName, typeof(CilCallback));
     }
+
+    /// <summary>
+    /// Lets guest classes derive from a host class (<c>class Lamp : Api.Behaviour</c>) that has no fields and no virtual
+    /// members: its parameterless constructor does nothing, and the members the guest calls are bound with
+    /// <see cref="Method"/> like any other, <c>this</c> being the guest's own object.
+    /// </summary>
+    public CilHost BaseClass(string fullName)
+    {
+        _baseClasses[fullName] = new CilType(fullName, isValueType: false, isInterface: false) { Initialized = true };
+        return Method($"{fullName}::.ctor()", _ => default);
+    }
+
+    internal CilType? HostBaseClass(string fullName) => _baseClasses.GetValueOrDefault(fullName);
 
     internal CilBinding? Binding(string signature) => _bindings.GetValueOrDefault(signature);
 

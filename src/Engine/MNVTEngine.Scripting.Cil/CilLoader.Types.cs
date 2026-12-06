@@ -16,7 +16,7 @@ internal sealed partial class CilLoader
         CilSlot.Object, CilSlot.String,
     }.ToDictionary(s => s.Name, StringComparer.Ordinal);
 
-    /// <summary>The base class (a guest class or a built-in exception) and every interface, through bases and interfaces.</summary>
+    /// <summary>The base class (a guest class, a built-in exception or a host base class) and every interface, through bases and interfaces.</summary>
     private void LinkType(CilType type)
     {
         var definition = _md.GetTypeDefinition(type.Definition);
@@ -179,7 +179,7 @@ internal sealed partial class CilLoader
                 : null;
         }
 
-        if (CilBuiltins.Find(named.FullName) is { } builtinType)
+        if ((CilBuiltins.Find(named.FullName) ?? _host.HostBaseClass(named.FullName)) is { } builtinType)
         {
             return Cached(sig.Name, () => CilSlot.GuestType(builtinType));
         }
