@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of MNVTEngine. Last modified 2026-12-06.
+
 using System.Collections.Generic;
 
 // The runtime's exceptions are created only to read their default messages, never thrown.
