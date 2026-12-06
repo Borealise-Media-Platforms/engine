@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-06.
 
 using MNVTEngine.Mathematics;
 
@@ -213,6 +213,10 @@ public static class LayoutEngine
         var chrome = new Vector2(style.Padding.Horizontal + (2 * style.BorderWidth), style.Padding.Vertical + (2 * style.BorderWidth));
         var width = element.Width.Resolve(parentWidth) ?? (stretchWidth && float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : (float?)null);
         var height = element.Height.Resolve(parentHeight) ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
+        // Clamped before the content is measured: wrapped text laid out at 100% and then capped by MaxWidth kept the
+        // line count of the wider box and lost the lines that did not fit.
+        width = width is { } w ? Math.Clamp(w, element.MinWidth, Math.Max(element.MinWidth, element.MaxWidth)) : null;
+        height = height is { } h ? Math.Clamp(h, element.MinHeight, Math.Max(element.MinHeight, element.MaxHeight)) : null;
         if (width is null || height is null)
         {
             var availableWidth = (width ?? (float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : float.PositiveInfinity)) - chrome.X;

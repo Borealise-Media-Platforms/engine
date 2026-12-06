@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-26.
+// Part of MNVTEngine. Last modified 2026-12-06.
 
 using MNVTEngine.Mathematics;
 using MNVTEngine.UI.Widgets;
@@ -166,6 +166,19 @@ public sealed class LayoutAndHierarchyTests
         Assert.True(text.Bounds.Width < 200f); // the speaker took its share
         Assert.Equal(alone.Bounds.Height, text.Bounds.Height); // as tall as the same text wrapped at that width
         Assert.True(row.Bounds.Height >= text.Bounds.Height); // and the row holds all of it
+    }
+
+    [Fact]
+    public void WrappedLabel_FillingButCappedByMaxWidth_WrapsAtTheCap()
+    {
+        using var ui = new UIHarness(800, 600);
+        const string Text = "The quick brown fox jumps over the lazy dog, twice and then once more";
+        var capped = ui.Context.Root.AddChild(new Label { Text = Text, Wrap = true, Width = UIUnit.Percent(100), MaxWidth = 120 });
+        var fixedWidth = ui.Context.Root.AddChild(new Label { Text = Text, Wrap = true, Width = 120, Top = 300 });
+        ui.Frame();
+
+        Assert.Equal(120f, capped.Bounds.Width);
+        Assert.Equal(fixedWidth.Bounds.Height, capped.Bounds.Height); // all its lines, not the few of an 800-wide box
     }
 
     [Fact]
