@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sandboxed C# interpreter: guest programs compiled with Roslyn, run natively and interpreted, compared. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Scripting.Cil\MNVTEngine.Scripting.Cil.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+</Project>

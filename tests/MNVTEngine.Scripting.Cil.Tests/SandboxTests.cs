@@ -1,0 +1,69 @@
+namespace MNVTEngine.Scripting.Cil.Tests;
+
+/// <summary>What a guest may not use is refused before it runs, naming what it tried.</summary>
+public sealed class SandboxTests
+{
+    [Theory]
+    [InlineData("System.IO.File.ReadAllText(\"secrets.txt\");", "System.IO.File::ReadAllText(System.String)")]
+    [InlineData("System.Console.WriteLine(\"hi\");", "System.Console::WriteLine(System.String)")]
+    [InlineData("System.Environment.Exit(1);", "System.Environment::Exit(System.Int32)")]
+    [InlineData("var t = new System.Threading.Thread(Run);", "delegates")]
+    [InlineData("var m = typeof(Program).GetMethods();", "reflection")]
+    [InlineData("var l = new System.Collections.Generic.List<int>();", "generic types are not supported yet")]
+    [InlineData("System.Func<int, int> f = x => x + 1;", "generic types are not supported yet")]
+    [InlineData("try { Run(); } catch { }", "try, catch, finally")]
+    [InlineData("object o = new object(); lock (o) { }", "try, catch, finally")]
+    [InlineData("unsafe { int* p = stackalloc int[4]; p[0] = 1; }", "localloc")]
+    [InlineData("var h = System.Runtime.InteropServices.Marshal.AllocHGlobal(10);", "System.Runtime.InteropServices.Marshal::AllocHGlobal(System.Int32)")]
+    [InlineData("var x = GetTickCount();", "native code")]
+    public void ForbiddenCode_IsRejected_NamingWhatItUses(string body, string named)
+    {
+        var source = $$"""
+            public static class Program
+            {
+                [System.Runtime.InteropServices.DllImport("kernel32")] static extern int GetTickCount();
+                public static void Run() { {{body}} }
+            }
+            """;
+        if (!body.Contains("GetTickCount", StringComparison.Ordinal))
+        {
+            source = source.Replace("[System.Runtime.InteropServices.DllImport(\"kernel32\")] static extern int GetTickCount();", "", StringComparison.Ordinal);
+        }
+
+        var rejected = Assert.Throws<CilVerificationException>(() => Guest.Load(source));
+
+        Assert.Contains(rejected.Problems, p => p.Contains(named, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("public class Oops : System.Exception { }", "System.Exception")]
+    [InlineData("public class Stream : System.IO.MemoryStream { }", "System.IO.MemoryStream")]
+    [InlineData("public class D : System.IDisposable { public void Dispose() { } }", "System.IDisposable")]
+    [InlineData("public class Field { public System.IO.FileInfo? File; }", "System.IO.FileInfo")]
+    public void ForbiddenTypes_AreRejected(string source, string named)
+    {
+        var rejected = Assert.Throws<CilVerificationException>(() => Guest.Load(source));
+
+        Assert.Contains(rejected.Problems, p => p.Contains(named, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ANonAssembly_IsRejected()
+    {
+        var rejected = Assert.Throws<CilVerificationException>(() => CilModule.Load([0x4D, 0x5A, 1, 2, 3], CilHost.Standard()));
+
+        Assert.Contains("not a valid .NET assembly", rejected.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AHostApi_IsUsable_OnlyWhereTheHostBindsIt()
+    {
+        var api = Guest.Compile("namespace Api { public static class World { public static int Score(int x) => 0; public static int Secret() => 0; } }");
+        var image = Guest.Compile("public static class Program { public static int Run() => Api.World.Score(4) + 1; }", references: [api]);
+        var unbound = Guest.Compile("public static class Program { public static int Run() => Api.World.Secret(); }", references: [api]);
+        var host = CilHost.Standard().Method("Api.World::Score(System.Int32)", c => CilValue.I4(c.Int32(0) * 10));
+
+        Assert.Equal(41, Guest.Interpret(CilModule.Load(image, host), typeof(int)));
+        Assert.Contains("Api.World::Secret()", Assert.Throws<CilVerificationException>(() => CilModule.Load(unbound, host)).Message, StringComparison.Ordinal);
+    }
+}

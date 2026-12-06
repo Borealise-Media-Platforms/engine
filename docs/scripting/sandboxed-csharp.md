@@ -1,0 +1,99 @@
+# Sandboxed C#
+
+`MNVTEngine.Scripting.Cil` runs C# that the game does not trust (scripts in user-made worlds, mods) without giving
+it the machine. The guest is compiled to an ordinary .NET assembly; the engine never loads it into the runtime.
+`CilModule` reads its metadata, checks every type, signature and IL body against what the host allows, and an
+interpreter runs the IL with budgets. The project references nothing but the base library (an architecture test
+keeps it so).
+
+Why an interpreter and not `AssemblyLoadContext`:
+
+- .NET has no sandbox any more (no code access security, no AppDomains). A loaded assembly can do anything the
+  process can.
+- WebAssembly and ahead-of-time builds cannot load assemblies at run time at all.
+- An interpreter can count instructions and allocations, so a script cannot hang or exhaust the game.
+
+The design follows [cilbox](https://github.com/cnlohr/cilbox) (MIT, by cnlohr), a CIL emulator for Unity; the code is
+our own.
+
+## Use
+
+```csharp
+var host = CilHost.Standard()                               // object, strings, primitives' formatting, Math
+    .Method("Game.World::Spawn(System.String)", c => { world.Spawn(c.String(0)); return default; });
+var module = CilModule.Load(assemblyBytes, host);           // throws CilVerificationException listing every problem
+var door = module.New(module.FindType("Doors.Door")!);
+module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(door));
+```
+
+- Guest code calls host members by their full signature: `Namespace.Type::Name(Param.Types)`; instance methods get
+  `this` as the first argument. Static fields bind with `StaticField`, types the guest may name (in fields,
+  casts, signatures) with `Type`.
+- The binding is the allowlist. Anything the IL references that has no binding rejects the whole assembly, with the
+  member named: `Game.Door::Open(): it calls System.IO.File::ReadAllText(System.String), which scripts cannot.`
+- A host binding reads its arguments with `CilCall` (`Int32`, `Double`, `String`, `Object`) and returns a
+  `CilValue`. Strings it makes go through `CilCall.Return`, which counts them against the budget.
+- `CilModule` is not thread-safe: one thread calls into it.
+
+## What a guest may do
+
+- Classes, abstract classes, structs, enums and interfaces of its own; inheritance, virtual and interface dispatch
+  (implicit and explicit), overriding `ToString`, `Equals` and `GetHashCode`, static fields and static constructors.
+- Single-dimensional arrays (array initializers too), `ref`, `out` and `ref` locals, boxing, `is`, `as`, casts,
+  `switch` on numbers and strings, checked and unchecked arithmetic.
+- Everything its host binds, and `CilHost.Standard()`: `object`, `string` (ordinal comparisons), primitives'
+  `ToString` (invariant culture, so every player sees the same text), `Math` and `MathF`.
+
+## What it may not do (yet)
+
+Rejected when the assembly loads:
+
+| Not allowed | Why |
+|---|---|
+| Any member or type of another assembly without a binding | the allowlist |
+| P/Invoke, `extern`, pointers, `stackalloc`, function pointers, `calli` | memory safety |
+| Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
+| Deriving from or implementing a host type (`Exception`, `IDisposable`) | host code would call guest code |
+| `try`/`catch`/`finally`, `using`, `lock`, `throw` | not supported yet |
+| Generic types and methods (`List<T>`), delegates and lambdas, `async` | not supported yet |
+| Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
+
+## Semantics
+
+- Results match the runtime's exactly: the conformance tests run each guest program both compiled and interpreted,
+  in Debug and Release IL, and compare. float32 arithmetic is done in single precision, as CoreCLR does; native
+  integers are 64-bit on every platform.
+- A guest struct is copied whenever it is stored (locals, arguments, fields, array elements), so value semantics hold.
+- Each `Invoke` starts a fresh budget (`CilLimits`): instructions (1,000,000), call depth (128), values allocated
+  (4,000,000, counting fields, array elements and string characters), array length and string length. Going over
+  stops the call with a `CilRuntimeException` of kind `Budget`.
+- Faults (null reference, index out of range, invalid cast, arithmetic, a host refusing its arguments) stop the call
+  with a `CilRuntimeException` naming the guest method. Guests cannot catch them. The module keeps its state and can
+  be called again.
+- `GetHashCode` of a string is stable across machines (FNV-1a), unlike the runtime's randomized one, so scripts on
+  different players' machines agree.
+
+## Checks before running
+
+The loader checks, before any guest code runs:
+
+- every token resolves to a guest member or a host binding of the right kind (a static field is never read as an
+  instance field);
+- every path through a method keeps a consistent stack depth, never underflows or outgrows `.maxstack`, returns
+  with exactly the return value, and never runs off the end;
+- local, argument and branch indexes are in range; switch tables and method sizes are bounded.
+
+The interpreter is plain managed C#: guest values live in `CilValue` slots and `CilObject` field arrays, never in raw
+memory, so a wrong value kind at run time is a fault, not a corruption. A fuzz test corrupts compiled assemblies at
+random and checks that nothing but `CilVerificationException` and `CilRuntimeException` ever leaves the sandbox
+(`MNVT_CIL_FUZZ_ROUNDS` sets how many rounds; 1,500 per program by default).
+
+## Limits of this version
+
+- Budgets are per call. Memory a guest keeps between calls (in static fields) is not measured yet; a host that runs
+  a guest every frame should watch for growth.
+- Enum values box as their underlying number: `ToString()` of a guest enum gives `6`, not `Blue`.
+- `ToString` of a guest struct without an override gives its type name, as the runtime does; `GetHashCode` of such a
+  struct combines its fields (the runtime's differs).
+- String methods are ordinal where the runtime is culture-sensitive (`IndexOf(string)`, `StartsWith`), on purpose.
+- This is a security boundary. Have it reviewed before untrusted code reaches players.

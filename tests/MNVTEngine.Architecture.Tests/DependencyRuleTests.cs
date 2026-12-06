@@ -44,6 +44,14 @@ public class DependencyRuleTests
     }
 
     [Fact]
+    public void SandboxedCSharp_IsSelfContained()
+    {
+        // Guest code reaches only what a host binds; the interpreter itself must not bring engine or package access along.
+        Assert.Empty(Graph["MNVTEngine.Scripting.Cil"].ProjectReferences);
+        Assert.Empty(Graph["MNVTEngine.Scripting.Cil"].Packages);
+    }
+
+    [Fact]
     public void Missions_DoNotDependOnScenesOrRendering()
     {
         string[] forbidden = ["MNVTEngine.Scenes", "MNVTEngine.Graphics", "MNVTEngine.Platform", "MNVTEngine.Runtime"];

@@ -1,0 +1,306 @@
+namespace MNVTEngine.Scripting.Cil.Tests;
+
+/// <summary>Programs whose <c>Program.Run()</c> must give the same result interpreted as compiled.</summary>
+internal static class GuestPrograms
+{
+    public static readonly Dictionary<string, string> All = new()
+    {
+        ["recursion"] = """
+            public static class Program
+            {
+                static int Fib(int n) => n < 2 ? n : Fib(n - 1) + Fib(n - 2);
+                public static int Run() => Fib(18);
+            }
+            """,
+        ["integers"] = """
+            public static class Program
+            {
+                public static long Run()
+                {
+                    long sum = 0;
+                    for (int i = 0; i < 3000; i++) { sum += (long)i * i * i; sum ^= sum >> 7; }
+                    int wrap = int.MaxValue; wrap += 10;
+                    uint u = 0xDEADBEEF; u = (u >> 3) ^ (u << 5) | (uint)(-(int)u >> 2);
+                    ulong big = ulong.MaxValue / 3; big *= 5;
+                    int neg = -17;
+                    return sum + wrap + u + (long)(big % 1000003) + neg / 5 + neg % 5 + (neg >> 1) + (int)((uint)neg >> 28) + (u > 0x80000000u ? 1 : 2);
+                }
+            }
+            """,
+        ["floats"] = """
+            using System;
+            public static class Program
+            {
+                public static double Run()
+                {
+                    double d = 0;
+                    for (int i = 1; i < 200; i++) d += Math.Sqrt(i) / i - Math.Sin(i) * Math.Cos(i * 0.5);
+                    float f = 1.1f;
+                    for (int i = 0; i < 50; i++) f = f * 1.01f + 0.001f;
+                    double nan = 0.0 / 0.0;
+                    return d + f + (nan == nan ? 1 : 0) + (nan != nan ? 10 : 0) + (double.IsNaN(nan) ? 100 : 0) + Math.Floor(-2.5) + Math.Round(2.5) + 7.0 % 2.5;
+                }
+            }
+            """,
+        ["conversions"] = """
+            public static class Program
+            {
+                public static string Run()
+                {
+                    double huge = 1e20, tiny = -1e30, frac = -3.99;
+                    int i = 300, wide = 70000; long l = -1; double nan = double.NaN;
+                    return (int)huge + "," + (long)tiny + "," + (int)frac + "," + (byte)i + "," + (sbyte)200.ToString().Length + ","
+                        + (sbyte)i + "," + (ushort)l + "," + (uint)l + "," + (ulong)l + "," + (char)65 + "," + (float)0.1 + "," + (double)(float)0.1 + ","
+                        + (int)(uint)l + "," + (long)(uint)l + "," + (double)ulong.MaxValue + "," + (int)nan + "," + (short)wide + "," + 1.5f + "," + true;
+                }
+            }
+            """,
+        ["strings"] = """
+            public static class Program
+            {
+                public static string Run()
+                {
+                    string s = "";
+                    for (int i = 0; i < 12; i++) s += i;
+                    string word = "Borealise";
+                    string shifted = "";
+                    foreach (char c in word) shifted += (char)(c + 1);
+                    return s.Length + ":" + s.Substring(3, 4) + ":" + word.ToUpperInvariant() + ":" + shifted + ":" + word.IndexOf('e') + ":"
+                        + word.Contains("ali") + ":" + word.StartsWith("Bor") + ":" + word.Replace("e", "3") + ":" + (word == "Bore" + "alise") + ":"
+                        + string.IsNullOrEmpty("") + ":" + "  x ".Trim() + ":" + word[2] + ":" + string.Join("-", new[] { "a", "b", "c" }) + ":" + "7".PadLeft(3);
+                }
+            }
+            """,
+        ["classes"] = """
+            public interface IShape { double Area(); string Name { get; } }
+            public abstract class Shape : IShape
+            {
+                public abstract double Area();
+                public virtual string Name => "shape";
+                public override string ToString() => Name + "=" + Area();
+            }
+            public sealed class Square : Shape
+            {
+                private readonly double _side;
+                public Square(double side) { _side = side; }
+                public override double Area() => _side * _side;
+                public override string Name => "square";
+            }
+            public class Circle : Shape
+            {
+                public double Radius;
+                public Circle(double radius) { Radius = radius; }
+                public override double Area() => 3 * Radius * Radius;
+            }
+            public class Ring : Circle
+            {
+                public Ring() : base(2) { }
+                public override double Area() => base.Area() - 1;
+                public override string Name => "ring:" + base.Name;
+            }
+            public static class Program
+            {
+                public static string Run()
+                {
+                    IShape[] shapes = { new Square(2), new Circle(1), new Ring(), new Square(3) };
+                    string result = "";
+                    double total = 0;
+                    foreach (var shape in shapes) { total += shape.Area(); result += shape + "," + shape.Name + ";"; }
+                    object first = shapes[2];
+                    result += first is Circle c ? "circle " + c.Radius : "other";
+                    result += (first as Square) == null;
+                    return result + total;
+                }
+            }
+            """,
+        ["structs"] = """
+            public struct Vec
+            {
+                public int X, Y;
+                public Vec(int x, int y) { X = x; Y = y; }
+                public Vec Add(Vec other) => new Vec(X + other.X, Y + other.Y);
+                public void Scale(int k) { X *= k; Y *= k; }
+                public override string ToString() => "(" + X + "," + Y + ")";
+            }
+            public struct Line { public Vec From; public Vec To; }
+            public static class Program
+            {
+                static void Bump(ref Vec v) => v.X += 1000;
+                public static string Run()
+                {
+                    var a = new Vec(1, 2);
+                    var b = a; b.Scale(3);
+                    var c = a.Add(b);
+                    var arr = new Vec[3];
+                    arr[1] = c; arr[1].X = 100;
+                    var d = arr[1]; d.Y = -5;
+                    object boxed = c;
+                    var e = (Vec)boxed; e.X = 7;
+                    var line = new Line { From = a, To = c };
+                    var copy = line; copy.To.Y = 99;
+                    Bump(ref line.From);
+                    Bump(ref arr[0]);
+                    return a.ToString() + b + c + arr[1] + d + boxed + e + line.From + line.To + copy.To + arr[0] + default(Vec) + boxed.Equals(c) + a.Equals(b);
+                }
+            }
+            """,
+        ["statics"] = """
+            public static class Table
+            {
+                public static readonly int[] Squares = Build();
+                public static int Built;
+                static int[] Build() { Built++; var t = new int[10]; for (int i = 0; i < t.Length; i++) t[i] = i * i; return t; }
+            }
+            public static class Program
+            {
+                static int calls;
+                static int Next() => ++calls;
+                public static int Run() { int s = 0; for (int i = 0; i < 10; i++) s += Table.Squares[i] * Next(); return s + Table.Built * 1000 + calls; }
+            }
+            """,
+        ["enums and switches"] = """
+            public enum Color : byte { Red, Green = 5, Blue }
+            public static class Program
+            {
+                static string Name(string key)
+                {
+                    switch (key)
+                    {
+                        case "alpha": return "A"; case "beta": return "B"; case "gamma": return "G"; case "delta": return "D";
+                        case "epsilon": return "E"; case "zeta": return "Z"; case "eta": return "H"; case "theta": return "T";
+                        default: return "?";
+                    }
+                }
+                static int Pick(int n) => n switch { 0 => 10, 1 => 11, 2 => 12, 3 => 13, 4 => 14, _ => -1 };
+                public static string Run()
+                {
+                    var c = Color.Blue;
+                    c++;
+                    string r = "" + (int)c + (byte)Color.Green + (c == (Color)7);
+                    for (int i = -1; i < 6; i++) r += Pick(i);
+                    return r + Name("gamma") + Name("theta") + Name("omega") + Name("eta");
+                }
+            }
+            """,
+        ["array initializers"] = """
+            public static class Program
+            {
+                public static long Run()
+                {
+                    int[] primes = { 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37 };
+                    long[] longs = { 1L << 40, -5, 7, 9, 11, 13 };
+                    double[] doubles = { 0.5, 1.25, -2.75, 3, 4, 5 };
+                    byte[] bytes = { 200, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+                    char[] chars = { 'h', 'e', 'l', 'l', 'o', '!', '?' };
+                    bool[] flags = { true, false, true, true, false, true, false, false };
+                    long sum = 0;
+                    foreach (var p in primes) sum += p;
+                    foreach (var l in longs) sum += l;
+                    foreach (var d in doubles) sum += (long)(d * 4);
+                    foreach (var b in bytes) sum += b;
+                    foreach (var c in chars) sum += c;
+                    foreach (var f in flags) sum += f ? 1 : 0;
+                    return sum + primes.Length + new string[3].Length;
+                }
+            }
+            """,
+        ["references"] = """
+            public class Box { public int Value; }
+            public static class Program
+            {
+                static void Swap(ref int a, ref int b) { int t = a; a = b; b = t; }
+                static bool TryHalf(int n, out int half) { half = n / 2; return n % 2 == 0; }
+                static void Fill(int[] array, int value) { for (int i = 0; i < array.Length; i++) array[i] = value + i; }
+                public static int Run()
+                {
+                    int x = 1, y = 2;
+                    Swap(ref x, ref y);
+                    var data = new int[5];
+                    Fill(data, 10);
+                    Swap(ref data[0], ref data[4]);
+                    var box = new Box { Value = 5 };
+                    Swap(ref box.Value, ref x);
+                    ref int slot = ref data[2];
+                    slot = 77;
+                    int r = TryHalf(9, out var h1) ? 1 : 0;
+                    r += TryHalf(10, out var h2) ? 10 : 0;
+                    return x * 1000 + y * 100 + data[0] + data[2] + data[4] + box.Value + h1 + h2 + r;
+                }
+            }
+            """,
+        ["algorithms"] = """
+            public class Node { public int Value; public Node? Next; public Node(int value, Node? next) { Value = value; Next = next; } }
+            public static class Program
+            {
+                static void Sort(int[] a)
+                {
+                    for (int i = 1; i < a.Length; i++)
+                    {
+                        int key = a[i], j = i - 1;
+                        while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; }
+                        a[j + 1] = key;
+                    }
+                }
+                static int Search(int[] a, int value)
+                {
+                    int lo = 0, hi = a.Length - 1;
+                    while (lo <= hi) { int mid = (lo + hi) >> 1; if (a[mid] == value) return mid; if (a[mid] < value) lo = mid + 1; else hi = mid - 1; }
+                    return ~lo;
+                }
+                public static string Run()
+                {
+                    var a = new int[64];
+                    uint seed = 12345;
+                    for (int i = 0; i < a.Length; i++) { seed = seed * 1103515245 + 12345; a[i] = (int)(seed >> 16) % 1000; }
+                    Sort(a);
+                    Node? list = null;
+                    for (int i = 0; i < 10; i++) list = new Node(i * i, list);
+                    int total = 0;
+                    for (var n = list; n != null; n = n.Next) total += n.Value;
+                    return a[0] + "," + a[63] + "," + Search(a, a[40]) + "," + Search(a, 1001) + "," + total;
+                }
+            }
+            """,
+        ["equality"] = """
+            public sealed class Money
+            {
+                public readonly long Cents;
+                public Money(long cents) { Cents = cents; }
+                public override bool Equals(object? obj) => obj is Money other && other.Cents == Cents;
+                public override int GetHashCode() => (int)Cents;
+            }
+            public static class Program
+            {
+                public static string Run()
+                {
+                    var a = new Money(150); var b = new Money(150); var c = new Money(5);
+                    object o = 42, p = 42;
+                    return "" + a.Equals(b) + Equals(a, c) + ReferenceEquals(a, b) + (a == b) + a.GetHashCode() + o.Equals(p) + (o == p) + Equals(null, null) + "x".Equals("x");
+                }
+            }
+            """,
+        ["properties and interfaces"] = """
+            public interface ICounter { int Count { get; } void Add(int n); }
+            public interface INamed { string Name { get; } }
+            public class Counter : ICounter, INamed
+            {
+                public int Count { get; private set; }
+                public string Name { get; init; } = "counter";
+                public void Add(int n) => Count += n;
+                string INamed.Name => "explicit " + Name;
+            }
+            public class Doubler : Counter { public new void Add(int n) => base.Add(n * 2); }
+            public static class Program
+            {
+                public static string Run()
+                {
+                    var c = new Counter { Name = "c1" };
+                    ICounter ic = c; ic.Add(5); c.Add(1);
+                    var d = new Doubler(); d.Add(3); ((ICounter)d).Add(3);
+                    INamed n = c;
+                    return c.Count + "," + d.Count + "," + n.Name + "," + c.Name;
+                }
+            }
+            """,
+    };
+}

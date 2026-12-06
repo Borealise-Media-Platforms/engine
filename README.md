@@ -155,6 +155,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 
 - [`.mnvts` language reference](docs/scripting/language.md)
 - [Missions: lifecycle, script API, persistence](docs/scripting/missions.md)
+- [Sandboxed C#: untrusted scripts in a CIL interpreter](docs/scripting/sandboxed-csharp.md)
 
 </details>
 

@@ -1,0 +1,129 @@
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+
+namespace MNVTEngine.Scripting.Cil.Tests;
+
+/// <summary>A guest that misbehaves is stopped with a fault the host can handle, and the module keeps working.</summary>
+public sealed class FaultTests
+{
+    [Theory]
+    [InlineData("while (true) { }", CilFaultKind.Budget)]
+    [InlineData("Run();", CilFaultKind.Budget)]
+    [InlineData("var a = new int[50_000_000];", CilFaultKind.Budget)]
+    [InlineData("var s = \"ab\"; for (int i = 0; i < 40; i++) s += s;", CilFaultKind.Budget)]
+    [InlineData("for (int i = 0; i < 100_000; i++) { var a = new int[1000]; }", CilFaultKind.Budget)]
+    [InlineData("string? s = null; var n = s!.Length;", CilFaultKind.NullReference)]
+    [InlineData("var a = new int[3]; a[3] = 1;", CilFaultKind.IndexOutOfRange)]
+    [InlineData("object o = \"text\"; var n = (Program)o;", CilFaultKind.InvalidCast)]
+    [InlineData("object o = 5; var n = (long)o;", CilFaultKind.InvalidCast)]
+    [InlineData("int zero = 0; var n = 1 / zero;", CilFaultKind.Arithmetic)]
+    [InlineData("int big = int.MaxValue; var n = checked(big + 1);", CilFaultKind.Arithmetic)]
+    [InlineData("int n = -1; var a = new int[n];", CilFaultKind.Arithmetic)]
+    [InlineData("var x = \"abc\".Substring(5);", CilFaultKind.Argument)]
+    public void AMisbehavingCall_Faults_AndTheModuleStillRuns(string body, CilFaultKind kind)
+    {
+        var module = Guest.Load($$"""
+            public class Program
+            {
+                public static void Run() { {{body}} }
+                public static int Fine() => 7;
+            }
+            """);
+
+        var fault = Assert.Throws<CilRuntimeException>(() => module.Invoke(module.FindType("Program")!.FindMethod("Run")!));
+
+        Assert.Equal(kind, fault.Kind);
+        Assert.Contains("Program::Run", fault.Message, StringComparison.Ordinal);
+        Assert.Equal(7, module.Invoke(module.FindType("Program")!.FindMethod("Fine")!).AsInt32);
+    }
+
+    [Fact]
+    public void AClassThatIsItsOwnBase_IsRejected()
+    {
+        var image = Guest.Compile("public class Loop : Middle { } public class Middle { }");
+        using (var pe = new PEReader(new MemoryStream(image)))
+        {
+            var md = pe.GetMetadataReader();
+            var middle = md.TypeDefinitions.First(h => md.GetString(md.GetTypeDefinition(h).Name) == "Middle");
+            var loop = md.TypeDefinitions.First(h => md.GetString(md.GetTypeDefinition(h).Name) == "Loop");
+            var row = Patch.TypeDefRow(pe, md, middle);
+            var extends = Patch.TypeDefOrRef(loop);
+            image[row.Offset] = (byte)extends; // Middle now extends Loop, which extends Middle
+            if (row.Wide)
+            {
+                image[row.Offset + 1] = (byte)(extends >> 8);
+            }
+        }
+
+        var rejected = Assert.Throws<CilVerificationException>(() => CilModule.Load(image, CilHost.Standard()));
+
+        Assert.Contains(rejected.Problems, p => p.Contains("cycle", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void BrokenIl_IsRejected_BeforeItRuns()
+    {
+        var image = Guest.Compile("public static class Program { public static int Run() => 1234567; }");
+        var il = Body(image, "Run");
+        image[il] = 0x00; // ldc.i4 becomes nop, and its operand four stray opcodes
+
+        Assert.Throws<CilVerificationException>(() => CilModule.Load(image, CilHost.Standard()));
+    }
+
+    /// <summary>
+    /// Random corruption of method bodies and metadata never gets past the sandbox: it is rejected, or it runs and
+    /// faults, or it runs. Nothing else escapes, and nothing hangs.
+    /// </summary>
+    [Theory]
+    [InlineData("algorithms")]
+    [InlineData("classes")]
+    [InlineData("structs")]
+    [InlineData("enums and switches")]
+    public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
+    {
+        var original = Guest.Compile(GuestPrograms.All[program]);
+        var random = new Random(20261206);
+        var limits = new CilLimits { MaxInstructions = 200_000 };
+        var rounds = int.TryParse(Environment.GetEnvironmentVariable("MNVT_CIL_FUZZ_ROUNDS"), out var n) ? n : 1500;
+        for (var round = 0; round < rounds; round++)
+        {
+            var image = (byte[])original.Clone();
+            for (var flips = random.Next(1, 4); flips > 0; flips--)
+            {
+                image[random.Next(image.Length)] = (byte)random.Next(256);
+            }
+
+            var attempt = Task.Run(() =>
+            {
+                try
+                {
+                    var module = CilModule.Load(image, CilHost.Standard(), limits);
+                    if (module.FindType("Program")?.FindMethod("Run", 0) is { IsStatic: true } run)
+                    {
+                        module.Invoke(run);
+                    }
+                }
+                catch (CilVerificationException)
+                {
+                }
+                catch (CilRuntimeException)
+                {
+                }
+            }, TestContext.Current.CancellationToken);
+            var finished = await Task.WhenAny(attempt, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)) == attempt;
+            Assert.True(finished, $"Round {round} of {program} hangs.");
+            await attempt;
+        }
+    }
+
+    private static int Body(byte[] image, string method)
+    {
+        using var pe = new PEReader(new MemoryStream(image));
+        var md = pe.GetMetadataReader();
+        var handle = md.MethodDefinitions.First(h => md.GetString(md.GetMethodDefinition(h).Name) == method);
+        var rva = md.GetMethodDefinition(handle).RelativeVirtualAddress;
+        var section = pe.PEHeaders.SectionHeaders.First(s => rva >= s.VirtualAddress && rva < s.VirtualAddress + s.VirtualSize);
+        var offset = rva - section.VirtualAddress + section.PointerToRawData;
+        return offset + ((image[offset] & 3) == 2 ? 1 : 12); // after a tiny or a fat method header
+    }
+}

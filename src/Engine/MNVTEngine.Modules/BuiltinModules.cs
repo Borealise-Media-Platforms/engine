@@ -76,10 +76,10 @@ public static class BuiltinModules
         Components = ["MNVTEngine.AudioSource", "MNVTEngine.AudioListener", "MNVTEngine.AudioMixer"],
     };
 
-    public static ModuleDefinition Scripting { get; } = new("scripting", "Scripting", "The .mnvts language, its VM and missions, and their engine bindings.")
+    public static ModuleDefinition Scripting { get; } = new("scripting", "Scripting", "The .mnvts language, its VM and missions, and their engine bindings; sandboxed C# for untrusted scripts (a CIL interpreter).")
     {
         Requires = ["core"],
-        RuntimeAssemblies = ["MNVTEngine.Scripting", "MNVTEngine.Scripting.Missions", "MNVTEngine.Scripting.Bindings"],
+        RuntimeAssemblies = ["MNVTEngine.Scripting", "MNVTEngine.Scripting.Missions", "MNVTEngine.Scripting.Bindings", "MNVTEngine.Scripting.Cil"],
         AssetTypes = ["Script"],
         Components = ["MNVTEngine.MissionRunner"],
     };

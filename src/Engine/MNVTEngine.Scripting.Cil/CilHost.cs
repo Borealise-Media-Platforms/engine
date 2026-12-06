@@ -1,0 +1,101 @@
+namespace MNVTEngine.Scripting.Cil;
+
+/// <summary>A host function's arguments (<c>this</c> first for instance methods), addresses already dereferenced.</summary>
+public readonly ref struct CilCall
+{
+    private readonly CilExecution _execution;
+
+    internal CilCall(CilExecution execution, ReadOnlySpan<CilValue> arguments)
+    {
+        _execution = execution;
+        Arguments = arguments;
+    }
+
+    public ReadOnlySpan<CilValue> Arguments { get; }
+
+    /// <summary>An argument; a guest that passed fewer than the host method takes faults (its IL lied about the signature).</summary>
+    public CilValue this[int index] => (uint)index < (uint)Arguments.Length
+        ? Arguments[index]
+        : throw CilFault.InvalidProgram("calls a host method with fewer arguments than it takes");
+
+    public int Int32(int index) => (int)CilSlot.Integer(this[index]);
+
+    public long Int64(int index) => CilSlot.Integer(this[index]);
+
+    public double Double(int index) => CilSlot.Float(this[index]);
+
+    public string? String(int index) => CilSlot.Reference(this[index]) switch
+    {
+        null => null,
+        string s => s,
+        var other => throw CilFault.InvalidCast(other, "System.String"),
+    };
+
+    /// <summary>A reference argument that must not be null.</summary>
+    public object Object(int index) => CilSlot.Reference(this[index]) ?? throw CilFault.NullReference();
+
+    /// <summary>A string the host made: counted against the budget, refused when over the longest string allowed.</summary>
+    public CilValue Return(string value) => CilValue.Ref(_execution.ChargeString(value));
+
+    /// <summary>What <c>ToString()</c> gives for a value, guest overrides included.</summary>
+    public string? Display(CilValue value) => _execution.Display(value);
+
+    /// <summary>A guest's virtual <c>Equals</c> (or reference and value equality for host objects).</summary>
+    public bool ValueEquals(object? left, object? right) => _execution.ValueEquals(left, right);
+
+    /// <summary>A guest's virtual <c>GetHashCode</c>.</summary>
+    public int HashCode(object value) => _execution.HashCode(value);
+}
+
+public delegate CilValue CilHostFunction(CilCall call);
+
+/// <summary>A host method or static field the guest may use, by the signature its IL names.</summary>
+internal sealed record CilBinding(string Signature, CilHostFunction Function, bool IsField);
+
+/// <summary>
+/// What a guest may use outside itself: every host method and static field, by full signature
+/// (<c>System.Math::Max(System.Int32,System.Int32)</c>), and the host types it may name. Everything else is refused when
+/// the assembly loads. The binding is the allowlist: there is no reflection behind it, so it works ahead of time too.
+/// </summary>
+public sealed class CilHost
+{
+    private readonly Dictionary<string, CilBinding> _bindings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Type> _types = new(StringComparer.Ordinal)
+    {
+        ["System.Object"] = typeof(object),
+        ["System.String"] = typeof(string),
+        ["System.ValueType"] = typeof(ValueType),
+        ["System.Enum"] = typeof(Enum),
+    };
+
+    /// <summary>Lets the guest call a host method. Instance methods get <c>this</c> as the first argument.</summary>
+    public CilHost Method(string signature, CilHostFunction function)
+    {
+        _bindings[signature] = new CilBinding(signature, function, IsField: false);
+        return this;
+    }
+
+    /// <summary>Lets the guest read a host static field (<c>System.String::Empty</c>).</summary>
+    public CilHost StaticField(string signature, Func<CilValue> value)
+    {
+        _bindings[signature] = new CilBinding(signature, _ => value(), IsField: true);
+        return this;
+    }
+
+    /// <summary>Lets the guest name a host reference type in signatures, casts and type tests.</summary>
+    public CilHost Type(string fullName, Type type)
+    {
+        _types[fullName] = type;
+        return this;
+    }
+
+    internal CilBinding? Binding(string signature) => _bindings.GetValueOrDefault(signature);
+
+    internal Type? HostType(string fullName) => _types.GetValueOrDefault(fullName);
+
+    /// <summary>
+    /// The base library a script needs and nothing that reaches outside it: object, strings (ordinal, invariant
+    /// culture), primitives' formatting and math. Hosts add their own API on top.
+    /// </summary>
+    public static CilHost Standard() => CilStandardLibrary.Add(new CilHost());
+}

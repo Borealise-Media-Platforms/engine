@@ -1,0 +1,99 @@
+namespace MNVTEngine.Scripting.Cil;
+
+/// <summary>
+/// A guest assembly loaded into the sandbox: compiled C# run by an interpreter, never by the runtime, so it reaches
+/// nothing but what its <see cref="CilHost"/> binds and stops when it spends its <see cref="CilLimits"/>. It works
+/// where assemblies cannot be loaded at all (WebAssembly, ahead-of-time builds). Not thread-safe: one thread calls in.
+/// See docs/scripting/sandboxed-csharp.md.
+/// </summary>
+public sealed class CilModule
+{
+    private readonly Dictionary<string, CilType> _types;
+
+    private CilModule(IReadOnlyList<CilType> types, CilLimits limits)
+    {
+        Types = types;
+        Limits = limits;
+        _types = types.ToDictionary(t => t.FullName, StringComparer.Ordinal);
+    }
+
+    public IReadOnlyList<CilType> Types { get; }
+
+    public CilLimits Limits { get; }
+
+    /// <summary>Reads and checks a guest assembly (its PE image); throws <see cref="CilVerificationException"/> listing all it may not do.</summary>
+    public static CilModule Load(byte[] image, CilHost host, CilLimits? limits = null)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(host);
+        return new CilModule(CilLoader.Load(image, host), limits ?? new CilLimits());
+    }
+
+    public CilType? FindType(string fullName) => _types.GetValueOrDefault(fullName);
+
+    /// <summary>
+    /// Runs a guest method (with <c>this</c> first for an instance method; a virtual one dispatches on it) with fresh
+    /// budgets. Throws <see cref="CilRuntimeException"/> when the guest faults.
+    /// </summary>
+    public CilValue Invoke(CilMethod method, params ReadOnlySpan<CilValue> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(method);
+        if (arguments.Length != method.ArgumentCount)
+        {
+            throw new ArgumentException($"{method} takes {method.ArgumentCount} arguments, not {arguments.Length}.", nameof(arguments));
+        }
+
+        var execution = new CilExecution(Limits);
+        var values = new CilValue[arguments.Length];
+        var first = method.IsStatic ? 0 : 1;
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = i < first ? arguments[i] : method.ParameterSlots[i - first].Store(arguments[i]);
+        }
+
+        if (!method.IsStatic && method.IsVirtual && values[0].Reference is CilObject target)
+        {
+            method = target.Type.VirtualTable.GetValueOrDefault(method.DeclaringType.IsInterface ? method : method.Slot, method);
+        }
+
+        return execution.Call(method, values);
+    }
+
+    /// <summary>Creates an instance of a guest class with the constructor taking these arguments.</summary>
+    public CilObject New(CilType type, params ReadOnlySpan<CilValue> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var count = arguments.Length;
+        var constructor = type.MethodList.Find(m => m.Name == ".ctor" && !m.IsStatic && m.ParameterSlots.Length == count)
+            ?? throw new ArgumentException($"{type} has no constructor taking {arguments.Length} arguments.", nameof(arguments));
+        if (type.IsValueType || type.IsInterface)
+        {
+            throw new ArgumentException($"{type} is not a class.", nameof(type));
+        }
+
+        var created = type.NewDefault();
+        var values = new CilValue[arguments.Length + 1];
+        values[0] = CilValue.Ref(created);
+        arguments.CopyTo(values.AsSpan(1));
+        Invoke(constructor, values);
+        return created;
+    }
+
+    /// <summary>A guest value as a host value: numbers by the type the guest declared, strings, or the guest object itself.</summary>
+    public static object? ToHost(CilValue value, Type type) => value.Kind switch
+    {
+        CilKind.Int32 when type == typeof(bool) => value.AsInt32 != 0,
+        CilKind.Int32 when type == typeof(char) => (char)value.AsInt32,
+        CilKind.Int32 when type == typeof(byte) => (byte)value.AsInt32,
+        CilKind.Int32 when type == typeof(sbyte) => (sbyte)value.AsInt32,
+        CilKind.Int32 when type == typeof(short) => (short)value.AsInt32,
+        CilKind.Int32 when type == typeof(ushort) => (ushort)value.AsInt32,
+        CilKind.Int32 when type == typeof(uint) => (uint)value.AsInt32,
+        CilKind.Int32 => value.AsInt32,
+        CilKind.Int64 when type == typeof(ulong) => (ulong)value.AsInt64,
+        CilKind.Int64 => value.AsInt64,
+        CilKind.Float or CilKind.Float32 when type == typeof(float) => (float)value.AsDouble,
+        CilKind.Float or CilKind.Float32 => value.AsDouble,
+        _ => value.Reference,
+    };
+}
