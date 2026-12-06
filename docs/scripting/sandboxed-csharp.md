@@ -44,6 +44,10 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
 - Generic classes, structs, interfaces and methods of its own, with constraints (`where T : IComparable<T>`).
   Each set of type arguments is its own type, as in the runtime: `Box<int>` and `Box<string>` keep separate statics,
   and `is Box<int>` is false for a `Box<string>`. Host generic types are usable where the host binds them.
+- Delegates: lambdas and closures, method groups, local functions, its own delegate types, `Action`, `Func`,
+  `Predicate` and `Comparison`, combining (`+=`, `-=`) and events. A host lets guests pass delegates to it by binding a
+  method that takes one (`Api.Timer::Every(System.Action`1<System.Int32>)`); it receives a `CilCallback` and runs it
+  later with `module.Invoke(callback, arguments)`, under fresh budgets. `CilHost.Delegate` names more delegate types.
 - `throw`, `try`/`catch` (with `when` filters), `finally`, `using` and `lock`. The common exceptions are built in
   (`Exception`, `InvalidOperationException`, `ArgumentException` and its kinds, `NotSupportedException`,
   `FormatException`, `KeyNotFoundException`, the arithmetic ones and the runtime's `NullReferenceException`,
@@ -64,7 +68,7 @@ Rejected when the assembly loads:
 | Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
 | Host generic types the host does not bind (`List<T>` for now) | the allowlist |
-| Delegates and lambdas, `async` | not supported yet |
+| `async`, iterators (`yield`) | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
 ## Semantics

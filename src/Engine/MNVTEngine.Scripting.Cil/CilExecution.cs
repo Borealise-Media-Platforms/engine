@@ -294,6 +294,12 @@ internal sealed partial class CilExecution(CilLimits limits)
                 case ILOpCode.Newobj:
                     sp = New(op, stack, sp);
                     break;
+                case ILOpCode.Ldftn:
+                    stack[sp++] = CilValue.Ref(op.Operand);
+                    break;
+                case ILOpCode.Ldvirtftn:
+                    stack[sp - 1] = VirtualFunction(op.Operand!, stack[sp - 1]);
+                    break;
                 case ILOpCode.Throw:
                     throw new CilGuestException(CilSlot.Reference(stack[--sp]) as CilObject ?? throw CilFault.NullReference());
                 case ILOpCode.Rethrow:

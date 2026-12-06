@@ -30,6 +30,7 @@ internal static class CilStandardLibrary
         AddMath(host);
         AddCharSpans(host);
         AddComparisons(host);
+        AddDelegates(host);
         host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })
             .Method("System.Threading.Monitor::Exit(System.Object)", c => { c.Object(0); return default; }); // one thread: lock only marks the block
         host.Method("System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(System.Array,System.RuntimeFieldHandle)", InitializeArray);
@@ -90,8 +91,18 @@ internal static class CilStandardLibrary
         host.Type("System.IComparable`1", typeof(IComparable))
             .Type("System.IEquatable`1", typeof(IComparable))
             .Method("System.IComparable`1::CompareTo(!0)", c => CilValue.I4(Compare(c.Object(0), CilCall.AsObject(c[1], c.Type!.TypeArguments[0]))))
-            .Method("System.IEquatable`1::Equals(!0)", c => CilValue.Bool(Compare(c.Object(0), CilCall.AsObject(c[1], c.Type!.TypeArguments[0])) == 0 && c.Object(0).Equals(CilCall.AsObject(c[1], c.Type!.TypeArguments[0]))));
+            .Method("System.String::CompareTo(System.String)", c => CilValue.I4(Compare(c.Object(0), c.String(1))));
+        foreach (var slot in new[] { CilSlot.Boolean, CilSlot.Char, CilSlot.SByte, CilSlot.Byte, CilSlot.Int16, CilSlot.UInt16, CilSlot.Int32, CilSlot.UInt32, CilSlot.Int64, CilSlot.UInt64, CilSlot.Single, CilSlot.Double })
+        {
+            host.Method($"{slot.Name}::CompareTo({slot.Name})", c => CilValue.I4(Compare(Primitive(c[0], slot), slot.Box(c[1]))))
+                .Method($"{slot.Name}::Equals({slot.Name})", c => CilValue.Bool(Primitive(c[0], slot).Equals(slot.Box(c[1]))));
+        }
+
+        host.Method("System.IEquatable`1::Equals(!0)", c => CilValue.Bool(c.Object(0).Equals(CilCall.AsObject(c[1], c.Type!.TypeArguments[0]))));
     }
+
+    /// <summary>The primitive a method runs on: by value, or boxed when called through a constraint.</summary>
+    private static object Primitive(CilValue self, CilSlot slot) => self.Kind == CilKind.Reference ? self.Reference ?? throw CilFault.NullReference() : slot.Box(self);
 
     private static int Compare(object self, object? other) => (self, other) switch
     {
@@ -99,6 +110,49 @@ internal static class CilStandardLibrary
         (IComparable a, _) when other is null || a.GetType() == other.GetType() => a.CompareTo(other),
         _ => throw CilFault.InvalidCast(other, self.GetType().FullName!),
     };
+
+    /// <summary>Action, Func, Predicate and Comparison; combining delegates, as events do (with Interlocked, as the compiler writes them).</summary>
+    private static void AddDelegates(CilHost host)
+    {
+        host.Delegate("System.Action", 0);
+        for (var arity = 1; arity <= 8; arity++)
+        {
+            host.Delegate($"System.Action`{arity}", arity).Delegate($"System.Func`{arity}", arity - 1);
+        }
+
+        host.Delegate("System.Func`9", 8).Delegate("System.Predicate`1", 1).Delegate("System.Comparison`1", 2)
+            .Type("System.Delegate", typeof(CilCallback))
+            .Type("System.MulticastDelegate", typeof(CilCallback))
+            .Method("System.Delegate::Combine(System.Delegate,System.Delegate)", c => CilValue.Ref(CilCallback.Combine(Callback(c, 0), Callback(c, 1))))
+            .Method("System.Delegate::Remove(System.Delegate,System.Delegate)", c => CilValue.Ref(CilCallback.Remove(Callback(c, 0), Callback(c, 1))))
+            .Method("System.Delegate::op_Equality(System.Delegate,System.Delegate)", c => CilValue.Bool(CilCallback.Same(Callback(c, 0), Callback(c, 1))))
+            .Method("System.Delegate::op_Inequality(System.Delegate,System.Delegate)", c => CilValue.Bool(!CilCallback.Same(Callback(c, 0), Callback(c, 1))))
+            .Method("System.Threading.Interlocked::CompareExchange``1(!!0&,!!0,!!0)", CompareExchange);
+    }
+
+    private static CilCallback? Callback(CilCall call, int index) => CilSlot.Reference(call[index]) switch
+    {
+        null => null,
+        CilCallback callback => callback,
+        var other => throw CilFault.InvalidCast(other, "System.Delegate"),
+    };
+
+    /// <summary>One thread, so it only compares and stores; for references, as events use it.</summary>
+    private static CilValue CompareExchange(CilCall call)
+    {
+        if (call.MethodArguments[0].Kind != CilSlotKind.Object)
+        {
+            throw CilFault.InvalidProgram("calls Interlocked.CompareExchange<T> with a value type");
+        }
+
+        var current = call[0];
+        if (ReferenceEquals(CilSlot.Reference(current), CilSlot.Reference(call[2])))
+        {
+            call.Store(0, call[1]);
+        }
+
+        return current;
+    }
 
     private static void AddCharSpans(CilHost host)
     {

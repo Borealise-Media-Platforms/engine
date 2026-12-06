@@ -120,6 +120,10 @@ internal sealed partial class CilLoader
                 return (0, 0);
             case ILOpCode.Throw or ILOpCode.Endfilter:
                 return (1, 0);
+            case ILOpCode.Ldftn:
+                return (0, 1);
+            case ILOpCode.Ldvirtftn:
+                return (1, 1);
             case ILOpCode.Ldarg or ILOpCode.Ldarga or ILOpCode.Ldloc or ILOpCode.Ldloca or ILOpCode.Ldnull or ILOpCode.Ldc_i4
                 or ILOpCode.Ldc_i8 or ILOpCode.Ldc_r4 or ILOpCode.Ldc_r8 or ILOpCode.Ldstr or ILOpCode.Ldsfld or ILOpCode.Ldsflda or ILOpCode.Ldtoken:
                 return (0, 1);

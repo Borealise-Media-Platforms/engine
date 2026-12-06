@@ -45,6 +45,28 @@ public sealed class ConformanceTests
     }
 
     [Fact]
+    public void AHost_KeepsAGuestCallback_AndRunsItLater()
+    {
+        CilCallback? saved = null;
+        var api = Guest.Compile("namespace Api { public static class Timer { public static void Every(System.Action<int> tick) { } } }");
+        var host = CilHost.Standard().Method("Api.Timer::Every(System.Action`1<System.Int32>)", c => { saved = (CilCallback)c.Object(0); return default; });
+        var module = CilModule.Load(Guest.Compile("""
+            public static class Program
+            {
+                static int ticks;
+                public static void Run() { int step = 2; Api.Timer.Every(n => ticks += n * step); }
+                public static int Ticks() => ticks;
+            }
+            """, references: [api]), host);
+
+        module.Invoke(module.FindType("Program")!.FindMethod("Run")!);
+        module.Invoke(saved!, CilValue.I4(5));
+        module.Invoke(saved!, CilValue.I4(1));
+
+        Assert.Equal(12, module.Invoke(module.FindType("Program")!.FindMethod("Ticks")!).AsInt32);
+    }
+
+    [Fact]
     public void AHost_CallsAGuestObject_ThroughItsVirtualMethods()
     {
         var module = Guest.Load("""

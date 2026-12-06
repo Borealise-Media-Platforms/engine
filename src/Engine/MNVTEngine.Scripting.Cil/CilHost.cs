@@ -19,6 +19,16 @@ public readonly ref struct CilCall
         _host = host;
     }
 
+    internal CilHostCall? Host => _host;
+
+    internal CilExecution Execution => _execution;
+
+    /// <summary>An argument as the guest passed it: an address stays an address (a <c>ref</c> argument).</summary>
+    internal CilValue Raw(int index) => (uint)index < (uint)_raw.Length ? _raw[index] : this[index];
+
+    /// <summary>Runs a guest delegate (one a guest passed to this host method) with these arguments, under this call's budgets.</summary>
+    public CilValue Invoke(CilCallback target, params ReadOnlySpan<CilValue> arguments) => _execution.Invoke(target, arguments);
+
     /// <summary>The instantiated generic type the method was called on (<c>List&lt;int&gt;</c>, with its type arguments); null otherwise.</summary>
     internal CilSlot? Type => _host?.Type;
 
@@ -88,6 +98,7 @@ internal sealed record CilBinding(string Signature, CilHostFunction Function, bo
 public sealed class CilHost
 {
     private readonly Dictionary<string, CilBinding> _bindings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _delegates = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Type> _types = new(StringComparer.Ordinal)
     {
         ["System.Object"] = typeof(object),
@@ -117,7 +128,20 @@ public sealed class CilHost
         return this;
     }
 
+    /// <summary>
+    /// Lets the guest use a delegate type (<c>System.Action`1</c>, open for a generic one) whose delegates take this many
+    /// parameters: make delegates of it, invoke them and pass them to the host, which gets a <see cref="CilCallback"/>.
+    /// </summary>
+    public CilHost Delegate(string fullName, int parameters)
+    {
+        _delegates[fullName] = parameters;
+        return Type(fullName, typeof(CilCallback));
+    }
+
     internal CilBinding? Binding(string signature) => _bindings.GetValueOrDefault(signature);
+
+    /// <summary>How many parameters the delegate type's delegates take; null when it is not a delegate type the host names.</summary>
+    internal int? DelegateArity(string fullName) => _delegates.TryGetValue(fullName, out var arity) ? arity : null;
 
     internal Type? HostType(string fullName) => _types.GetValueOrDefault(fullName);
 

@@ -271,9 +271,6 @@ internal sealed partial class CilLoader
             case ILOpCode.Jmp or ILOpCode.Calli or ILOpCode.Mkrefany or ILOpCode.Refanyval or ILOpCode.Sizeof:
                 Problem($"it uses the {op.ToString().ToLowerInvariant()} instruction, which scripts cannot.");
                 return null;
-            case ILOpCode.Ldftn or ILOpCode.Ldvirtftn:
-                Problem("delegates (lambdas, events) are not supported yet.");
-                return null;
         }
 
         return kind switch
@@ -312,6 +309,12 @@ internal sealed partial class CilLoader
         {
             var handle = (MethodDefinitionHandle)token;
             var owner = _md.GetMethodDefinition(handle).GetDeclaringType();
+            if (_delegates.TryGetValue(owner, out var guestDelegate) && arguments.IsEmpty)
+            {
+                var definition = _md.GetMethodDefinition(handle);
+                return DelegateMember(Sig(owner), guestDelegate.Arity, _md.GetString(definition.Name), definition.DecodeSignature(CilSignatureProvider.Instance, null), op);
+            }
+
             if (!arguments.IsEmpty && _md.GetTypeDefinition(owner).GetGenericParameters().Count == 0
                 && Instance(owner, []) is { } type && Require(type, CilTypePhase.MethodsDeclared) && type.GenericMethods.Contains(handle))
             {
@@ -337,6 +340,11 @@ internal sealed partial class CilLoader
         var signature = reference.DecodeMethodSignature(CilSignatureProvider.Instance, null);
         var name = _md.GetString(reference.Name);
         var parent = Sig(reference.Parent);
+        if (DelegateArity(parent) is { } arity)
+        {
+            return arguments.IsEmpty ? DelegateMember(parent, arity, name, signature, op) : Refuse("it calls a generic method of a delegate.");
+        }
+
         if (parent is GenericSig { Definition: NamedSig { Handle.Kind: HandleKind.TypeDefinition } })
         {
             return GuestMember(parent, OpenKey(name, signature), arguments);

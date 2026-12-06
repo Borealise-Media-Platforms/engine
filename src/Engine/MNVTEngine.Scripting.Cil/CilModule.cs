@@ -39,6 +39,20 @@ public sealed class CilModule
     /// Runs a guest method (with <c>this</c> first for an instance method; a virtual one dispatches on it) with fresh
     /// budgets. Throws <see cref="CilRuntimeException"/> when the guest faults.
     /// </summary>
+    /// <summary>Runs a delegate the guest gave the host (an event handler, a callback) with fresh budgets.</summary>
+    public CilValue Invoke(CilCallback target, params ReadOnlySpan<CilValue> arguments)
+    {
+        var execution = new CilExecution(Limits);
+        try
+        {
+            return execution.Invoke(target, arguments);
+        }
+        catch (CilGuestException thrown)
+        {
+            throw new CilRuntimeException(CilFaultKind.Unhandled, $"Unhandled {thrown.Message}", thrown) { GuestException = thrown.Value };
+        }
+    }
+
     public CilValue Invoke(CilMethod method, params ReadOnlySpan<CilValue> arguments)
     {
         ArgumentNullException.ThrowIfNull(method);

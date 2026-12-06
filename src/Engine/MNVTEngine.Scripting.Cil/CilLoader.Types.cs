@@ -165,6 +165,11 @@ internal sealed partial class CilLoader
         }
 
         var named = (NamedSig)sig;
+        if (named.Handle.Kind == HandleKind.TypeDefinition && _delegates.ContainsKey((TypeDefinitionHandle)named.Handle))
+        {
+            return Cached(sig.Name, () => CilSlot.HostReference(named.FullName, typeof(CilCallback)));
+        }
+
         if (named.Handle.Kind == HandleKind.TypeDefinition)
         {
             var handle = (TypeDefinitionHandle)named.Handle;
@@ -190,7 +195,7 @@ internal sealed partial class CilLoader
     /// <summary>A guest generic type instantiates; a host one must be named by the host (closed or open).</summary>
     private CilSlot? GenericSlot(GenericSig generic)
     {
-        if (generic.Definition is NamedSig { Handle.Kind: HandleKind.TypeDefinition } definition)
+        if (generic.Definition is NamedSig { Handle.Kind: HandleKind.TypeDefinition } definition && !_delegates.ContainsKey((TypeDefinitionHandle)definition.Handle))
         {
             var handle = (TypeDefinitionHandle)definition.Handle;
             return !_attributes.Contains(handle) && Instance(handle, generic.Arguments) is { } guest
@@ -198,7 +203,8 @@ internal sealed partial class CilLoader
                 : null;
         }
 
-        var host = _host.HostType(generic.Name) ?? _host.HostType(generic.Definition.Name);
+        var host = _host.HostType(generic.Name) ?? _host.HostType(generic.Definition.Name)
+            ?? (generic.Definition is NamedSig { Handle.Kind: HandleKind.TypeDefinition } ? typeof(CilCallback) : null);
         if (host is null)
         {
             Problem($"it uses {generic.Name}, which scripts cannot.");

@@ -433,5 +433,68 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["delegates"] = """
+            using System;
+            public delegate int Combiner(int a, int b);
+            public delegate T Maker<T>();
+            public delegate void Bump(ref int value);
+            public class Counter
+            {
+                public int Count;
+                public event Action<int> Changed;
+                public event EventHandlerLike Named;
+                public void Add(int n) { Count += n; Changed?.Invoke(Count); Named?.Invoke("add"); }
+                public virtual string Describe() => "counter " + Count;
+            }
+            public delegate void EventHandlerLike(string what);
+            public class Loud : Counter { public override string Describe() => "LOUD " + Count; }
+            public struct Point { public int X; public int Twice() => X * 2; }
+            public static class Program
+            {
+                static string log = "";
+                static int Add(int a, int b) => a + b;
+                static int Apply(Func<int, int> f, int x) => f(x);
+                static T Make<T>(Maker<T> maker) => maker();
+                static Func<int, int> Adder(int n) => x => x + n;
+                static void Twice(ref int v) => v *= 2;
+                static void Log(int value) => log += "[" + value + "]";
+                public static string Run()
+                {
+                    Combiner c = Add; log += c(2, 3) + ";";
+                    c = (a, b) => a * b; log += c(2, 3) + ";";
+                    int captured = 10;
+                    Func<int> read = () => captured; captured = 11; log += read() + ";";
+                    Action inc = () => captured++; inc(); inc(); log += captured + ";";
+                    log += Apply(x => x * x, 7) + Apply(Adder(5), 1) + ";";
+                    var adders = new Func<int, int>[3];
+                    for (int i = 0; i < 3; i++) { int copy = i; adders[i] = x => x + copy * 100; }
+                    log += adders[0](1) + adders[2](1) + ";";
+                    log += Make(() => "made") + Make<int>(() => 42) + ";";
+                    var counter = new Counter();
+                    Action<int> logger = Log;
+                    counter.Changed += logger;
+                    counter.Changed += v => log += "<" + v + ">";
+                    counter.Named += what => log += what;
+                    counter.Add(3);
+                    counter.Changed -= logger;
+                    counter.Add(4);
+                    log += ";";
+                    Counter loud = new Loud { Count = 2 };
+                    Func<string> describe = loud.Describe; log += describe() + ";";
+                    Func<string> text = loud.ToString; log += text() + ";";
+                    var point = new Point { X = 21 };
+                    Func<int> twice = point.Twice; point.X = 1; log += twice() + ";";
+                    Bump bump = Twice; int value = 4; bump(ref value); log += value + ";";
+                    Func<int> multi = () => 1; multi += () => 2; log += multi() + ";";
+                    Action a1 = inc, a2 = inc; log += (a1 == a2) + "" + (a1 == (Action)(() => { })) + ";";
+                    Func<int, int> fact = null; fact = n => n <= 1 ? 1 : n * fact(n - 1); log += fact(10) + ";";
+                    int Local(int n) => n + captured; log += Local(1) + ";";
+                    Predicate<string> empty = string.IsNullOrEmpty; log += empty("") + "" + empty("x") + ";";
+                    Comparison<int> backwards = (x, y) => y.CompareTo(x); log += backwards(1, 2) + ";";
+                    log += ((Action<int>)Log).ToString() + ";";
+                    return log;
+                }
+            }
+            """,
     };
 }

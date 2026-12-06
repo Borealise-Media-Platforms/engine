@@ -32,4 +32,10 @@ internal sealed record CilHostCall(CilBinding Binding, string Key, int ArgumentC
 
     /// <summary>The type arguments of a generic host method.</summary>
     public CilSlot[] MethodArguments { get; init; } = [];
+
+    /// <summary>For a delegate type's constructor: how many parameters its delegates take.</summary>
+    public int DelegateArity { get; init; }
+
+    /// <summary>Pushed by <c>ldvirtftn</c>: a delegate over it lets guest overrides run (<c>ToString</c>).</summary>
+    public bool Virtual { get; init; }
 }

@@ -145,7 +145,7 @@ internal sealed partial class CilLoader
 
         if (baseName == "System.MulticastDelegate")
         {
-            Problem("delegates (lambdas, events) are not supported yet.");
+            DeclareDelegate(handle, name);
         }
         else if (Depth(handle) > MaxInheritanceDepth)
         {
