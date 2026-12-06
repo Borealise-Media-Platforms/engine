@@ -24,6 +24,11 @@ public sealed class GameAssemblyLoadContext : AssemblyLoadContext
             .Select(Path.GetFileNameWithoutExtension)
             .OfType<string>()]);
 
+    // The runtime holds a collectible context only weakly: once nothing else does (a player keeps the code's objects,
+    // not its GameCode), the GC takes it, and the code's next first use of an assembly fails ("is unloading or was
+    // already unloaded"). Contexts stay here until Unload.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<GameAssemblyLoadContext, byte> Live = new();
+
     private readonly Func<string, byte[]?> _readFile;
 
     /// <summary>Game code in a folder (development builds).</summary>
@@ -33,7 +38,12 @@ public sealed class GameAssemblyLoadContext : AssemblyLoadContext
 
     /// <summary>Game code from any source, e.g. a content archive. <paramref name="readFile"/> returns a file's bytes by file name, or null.</summary>
     public GameAssemblyLoadContext(string name, Func<string, byte[]?> readFile)
-        : base(name, isCollectible: true) => _readFile = readFile;
+        : base(name, isCollectible: true)
+    {
+        _readFile = readFile;
+        Live[this] = 0;
+        Unloading += context => Live.TryRemove((GameAssemblyLoadContext)context, out _);
+    }
 
     /// <summary>The folder game code comes from; null when it comes from an archive.</summary>
     public string? Directory { get; }

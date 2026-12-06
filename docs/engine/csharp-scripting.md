@@ -31,6 +31,8 @@ Game components are written in C# in a class library that belongs to the project
 
 - **From bytes:** assemblies (and their `.pdb`, for line numbers in stack traces) are loaded from bytes, so build output is never locked.
 - **Host assemblies always win:** any assembly the host already has (engine, framework, Newtonsoft.Json, anything next to the host) resolves to the host's copy. Game code therefore shares the engine's `Component` type and cannot replace engine assemblies.
+- **Alive until unloaded:** a context stays referenced until `GameAssemblyHost.Unload`, even when the host keeps only
+  the code's objects; otherwise the GC could take it, and the code's first use of another assembly would fail.
 - **Load problems become diagnostics** instead of crashes:
 
 | Code | Problem |

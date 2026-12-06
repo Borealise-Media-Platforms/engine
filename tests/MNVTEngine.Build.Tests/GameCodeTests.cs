@@ -123,6 +123,39 @@ public sealed class GameCodeTests : IDisposable
         Assert.True(GameAssemblyHost.IsCollected(unloaded), "The previous game code generation was not collected; something still references its types.");
     }
 
+    [Fact]
+    public async Task LoadedCode_ResolvesItsDependencies_WhenNothingHoldsItsGeneration()
+    {
+        WriteSource(V1 + """
+
+            public static class Late
+            {
+                public static string Run() => typeof(MNVTEngine.Serialization.MnvtJson).Assembly.GetName().Name!.Length > 0 ? "ok" : "no";
+            }
+            """);
+        var build = await ScriptCompiler.BuildAsync(Project, TestContext.Current.CancellationToken);
+        Assert.True(build.Succeeded, string.Join("\n", build.Diagnostics));
+
+        var (run, context) = LoadAndForget(build.AssemblyPath!); // as a player does: the scene keeps the code's objects, not the GameCode
+        for (var i = 0; i < 10 && context.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.True(context.IsAlive, "The GC took a context that was never unloaded.");
+        Assert.Equal("ok", run()); // its first use of Serialization binds the assembly through the context
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (Func<string> Run, WeakReference Context) LoadAndForget(string assemblyPath)
+    {
+        var loaded = new GameAssemblyHost().Load(assemblyPath);
+        Assert.True(loaded.Succeeded, string.Join("\n", loaded.Diagnostics));
+        var run = loaded.Code!.MainAssembly.GetType("TestGame.Late")!.GetMethod("Run")!.CreateDelegate<Func<string>>();
+        return (run, new WeakReference(loaded.Code.Context));
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static (string Json, GameCode Generation) LoadAndAuthorScene(GameAssemblyHost host, ComponentRegistry registry, SceneSerializer serializer, string assemblyPath)
     {
