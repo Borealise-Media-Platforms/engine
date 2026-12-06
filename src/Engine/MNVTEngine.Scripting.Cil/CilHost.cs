@@ -9,13 +9,24 @@ public readonly ref struct CilCall
 {
     private readonly CilExecution _execution;
     private readonly ReadOnlySpan<CilValue> _raw;
+    private readonly CilHostCall? _host;
 
-    internal CilCall(CilExecution execution, ReadOnlySpan<CilValue> arguments, ReadOnlySpan<CilValue> raw = default)
+    internal CilCall(CilExecution execution, ReadOnlySpan<CilValue> arguments, ReadOnlySpan<CilValue> raw = default, CilHostCall? host = null)
     {
         _execution = execution;
         Arguments = arguments;
         _raw = raw;
+        _host = host;
     }
+
+    /// <summary>The instantiated generic type the method was called on (<c>List&lt;int&gt;</c>, with its type arguments); null otherwise.</summary>
+    internal CilSlot? Type => _host?.Type;
+
+    /// <summary>The type arguments of a generic method (<c>T</c> of <c>Max&lt;T&gt;</c>).</summary>
+    internal IReadOnlyList<CilSlot> MethodArguments => _host?.MethodArguments ?? [];
+
+    /// <summary>A value of a type argument as the host sees it: a boxed primitive (<c>int</c>, <c>bool</c>), or the reference.</summary>
+    internal static object? AsObject(CilValue value, CilSlot type) => type.IsPrimitive ? type.Box(value) : CilSlot.Reference(value);
 
     public ReadOnlySpan<CilValue> Arguments { get; }
 

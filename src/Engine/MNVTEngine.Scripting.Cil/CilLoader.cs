@@ -13,29 +13,38 @@ namespace MNVTEngine.Scripting.Cil;
 /// Reads a guest assembly and checks all of it before anything runs: every type, signature and IL body. A guest may
 /// define classes, structs, enums and interfaces of its own and use only what the <see cref="CilHost"/> binds; any
 /// other reference (files, reflection, threads, P/Invoke, pointers) is a problem, and one problem rejects the assembly.
+/// Generic types and methods are instantiated here, once per set of type arguments the guest uses, so the interpreter
+/// only ever sees closed types.
 /// </summary>
 internal sealed partial class CilLoader
 {
-    private static readonly Dictionary<string, CilSlot> Primitives = new[]
-    {
-        CilSlot.Boolean, CilSlot.Char, CilSlot.SByte, CilSlot.Byte, CilSlot.Int16, CilSlot.UInt16, CilSlot.Int32,
-        CilSlot.UInt32, CilSlot.Int64, CilSlot.UInt64, CilSlot.IntPtr, CilSlot.UIntPtr, CilSlot.Single, CilSlot.Double,
-        CilSlot.Object, CilSlot.String,
-    }.ToDictionary(s => s.Name, StringComparer.Ordinal);
-
     /// <summary>Deeper inheritance is refused; a crafted assembly could also make a class its own base.</summary>
     private const int MaxInheritanceDepth = 64;
+
+    /// <summary>Generic types and methods instantiated, at most; generic code can ask for new ones without end.</summary>
+    private const int MaxInstantiations = 1024;
+
+    /// <summary>IL read in all, instantiations included, at most: loading must stay cheap even when it fails.</summary>
+    private const int MaxLoadedCode = 4 << 20;
+
+    private const int MaxTypeNameLength = 1024;
 
     private readonly PEReader _pe;
     private readonly MetadataReader _md;
     private readonly CilHost _host;
     private readonly List<string> _problems = [];
-    private readonly Dictionary<TypeDefinitionHandle, CilType> _types = [];
+    private readonly Dictionary<TypeDefinitionHandle, string> _definitions = [];
+    private readonly Dictionary<string, CilType> _types = new(StringComparer.Ordinal);
+    private readonly List<CilType> _order = [];
+    private readonly List<CilMethod> _bodies = [];
     private readonly Dictionary<FieldDefinitionHandle, CilField> _fields = [];
     private readonly Dictionary<MethodDefinitionHandle, CilMethod> _methods = [];
+    private readonly Dictionary<string, CilMethod> _genericMethods = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CilSlot> _slots = new(StringComparer.Ordinal);
     private readonly HashSet<TypeDefinitionHandle> _attributes = [];
+    private CilGenericContext _context = CilGenericContext.Empty;
     private string _where = "";
+    private long _loadedCode;
 
     private CilLoader(PEReader pe, CilHost host)
     {
@@ -67,51 +76,57 @@ internal sealed partial class CilLoader
 
     private List<CilType> LoadAll()
     {
+        CilBlobs.Check(_md);
         foreach (var handle in _md.TypeDefinitions)
         {
             DeclareType(handle);
         }
 
-        var ordered = _types.Keys.OrderBy(Depth).ToList(); // base classes first, so derived ones extend their layout
-        foreach (var handle in ordered)
+        foreach (var handle in _definitions.Keys.ToList())
         {
-            LinkType(handle);
+            if (_md.GetTypeDefinition(handle).GetGenericParameters().Count == 0)
+            {
+                Instance(handle, []);
+            }
         }
 
-        CloseInterfaces(ordered.Select(h => _types[h]).ToList());
-        foreach (var handle in ordered)
+        // Building a type or reading a body can instantiate more generic types and methods: go until none are new.
+        for (int types = 0, bodies = 0; types < _order.Count || bodies < _bodies.Count;)
         {
-            LayOutFields(handle);
+            if (_loadedCode > MaxLoadedCode)
+            {
+                Problem($"it has more than {MaxLoadedCode} bytes of IL with its generic instantiations.");
+                return [];
+            }
+
+            if (types < _order.Count)
+            {
+                Require(_order[types++], CilTypePhase.Complete);
+            }
+            else
+            {
+                var method = _bodies[bodies++];
+                (_where, _context) = (method.ToString(), method.Context);
+                DecodeBody(method);
+            }
         }
 
-        var before = _problems.Count;
-        foreach (var handle in ordered)
+        foreach (var type in _order)
         {
-            CheckNesting(_types[handle], []);
+            CheckNesting(type, []);
         }
 
-        if (_problems.Count > before)
+        if (_problems.Count > 0)
         {
             return []; // a struct that holds itself would recurse forever when created
         }
 
-        foreach (var handle in ordered)
+        foreach (var type in _order)
         {
-            DeclareMethods(handle);
+            type.Statics = type.StaticFields.Select(f => f.Slot.Default()).ToArray();
         }
 
-        foreach (var handle in ordered)
-        {
-            BuildVirtualTable(handle);
-        }
-
-        foreach (var (handle, method) in _methods)
-        {
-            _where = method.ToString();
-            DecodeBody(handle, method);
-        }
-
-        return ordered.Select(h => _types[h]).ToList();
+        return _order;
     }
 
     private void Problem(string what) => _problems.Add(_where.Length == 0 ? what : $"{_where}: {what}");
@@ -128,276 +143,173 @@ internal sealed partial class CilLoader
             return;
         }
 
-        if (type.GetGenericParameters().Count > 0)
+        if (baseName == "System.MulticastDelegate")
         {
-            Problem("generic types are not supported yet.");
+            Problem("delegates (lambdas, events) are not supported yet.");
         }
-
-        if (baseName is not (null or "System.Object" or "System.ValueType" or "System.Enum") && CilBuiltins.Find(baseName) is not { IsInterface: false }
-            && (type.BaseType.IsNil || type.BaseType.Kind != HandleKind.TypeDefinition))
+        else if (Depth(handle) > MaxInheritanceDepth)
         {
-            Problem(baseName == "System.MulticastDelegate"
-                ? "delegates (lambdas, events) are not supported yet."
-                : $"it derives from {baseName}, which scripts cannot.");
+            Problem($"its base classes go deeper than {MaxInheritanceDepth} or form a cycle.");
         }
-
-        if (_types.Values.Any(t => t.FullName == name))
+        else if (_definitions.ContainsValue(name))
         {
             Problem("the assembly defines this type twice.");
-            return;
         }
-
-        var isInterface = (type.Attributes & TypeAttributes.Interface) != 0;
-        _types[handle] = new CilType(name, baseName is "System.ValueType" or "System.Enum", isInterface);
+        else
+        {
+            _definitions[handle] = name;
+        }
     }
 
     private string? BaseName(TypeDefinition type) => type.BaseType.IsNil ? null : type.BaseType.Kind switch
     {
         HandleKind.TypeReference => CilSignatureProvider.TypeName(_md, (TypeReferenceHandle)type.BaseType),
         HandleKind.TypeDefinition => CilSignatureProvider.TypeName(_md, (TypeDefinitionHandle)type.BaseType),
-        HandleKind.TypeSpecification => "a generic type",
         _ => null,
     };
 
+    /// <summary>How many guest base classes the definition has (through generic ones too), counted up to past the limit.</summary>
     private int Depth(TypeDefinitionHandle handle)
     {
         var depth = 0;
-        for (var type = _md.GetTypeDefinition(handle); !type.BaseType.IsNil && type.BaseType.Kind == HandleKind.TypeDefinition && depth <= MaxInheritanceDepth; depth++)
+        for (var type = _md.GetTypeDefinition(handle); depth <= MaxInheritanceDepth; depth++)
         {
-            type = _md.GetTypeDefinition((TypeDefinitionHandle)type.BaseType);
+            var baseType = type.BaseType;
+            if (!baseType.IsNil && baseType.Kind == HandleKind.TypeSpecification
+                && Sig(baseType) is GenericSig { Definition: NamedSig { Handle.Kind: HandleKind.TypeDefinition } generic })
+            {
+                baseType = generic.Handle;
+            }
+
+            if (baseType.IsNil || baseType.Kind != HandleKind.TypeDefinition)
+            {
+                break;
+            }
+
+            type = _md.GetTypeDefinition((TypeDefinitionHandle)baseType);
         }
 
         return depth;
     }
 
-    private void LinkType(TypeDefinitionHandle handle)
+    /// <summary>The guest type for a definition and type arguments, created on first use (and built later, in phases).</summary>
+    private CilType? Instance(TypeDefinitionHandle handle, ImmutableArray<CilSig> arguments)
     {
-        var definition = _md.GetTypeDefinition(handle);
-        var type = _types[handle];
-        _where = type.FullName;
-        if (Depth(handle) > MaxInheritanceDepth)
+        if (!_definitions.TryGetValue(handle, out var name))
         {
-            Problem($"its base classes go deeper than {MaxInheritanceDepth} or form a cycle.");
-        }
-        else if (!definition.BaseType.IsNil && definition.BaseType.Kind == HandleKind.TypeDefinition)
-        {
-            type.BaseType = GuestType((TypeDefinitionHandle)definition.BaseType);
-        }
-        else if (BaseName(definition) is { } baseName && CilBuiltins.Find(baseName) is { IsInterface: false } builtin)
-        {
-            type.BaseType = builtin; // a guest exception
-        }
-
-        foreach (var implementation in definition.GetInterfaceImplementations())
-        {
-            var @interface = _md.GetInterfaceImplementation(implementation).Interface;
-            if (@interface.Kind == HandleKind.TypeDefinition && GuestType((TypeDefinitionHandle)@interface) is { } guest)
-            {
-                type.Interfaces.Add(guest);
-                type.Interfaces.AddRange(guest.Interfaces.Except(type.Interfaces).ToList());
-            }
-            else if (@interface.Kind == HandleKind.TypeReference && CilBuiltins.Find(Sig(@interface).Name) is { IsInterface: true } builtin)
-            {
-                type.Interfaces.Add(builtin);
-            }
-            else if (@interface.Kind != HandleKind.TypeDefinition)
-            {
-                Problem($"it implements {Sig(@interface).Name}; scripts implement only their own interfaces for now.");
-            }
-        }
-
-        if (type.BaseType is { } baseType)
-        {
-            type.Interfaces.AddRange(baseType.Interfaces.Except(type.Interfaces).ToList());
-        }
-
-        // An enum is stored as its underlying primitive, named by its only instance field.
-        if (BaseName(definition) == "System.Enum")
-        {
-            foreach (var fieldHandle in definition.GetFields())
-            {
-                var field = _md.GetFieldDefinition(fieldHandle);
-                if ((field.Attributes & FieldAttributes.Static) == 0)
-                {
-                    type.EnumUnderlying = Slot(field.DecodeSignature(CilSignatureProvider.Instance, null)) is { IsPrimitive: true } underlying
-                        ? underlying
-                        : CilSlot.Int32;
-                }
-            }
-        }
-    }
-
-    /// <summary>Every type lists all the interfaces it implements, through its interfaces and base classes too.</summary>
-    private static void CloseInterfaces(List<CilType> types)
-    {
-        for (var changed = true; changed;)
-        {
-            changed = false;
-            foreach (var type in types)
-            {
-                var all = type.Interfaces.SelectMany(i => i.Interfaces).Concat(type.BaseType?.Interfaces ?? []).Except(type.Interfaces).ToList();
-                changed |= all.Count > 0;
-                type.Interfaces.AddRange(all);
-            }
-        }
-    }
-
-    private CilType? GuestType(TypeDefinitionHandle handle)
-    {
-        if (_types.TryGetValue(handle, out var type))
-        {
-            return type;
-        }
-
-        Problem($"it uses {CilSignatureProvider.TypeName(_md, handle)}, which scripts cannot.");
-        return null;
-    }
-
-    private void LayOutFields(TypeDefinitionHandle handle)
-    {
-        var type = _types[handle];
-        _where = type.FullName;
-        if (type.BaseType is { } baseType)
-        {
-            type.InstanceFields.AddRange(baseType.InstanceFields);
-        }
-
-        foreach (var fieldHandle in _md.GetTypeDefinition(handle).GetFields())
-        {
-            var definition = _md.GetFieldDefinition(fieldHandle);
-            if ((definition.Attributes & FieldAttributes.Literal) != 0 || (type.IsEnum && (definition.Attributes & FieldAttributes.Static) == 0))
-            {
-                continue; // constants live in the IL that uses them; an enum's value__ is the enum itself
-            }
-
-            var slot = Slot(definition.DecodeSignature(CilSignatureProvider.Instance, null)) ?? CilSlot.Object;
-            var isStatic = (definition.Attributes & FieldAttributes.Static) != 0;
-            var field = new CilField(type, _md.GetString(definition.Name), isStatic, slot)
-            {
-                Index = isStatic ? type.StaticFields.Count : type.InstanceFields.Count,
-            };
-            if ((definition.Attributes & FieldAttributes.HasFieldRVA) != 0)
-            {
-                field.Data = FieldData(definition, slot);
-            }
-
-            type.AddField(field);
-            _fields[fieldHandle] = field;
-        }
-
-        type.Statics = type.StaticFields.Select(f => f.Slot.Default()).ToArray();
-    }
-
-    /// <summary>A struct may not hold itself, directly or through other structs.</summary>
-    private void CheckNesting(CilType type, HashSet<CilType> enclosing)
-    {
-        if (!enclosing.Add(type))
-        {
-            _where = type.FullName;
-            Problem("it contains itself.");
-            return;
-        }
-
-        foreach (var field in type.InstanceFields)
-        {
-            if (field.Slot is { Kind: CilSlotKind.Struct, Guest: { } nested })
-            {
-                CheckNesting(nested, enclosing);
-            }
-        }
-
-        enclosing.Remove(type);
-    }
-
-    private byte[]? FieldData(FieldDefinition definition, CilSlot slot)
-    {
-        var size = slot.Kind switch
-        {
-            CilSlotKind.Bool or CilSlotKind.I1 or CilSlotKind.U1 => 1,
-            CilSlotKind.Char or CilSlotKind.I2 or CilSlotKind.U2 => 2,
-            CilSlotKind.I4 or CilSlotKind.U4 or CilSlotKind.R4 => 4,
-            CilSlotKind.I8 or CilSlotKind.U8 or CilSlotKind.R8 => 8,
-            CilSlotKind.Struct => _md.GetTypeDefinition(_types.First(t => t.Value == slot.Guest).Key).GetLayout().Size,
-            _ => 0,
-        };
-        var rva = definition.GetRelativeVirtualAddress();
-        var block = _pe.GetSectionData(rva);
-        if (size <= 0 || block.Length < size)
-        {
-            Problem($"the initial data of {_md.GetString(definition.Name)} is not readable.");
+            Problem($"it uses {CilSignatureProvider.TypeName(_md, handle)}, which scripts cannot.");
             return null;
         }
 
-        return block.GetContent(0, size).ToArray();
+        var definition = _md.GetTypeDefinition(handle);
+        var arity = definition.GetGenericParameters().Count;
+        if (arguments.Length != arity)
+        {
+            Problem($"it uses {name} with {arguments.Length} type arguments; it takes {arity}.");
+            return null;
+        }
+
+        var fullName = arity == 0 ? name : $"{name}<{string.Join(",", arguments.Select(a => a.Name))}>";
+        if (_types.TryGetValue(fullName, out var known))
+        {
+            return known;
+        }
+
+        if (_types.Count + _genericMethods.Count >= MaxInstantiations || fullName.Length > MaxTypeNameLength)
+        {
+            Problem($"its generic types and methods instantiate without end (more than {MaxInstantiations}, or names past {MaxTypeNameLength} characters).");
+            return null;
+        }
+
+        if (!TypeArguments(arguments))
+        {
+            return null;
+        }
+
+        var baseName = BaseName(definition);
+        var type = new CilType(fullName, baseName is "System.ValueType" or "System.Enum", (definition.Attributes & TypeAttributes.Interface) != 0)
+        {
+            Definition = handle,
+            Context = new CilGenericContext(arguments, []),
+        };
+        if (baseName == "System.Enum")
+        {
+            type.EnumUnderlying = Underlying(definition);
+        }
+
+        _types[fullName] = type;
+        _order.Add(type);
+        return type;
     }
 
-    /// <summary>What a storage location of this type is; null (with a problem) when the guest may not use the type.</summary>
-    private CilSlot? Slot(CilSig sig)
+    /// <summary>Type arguments must be types a location can hold (not void, not a ref).</summary>
+    private bool TypeArguments(ImmutableArray<CilSig> arguments)
     {
-        switch (sig)
+        foreach (var argument in arguments)
         {
-            case UnsupportedSig unsupported:
-                Problem($"{unsupported.Display}: {unsupported.Reason}.");
-                return null;
-            case PrimitiveSig { Code: PrimitiveTypeCode.Void }:
-                return null;
-            case ArraySig array:
-                return Slot(array.Element) is { } element ? Cached(sig.Name, () => CilSlot.ArrayOf(element)) : null;
-            case ByRefSig byRef:
-                return Slot(byRef.Element) is { } target ? Cached(sig.Name, () => CilSlot.ByRef(target)) : null;
-            case GenericSig generic:
-                if (_host.HostType(generic.Name) is { } hostGeneric)
+            if (Slot(argument) is not { Kind: not CilSlotKind.Address })
+            {
+                Problem($"{argument.Name} cannot be a type argument.");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>An enum is stored as its underlying primitive, named by its only instance field.</summary>
+    private CilSlot Underlying(TypeDefinition definition)
+    {
+        foreach (var fieldHandle in definition.GetFields())
+        {
+            var field = _md.GetFieldDefinition(fieldHandle);
+            if ((field.Attributes & FieldAttributes.Static) == 0
+                && field.DecodeSignature(CilSignatureProvider.Instance, null) is PrimitiveSig primitive
+                && Primitives.TryGetValue(primitive.Name, out var slot) && slot.IsPrimitive)
+            {
+                return slot;
+            }
+        }
+
+        return CilSlot.Int32;
+    }
+
+    /// <summary>Builds the type up to the phase (and what it depends on up to theirs); false on a cycle.</summary>
+    private bool Require(CilType? type, CilTypePhase phase)
+    {
+        if (type is null || type.Definition.IsNil)
+        {
+            return type is not null; // the built-in types come complete
+        }
+
+        while (type.Phase < phase)
+        {
+            if (type.Building)
+            {
+                Problem($"{type.FullName} depends on itself (a cycle of base types or interfaces).");
+                return false;
+            }
+
+            var (where, context) = (_where, _context);
+            (type.Building, _where, _context) = (true, type.FullName, type.Context);
+            try
+            {
+                switch (type.Phase)
                 {
-                    return Cached(sig.Name, () => CilSlot.HostReference(generic.Name, hostGeneric));
+                    case CilTypePhase.Created: LinkType(type); break;
+                    case CilTypePhase.Linked: LayOutFields(type); break;
+                    case CilTypePhase.LaidOut: DeclareMethods(type); break;
+                    default: BuildVirtualTable(type); break;
                 }
+            }
+            finally
+            {
+                (type.Building, _where, _context) = (false, where, context);
+            }
 
-                Problem($"{generic.Name}: generic types are not supported yet.");
-                return null;
+            type.Phase++;
         }
 
-        if (Primitives.TryGetValue(sig.Name, out var primitive))
-        {
-            return primitive;
-        }
-
-        var named = (NamedSig)sig;
-        if (named.Handle.Kind == HandleKind.TypeDefinition)
-        {
-            var handle = (TypeDefinitionHandle)named.Handle;
-            return !_attributes.Contains(handle) && GuestType(handle) is { } guest
-                ? Cached(sig.Name, () => CilSlot.GuestType(guest))
-                : null;
-        }
-
-        if (CilBuiltins.Find(named.FullName) is { } builtinType)
-        {
-            return Cached(sig.Name, () => CilSlot.GuestType(builtinType));
-        }
-
-        if (_host.HostType(named.FullName) is { } host)
-        {
-            return Cached(sig.Name, () => CilSlot.HostReference(named.FullName, host));
-        }
-
-        Problem($"it uses {named.FullName}, which scripts cannot.");
-        return null;
+        return true;
     }
-
-    private CilSlot Cached(string name, Func<CilSlot> create)
-    {
-        if (!_slots.TryGetValue(name, out var slot))
-        {
-            _slots[name] = slot = create();
-        }
-
-        return slot;
-    }
-
-    private CilSig Sig(EntityHandle handle) => handle.Kind switch
-    {
-        HandleKind.TypeDefinition => CilSignatureProvider.Instance.GetTypeFromDefinition(_md, (TypeDefinitionHandle)handle, 0),
-        HandleKind.TypeReference => CilSignatureProvider.Instance.GetTypeFromReference(_md, (TypeReferenceHandle)handle, 0),
-        HandleKind.TypeSpecification => CilSignatureProvider.Instance.GetTypeFromSpecification(_md, null, (TypeSpecificationHandle)handle, 0),
-        _ => new UnsupportedSig("a type", "it is not a type"),
-    };
 }

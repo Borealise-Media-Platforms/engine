@@ -70,6 +70,12 @@ internal sealed class CilSlot
 
     public static CilSlot HostReference(string name, Type host) => new(CilSlotKind.Object, name, host: host);
 
+    /// <summary>An instantiated host generic type (<c>System.Collections.Generic.List`1&lt;System.Int32&gt;</c>).</summary>
+    internal static CilSlot HostReference(string name, Type host, CilSlot[] arguments) => new(CilSlotKind.Object, name, host: host) { TypeArguments = arguments };
+
+    /// <summary>The type arguments of an instantiated host generic type, in order.</summary>
+    public IReadOnlyList<CilSlot> TypeArguments { get; private init; } = [];
+
     public static CilSlot GuestType(CilType type) =>
         type.EnumUnderlying ?? new(type.IsValueType ? CilSlotKind.Struct : CilSlotKind.Object, type.FullName, guest: type);
 
@@ -174,7 +180,8 @@ internal sealed class CilSlot
             return value is CilArray array && array.Element.IsAssignableTo(Element);
         }
 
-        return Host == typeof(object) || (Host is not null && Host.IsInstanceOfType(value) && value is not CilObject);
+        return Host == typeof(object)
+            || (Host is not null && Host.IsInstanceOfType(value) && value is not CilObject && (value is not ICilTyped typed || typed.TypeName == Name));
     }
 
     private bool IsAssignableTo(CilSlot target)

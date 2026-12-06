@@ -2,9 +2,21 @@
 // SPDX-License-Identifier: MIT
 // Part of MNVTEngine. Last modified 2026-12-06.
 
+using System.Reflection.Metadata;
+
 namespace MNVTEngine.Scripting.Cil;
 
-/// <summary>A class, struct, enum or interface defined by the guest assembly.</summary>
+/// <summary>How far the loader has built a type; each step needs the earlier ones of the types it depends on.</summary>
+internal enum CilTypePhase
+{
+    Created,
+    Linked,
+    LaidOut,
+    MethodsDeclared,
+    Complete,
+}
+
+/// <summary>A class, struct, enum or interface defined by the guest assembly (each instantiation of a generic one is its own).</summary>
 public sealed class CilType
 {
     private readonly Dictionary<string, CilField> _fieldsByName = new(StringComparer.Ordinal);
@@ -50,6 +62,20 @@ public sealed class CilType
     internal CilMethod? StaticConstructor { get; set; }
 
     internal bool Initialized { get; set; }
+
+    /// <summary>The definition the type was built from; nil for the built-in types.</summary>
+    internal TypeDefinitionHandle Definition { get; init; }
+
+    /// <summary>The type arguments of a generic instantiation (empty otherwise).</summary>
+    internal CilGenericContext Context { get; init; } = CilGenericContext.Empty;
+
+    internal CilTypePhase Phase { get; set; }
+
+    /// <summary>A phase of the type is being built: asking for it again is a cycle.</summary>
+    internal bool Building { get; set; }
+
+    /// <summary>Generic method definitions, instantiated when the guest calls them with type arguments.</summary>
+    internal List<MethodDefinitionHandle> GenericMethods { get; } = [];
 
     internal void AddField(CilField field)
     {
@@ -114,6 +140,8 @@ public sealed class CilField
     /// <summary>The initial bytes of an array initializer (a field with an RVA), read by RuntimeHelpers.InitializeArray.</summary>
     internal byte[]? Data { get; set; }
 
+    internal FieldDefinitionHandle Definition { get; init; }
+
     public override string ToString() => $"{DeclaringType.FullName}::{Name}";
 }
 
@@ -166,6 +194,14 @@ public sealed class CilMethod
 
     /// <summary>Name and parameter types: what an override or an interface implementation matches on.</summary>
     internal string Key { get; set; } = "";
+
+    /// <summary>Name, generic arity and parameter types with generic parameters left open: what member references match on.</summary>
+    internal string OpenKey { get; set; } = "";
+
+    internal MethodDefinitionHandle Definition { get; init; }
+
+    /// <summary>The type and method arguments its signature and body are read with.</summary>
+    internal CilGenericContext Context { get; init; } = CilGenericContext.Empty;
 
     public override string ToString() => $"{DeclaringType.FullName}::{Key}";
 }

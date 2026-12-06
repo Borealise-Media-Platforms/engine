@@ -370,5 +370,68 @@ internal static class GuestPrograms
                 }
             }
             """,
+        ["generics"] = """
+            public interface IShape<T> { T Area(); string Name { get; } }
+            public struct Pair<TFirst, TSecond>
+            {
+                public TFirst First; public TSecond Second;
+                public Pair(TFirst first, TSecond second) { First = first; Second = second; }
+                public Pair<TSecond, TFirst> Swap() => new Pair<TSecond, TFirst>(Second, First);
+                public override string ToString() => "(" + First + ", " + Second + ")";
+            }
+            public class Box<T>
+            {
+                public static int Made;
+                public T Value;
+                public Box(T value) { Value = value; Made++; }
+                public virtual string Show() => "Box " + Value;
+                public TOut Map<TOut>(System.Func<T, TOut> f) => default;
+            }
+            public class LabelBox : Box<string> { public LabelBox() : base("label") { } public override string Show() => base.Show() + "!"; }
+            public class Square : IShape<double> { public double Side; public double Area() => Side * Side; public string Name => "square"; }
+            public class Stack<T>
+            {
+                T[] items = new T[2]; int count;
+                public void Push(T item) { if (count == items.Length) { var bigger = new T[count * 2]; for (int i = 0; i < count; i++) bigger[i] = items[i]; items = bigger; } items[count++] = item; }
+                public T Pop() => items[--count];
+                public int Count => count;
+                public class Node { public T Item; }
+            }
+            public static class Program
+            {
+                static T Max<T>(T a, T b) where T : System.IComparable<T> => a.CompareTo(b) >= 0 ? a : b;
+                static void Swap<T>(ref T a, ref T b) { T t = a; a = b; b = t; }
+                static string Describe<T>(T value) => value == null ? "null" : value.ToString() + ":" + (value is int ? "int" : value is string ? "string" : "other");
+                static T Default<T>() => default(T);
+                static bool Same<T>(T a, T b) where T : class => a == b;
+                static object Boxed<T>(T value) => value;
+                static TShape Largest<TShape, TArea>(TShape a, TShape b) where TShape : IShape<TArea> where TArea : System.IComparable<TArea> =>
+                    a.Area().CompareTo(b.Area()) >= 0 ? a : b;
+                static int Total<T>(Stack<T> stack) { int n = 0; while (stack.Count > 0) { stack.Pop(); n++; } return n; }
+                public static string Run()
+                {
+                    var log = "";
+                    var p = new Pair<int, string>(3, "three");
+                    log += p + p.Swap().ToString() + ";";
+                    var ints = new Box<int>(5); var strings = new Box<string>("s"); var again = new Box<int>(6);
+                    log += Box<int>.Made + "," + Box<string>.Made + ";";
+                    log += ints.Show() + strings.Show() + new LabelBox().Show() + ";";
+                    log += Max(3, 9) + Max("pear", "apple") + Max(2.5, -1.0) + ";";
+                    int x = 1, y = 2; Swap(ref x, ref y); log += x + "" + y + ";";
+                    var a = new Pair<int, int>(1, 2); var b = new Pair<int, int>(3, 4); Swap(ref a, ref b); log += a.First + ";";
+                    log += Describe(4) + Describe("four") + Describe<object>(null) + Describe(4.5) + ";";
+                    log += Default<int>() + (Default<string>() == null ? "null" : "x") + Default<Pair<int, bool>>().Second + ";";
+                    log += Same("a", "a") + ";" + Boxed(7).Equals(7) + Boxed(true) + Boxed('c') + ";";
+                    var big = Largest<Square, double>(new Square { Side = 2 }, new Square { Side = 3 });
+                    log += big.Side + big.Name + ";";
+                    var stack = new Stack<string>(); for (int i = 0; i < 5; i++) stack.Push("i" + i);
+                    log += stack.Pop() + Total(stack) + ";";
+                    var node = new Stack<int>.Node { Item = 8 }; log += node.Item + ";";
+                    object o = ints; log += (o is Box<int>) + "" + (o is Box<string>) + ";";
+                    IShape<double> shape = big; log += shape.Area() + ";";
+                    return log;
+                }
+            }
+            """,
     };
 }

@@ -46,18 +46,30 @@ internal sealed record NamedSig(string FullName, EntityHandle Handle) : CilSig
 
 internal sealed record ArraySig(CilSig Element) : CilSig
 {
-    public override string Name => Element.Name + "[]";
+    public override string Name { get; } = Element.Name + "[]";
 }
 
 internal sealed record ByRefSig(CilSig Element) : CilSig
 {
-    public override string Name => Element.Name + "&";
+    public override string Name { get; } = Element.Name + "&";
 }
 
-/// <summary>An instantiated generic type (<c>System.ReadOnlySpan`1&lt;System.Char&gt;</c>): usable only as a host type the host names.</summary>
-internal sealed record GenericSig(string Display) : CilSig
+/// <summary>An instantiated generic type (<c>System.Collections.Generic.List`1&lt;System.Int32&gt;</c>).</summary>
+internal sealed record GenericSig(CilSig Definition, ImmutableArray<CilSig> Arguments) : CilSig
 {
-    public override string Name => Display;
+    public override string Name { get; } = $"{Definition.Name}<{string.Join(",", Arguments.Select(a => a.Name))}>";
+}
+
+/// <summary>A generic parameter left open: <c>!0</c> of the declaring type, <c>!!0</c> of the method.</summary>
+internal sealed record GenericParameterSig(int Index, bool OfMethod) : CilSig
+{
+    public override string Name => OfMethod ? $"!!{Index}" : $"!{Index}";
+}
+
+/// <summary>The type arguments signatures are decoded with: generic parameters become them.</summary>
+internal sealed record CilGenericContext(ImmutableArray<CilSig> Type, ImmutableArray<CilSig> Method)
+{
+    public static CilGenericContext Empty { get; } = new([], []);
 }
 
 /// <summary>Something the sandbox cannot run (yet), with why.</summary>
@@ -118,13 +130,14 @@ internal sealed class CilSignatureProvider : ISignatureTypeProvider<CilSig, obje
         new UnsupportedSig("delegate*", "function pointers are not allowed");
 
     public CilSig GetGenericInstantiation(CilSig genericType, ImmutableArray<CilSig> typeArguments) =>
-        new GenericSig($"{genericType.Name}<{string.Join(",", typeArguments.Select(a => a.Name))}>");
+        genericType is UnsupportedSig ? genericType : typeArguments.FirstOrDefault(a => a is UnsupportedSig) ?? new GenericSig(genericType, typeArguments);
 
+    /// <summary>Without a context (a member reference's own signature) parameters stay open, which is how members are matched.</summary>
     public CilSig GetGenericMethodParameter(object? genericContext, int index) =>
-        new UnsupportedSig($"!!{index}", "generic methods are not supported yet");
+        genericContext is CilGenericContext context && (uint)index < (uint)context.Method.Length ? context.Method[index] : new GenericParameterSig(index, OfMethod: true);
 
     public CilSig GetGenericTypeParameter(object? genericContext, int index) =>
-        new UnsupportedSig($"!{index}", "generic types are not supported yet");
+        genericContext is CilGenericContext context && (uint)index < (uint)context.Type.Length ? context.Type[index] : new GenericParameterSig(index, OfMethod: false);
 
     public CilSig GetModifiedType(CilSig modifier, CilSig unmodifiedType, bool isRequired) => unmodifiedType;
 

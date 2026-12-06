@@ -13,8 +13,8 @@ public sealed class SandboxTests
     [InlineData("System.Environment.Exit(1);", "System.Environment::Exit(System.Int32)")]
     [InlineData("var t = new System.Threading.Thread(Run);", "delegates")]
     [InlineData("var m = typeof(Program).GetMethods();", "reflection")]
-    [InlineData("var l = new System.Collections.Generic.List<int>();", "generic types are not supported yet")]
-    [InlineData("System.Func<int, int> f = x => x + 1;", "generic types are not supported yet")]
+    [InlineData("var w = new System.WeakReference<object>(null);", "System.WeakReference`1<System.Object>")]
+    [InlineData("System.Func<int, int> f = x => x + 1;", "delegates")]
     [InlineData("unsafe { int* p = stackalloc int[4]; p[0] = 1; }", "localloc")]
     [InlineData("var h = System.Runtime.InteropServices.Marshal.AllocHGlobal(10);", "System.Runtime.InteropServices.Marshal::AllocHGlobal(System.Int32)")]
     [InlineData("var x = GetTickCount();", "native code")]
@@ -35,6 +35,17 @@ public sealed class SandboxTests
         var rejected = Assert.Throws<CilVerificationException>(() => Guest.Load(source));
 
         Assert.Contains(rejected.Problems, p => p.Contains(named, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("public class C<T> { public static void Grow() => C<C<T>>.Grow(); } public static class Program { public static void Run() => C<int>.Grow(); }")]
+    [InlineData("public struct P<A, B> { } public static class G<T> { public static void Grow() => G<P<T, T>>.Grow(); } public static class Program { public static void Run() => G<int>.Grow(); }")]
+    [InlineData("public static class Program { static void Grow<T>() => Grow<T[]>(); public static void Run() => Grow<int>(); }")]
+    public void GenericsThatInstantiateWithoutEnd_AreRejected(string source)
+    {
+        var rejected = Assert.Throws<CilVerificationException>(() => Guest.Load(source));
+
+        Assert.Contains(rejected.Problems, p => p.Contains("instantiate without end", StringComparison.Ordinal));
     }
 
     [Theory]

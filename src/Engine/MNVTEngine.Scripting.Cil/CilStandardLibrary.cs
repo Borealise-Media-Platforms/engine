@@ -29,6 +29,7 @@ internal static class CilStandardLibrary
         AddFormatting(host);
         AddMath(host);
         AddCharSpans(host);
+        AddComparisons(host);
         host.Method("System.Threading.Monitor::Enter(System.Object,System.Boolean&)", c => { c.Object(0); c.Store(1, CilValue.Bool(true)); return default; })
             .Method("System.Threading.Monitor::Exit(System.Object)", c => { c.Object(0); return default; }); // one thread: lock only marks the block
         host.Method("System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(System.Array,System.RuntimeFieldHandle)", InitializeArray);
@@ -80,6 +81,25 @@ internal static class CilStandardLibrary
     /// <summary>
     /// <c>text + c</c> compiles to string.Concat over ReadOnlySpan&lt;char&gt;; such a span is held as the string it views.
     /// </summary>
+    /// <summary>
+    /// IComparable&lt;T&gt; and IEquatable&lt;T&gt; of primitives and strings, which generic code calls through constraints.
+    /// Strings compare ordinally, as everywhere in the sandbox.
+    /// </summary>
+    private static void AddComparisons(CilHost host)
+    {
+        host.Type("System.IComparable`1", typeof(IComparable))
+            .Type("System.IEquatable`1", typeof(IComparable))
+            .Method("System.IComparable`1::CompareTo(!0)", c => CilValue.I4(Compare(c.Object(0), CilCall.AsObject(c[1], c.Type!.TypeArguments[0]))))
+            .Method("System.IEquatable`1::Equals(!0)", c => CilValue.Bool(Compare(c.Object(0), CilCall.AsObject(c[1], c.Type!.TypeArguments[0])) == 0 && c.Object(0).Equals(CilCall.AsObject(c[1], c.Type!.TypeArguments[0]))));
+    }
+
+    private static int Compare(object self, object? other) => (self, other) switch
+    {
+        (string a, _) => string.CompareOrdinal(a, other as string),
+        (IComparable a, _) when other is null || a.GetType() == other.GetType() => a.CompareTo(other),
+        _ => throw CilFault.InvalidCast(other, self.GetType().FullName!),
+    };
+
     private static void AddCharSpans(CilHost host)
     {
         const string Span = "System.ReadOnlySpan`1<System.Char>";

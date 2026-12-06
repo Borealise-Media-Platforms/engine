@@ -104,6 +104,7 @@ public sealed class FaultTests
     [InlineData("structs")]
     [InlineData("enums and switches")]
     [InlineData("exceptions")]
+    [InlineData("generics")]
     public async Task CorruptedAssemblies_NeverEscapeTheSandbox(string program)
     {
         var original = Guest.Compile(GuestPrograms.All[program]);

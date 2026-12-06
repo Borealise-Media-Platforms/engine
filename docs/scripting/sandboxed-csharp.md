@@ -41,6 +41,9 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   (implicit and explicit), overriding `ToString`, `Equals` and `GetHashCode`, static fields and static constructors.
 - Single-dimensional arrays (array initializers too), `ref`, `out` and `ref` locals, boxing, `is`, `as`, casts,
   `switch` on numbers and strings, checked and unchecked arithmetic.
+- Generic classes, structs, interfaces and methods of its own, with constraints (`where T : IComparable<T>`).
+  Each set of type arguments is its own type, as in the runtime: `Box<int>` and `Box<string>` keep separate statics,
+  and `is Box<int>` is false for a `Box<string>`. Host generic types are usable where the host binds them.
 - `throw`, `try`/`catch` (with `when` filters), `finally`, `using` and `lock`. The common exceptions are built in
   (`Exception`, `InvalidOperationException`, `ArgumentException` and its kinds, `NotSupportedException`,
   `FormatException`, `KeyNotFoundException`, the arithmetic ones and the runtime's `NullReferenceException`,
@@ -59,7 +62,9 @@ Rejected when the assembly loads:
 | P/Invoke, `extern`, pointers, `stackalloc`, function pointers, `calli` | memory safety |
 | Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
 | Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
-| Generic types and methods (`List<T>`), delegates and lambdas, `async` | not supported yet |
+| Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
+| Host generic types the host does not bind (`List<T>` for now) | the allowlist |
+| Delegates and lambdas, `async` | not supported yet |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
 ## Semantics
@@ -88,6 +93,10 @@ The loader checks, before any guest code runs:
 
 - every token resolves to a guest member or a host binding of the right kind (a static field is never read as an
   instance field);
+- every signature's counts fit in its blob before it is decoded, so a corrupt one cannot make the loader allocate
+  without bound;
+- generic code is checked per instantiation; at most 1,024 instantiations and 4 MB of IL with them, so generic code
+  that asks for new instantiations without end (`C<T>` using `C<C<T>>`) is rejected quickly;
 - every path through a method keeps a consistent stack depth, never underflows or outgrows `.maxstack`, returns
   with exactly the return value, and never runs off the end;
 - local, argument and branch indexes are in range; switch tables and method sizes are bounded.

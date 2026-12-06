@@ -25,4 +25,11 @@ internal readonly struct CilInstruction(ILOpCode code, long number, object? oper
 }
 
 /// <summary>A call to a host method: its binding, how many values it takes (with <c>this</c>), whether it returns one.</summary>
-internal sealed record CilHostCall(CilBinding Binding, string Key, int ArgumentCount, bool HasThis, bool Returns, string DeclaringType);
+internal sealed record CilHostCall(CilBinding Binding, string Key, int ArgumentCount, bool HasThis, bool Returns, string DeclaringType)
+{
+    /// <summary>The instantiated host generic type the method is called on (its type arguments with it); null otherwise.</summary>
+    public CilSlot? Type { get; init; }
+
+    /// <summary>The type arguments of a generic host method.</summary>
+    public CilSlot[] MethodArguments { get; init; } = [];
+}

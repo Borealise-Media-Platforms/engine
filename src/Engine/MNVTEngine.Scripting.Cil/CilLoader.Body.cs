@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of MNVTEngine. Last modified 2026-12-06.
 
+using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 
@@ -14,9 +15,9 @@ internal sealed partial class CilLoader
 
     private readonly Dictionary<int, string> _strings = [];
 
-    private void DecodeBody(MethodDefinitionHandle handle, CilMethod method)
+    private void DecodeBody(CilMethod method)
     {
-        var definition = _md.GetMethodDefinition(handle);
+        var definition = _md.GetMethodDefinition(method.Definition);
         if (definition.RelativeVirtualAddress == 0)
         {
             if (!method.IsAbstract)
@@ -35,10 +36,11 @@ internal sealed partial class CilLoader
             return;
         }
 
+        _loadedCode += body.Size;
         method.MaxStack = body.MaxStack;
         if (!body.LocalSignature.IsNil)
         {
-            var locals = _md.GetStandaloneSignature(body.LocalSignature).DecodeLocalSignature(CilSignatureProvider.Instance, null);
+            var locals = _md.GetStandaloneSignature(body.LocalSignature).DecodeLocalSignature(CilSignatureProvider.Instance, _context);
             method.Locals = locals.Length <= MaxLocalsOrStack ? locals.Select(l => Slot(l) ?? CilSlot.Object).ToArray() : [];
         }
 
@@ -293,16 +295,32 @@ internal sealed partial class CilLoader
 
     private object? ResolveMethod(ILOpCode op, EntityHandle token)
     {
-        if (token.Kind == HandleKind.MethodDefinition)
-        {
-            return _methods.TryGetValue((MethodDefinitionHandle)token, out var method)
-                ? method
-                : Refuse($"it calls {CilSignatureProvider.TypeName(_md, _md.GetMethodDefinition((MethodDefinitionHandle)token).GetDeclaringType())}, which scripts cannot.");
-        }
-
+        var arguments = ImmutableArray<CilSig>.Empty;
         if (token.Kind == HandleKind.MethodSpecification)
         {
-            return Refuse($"it calls a generic method ({Describe(_md.GetMethodSpecification((MethodSpecificationHandle)token).Method)}); generic methods are not supported yet.");
+            var specification = _md.GetMethodSpecification((MethodSpecificationHandle)token);
+            arguments = specification.DecodeSignature(CilSignatureProvider.Instance, _context);
+            if (arguments.IsEmpty || !TypeArguments(arguments))
+            {
+                return Refuse("it calls a generic method without usable type arguments.");
+            }
+
+            token = specification.Method;
+        }
+
+        if (token.Kind == HandleKind.MethodDefinition)
+        {
+            var handle = (MethodDefinitionHandle)token;
+            var owner = _md.GetMethodDefinition(handle).GetDeclaringType();
+            if (!arguments.IsEmpty && _md.GetTypeDefinition(owner).GetGenericParameters().Count == 0
+                && Instance(owner, []) is { } type && Require(type, CilTypePhase.MethodsDeclared) && type.GenericMethods.Contains(handle))
+            {
+                return GenericMethod(type, handle, arguments);
+            }
+
+            return arguments.IsEmpty && _methods.TryGetValue(handle, out var method)
+                ? method
+                : Refuse($"it calls {CilSignatureProvider.TypeName(_md, owner)}::{_md.GetString(_md.GetMethodDefinition(handle).Name)}, which scripts cannot.");
         }
 
         if (token.Kind != HandleKind.MemberReference)
@@ -318,8 +336,19 @@ internal sealed partial class CilLoader
 
         var signature = reference.DecodeMethodSignature(CilSignatureProvider.Instance, null);
         var name = _md.GetString(reference.Name);
-        var key = $"{name}({string.Join(",", signature.ParameterTypes.Select(p => p.Name))})";
-        var declaring = Sig(reference.Parent).Name;
+        var parent = Sig(reference.Parent);
+        if (parent is GenericSig { Definition: NamedSig { Handle.Kind: HandleKind.TypeDefinition } })
+        {
+            return GuestMember(parent, OpenKey(name, signature), arguments);
+        }
+
+        if (signature.GenericParameterCount != arguments.Length)
+        {
+            return Refuse($"it calls {parent.Name}::{name} with the wrong number of type arguments.");
+        }
+
+        var key = OpenKey(name, signature);
+        var declaring = parent.Name;
         if (CilBuiltins.Find(declaring) is { } builtin)
         {
             for (var type = builtin; type is not null; type = type.BaseType)
@@ -333,17 +362,49 @@ internal sealed partial class CilLoader
             return Refuse($"it calls {declaring}::{key}, which scripts cannot.");
         }
 
-        var binding = _host.Binding($"{declaring}::{key}");
+        var hostType = parent is GenericSig generic ? GenericSlot(generic) : null;
+        if (parent is GenericSig && hostType is null)
+        {
+            return null;
+        }
+
+        var binding = _host.Binding($"{declaring}::{key}") ?? (parent is GenericSig open ? _host.Binding($"{open.Definition.Name}::{key}") : null);
         if (binding is null || binding.IsField)
         {
-            return Refuse(reference.Parent.Kind == HandleKind.TypeSpecification
-                ? $"it calls {declaring}::{key}; generic types are not supported yet."
-                : $"it calls {declaring}::{key}, which scripts cannot.");
+            return Refuse($"it calls {declaring}::{key}, which scripts cannot.");
         }
 
         var returns = !(signature.ReturnType is PrimitiveSig { Code: PrimitiveTypeCode.Void });
         var hasThis = signature.Header.IsInstance;
-        return new CilHostCall(binding, key, signature.ParameterTypes.Length + (hasThis ? 1 : 0), hasThis, returns || op == ILOpCode.Newobj, declaring);
+        return new CilHostCall(binding, key, signature.ParameterTypes.Length + (hasThis ? 1 : 0), hasThis, returns || op == ILOpCode.Newobj, declaring)
+        {
+            Type = hostType,
+            MethodArguments = arguments.Select(a => Slot(a)!).ToArray(),
+        };
+    }
+
+    /// <summary>A method of an instantiated guest generic type, matched by name and open signature.</summary>
+    private object? GuestMember(CilSig parent, string openKey, ImmutableArray<CilSig> arguments)
+    {
+        if (Slot(parent)?.Guest is not { } type || !Require(type, CilTypePhase.MethodsDeclared))
+        {
+            return null;
+        }
+
+        if (arguments.IsEmpty)
+        {
+            return type.MethodList.Find(m => m.OpenKey == openKey) ?? Refuse($"it calls {type.FullName}::{openKey}, which does not exist.");
+        }
+
+        foreach (var handle in type.GenericMethods)
+        {
+            if (OpenKey(_md.GetString(_md.GetMethodDefinition(handle).Name), _md.GetMethodDefinition(handle).DecodeSignature(CilSignatureProvider.Instance, null)) == openKey)
+            {
+                return GenericMethod(type, handle, arguments);
+            }
+        }
+
+        return Refuse($"it calls {type.FullName}::{openKey}, which does not exist.");
     }
 
     private object? ResolveField(ILOpCode op, EntityHandle token)
@@ -352,6 +413,17 @@ internal sealed partial class CilLoader
         if (token.Kind == HandleKind.FieldDefinition && _fields.TryGetValue((FieldDefinitionHandle)token, out var field))
         {
             return field.IsStatic == wantsStatic ? field : Refuse($"it uses {field} as a{(wantsStatic ? " static" : "n instance")} field.");
+        }
+
+        if (token.Kind == HandleKind.MemberReference
+            && _md.GetMemberReference((MemberReferenceHandle)token) is { Parent.Kind: HandleKind.TypeSpecification } member
+            && Sig(member.Parent) is GenericSig { Definition: NamedSig { Handle.Kind: HandleKind.TypeDefinition } } parent)
+        {
+            var name = _md.GetString(member.Name);
+            return Slot(parent)?.Guest is { } type && Require(type, CilTypePhase.LaidOut)
+                && type.InstanceFields.Concat(type.StaticFields).FirstOrDefault(f => f.DeclaringType == type && f.Name == name) is { } generic
+                ? generic.IsStatic == wantsStatic ? generic : Refuse($"it uses {generic} as a{(wantsStatic ? " static" : "n instance")} field.")
+                : Refuse($"it uses the field {parent.Name}::{name}, which does not exist.");
         }
 
         if (token.Kind == HandleKind.MemberReference && op == ILOpCode.Ldsfld)

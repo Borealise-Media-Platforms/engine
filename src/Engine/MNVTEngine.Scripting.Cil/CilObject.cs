@@ -37,6 +37,16 @@ public sealed class CilObject
     public override string ToString() => Type.FullName;
 }
 
+/// <summary>
+/// A host object of an instantiated generic type (a <c>List&lt;int&gt;</c>), which knows its type arguments so that a cast
+/// to <c>List&lt;string&gt;</c> fails as it does in the runtime.
+/// </summary>
+public interface ICilTyped
+{
+    /// <summary>The full name of the type the guest created, as signatures spell it.</summary>
+    string TypeName { get; }
+}
+
 /// <summary>A guest array: a single-dimensional, zero-based vector of one element type.</summary>
 public sealed class CilArray
 {

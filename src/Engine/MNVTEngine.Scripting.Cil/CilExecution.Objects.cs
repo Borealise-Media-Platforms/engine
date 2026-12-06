@@ -214,7 +214,7 @@ internal sealed partial class CilExecution
     {
         try
         {
-            return host.Binding.Function(new CilCall(this, values, raw));
+            return host.Binding.Function(new CilCall(this, values, raw, host));
         }
         catch (ArgumentException exception)
         {
