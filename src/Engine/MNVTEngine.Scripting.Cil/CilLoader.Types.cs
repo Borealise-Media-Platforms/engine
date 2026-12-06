@@ -76,6 +76,7 @@ internal sealed partial class CilLoader
             {
                 Index = isStatic ? type.StaticFields.Count : type.InstanceFields.Count,
                 Definition = fieldHandle,
+                Attributes = AttributeNames(definition.GetCustomAttributes()),
             };
             if ((definition.Attributes & FieldAttributes.HasFieldRVA) != 0)
             {
@@ -236,6 +237,18 @@ internal sealed partial class CilLoader
     }
 
     /// <summary>A type token as the current method or type reads it (its generic parameters are its type arguments).</summary>
+    /// <summary>The full names of the attributes on a member (<c>Game.SyncedAttribute</c>): metadata a host may read, never run.</summary>
+    private string[] AttributeNames(CustomAttributeHandleCollection attributes) => [.. attributes.Select(handle =>
+    {
+        var constructor = _md.GetCustomAttribute(handle).Constructor;
+        return constructor.Kind switch
+        {
+            HandleKind.MethodDefinition => CilSignatureProvider.TypeName(_md, _md.GetMethodDefinition((MethodDefinitionHandle)constructor).GetDeclaringType()),
+            HandleKind.MemberReference => Sig(_md.GetMemberReference((MemberReferenceHandle)constructor).Parent).Name,
+            _ => "",
+        };
+    })];
+
     private CilSig Sig(EntityHandle handle) => handle.Kind switch
     {
         HandleKind.TypeDefinition => CilSignatureProvider.Instance.GetTypeFromDefinition(_md, (TypeDefinitionHandle)handle, 0),

@@ -142,6 +142,9 @@ public sealed class CilField
 
     internal FieldDefinitionHandle Definition { get; init; }
 
+    /// <summary>The full names of the field's attributes.</summary>
+    public IReadOnlyList<string> Attributes { get; init; } = [];
+
     public override string ToString() => $"{DeclaringType.FullName}::{Name}";
 }
 
@@ -171,6 +174,9 @@ public sealed class CilMethod
     public bool IsConstructor => Name is ".ctor" or ".cctor";
 
     public IReadOnlyList<string> Parameters => ParameterSlots.Select(p => p.Name).ToList();
+
+    /// <summary>The full names of the method's attributes.</summary>
+    public IReadOnlyList<string> Attributes { get; init; } = [];
 
     internal CilSlot[] ParameterSlots { get; set; } = [];
 

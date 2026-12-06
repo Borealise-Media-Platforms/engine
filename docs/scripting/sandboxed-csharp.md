@@ -82,6 +82,28 @@ Rejected when the assembly loads:
 | Host generic types the host does not bind (LINQ, `IEnumerable<T>` of the guest's own) | the allowlist |
 | Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
 
+## Networking
+
+Scripts of a multiplayer world run on every player's machine; the owner of an object decides its state and the
+others mirror it. `CilSyncShape` gives a game what of a guest class travels, by attributes the game names (the
+loader keeps attribute names on fields and methods, `CilField.Attributes`, `CilMethod.Attributes`, and never runs
+them):
+
+```csharp
+var shape = CilSyncShape.Of(type, "Game.SyncedAttribute", "Game.NetworkCallableAttribute");
+byte[] state = shape.WriteState(door);                      // the owner, when its synced fields change
+shape.TryReadState(mirror, state);                          // everyone else; false, and nothing changes, if malformed
+byte[] call = shape.WriteCall(knock, CilValue.I4(3));       // ask for a callable method to run elsewhere
+if (shape.TryReadCall(call, out var method, out var args)) module.Invoke(method!, [CilValue.Ref(door), .. args]);
+```
+
+- Synced fields and callable parameters are numbers, bools, chars, enums, strings and arrays of them; anything else,
+  a static callable or one returning a value rejects the shape with `CilVerificationException`.
+- The bytes carry no names: both sides load the same assembly, fields go in declaration order (inherited first),
+  callables by index. Strings and arrays are bounded (`maxLength`, 4,096 by default) and a length never claims more
+  than the bytes left, so a hostile message cannot make the reader allocate.
+- The game's transport decides who may send what: only the owner's state, calls at a bounded rate and size.
+
 ## Semantics
 
 - Results match the runtime's exactly: the conformance tests run each guest program both compiled and interpreted,

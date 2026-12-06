@@ -47,6 +47,7 @@ internal sealed partial class CilLoader
             IsAbstract = (definition.Attributes & MethodAttributes.Abstract) != 0,
             Definition = handle,
             Context = new CilGenericContext(type.Context.Type, arguments),
+            Attributes = AttributeNames(definition.GetCustomAttributes()),
         };
         var (where, context) = (_where, _context);
         (_where, _context) = ($"{type.FullName}::{method.Name}", method.Context);
