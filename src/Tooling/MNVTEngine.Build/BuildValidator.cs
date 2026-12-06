@@ -317,7 +317,7 @@ public static class BuildValidator
         }
     }
 
-    private static string[] References(string assembly)
+    internal static string[] References(string assembly)
     {
         using var pe = new PEReader(File.OpenRead(assembly));
         if (!pe.HasMetadata)

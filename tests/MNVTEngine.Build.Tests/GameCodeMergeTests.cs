@@ -15,22 +15,23 @@ public sealed class GameCodeMergeTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void Inputs_AreTheGamesAssemblyFirst_ThenItsOwnLibraries_NotTheShippedOnesNorNativeOnes()
+    public void Inputs_AreTheGamesAssemblyFirst_ThenTheLibrariesItUses_NotTheShippedOnesNorOthersNorNativeOnes()
     {
         var scripts = Directory.CreateDirectory(Path.Combine(_root, "Scripts")).FullName;
         var managed = Directory.CreateDirectory(Path.Combine(_root, "Managed")).FullName;
-        var library = typeof(GameCodeMergeTests).Assembly.Location; // any .NET assembly
-        File.Copy(library, Path.Combine(scripts, "Game.Code.dll"));
-        File.Copy(library, Path.Combine(scripts, "Game.Library.dll"));
-        File.Copy(library, Path.Combine(scripts, "MNVTEngine.Core.dll"));
-        File.Copy(library, Path.Combine(managed, "MNVTEngine.Core.dll"));
+        Assembly("Game.Code", new Version(1, 0), Path.Combine(scripts, "Game.Code.dll"), "Game.Library", "MNVTEngine.Core", "native");
+        Assembly("Game.Library", new Version(1, 0), Path.Combine(scripts, "Game.Library.dll"), "Game.Deep");
+        Assembly("Game.Deep", new Version(1, 0), Path.Combine(scripts, "Game.Deep.dll"));
+        Assembly("MNVTEngine.Physics3D", new Version(1, 0), Path.Combine(scripts, "MNVTEngine.Physics3D.dll")); // built, never used
+        Assembly("MNVTEngine.Core", new Version(1, 0), Path.Combine(scripts, "MNVTEngine.Core.dll"));
+        File.Copy(Path.Combine(scripts, "MNVTEngine.Core.dll"), Path.Combine(managed, "MNVTEngine.Core.dll"));
         var native = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "runtimes"), "*", SearchOption.AllDirectories)
             .First(f => f.Contains($"{Path.DirectorySeparatorChar}native{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
         File.Copy(native, Path.Combine(scripts, "native.dll")); // a package's native library, not a .NET assembly
 
         var inputs = GameCodeMerge.Inputs(scripts, "Game.Code", managed).Select(Path.GetFileName);
 
-        Assert.Equal(["Game.Code.dll", "Game.Library.dll"], inputs);
+        Assert.Equal(["Game.Code.dll", "Game.Deep.dll", "Game.Library.dll"], inputs);
     }
 
     [Fact]
@@ -59,11 +60,16 @@ public sealed class GameCodeMergeTests : IDisposable
         Assert.Equal(typeof(MergedMarker), type);
     }
 
-    /// <summary>A minimal library with one type, as a host or a game's code.</summary>
-    private static void Assembly(string name, Version version, string path)
+    /// <summary>A minimal library with one type, as a host or a game's code, referencing <paramref name="references"/>.</summary>
+    private static void Assembly(string name, Version version, string path, params string[] references)
     {
         using var assembly = Mono.Cecil.AssemblyDefinition.CreateAssembly(new Mono.Cecil.AssemblyNameDefinition(name, version), name, Mono.Cecil.ModuleKind.Dll);
         var module = assembly.MainModule;
+        foreach (var reference in references)
+        {
+            module.AssemblyReferences.Add(new Mono.Cecil.AssemblyNameReference(reference, new Version(1, 0)));
+        }
+
         module.Types.Add(new Mono.Cecil.TypeDefinition(name, "Marker", Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class, module.TypeSystem.Object));
         assembly.Write(path);
     }

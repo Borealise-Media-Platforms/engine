@@ -71,9 +71,26 @@ public static class GameCodeMerge
     /// <summary>The scripts assembly, then every other .NET assembly of the scripts' output the game does not ship (native ones are not merged).</summary>
     public static List<string> Inputs(string scriptsOutput, string assemblyName, string managedFolder)
     {
+        // Only what the game's code references, itself or through a library it brings: the scripts build (dotnet build
+        // -o) puts every project of its graph in that folder, engine modules the game does not use and theirs included.
         var main = Path.Combine(scriptsOutput, assemblyName + ".dll");
-        return [main, .. Directory.EnumerateFiles(scriptsOutput, "*.dll").Order(StringComparer.Ordinal)
-            .Where(f => !f.Equals(main, StringComparison.OrdinalIgnoreCase) && !File.Exists(Path.Combine(managedFolder, Path.GetFileName(f))) && IsAssembly(f))];
+        var libraries = new SortedSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<string>([main]);
+        while (pending.TryDequeue(out var assembly))
+        {
+            foreach (var reference in BuildValidator.References(assembly))
+            {
+                var file = Path.Combine(scriptsOutput, reference + ".dll");
+                if (!file.Equals(main, StringComparison.OrdinalIgnoreCase) && !libraries.Contains(file) && File.Exists(file)
+                    && !File.Exists(Path.Combine(managedFolder, reference + ".dll")) && IsAssembly(file))
+                {
+                    libraries.Add(file);
+                    pending.Enqueue(file);
+                }
+            }
+        }
+
+        return [main, .. libraries];
     }
 
     private static bool IsAssembly(string file)
