@@ -27,31 +27,11 @@
     <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
 
-  <!--
-    The gameplay engine assemblies, discovered automatically: every engine project is referenced, then the backend,
-    host, rendering and development-tool projects are removed. A new gameplay module is picked up without editing this
-    list; a new backend/host module is the only thing that needs a line added below. PrivateAssets=all: their outputs
-    are bundled here (see BundleEngineAssemblies), not re-exported as package dependencies.
-  -->
+  <!-- The gameplay engine assemblies (GameplayReferences.props). PrivateAssets=all: their outputs are bundled here
+       (see BundleEngineAssemblies), not re-exported as package dependencies. -->
+  <Import Project="../GameplayReferences.props" />
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../Engine/**/MNVTEngine.*.csproj" PrivateAssets="all" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Audio.OpenAL/MNVTEngine.Audio.OpenAL.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Browser.Host/MNVTEngine.Browser.Host.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.CrashHandler/MNVTEngine.CrashHandler.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.DebugUI/MNVTEngine.DebugUI.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameAssemblies/MNVTEngine.GameAssemblies.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameHost/MNVTEngine.GameHost.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.GameHost.Android/MNVTEngine.GameHost.Android.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Galaxy.Server/MNVTEngine.Galaxy.Server.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan/MNVTEngine.Graphics.Vulkan.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.Vulkan.ShaderCompiler/MNVTEngine.Graphics.Vulkan.ShaderCompiler.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Graphics.WebGL/MNVTEngine.Graphics.WebGL.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Platform/MNVTEngine.Platform.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Platform.Web/MNVTEngine.Platform.Web.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.WebHost/MNVTEngine.WebHost.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.Runtime/MNVTEngine.Runtime.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.World2D.Rendering/MNVTEngine.World2D.Rendering.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../../Engine/MNVTEngine.World3D.Rendering/MNVTEngine.World3D.Rendering.csproj" />
+    <ProjectReference Update="@(ProjectReference)" PrivateAssets="all" />
   </ItemGroup>
 
   <Target Name="BundleEngineAssemblies">

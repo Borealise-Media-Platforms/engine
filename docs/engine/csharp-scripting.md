@@ -12,13 +12,16 @@ Game components are written in C# in a class library that belongs to the project
 ```xml
 <!-- Scripts/MyGame.Scripts.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="<engine>/src/Sdk/GameplayReferences.props" />
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Engine\MNVTEngine.Scenes\MNVTEngine.Scenes.csproj" Private="false" />
+    <ProjectReference Update="@(ProjectReference)" Private="false" />
   </ItemGroup>
 </Project>
 ```
 
-- **What game code references:** only the gameplay API (`MNVTEngine.Scenes` and what it exposes). The editor, ImGui and graphics backends are not available to game code.
+- **What game code references:** only the gameplay API: from the engine's source tree, the projects
+  `src/Sdk/GameplayReferences.props` lists; with an installed engine, the `MNVTEngine.Sdk` package, which bundles the
+  same ones. The editor, ImGui and graphics backends are not available to game code.
 - **Path rules:** the scripts project path must stay inside the project folder.
 - **Build output:** `Library/ScriptAssemblies/` (gitignored). A source stamp there records which sources were built.
 - Every public, non-abstract `Component` subclass with a public parameterless constructor is registered automatically. No attribute is needed: a component is saved under its full type name (`Namespace.Class`). After renaming or moving a class, add `[ComponentAlias("Old.Namespace.OldName")]` and scenes saved under the old name still load, and they are saved under the new name from then on. `[ComponentId("...")]` fixes the id explicitly; you rarely need it.

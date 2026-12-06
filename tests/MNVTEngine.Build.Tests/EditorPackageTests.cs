@@ -152,7 +152,7 @@ public sealed class EditorPackageTests : IDisposable
         var reloaded = GameProject.Load(project.ProjectFile);
         Assert.Equal("Scripts/Game.Scripts.csproj", reloaded.Scripts!.Project);
         Assert.Equal("Editor/Game.Editor.csproj", reloaded.Scripts.EditorProject);
-        Assert.Contains("MNVTEngine.World2D", File.ReadAllText(Path.Combine(project.RootDirectory, "Scripts", "Game.Scripts.csproj")), StringComparison.Ordinal);
+        Assert.Contains("src/Sdk/GameplayReferences.props", File.ReadAllText(Path.Combine(project.RootDirectory, "Scripts", "Game.Scripts.csproj")), StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(project.RootDirectory, "Scripts", "Kit", "KitComponent.cs")));
     }
 

@@ -47,7 +47,7 @@ A template is a folder with a `template.json` file (`id`, `description`). Two ki
 - In file names: `__Name__` and `__Identifier__`.
 - In text files: `{{Name}}`, `{{Identifier}}` and `{{EngineRoot}}`.
 
-The C# scripts project of `basic-2d` references the engine's gameplay assemblies through `{{EngineRoot}}`, so a new project can live anywhere on disk.
+The C# scripts project of `basic-2d` references the engine's gameplay assemblies (`src/Sdk/GameplayReferences.props`, the set `MNVTEngine.Sdk` bundles) through `{{EngineRoot}}`, so a new project can live anywhere on disk.
 
 ## Visual Studio and the engine SDK
 

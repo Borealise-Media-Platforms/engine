@@ -447,7 +447,6 @@ public static class EditorPackageImporter
     {
         var file = System.IO.Path.Combine(project.RootDirectory, EditorPackageFile.ScriptsArea, Identifier(project) + ".Scripts.csproj");
         var root = System.IO.Path.GetFullPath(engineRoot).Replace('\\', '/').TrimEnd('/');
-        var world = project.Profile == Modules.ProjectProfile.ThreeD ? "World3D" : "World2D";
         var references = EngineLocation.InstalledVersion(engineRoot) is { } installed
             ? $"""
                 <PropertyGroup><RestoreAdditionalProjectSources>{root}/Engine/Packages</RestoreAdditionalProjectSources></PropertyGroup>
@@ -456,10 +455,9 @@ public static class EditorPackageImporter
                   </ItemGroup>
                 """
             : $"""
-                <ItemGroup>
-                    <ProjectReference Include="{root}/src/Engine/MNVTEngine.Scenes/MNVTEngine.Scenes.csproj" Private="false" />
-                    <ProjectReference Include="{root}/src/Engine/MNVTEngine.{world}/MNVTEngine.{world}.csproj" Private="false" />
-                    <ProjectReference Include="{root}/src/Engine/MNVTEngine.UI/MNVTEngine.UI.csproj" Private="false" />
+                <Import Project="{root}/src/Sdk/GameplayReferences.props" />
+                  <ItemGroup>
+                    <ProjectReference Update="@(ProjectReference)" Private="false" />
                   </ItemGroup>
                 """;
         if (!File.Exists(file))
