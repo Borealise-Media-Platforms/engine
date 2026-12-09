@@ -160,6 +160,28 @@ public static class BuildValidator
         return framework;
     }
 
+    /// <summary>
+    /// The private runtime's shared/Microsoft.NETCore.App/&lt;version&gt; folder hostfxr starts the game from: the
+    /// version the runtime config names, else the latest patch of its major.minor at or above it (a newer SDK publishes
+    /// 11.0.1 for a config that asks for 11.0.0, which .NET rolls forward to). The named version's folder when neither
+    /// is there, so the missing files are reported against it.
+    /// </summary>
+    public static string FrameworkFolder(string shared, string version)
+    {
+        var exact = Path.Combine(shared, version);
+        if (Directory.Exists(exact) || !Version.TryParse(version, out var wanted) || !Directory.Exists(shared))
+        {
+            return exact;
+        }
+
+        return Directory.EnumerateDirectories(shared)
+            .Select(d => (Path: d, Version: Version.TryParse(Path.GetFileName(d), out var v) ? v : null))
+            .Where(d => d.Version is { } v && v.Major == wanted.Major && v.Minor == wanted.Minor && v >= wanted)
+            .OrderByDescending(d => d.Version)
+            .Select(d => d.Path)
+            .FirstOrDefault() ?? exact;
+    }
+
     private static string? ValidateRuntime(string gameDirectory, GamePackage package, List<BuildDiagnostic> diagnostics)
     {
         var name = package.ExecutableName;
@@ -189,7 +211,7 @@ public static class BuildValidator
         }
 
         var runtime = Path.Combine(gameDirectory, GamePackage.RuntimeFolder);
-        var framework = Path.Combine(runtime, "shared", "Microsoft.NETCore.App", version);
+        var framework = FrameworkFolder(Path.Combine(runtime, "shared", "Microsoft.NETCore.App"), version);
         var missing = RuntimeFiles.Select(f => RuntimeFile(f, package.Target)).Where(f => !File.Exists(Path.Combine(framework, f))).ToList();
         var fxr = Path.Combine(runtime, "host", "fxr");
         var hostFxr = RuntimeFile("hostfxr.dll", package.Target);
