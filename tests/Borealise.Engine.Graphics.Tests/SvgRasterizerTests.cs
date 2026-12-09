@@ -103,7 +103,7 @@ public sealed class SvgRasterizerTests
         var logo = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "brlsengine-logo.svg"));
         Assert.True(SvgRasterizer.IsSvg(logo));
         var image = Image.Decode(logo, "brlsengine-logo.svg", 0.5f);
-        Assert.Equal((356, 86), (image.Width, image.Height));
+        Assert.Equal((413, 80), (image.Width, image.Height)); // the 826 x 160 logo at half size
         Assert.Contains(Enumerable.Range(0, image.Width * image.Height), i => image.Pixels[(i * 4) + 3] == 255); // white wordmark
         Assert.False(SvgRasterizer.IsSvg([0x89, (byte)'P', (byte)'N', (byte)'G']));
     }
