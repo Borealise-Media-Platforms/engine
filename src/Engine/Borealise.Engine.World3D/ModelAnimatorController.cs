@@ -9,7 +9,7 @@ namespace Borealise.Engine;
 
 /// <summary>
 /// Drives the <see cref="ModelAnimator"/> of its GameObject with a state machine (<see cref="Controller"/>, a
-/// <c>.mnvtanimator</c> asset, or <see cref="Use"/> from code), like Unity's Animator Controller. Game code sets
+/// <c>.brlsanimator</c> asset, or <see cref="Use"/> from code), like Unity's Animator Controller. Game code sets
 /// parameters (<see cref="SetFloat"/>, <see cref="SetBool"/>, <see cref="SetInteger"/>, <see cref="SetTrigger"/>);
 /// every frame the first transition of the current state (then of "any state") whose conditions hold crossfades to
 /// its target state. Entering a state sets the animator's clip, speed and looping.

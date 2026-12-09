@@ -13,7 +13,7 @@ namespace Borealise.Engine.IO.Packages;
 internal static class PackageIndexReader
 {
     /// <param name="dataEnd">End of the chunk data region (where the info block starts).</param>
-    public static (MnvtPackage.Entry[] Entries, MnvtPackage.Chunk[] Chunks, Guid[] Dependencies) Read(byte[] index, int chunkSize, long dataEnd)
+    public static (BrlsPackage.Entry[] Entries, BrlsPackage.Chunk[] Chunks, Guid[] Dependencies) Read(byte[] index, int chunkSize, long dataEnd)
     {
         if (index.Length < PackageFormat.IndexHeaderSize)
         {
@@ -33,7 +33,7 @@ internal static class PackageIndexReader
             throw Malformed("its sections do not add up to its size");
         }
 
-        var chunks = new MnvtPackage.Chunk[chunkCount];
+        var chunks = new BrlsPackage.Chunk[chunkCount];
         for (var i = 0; i < chunkCount; i++)
         {
             var at = (int)(chunksStart + (i * PackageFormat.ChunkRecordSize));
@@ -49,7 +49,7 @@ internal static class PackageIndexReader
                 throw Malformed($"chunk {i} is out of range");
             }
 
-            chunks[i] = new MnvtPackage.Chunk((long)offset, (int)stored, (int)plain, codec, at + 20, at + 32, at + 48);
+            chunks[i] = new BrlsPackage.Chunk((long)offset, (int)stored, (int)plain, codec, at + 20, at + 32, at + 48);
         }
 
         var dependencies = new Guid[dependencyCount];
@@ -59,7 +59,7 @@ internal static class PackageIndexReader
         }
 
         var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
-        var entries = new MnvtPackage.Entry[entryCount];
+        var entries = new BrlsPackage.Entry[entryCount];
         for (var i = 0; i < entryCount; i++)
         {
             var record = index.AsSpan((int)(entriesStart + (i * PackageFormat.EntryRecordSize)), PackageFormat.EntryRecordSize);
@@ -101,7 +101,7 @@ internal static class PackageIndexReader
                 }
             }
 
-            entries[i] = new MnvtPackage.Entry(path, PackageFormat.ReadGuid(record, 16), (long)length, (int)firstChunk, (int)count, (int)firstDependency, (int)dependencyCountOfEntry, record.Slice(56, 32).ToArray());
+            entries[i] = new BrlsPackage.Entry(path, PackageFormat.ReadGuid(record, 16), (long)length, (int)firstChunk, (int)count, (int)firstDependency, (int)dependencyCountOfEntry, record.Slice(56, 32).ToArray());
         }
 
         return (entries, chunks, dependencies);

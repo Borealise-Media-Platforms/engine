@@ -33,7 +33,7 @@ public sealed class SerializationTests
     public void Layouts_RoundTrip_WithPropertiesStylesStatesAndChildren()
     {
         var json = UILayoutSerializer.Save(BuildMenu());
-        var loaded = UILayoutSerializer.Load(json, "Menu.mnvtui");
+        var loaded = UILayoutSerializer.Load(json, "Menu.brlsui");
         Assert.Equal(json, UILayoutSerializer.Save(loaded)); // stable
 
         Assert.Equal((UIUnit.Percent(50), LayoutMode.Column, 8f, "panel"), (loaded.Width, loaded.Layout, loaded.Gap, loaded.StyleClass));
@@ -55,7 +55,7 @@ public sealed class SerializationTests
     public void LoadedLayouts_BindActions_InAContext()
     {
         using var ui = new UIHarness();
-        var menu = UILayoutSerializer.Load(UILayoutSerializer.Save(BuildMenu()), "Menu.mnvtui");
+        var menu = UILayoutSerializer.Load(UILayoutSerializer.Save(BuildMenu()), "Menu.brlsui");
         ui.Context.Root.AddChild(menu);
         string? fired = null;
         ui.Context.OnAction("play", e => fired = e.Name);
@@ -74,7 +74,7 @@ public sealed class SerializationTests
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "text": "x" } }""", "root.text")]
     public void InvalidLayouts_AreRejected_WithThePath(string json, string path)
     {
-        var ex = Assert.Throws<SerializationException>(() => UILayoutSerializer.Load(json, "Bad.mnvtui"));
+        var ex = Assert.Throws<SerializationException>(() => UILayoutSerializer.Load(json, "Bad.brlsui"));
         Assert.Contains(ex.Diagnostics, d => d.Path == path && d.Severity == DiagnosticSeverity.Error);
     }
 

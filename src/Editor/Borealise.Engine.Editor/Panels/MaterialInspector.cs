@@ -17,7 +17,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// Inspector for <c>.mnvtmat</c> assets:
+/// Inspector for <c>.brlsmat</c> assets:
 /// <list type="bullet">
 /// <item>a live preview sphere, drawn with the engine's 3D renderer;</item>
 /// <item>the shader (built-in or a custom asset), and render settings: blend, culling, depth, render queue;</item>

@@ -244,7 +244,7 @@ public sealed class ModelMaterial(string name)
     public string SourceModel { get; set; } = "";
 
     /// <summary>
-    /// A project material (<c>.mnvtmat</c>) used instead of this one: extracted from the model or remapped in its import
+    /// A project material (<c>.brlsmat</c>) used instead of this one: extracted from the model or remapped in its import
     /// settings. Null draws the imported material.
     /// </summary>
     public Guid? Override { get; set; }
@@ -341,7 +341,7 @@ public sealed class ModelAnimation(string name)
     public float Duration => Channels.Count == 0 ? 0f : Channels.Max(c => c.Times.Length == 0 ? 0f : c.Times[^1]);
 }
 
-/// <summary>Where model texture roles go on the Standard shader (runtime materials and extracted <c>.mnvtmat</c> files).</summary>
+/// <summary>Where model texture roles go on the Standard shader (runtime materials and extracted <c>.brlsmat</c> files).</summary>
 public static class ModelMaterialSlots
 {
     public static IReadOnlyList<(TextureRole Role, string Property)> Textures { get; } =

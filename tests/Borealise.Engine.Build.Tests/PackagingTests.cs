@@ -10,7 +10,7 @@ namespace Borealise.Engine.Build.Tests;
 /// <summary>Builds the basic-2d template once with the real pipeline (dotnet publish) and checks the exported game.</summary>
 public sealed class PackagedGameFixture : IAsyncLifetime
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("mnvt-package-").FullName;
+    public string Root { get; } = Directory.CreateTempSubdirectory("brls-package-").FullName;
 
     public string ProjectDirectory => Path.Combine(Root, "PackTest");
 
@@ -31,9 +31,9 @@ public sealed class PackagedGameFixture : IAsyncLifetime
     /// <summary>Reproducible engine version (fixed build number and time), so rebuilds can be compared byte for byte.</summary>
     public static readonly IReadOnlyDictionary<string, string> Reproducible = new Dictionary<string, string>
     {
-        ["MNVT_REPRODUCIBLE"] = "true",
-        ["MNVT_BUILD_NUMBER"] = "7",
-        ["MNVT_BUILD_TIMESTAMP"] = "2026-11-14T12:00:00Z",
+        ["BRLS_REPRODUCIBLE"] = "true",
+        ["BRLS_BUILD_NUMBER"] = "7",
+        ["BRLS_BUILD_TIMESTAMP"] = "2026-11-14T12:00:00Z",
     };
 
     public Task<BuildResult> Build(BuildOptions? options = null) =>
@@ -64,7 +64,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
     {
         Assert.Equal(Path.Combine(game.ProjectDirectory, "Builds", "release"), Output);
         Assert.Equal(
-            ["Dependencies", "MNVTCrashHandler.dll", "MNVTCrashHandler.exe", "MNVTCrashHandler.runtimeconfig.json", "PackTest.dll", "PackTest.exe", "PackTest.runtimeconfig.json", "PackTest_Data"],
+            ["BRLSCrashHandler.dll", "BRLSCrashHandler.exe", "BRLSCrashHandler.runtimeconfig.json", "Dependencies", "PackTest.dll", "PackTest.exe", "PackTest.runtimeconfig.json", "PackTest_Data"],
             Directory.EnumerateFileSystemEntries(Output).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal(["Managed", "Native", "Runtime"], Directory.EnumerateDirectories(Path.Combine(Output, "Dependencies")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.True(File.Exists(Path.Combine(Output, "Dependencies", "Managed", "Borealise.Engine.Runtime.dll")));
@@ -84,7 +84,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         Assert.Equal(package.Modules!.Contains("audio"), File.Exists(Path.Combine(Output, "Dependencies", "Native", "soft_oal.dll")));
 
         // Framework pruning: unreachable runtime-pack assemblies are gone (also those only a facade such as netstandard
-        // forwards to), deps.json lists exactly what remains (MNVB504 in the validation below), CoreLib stays.
+        // forwards to), deps.json lists exactly what remains (BRLB504 in the validation below), CoreLib stays.
         var framework = GamePackager.FrameworkDirectory(Output)!;
         Assert.True(File.Exists(Path.Combine(framework, "System.Private.CoreLib.dll")));
         Assert.True(File.Exists(Path.Combine(framework, "createdump.exe"))); // crash dumps
@@ -101,10 +101,10 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         Assert.Equal(Directory.EnumerateFiles(Output, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length), (long)report["sizes"]!["total"]!);
         Assert.True((long)report["framework"]!["removedBytes"]! > 5_000_000);
         Assert.Equal(
-            ["defaultresources.mnvtpack", "globals.mnvtpack", "level0.mnvtpack", "package.json", "package.sig"],
-            Directory.EnumerateFiles(data).Select(Path.GetFileName).Where(f => f is not "resources.mnvtpack" and not "sharedassets.mnvtpack").Order(StringComparer.Ordinal));
+            ["defaultresources.brlspack", "globals.brlspack", "level0.brlspack", "package.json", "package.sig"],
+            Directory.EnumerateFiles(data).Select(Path.GetFileName).Where(f => f is not "resources.brlspack" and not "sharedassets.brlspack").Order(StringComparer.Ordinal));
         Assert.Equal(package.PackageFiles.Append("package.json").Append("package.sig").Order(StringComparer.Ordinal), Directory.EnumerateFiles(data).Select(Path.GetFileName).Order(StringComparer.Ordinal)); // nothing unlisted
-        Assert.Equal(("globals.mnvtpack", "level"), (package.Packages[0].File, package.Packages.Single(a => a.File == "level0.mnvtpack").Kind));
+        Assert.Equal(("globals.brlspack", "level"), (package.Packages[0].File, package.Packages.Single(a => a.File == "level0.brlspack").Kind));
         Assert.DoesNotContain("Scenes/", File.ReadAllText(Path.Combine(data, GamePackage.ManifestFile)), StringComparison.Ordinal); // no project structure in plain text
         Assert.Empty(Directory.GetFiles(Output, "*.pdb", SearchOption.AllDirectories)); // release builds ship no symbols
         Assert.Empty(BuildValidator.Validate(Output));
@@ -138,10 +138,10 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
             Assert.DoesNotContain(content.Entries, e => e.StartsWith("Scripts/", StringComparison.Ordinal));
             Assert.True(package.ScriptsInExecutable);
             Assert.Null(package.ScriptsAssembly);
-            Assert.Equal("globals.mnvtpack", content.PackageOf(GameProject.RuntimeConfigEntry));
-            Assert.Equal("level0.mnvtpack", content.PackageOf("Assets/Scenes/Main.mnvt"));
+            Assert.Equal("globals.brlspack", content.PackageOf(GameProject.RuntimeConfigEntry));
+            Assert.Equal("level0.brlspack", content.PackageOf("Assets/Scenes/Main.brls"));
             Assert.Single(content.Entries, e => e.StartsWith("Bytecode/", StringComparison.Ordinal));
-            Assert.All(content.Entries.Where(e => e.StartsWith("Shaders/", StringComparison.Ordinal)), e => Assert.Equal("defaultresources.mnvtpack", content.PackageOf(e)));
+            Assert.All(content.Entries.Where(e => e.StartsWith("Shaders/", StringComparison.Ordinal)), e => Assert.Equal("defaultresources.brlspack", content.PackageOf(e)));
             Assert.True(content.Entries.Count(e => e.StartsWith("Shaders/", StringComparison.Ordinal)) >= 2);
             Assert.DoesNotContain(content.Entries, e => e.EndsWith(".meta", StringComparison.Ordinal) || e.EndsWith(GameProject.Extension, StringComparison.Ordinal));
         }
@@ -174,7 +174,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         Assert.Equal(EngineVersion.CommitHash, engine.Commit ?? "unknown"); // the engine tree the tests run from
 
         // Every engine binary of the export: the game's executable, the engine assemblies, the crash handler.
-        foreach (var binary in new[] { "PackTest.exe", "PackTest.dll", "MNVTCrashHandler.exe", Path.Combine("Dependencies", "Managed", "Borealise.Engine.Runtime.dll"), Path.Combine("Dependencies", "Managed", "Borealise.Engine.Core.dll") })
+        foreach (var binary in new[] { "PackTest.exe", "PackTest.dll", "BRLSCrashHandler.exe", Path.Combine("Dependencies", "Managed", "Borealise.Engine.Runtime.dll"), Path.Combine("Dependencies", "Managed", "Borealise.Engine.Core.dll") })
         {
             var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(Output, binary));
             Assert.Equal((engine.FileVersion, binary), (info.FileVersion, binary));
@@ -186,9 +186,9 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
             ((string?)report["engineVersion"], (string?)report["engine"]!["buildId"], (string?)report["engine"]!["kind"], (string?)report["engine"]!["context"]!["profile"], (string?)report["engine"]!["context"]!["scriptingBackend"]));
         Assert.Contains("world.2d", report["engine"]!["context"]!["modules"]!.Values<string>());
 
-        foreach (var file in Directory.GetFiles(Path.Combine(Output, "PackTest_Data"), "*.mnvtpack"))
+        foreach (var file in Directory.GetFiles(Path.Combine(Output, "PackTest_Data"), "*.brlspack"))
         {
-            using var package = IO.Packages.MnvtPackage.Open(file, PackageTools.OptionsFor(file));
+            using var package = IO.Packages.BrlsPackage.Open(file, PackageTools.OptionsFor(file));
             Assert.Equal((engine.Version, engine.BuildId.ToString("D")), (package.Info.Properties["engine"], package.Info.Properties["engineBuild"]));
         }
     }
@@ -204,7 +204,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
     [Fact]
     public async Task FailedBuild_KeepsThePreviousGame_AndReportsTheScriptLine()
     {
-        var script = Path.Combine(game.ProjectDirectory, "Assets", "Missions", "ReachGoal.mnvts");
+        var script = Path.Combine(game.ProjectDirectory, "Assets", "Missions", "ReachGoal.brlss");
         var original = File.ReadAllText(script);
         var exeTime = File.GetLastWriteTimeUtc(Path.Combine(Output, "PackTest.exe"));
         try
@@ -213,7 +213,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
             var failed = await game.Build();
             Assert.False(failed.Succeeded);
             var error = failed.Diagnostics.First(d => d.Severity == BuildSeverity.Error);
-            Assert.Equal(("Missions/ReachGoal.mnvts", 13, "MNV2000"), (error.File, error.Line, error.Code));
+            Assert.Equal(("Missions/ReachGoal.brlss", 13, "BRL2000"), (error.File, error.Line, error.Code));
         }
         finally
         {
@@ -232,11 +232,11 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         File.WriteAllText(Path.Combine(foreign, "thesis.txt"), "important");
 
         var result = await game.Build(new BuildOptions { OutputDirectory = foreign });
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB104");
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB104");
         Assert.Equal("important", File.ReadAllText(Path.Combine(foreign, "thesis.txt")));
 
         result = await game.Build(new BuildOptions { OutputDirectory = game.ProjectDirectory });
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB104");
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB104");
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
             File.Copy(file, target);
         }
 
-        var pak = Path.Combine(copy, "PackTest_Data", "level0.mnvtpack");
+        var pak = Path.Combine(copy, "PackTest_Data", "level0.brlspack");
         var bytes = File.ReadAllBytes(pak);
         bytes[400] ^= 1; // chunk data
         File.WriteAllBytes(pak, bytes);
@@ -261,9 +261,9 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         File.WriteAllText(Path.Combine(copy, "Dependencies", "Managed", "Borealise.Engine.World3D.dll"), ""); // a module the game does not have
 
         var codes = BuildValidator.Validate(copy).Where(d => d.Severity == BuildSeverity.Error).Select(d => d.Code).ToHashSet();
-        Assert.Superset(new HashSet<string> { "MNVB504", "MNVB505", "MNVB506", "MNVB507", "MNVB508", "MNVB515", "MNVB517" }, codes);
+        Assert.Superset(new HashSet<string> { "BRLB504", "BRLB505", "BRLB506", "BRLB507", "BRLB508", "BRLB515", "BRLB517" }, codes);
 
-        Assert.Contains(BuildValidator.Validate(Output, new IO.Packages.PackageKeyRing(IO.Packages.PackageEncryptionKey.Create())), d => d.Code == "MNVB514"); // wrong key
+        Assert.Contains(BuildValidator.Validate(Output, new IO.Packages.PackageKeyRing(IO.Packages.PackageEncryptionKey.Create())), d => d.Code == "BRLB514"); // wrong key
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         var original = File.ReadAllText(manifest);
         File.WriteAllText(manifest, original.Replace("\"name\": \"PackTest\"", "\"name\": \"PackTest2\"", StringComparison.Ordinal));
         Assert.NotEqual(original, File.ReadAllText(manifest));
-        Assert.Contains(BuildValidator.Validate(copy), d => d.Code == "MNVB519");
+        Assert.Contains(BuildValidator.Validate(copy), d => d.Code == "BRLB519");
         var run = await BuildValidator.RunAsync(copy, 5, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
         Assert.Contains("missing, damaged or cannot be decrypted", Assert.Single(run).Message, StringComparison.Ordinal);
 
@@ -290,23 +290,23 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         File.WriteAllText(manifest, original);
         var other = await game.Build(new BuildOptions { Profile = "debug", OutputDirectory = Path.Combine(game.Root, "OtherBuild") });
         Assert.True(other.Succeeded, string.Join("\n", other.Diagnostics));
-        File.Copy(Path.Combine(other.OutputDirectory!, "PackTest_Data", "level0.mnvtpack"), Path.Combine(copy, "PackTest_Data", "level0.mnvtpack"), overwrite: true);
-        Assert.Contains(BuildValidator.Validate(copy), d => d.Code == "MNVB514" && d.Message.Contains("not the package this build shipped", StringComparison.Ordinal));
+        File.Copy(Path.Combine(other.OutputDirectory!, "PackTest_Data", "level0.brlspack"), Path.Combine(copy, "PackTest_Data", "level0.brlspack"), overwrite: true);
+        Assert.Contains(BuildValidator.Validate(copy), d => d.Code == "BRLB514" && d.Message.Contains("not the package this build shipped", StringComparison.Ordinal));
     }
 
     [Fact]
     public void PackageTools_InspectVerifyAndExtract_WithTheGamesKeys()
     {
-        var level = Path.Combine(Output, "PackTest_Data", "level0.mnvtpack");
+        var level = Path.Combine(Output, "PackTest_Data", "level0.brlspack");
         var options = PackageTools.OptionsFor(level);
         var inspection = PackageTools.Inspect(level, options, listEntries: true);
         Assert.Contains("Signature    Trusted", inspection, StringComparison.Ordinal);
-        Assert.Contains("Assets/Scenes/Main.mnvt", inspection, StringComparison.Ordinal);
+        Assert.Contains("Assets/Scenes/Main.brls", inspection, StringComparison.Ordinal);
         Assert.Contains("Contents     not shown", PackageTools.Inspect(level, new IO.Packages.PackageOpenOptions()), StringComparison.Ordinal); // no key: public header only
         Assert.Empty(PackageTools.Verify(level, options, requireTrustedSignature: true));
 
         var extracted = Path.Combine(game.Root, "Extracted");
-        Assert.True(PackageTools.Extract(Path.Combine(Output, "PackTest_Data", "globals.mnvtpack"), extracted, options) > 0);
+        Assert.True(PackageTools.Extract(Path.Combine(Output, "PackTest_Data", "globals.brlspack"), extracted, options) > 0);
         Assert.True(File.Exists(Path.Combine(extracted, GameProject.RuntimeConfigEntry)));
         Assert.Equal(ProjectFolderKind.ExportedGame, Assert.Throws<NotAProjectException>(() => GameProject.Load(extracted)).Kind);
 

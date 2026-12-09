@@ -1,7 +1,7 @@
 # Code obfuscation
 
 Exported games can have their compiled C# obfuscated, so a shipped build is harder to read and modify. It is
-off by default and turned on per build with `mnvt build --obfuscate` (seed from `MNVT_OBFUSCATION_SEED`).
+off by default and turned on per build with `brls build --obfuscate` (seed from `BRLS_OBFUSCATION_SEED`).
 
 Obfuscation raises the cost of reading a build. It does **not** make one impossible to reverse: the string
 decoder and its key live in the same assembly, and a determined reader can still recover structure. Treat it as a

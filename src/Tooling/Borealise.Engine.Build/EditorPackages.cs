@@ -28,7 +28,7 @@ public sealed record EditorPackageManifest(string Name, string Version, string? 
 public sealed record EditorPackageEntry(string Area, string Path, long Length);
 
 /// <summary>
-/// An editor package (docs/editor/packages.md): a <c>.mnvtbundle</c> of kind <see cref="Kind"/> that adds a kit to a
+/// An editor package (docs/editor/packages.md): a <c>.brlsbundle</c> of kind <see cref="Kind"/> that adds a kit to a
 /// project, as a Unity package does: assets with their <c>.meta</c> files (so GUIDs, and references to them, survive),
 /// C# sources for the game scripts and C# sources for the editor (windows, inspectors). Unlike a content bundle it
 /// carries code, which runs in the editor: it is imported by a person who trusts its author, never loaded by a game.
@@ -37,7 +37,7 @@ public sealed record EditorPackageEntry(string Area, string Path, long Length);
 /// </summary>
 public sealed partial class EditorPackageFile : IDisposable
 {
-    public const string Kind = "mnvt.package";
+    public const string Kind = "brls.package";
     public const string AssetsArea = "Assets";
     public const string ScriptsArea = "Scripts";
     public const string EditorArea = "Editor";
@@ -51,16 +51,16 @@ public sealed partial class EditorPackageFile : IDisposable
     /// <summary>MSBuild files: a package brings sources, never projects or build logic of its own.</summary>
     private static readonly string[] CodeExtensions = [".cs", ".md"];
 
-    private static readonly string[] RefusedExtensions = [".csproj", ".props", ".targets", ".sln", ".slnx", ".mnvtproj"];
+    private static readonly string[] RefusedExtensions = [".csproj", ".props", ".targets", ".sln", ".slnx", ".brlsproj"];
 
-    private EditorPackageFile(MnvtPackage package, EditorPackageManifest manifest, IReadOnlyList<EditorPackageEntry> entries)
+    private EditorPackageFile(BrlsPackage package, EditorPackageManifest manifest, IReadOnlyList<EditorPackageEntry> entries)
     {
         Package = package;
         Manifest = manifest;
         Entries = entries;
     }
 
-    public MnvtPackage Package { get; }
+    public BrlsPackage Package { get; }
 
     public EditorPackageManifest Manifest { get; }
 
@@ -76,7 +76,7 @@ public sealed partial class EditorPackageFile : IDisposable
     {
         if (string.IsNullOrWhiteSpace(file))
         {
-            throw new EditorPackageException("The package", ["no file was given: choose a .mnvtbundle file"]);
+            throw new EditorPackageException("The package", ["no file was given: choose a .brlsbundle file"]);
         }
 
         if (!File.Exists(file)) // also false for paths with invalid characters
@@ -84,10 +84,10 @@ public sealed partial class EditorPackageFile : IDisposable
             throw new EditorPackageException(file, ["the file does not exist"]);
         }
 
-        MnvtPackage package;
+        BrlsPackage package;
         try
         {
-            package = MnvtPackage.Open(file);
+            package = BrlsPackage.Open(file);
         }
         catch (PackageException ex)
         {
@@ -252,7 +252,7 @@ public sealed partial class EditorPackageFile : IDisposable
         ["description"] = manifest.Description,
     }.ToString(Formatting.Indented));
 
-    private static EditorPackageManifest? ReadManifest(MnvtPackage package, List<string> problems)
+    private static EditorPackageManifest? ReadManifest(BrlsPackage package, List<string> problems)
     {
         const string entry = Bundles.ContentBundleFile.ManifestEntry;
         if (!package.TryGetEntry(entry, out var info) || info.Length > MaxManifestBytes)
@@ -465,7 +465,7 @@ public static class EditorPackageImporter
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
             File.WriteAllText(file, $"""
                 <Project Sdk="Microsoft.NET.Sdk">
-                  <!-- The game's C# components. Compiled by the editor, `mnvt run` and `mnvt build`; references the engine's gameplay API only. -->
+                  <!-- The game's C# components. Compiled by the editor, `brls run` and `brls build`; references the engine's gameplay API only. -->
                   <PropertyGroup>
                     <TargetFramework>net11.0</TargetFramework>
                     <Nullable>enable</Nullable>

@@ -18,7 +18,7 @@ goto args
 set "SESSION=%ROOT%\artifacts\version\sessions\%RANDOM%-%RANDOM%-%RANDOM%"
 dotnet msbuild "%ROOT%\eng\Version.proj" -t:BuildGenerator -nologo -v:q || exit /b 1
 dotnet "%ROOT%\artifacts\versioning-tool\Borealise.Engine.Versioning.dll" resolve --allocate --root "%ROOT%" --out "%SESSION%" --configuration %CONFIGURATION% || exit /b 1
-dotnet build "%ROOT%\Borealise.Engine.sln" -c %CONFIGURATION% "-p:MnvtVersionSession=%SESSION%" %ARGS%
+dotnet build "%ROOT%\Borealise.Engine.sln" -c %CONFIGURATION% "-p:BrlsVersionSession=%SESSION%" %ARGS%
 set RESULT=%ERRORLEVEL%
 if %RESULT%==0 (set "OUTCOME=succeeded") else (set "OUTCOME=failed")
 rem The last successful build's version session: scripts\Package-Release.ps1 stamps what it publishes with it.

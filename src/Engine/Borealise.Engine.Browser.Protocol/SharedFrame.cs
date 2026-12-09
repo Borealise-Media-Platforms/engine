@@ -43,7 +43,7 @@ public sealed class SharedFrame : IDisposable
     public static long Bytes(int width, int height) => HeaderBytes + ((long)width * height * 4);
 
     /// <summary>The name of a browser's frame mapping for one size.</summary>
-    public static string NameFor(string session, int browser, int generation) => $"mnvt-browser-{session}-{browser}-{generation}";
+    public static string NameFor(string session, int browser, int generation) => $"brls-browser-{session}-{browser}-{generation}";
 
     /// <summary>The host: creates the mapping (all pixels transparent black, nothing dirty).</summary>
     public static SharedFrame Create(string name, int width, int height)

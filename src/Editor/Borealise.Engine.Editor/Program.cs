@@ -12,7 +12,7 @@ using Borealise.Engine.Runtime;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.Serialization;
 
-// Usage: Borealise.Engine.Editor [project dir or .mnvtproj] [--play] [--gpu-validation]   (no project: the Project Hub opens)
+// Usage: Borealise.Engine.Editor [project dir or .brlsproj] [--play] [--gpu-validation]   (no project: the Project Hub opens)
 // Automation (tests, docs): [--select ObjectName] [--frames N] [--screenshot out.png]  Crash reporting off: [--no-crash-reporter]
 // Crashes leave a report (with editor.log) in %LOCALAPPDATA%/Borealise.Engine/Crashes/Editor (docs/engine/crash-reporting.md).
 // DependencyLayout installs its assembly resolver from a module initializer, before this runs (the clean editor layout).
@@ -20,7 +20,7 @@ var engineData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolde
 var editorLog = Path.Combine(engineData, "Logs", "editor.log");
 if (Borealise.Engine.CrashReporting.CrashReporter.Run(args, new("Borealise.Engine Editor", Path.Combine(engineData, "Crashes", "Editor"), editorLog)) is { } crashHandlerExit)
 {
-    return crashHandlerExit; // MNVTCrashHandler.exe runs the editor from here on
+    return crashHandlerExit; // BRLSCrashHandler.exe runs the editor from here on
 }
 
 var logs = new InMemoryLoggerProvider(capacity: 5000);

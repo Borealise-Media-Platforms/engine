@@ -51,19 +51,19 @@ internal sealed partial class WebAudioCapture : IAudioCapture
         }
     }
 
-    [JSImport("host.captureOpen", "mnvt-host")]
+    [JSImport("host.captureOpen", "brls-host")]
     private static partial int CaptureOpen(int sampleRate);
 
-    [JSImport("host.captureRecord", "mnvt-host")]
+    [JSImport("host.captureRecord", "brls-host")]
     private static partial void Record(bool on);
 
-    [JSImport("host.captureAvailable", "mnvt-host")]
+    [JSImport("host.captureAvailable", "brls-host")]
     private static partial int CaptureAvailable();
 
-    [JSImport("host.captureRead", "mnvt-host")]
+    [JSImport("host.captureRead", "brls-host")]
     private static partial int CaptureRead([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
 
-    [JSImport("host.captureClose", "mnvt-host")]
+    [JSImport("host.captureClose", "brls-host")]
     private static partial void CaptureClose();
 
     private sealed class Microphones : IAudioCaptureSource

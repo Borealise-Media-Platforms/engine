@@ -45,7 +45,7 @@ public sealed record AnimatorCondition(string Parameter, AnimatorConditionMode M
 public sealed record AnimatorTransition(string? From, string To, IReadOnlyList<AnimatorCondition> Conditions, float Duration, float? ExitTime);
 
 /// <summary>
-/// An animator controller (<c>.mnvtanimator</c>): a state machine of model clips driven by parameters, like Unity's
+/// An animator controller (<c>.brlsanimator</c>): a state machine of model clips driven by parameters, like Unity's
 /// Animator Controller. Shared by the asset importer (validation) and <c>ModelAnimatorController</c> (playback).
 /// <code>
 /// { "schemaVersion": 1,
@@ -63,7 +63,7 @@ public sealed record AnimatorTransition(string? From, string To, IReadOnlyList<A
 /// </summary>
 public sealed class AnimatorControllerDefinition
 {
-    public const string Extension = ".mnvtanimator";
+    public const string Extension = ".brlsanimator";
     public const string AnyState = "*";
     public const int CurrentSchemaVersion = 1;
 

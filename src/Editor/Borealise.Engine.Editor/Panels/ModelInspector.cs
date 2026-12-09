@@ -390,7 +390,7 @@ internal sealed partial class ModelInspector(EditorContext context) : IDisposabl
 
             if (ImGui.IsItemHovered())
             {
-                Gui.Tooltip("Click to remap this material to a project material, or drop a .mnvtmat here.");
+                Gui.Tooltip("Click to remap this material to a project material, or drop a .brlsmat here.");
             }
 
             if (Gui.DropTarget(Gui.AssetPayload) is { } dropped && context.ResolveAsset(dropped) is { Type: AssetTypes.Material } target)

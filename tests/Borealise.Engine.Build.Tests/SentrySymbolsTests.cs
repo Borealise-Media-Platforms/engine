@@ -11,7 +11,7 @@ namespace Borealise.Engine.Build.Tests;
 
 public sealed class SentrySymbolsTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-symbols-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-symbols-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -58,7 +58,7 @@ public sealed class SentrySymbolsTests : IDisposable
         Assert.Equal("Bearer test-token", handler.Authorization);
         using var zip = new ZipArchive(new MemoryStream(handler.File!));
         Assert.Equal(["Game.pdb"], zip.Entries.Select(e => e.FullName));
-        Assert.Equal("MNVB411", (await SentrySymbols.UploadAsync(settings, symbols, handler, TestContext.Current.CancellationToken))?.Code); // no token: kept, not sent
+        Assert.Equal("BRLB411", (await SentrySymbols.UploadAsync(settings, symbols, handler, TestContext.Current.CancellationToken))?.Code); // no token: kept, not sent
     }
 
     [Fact]

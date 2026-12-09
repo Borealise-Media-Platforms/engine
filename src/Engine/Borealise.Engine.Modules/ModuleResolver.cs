@@ -48,7 +48,7 @@ public sealed class ModuleResolution
     public bool IsEnabled(string id) => Modules.Any(m => m.Id == id);
 
     /// <summary>
-    /// Scene or prefab components of catalog modules this project does not have (MNVB608). Game components and
+    /// Scene or prefab components of catalog modules this project does not have (BRLB608). Game components and
     /// components of enabled modules are fine.
     /// </summary>
     public IReadOnlyList<ModuleDiagnostic> CheckContent(IEnumerable<ProfileEvidence> components, ModuleCatalog catalog)

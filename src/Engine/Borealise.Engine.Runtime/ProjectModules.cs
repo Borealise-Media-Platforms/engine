@@ -19,7 +19,7 @@ public static class ProjectModules
 
     /// <summary>
     /// The implementations of the resolved modules, in startup order, taken from the ones a host was built with.
-    /// A resolved module that provides components but is not in the host is MNVB611 (the host was built for other modules);
+    /// A resolved module that provides components but is not in the host is BRLB611 (the host was built for other modules);
     /// infrastructure (core) registers its components itself.
     /// </summary>
     public static (IReadOnlyList<IEngineModule> Modules, IReadOnlyList<ModuleDiagnostic> Missing) Implementations(ModuleResolution resolution, IReadOnlyList<IEngineModule> available)
@@ -44,7 +44,7 @@ public static class ProjectModules
         return (modules, missing);
     }
 
-    /// <summary>Resolution problems plus scene and prefab components of modules the project does not have (MNVB608).</summary>
+    /// <summary>Resolution problems plus scene and prefab components of modules the project does not have (BRLB608).</summary>
     /// <exception cref="ProfileConflictException">A project from before profiles mixes 2D and 3D content.</exception>
     public static (ModuleResolution Resolution, IReadOnlyList<ModuleDiagnostic> Diagnostics) Validate(GameProject project, ModuleCatalog? catalog = null)
     {

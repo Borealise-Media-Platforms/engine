@@ -10,7 +10,7 @@ namespace Borealise.Engine.Assets.Models.Tests;
 /// <summary>Lights and cameras, UV sets, mesh aliases, combined metallic-roughness maps and background imports.</summary>
 public sealed class ModelImportFeatureTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-models-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-models-").FullName;
 
     public ModelImportFeatureTests() => Directory.CreateDirectory(AssetsDir);
 

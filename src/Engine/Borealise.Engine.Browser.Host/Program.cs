@@ -37,7 +37,7 @@ internal static class Program
         var pipeName = Argument(args, BrowserProtocol.PipeArgument);
         if (pipeName is null)
         {
-            Console.Error.WriteLine($"MNVTBrowserHost is started by games with the browser module ({BrowserProtocol.PipeArgument} <name> missing).");
+            Console.Error.WriteLine($"BRLSBrowserHost is started by games with the browser module ({BrowserProtocol.PipeArgument} <name> missing).");
             return 2;
         }
 
@@ -48,7 +48,7 @@ internal static class Program
         }
         catch (TimeoutException)
         {
-            Console.Error.WriteLine($"MNVTBrowserHost: the game's pipe '{pipeName}' did not accept the connection.");
+            Console.Error.WriteLine($"BRLSBrowserHost: the game's pipe '{pipeName}' did not accept the connection.");
             return 3;
         }
 
@@ -63,14 +63,14 @@ internal static class Program
         var hello = BrowserProtocol.ReadAsync(pipe, stop.Token).GetAwaiter().GetResult();
         if (hello?.Value<string>("type") != BrowserProtocol.Hello || hello.Value<int>("version") != BrowserProtocol.Version)
         {
-            Console.Error.WriteLine($"MNVTBrowserHost: expected hello with protocol version {BrowserProtocol.Version}.");
+            Console.Error.WriteLine($"BRLSBrowserHost: expected hello with protocol version {BrowserProtocol.Version}.");
             return 4;
         }
 
-        var cacheRoot = hello.Value<string>("cachePath") is { Length: > 0 } persistent ? persistent : Path.Combine(Path.GetTempPath(), "MNVTBrowser", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var cacheRoot = hello.Value<string>("cachePath") is { Length: > 0 } persistent ? persistent : Path.Combine(Path.GetTempPath(), "BRLSBrowser", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!Cef.Initialize(CreateSettings(hello, cacheRoot, host), performDependencyCheck: HostLayout.ChromiumDirectory is null, browserProcessHandler: null))
         {
-            Console.Error.WriteLine("MNVTBrowserHost: CEF failed to initialize (see cef.log in the browser cache folder).");
+            Console.Error.WriteLine("BRLSBrowserHost: CEF failed to initialize (see cef.log in the browser cache folder).");
             return 5;
         }
 
@@ -81,7 +81,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException)
         {
-            Console.Error.WriteLine($"MNVTBrowserHost: connection to the game lost: {ex.Message}");
+            Console.Error.WriteLine($"BRLSBrowserHost: connection to the game lost: {ex.Message}");
             exitCode = 6;
         }
         finally
@@ -179,7 +179,7 @@ internal static class Program
             {
                 if (attempt == 10)
                 {
-                    Console.Error.WriteLine($"MNVTBrowserHost: temporary cache {cacheRoot} not deleted: {ex.Message}");
+                    Console.Error.WriteLine($"BRLSBrowserHost: temporary cache {cacheRoot} not deleted: {ex.Message}");
                     return;
                 }
 

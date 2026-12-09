@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The Android app of exported games (mnvt build with the android target): .NET for Android, Vulkan on the app's
-    SurfaceView, touch as the mouse. The game's content (<Game>_Data, MnvtGameData) is packed into the APK's assets and
+    The Android app of exported games (brls build with the android target): .NET for Android, Vulkan on the app's
+    SurfaceView, touch as the mouse. The game's content (<Game>_Data, BrlsGameData) is packed into the APK's assets and
     copied to the app's files on first start; its C# loads from the packages as on the desktop. See
     docs/build-system/android-export.md.
   -->
@@ -11,12 +11,12 @@
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Borealise.Engine.GameHost</RootNamespace>
-    <AssemblyName Condition="'$(MnvtGameName)' != ''">$(MnvtGameName)</AssemblyName>
-    <AssemblyName Condition="'$(MnvtGameName)' == ''">Game</AssemblyName>
-    <ApplicationTitle Condition="'$(MnvtGameTitle)' != ''">$(MnvtGameTitle)</ApplicationTitle>
-    <ApplicationTitle Condition="'$(MnvtGameTitle)' == ''">$(AssemblyName)</ApplicationTitle>
-    <ApplicationId Condition="'$(MnvtApplicationId)' != ''">$(MnvtApplicationId)</ApplicationId>
-    <ApplicationId Condition="'$(MnvtApplicationId)' == ''">com.mnvtengine.$(AssemblyName.ToLowerInvariant())</ApplicationId>
+    <AssemblyName Condition="'$(BrlsGameName)' != ''">$(BrlsGameName)</AssemblyName>
+    <AssemblyName Condition="'$(BrlsGameName)' == ''">Game</AssemblyName>
+    <ApplicationTitle Condition="'$(BrlsGameTitle)' != ''">$(BrlsGameTitle)</ApplicationTitle>
+    <ApplicationTitle Condition="'$(BrlsGameTitle)' == ''">$(AssemblyName)</ApplicationTitle>
+    <ApplicationId Condition="'$(BrlsApplicationId)' != ''">$(BrlsApplicationId)</ApplicationId>
+    <ApplicationId Condition="'$(BrlsApplicationId)' == ''">com.brlsengine.$(AssemblyName.ToLowerInvariant())</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
@@ -32,16 +32,16 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <MnvtGameProperties>MnvtGameName;MnvtGameTitle;MnvtApplicationId;MnvtGameData;MnvtPackageKey;MnvtVerificationKey;MnvtBootstrap</MnvtGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap</BrlsGameProperties>
   </PropertyGroup>
-  <!-- mnvt build passes the game's generated module bootstrap; without it (development builds) the host has the 2D modules. -->
-  <Import Project="$(MnvtBootstrap)" Condition="'$(MnvtBootstrap)' != ''" />
+  <!-- brls build passes the game's generated module bootstrap; without it (development builds) the host has the 2D modules. -->
+  <Import Project="$(BrlsBootstrap)" Condition="'$(BrlsBootstrap)' != ''" />
   <ItemGroup>
-    <AssemblyMetadata Include="Borealise.Engine.PackageKey" Value="$(MnvtPackageKey)" Condition="'$(MnvtPackageKey)' != ''" />
-    <AssemblyMetadata Include="Borealise.Engine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.PackageKey" Value="$(BrlsPackageKey)" Condition="'$(BrlsPackageKey)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.PackageVerificationKey" Value="$(BrlsVerificationKey)" Condition="'$(BrlsVerificationKey)' != ''" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MnvtGameData)' != ''">
-    <AndroidAsset Include="$(MnvtGameData)\**\*" LogicalName="$(AssemblyName)_Data\%(RecursiveDir)%(Filename)%(Extension)" />
+  <ItemGroup Condition="'$(BrlsGameData)' != ''">
+    <AndroidAsset Include="$(BrlsGameData)\**\*" LogicalName="$(AssemblyName)_Data\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Native\<abi>\*.so (OpenAL Soft 1.23.1 with OpenSL ES output, built with the NDK as docs/build-system/android-export.md
        describes, as Silk.NET's native package has no Android build) go into the APK by the SDK's default items. -->
@@ -53,24 +53,24 @@
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
   <!-- The 2D modules, for development builds; an export references only its game's (ModuleBootstrap). -->
-  <ItemGroup Condition="'$(MnvtBootstrap)' == ''">
-    <ProjectReference Include="..\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Http\Borealise.Engine.Http.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  <ItemGroup Condition="'$(BrlsBootstrap)' == ''">
+    <ProjectReference Include="..\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Http\Borealise.Engine.Http.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
   <Import Project="..\Borealise.Engine.GameHost\Sentry.props" />
 </Project>

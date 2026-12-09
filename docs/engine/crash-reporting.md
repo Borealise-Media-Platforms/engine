@@ -1,7 +1,7 @@
 # Crash Reporting
 
 Crash reporting turns a crash of an exported game, the Player or the editor into a report folder with a memory dump.
-It is two parts: `Borealise.Engine.CrashReporting`, a small library in the executable, and `MNVTCrashHandler.exe`
+It is two parts: `Borealise.Engine.CrashReporting`, a small library in the executable, and `BRLSCrashHandler.exe`
 (`Borealise.Engine.CrashHandler`), a separate executable next to it, like Unity's `UnityCrashHandler64.exe`. While the
 report is written, the handler shows a small window: the title "&lt;Game&gt; - Borealise.Engine &lt;version&gt;", the engine wordmark
 with a red "!" badge, and a progress bar. It then says where the report is, with **Open Folder** and **Close**.
@@ -12,7 +12,7 @@ The .NET runtime cannot run handlers after a native crash: an access violation i
 once, and the runtime's own dumper, createdump, can only be switched on before the process starts. So the handler
 starts the game:
 
-1. `CrashReporter.Run(args, options)`, first in `Main` of the process the user started, starts `MNVTCrashHandler.exe`
+1. `CrashReporter.Run(args, options)`, first in `Main` of the process the user started, starts `BRLSCrashHandler.exe`
    with the executable's path and arguments, and exits.
 2. The handler starts the executable again as the **game**, with the runtime's crash dump variables set
    (`DOTNET_DbgEnableMiniDump` and friends), and watches it. A native crash, a fail fast or a stack overflow is then
@@ -23,7 +23,7 @@ starts the game:
    report and shows the window.
 
 The process the user started exits as soon as the handler runs the game, so launchers see the game's process ID
-change once. When it is run by a tool with redirected output (tests, `mnvt build --run`, `mnvt validate --run`), it
+change once. When it is run by a tool with redirected output (tests, `brls build --run`, `brls validate --run`), it
 waits instead and returns the game's exit code, and the handler reports on stderr without a window.
 
 `Run` returns null in the game (and when reporting is off), and the program continues as usual:
@@ -39,7 +39,7 @@ The game clears the handler's variables once it has read them, so the processes 
 a built game run from the editor) get a handler of their own.
 
 **Where the handler comes from.** The editor, the Player and the test app reference `Borealise.Engine.CrashHandler`, so the
-handler is built next to them. `mnvt build` publishes it next to the game:
+handler is built next to them. `brls build` publishes it next to the game:
 - **JIT builds:** a framework-dependent handler on the game's private runtime (`Dependencies/Runtime`), with its
   libraries in `Dependencies/Managed`.
 - **AOT builds:** a native handler compiled ahead of time (about 2.7 MB).
@@ -72,17 +72,17 @@ both kinds of build.
 - In a running game or the Player, the developer console's `crash managed` and `crash native` crash on purpose.
 - From code: `CrashReporter.ForceCrash(CrashKind.Native)`, like Unity's `Utils.ForceCrash`.
 - `tests/Borealise.Engine.CrashReporting.Tests` runs a small app under the handler and checks both crash kinds with their
-  dumps, the forwarded exit codes, that the app ran as a process of its own, pruning and the window. `MNVT_CRASH_UI_SCREENSHOT=<file.png>` makes the window save itself twice: during
+  dumps, the forwarded exit codes, that the app ran as a process of its own, pruning and the window. `BRLS_CRASH_UI_SCREENSHOT=<file.png>` makes the window save itself twice: during
   progress (`<file>-progress.png`) and with the result. It then closes itself.
 
 ## Switches
 
 | Switch | Effect |
 |---|---|
-| `--no-crash-reporter`, `MNVT_CRASH_REPORTER=0` | No handler process: the program runs in the first process (no reports) |
+| `--no-crash-reporter`, `BRLS_CRASH_REPORTER=0` | No handler process: the program runs in the first process (no reports) |
 | a debugger attached | Same: the debugger sees the crash itself |
-| `MNVT_CRASH_UI=0` / `1` | Never / always show the window |
-| `MNVT_SENTRY=0` | The game sends nothing to Sentry on this machine |
+| `BRLS_CRASH_UI=0` / `1` | Never / always show the window |
+| `BRLS_SENTRY=0` | The game sends nothing to Sentry on this machine |
 
 The window only shows for people. It does not show on CI (`CI`, `TF_BUILD`), without an interactive desktop, or when
 both stdout and stderr go to pipes or files (a test runner or a script). Then the handler prints one line to stderr:
@@ -120,7 +120,7 @@ privacy policy):
 - With `sentryOrg` and `sentryProject` too, release builds write the symbols (`.pdb`) and keep them out of the game,
   in `Library/Build/<profile>/Symbols`, and upload them to the project's debug files; Sentry then shows files and
   lines. The upload reads the auth token from `SENTRY_AUTH_TOKEN` (never from the project): without it, or when it
-  fails, the build warns (MNVB411, MNVB412) and the symbols stay there to upload again.
+  fails, the build warns (BRLB411, BRLB412) and the symbols stay there to upload again.
 - `sentryUrl` points the upload at a self-hosted Sentry (default `https://sentry.io/`).
 
 ## Reading reports back

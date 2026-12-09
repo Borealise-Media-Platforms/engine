@@ -13,7 +13,7 @@ public sealed record ScriptBreak(MissionRunner Runner, ScriptFiber Fiber, int Li
 }
 
 /// <summary>
-/// Debugging of <c>.mnvts</c> scripts in Play Mode (UI-free). Holds breakpoints per script asset and hooks every
+/// Debugging of <c>.brlss</c> scripts in Play Mode (UI-free). Holds breakpoints per script asset and hooks every
 /// <see cref="MissionRunner"/> VM of the playing scene. When a coroutine reaches a breakpoint it is paused and
 /// <see cref="Break"/> describes where; the editor freezes Play Mode until <see cref="Continue"/> or <see cref="Step"/>.
 /// Other coroutines are not interrupted mid-statement: the VM only pauses the one that hit the breakpoint, and the

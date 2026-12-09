@@ -15,7 +15,7 @@ public sealed class ModuleBootstrapTests
     [Fact]
     public void Source_CreatesExactlyTheResolvedModules_InStartupOrder_WithoutReflection()
     {
-        var resolution = Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.mnvt"] });
+        var resolution = Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.brls"] });
         var source = ModuleBootstrap.Source(resolution);
 
         Assert.Contains("new global::Borealise.Engine.World2D.Rendering.World2DModule()", source, StringComparison.Ordinal);
@@ -25,7 +25,7 @@ public sealed class ModuleBootstrapTests
         Assert.DoesNotContain("World3D", source, StringComparison.Ordinal);
         Assert.DoesNotContain("System.Reflection", source, StringComparison.Ordinal);
         Assert.Contains("_ = logger;", source, StringComparison.Ordinal); // no module takes the logger: no unused-parameter warning
-        Assert.Equal(source, ModuleBootstrap.Source(Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.mnvt"] }))); // deterministic
+        Assert.Equal(source, ModuleBootstrap.Source(Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.brls"] }))); // deterministic
 
         var props = ModuleBootstrap.Props(resolution, @"C:\Work\ModuleBootstrap.g.cs");
         var references = XDocument.Parse(props).Descendants("ProjectReference").Select(r => (string)r.Attribute("Include")!).ToList();
@@ -37,7 +37,7 @@ public sealed class ModuleBootstrapTests
     public void TheHostsDevelopmentReferences_AreEveryModuleOfTheBootstrap()
     {
         var host = XDocument.Load(EngineLocation.GameHostProject(EngineLocation.FindRoot()));
-        var development = host.Descendants("ItemGroup").Single(g => (string?)g.Attribute("Condition") == "'$(MnvtBootstrap)' == '' and '$(MnvtEnginePackages)' != 'true'")
+        var development = host.Descendants("ItemGroup").Single(g => (string?)g.Attribute("Condition") == "'$(BrlsBootstrap)' == '' and '$(BrlsEnginePackages)' != 'true'")
             .Elements("ProjectReference").Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!)).Order(StringComparer.Ordinal);
         Assert.Equal(ModuleBootstrap.Projects(ModuleBootstrap.ImplementedModules), development);
 

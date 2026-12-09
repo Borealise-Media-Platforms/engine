@@ -60,7 +60,7 @@ public sealed class ShapeAndAssetTests
         var json = ParticleSystemAsset.Serialize(settings);
         Assert.Contains("\"schemaVersion\": 1", json, StringComparison.Ordinal);
         Assert.Contains($"\"texture\": \"{texture}\"", json, StringComparison.Ordinal);
-        var loaded = ParticleSystemAsset.Parse(json, "test.mnvtparticle");
+        var loaded = ParticleSystemAsset.Parse(json, "test.brlsparticle");
         Assert.Equal(json, ParticleSystemAsset.Serialize(loaded));
         Assert.Equal((2f, 20f, ParticleBlendMode.Additive), (loaded.Main.Duration, loaded.Emission.Bursts.Single().Count.Max, loaded.Renderer.Blend));
         Assert.Equal(Color.Yellow.G, loaded.Main.StartColor.Evaluate(1f).G);

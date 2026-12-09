@@ -9,7 +9,7 @@ using Borealise.Engine.Runtime;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// The Windows icon of a game's executable (<c>ApplicationIcon</c>, through MnvtIcon): the project's window icon, or the
+/// The Windows icon of a game's executable (<c>ApplicationIcon</c>, through BrlsIcon): the project's window icon, or the
 /// engine's icon when it sets none or it cannot be read, so an exported game never shows the generic program icon.
 /// </summary>
 public static class ExecutableIcon
@@ -30,7 +30,7 @@ public static class ExecutableIcon
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB410", $"The window icon '{icon}' could not be read ({ex.Message}); the executable gets the engine's icon.", icon));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB410", $"The window icon '{icon}' could not be read ({ex.Message}); the executable gets the engine's icon.", icon));
             }
         }
 

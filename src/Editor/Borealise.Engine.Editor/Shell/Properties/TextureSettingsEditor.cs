@@ -57,7 +57,7 @@ internal sealed class TextureSettingsEditor : StackPanel
 
     private void Apply()
     {
-        foreach (var problem in _context.Session.Assets.UpdateSettings(_record.Guid, JObject.FromObject(_settings, MnvtJson.CreateSerializer())))
+        foreach (var problem in _context.Session.Assets.UpdateSettings(_record.Guid, JObject.FromObject(_settings, BrlsJson.CreateSerializer())))
         {
             EditorLog.Warning(_context.Logger, $"{_record.Path}: {problem}");
         }

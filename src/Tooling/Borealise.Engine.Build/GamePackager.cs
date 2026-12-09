@@ -27,8 +27,8 @@ public static class GamePackager
         : (profile ?? throw new ArgumentNullException(nameof(profile))).Configuration != "Release" && !WebExport.IsWeb(profile); // the debug UI is native code
 
     /// <param name="workDirectory">Per-profile build cache (<c>Library/Build/&lt;profile&gt;</c>); holds the intermediate output of the engine build.</param>
-    /// <param name="devTools">Compile the debug UI into the game host (MnvtDevTools).</param>
-    /// <param name="bootstrap">The game's <see cref="ModuleBootstrap"/> props (MnvtBootstrap); null builds the host with every module.</param>
+    /// <param name="devTools">Compile the debug UI into the game host (BrlsDevTools).</param>
+    /// <param name="bootstrap">The game's <see cref="ModuleBootstrap"/> props (BrlsBootstrap); null builds the host with every module.</param>
     /// <param name="packageKey">The packages' encryption key as embedded (<see cref="EmbeddedPackageKey"/>); null for unencrypted packages.</param>
     /// <param name="verificationKey">The public key the game verifies its packages and manifest with.</param>
     /// <param name="version">The build's engine version (<see cref="PipelineVersion"/>) the engine assemblies are stamped with; null for a development version.</param>
@@ -42,7 +42,7 @@ public static class GamePackager
         var hostProject = EngineLocation.GameHostProject(engineRoot);
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("MNVB401", $"Game host project not found: {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Game host project not found: {hostProject}")];
         }
 
         List<string> arguments =
@@ -54,12 +54,12 @@ public static class GamePackager
             "--artifacts-path", Path.Combine(workDirectory, "artifacts"), // isolates game builds from each other and from the engine's own bin/obj
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign",
             "-p:GenerateFullPaths=true",
-            $"-p:MnvtTarget={profile.Target}", // flows to referenced libraries, which build without the RuntimeIdentifier
-            $"-p:MnvtGameName={executableName}",
-            $"-p:MnvtConsole={(profile.ShowsConsole ? "true" : "false")}",
-            $"-p:MnvtPackageKey={packageKey}",
-            $"-p:MnvtVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
-            $"-p:MnvtDevTools={(devTools ? "true" : "false")}",
+            $"-p:BrlsTarget={profile.Target}", // flows to referenced libraries, which build without the RuntimeIdentifier
+            $"-p:BrlsGameName={executableName}",
+            $"-p:BrlsConsole={(profile.ShowsConsole ? "true" : "false")}",
+            $"-p:BrlsPackageKey={packageKey}",
+            $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
+            $"-p:BrlsDevTools={(devTools ? "true" : "false")}",
             "-p:Deterministic=true",
             "-p:ContinuousIntegrationBuild=true",
         ];
@@ -75,12 +75,12 @@ public static class GamePackager
 
         if (bootstrap is not null)
         {
-            arguments.Add($"-p:MnvtBootstrap={bootstrap}");
+            arguments.Add($"-p:BrlsBootstrap={bootstrap}");
         }
 
         if (icon is not null)
         {
-            arguments.Add($"-p:MnvtIcon={icon}");
+            arguments.Add($"-p:BrlsIcon={icon}");
         }
 
         if (version is not null)
@@ -91,13 +91,13 @@ public static class GamePackager
         var result = await DotnetCli.RunAsync(arguments, engineRoot, PublishTimeout, cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } error)
         {
-            return [BuildDiagnostic.Error("MNVB402", error)];
+            return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
         }
 
         return diagnostics;
@@ -109,7 +109,7 @@ public static class GamePackager
     /// removed: the host resolves these folders itself (see Borealise.Engine.GameHost's HostLayout).
     /// </summary>
     /// <summary>
-    /// Publishes MNVTCrashHandler.exe into the staged game's root (after <see cref="ArrangeLayout"/>). JIT games: a
+    /// Publishes BRLSCrashHandler.exe into the staged game's root (after <see cref="ArrangeLayout"/>). JIT games: a
     /// framework-dependent handler on the game's private runtime, its dependencies in Dependencies/Managed. AOT games:
     /// a native, ahead-of-time compiled handler (the game has no .NET runtime).
     /// </summary>
@@ -123,7 +123,7 @@ public static class GamePackager
             output = EngineLocation.PrebuiltCrashHandler(engineRoot, aot); // published with the release
             if (!Directory.Exists(output))
             {
-                return [BuildDiagnostic.Error("MNVB405", $"The installed engine has no prebuilt crash handler in {output}.")];
+                return [BuildDiagnostic.Error("BRLB405", $"The installed engine has no prebuilt crash handler in {output}.")];
             }
         }
         else
@@ -144,7 +144,7 @@ public static class GamePackager
                 continue;
             }
 
-            var handlerFile = name.StartsWith("MNVTCrashHandler.", StringComparison.OrdinalIgnoreCase);
+            var handlerFile = name.StartsWith("BRLSCrashHandler.", StringComparison.OrdinalIgnoreCase);
             var target = handlerFile ? Path.Combine(packageDirectory, name) : Path.Combine(managed, name);
             if (!handlerFile && File.Exists(target))
             {
@@ -158,7 +158,7 @@ public static class GamePackager
         return [];
     }
 
-    /// <summary>Publishes MNVTCrashHandler.exe from the engine sources into <paramref name="output"/>; the errors, if any.</summary>
+    /// <summary>Publishes BRLSCrashHandler.exe from the engine sources into <paramref name="output"/>; the errors, if any.</summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishCrashHandlerFromSourceAsync(
         string engineRoot, BuildProfile profile, string workDirectory, string output, bool aot, PipelineVersion? version = null, CancellationToken cancellationToken = default)
     {
@@ -194,12 +194,12 @@ public static class GamePackager
         var result = await DotnetCli.RunAsync(arguments, engineRoot, PublishTimeout, cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } error)
         {
-            return [BuildDiagnostic.Error("MNVB402", error)];
+            return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
         if (result.ExitCode != 0)
         {
-            return [BuildDiagnostic.Error("MNVB405", $"The crash handler could not be published (exit code {result.ExitCode}).\n{result.Output.Trim()}")];
+            return [BuildDiagnostic.Error("BRLB405", $"The crash handler could not be published (exit code {result.ExitCode}).\n{result.Output.Trim()}")];
         }
 
         return [];
@@ -211,14 +211,14 @@ public static class GamePackager
     /// <summary>CEF's Vulkan loader and SwiftShader (software WebGL) are left out: a vulkan-1.dll next to the game could stand in for the system's Vulkan loader.</summary>
     private static readonly string[] BrowserHostExcluded = ["vulkan-1.dll", "vk_swiftshader.dll", "vk_swiftshader_icd.json", "CefSharp.BrowserSubprocess.exe", "CefSharp.BrowserSubprocess.dll", "CefSharp.BrowserSubprocess.runtimeconfig.json"];
 
-    private static readonly string[] BrowserHostFiles = ["MNVTBrowserHost.exe", "MNVTBrowserHost.dll", ManagedPath + "CefSharp.Core.dll", ChromiumPath + "CefSharp.Core.Runtime.dll", ChromiumPath + "libcef.dll", ChromiumPath + "icudtl.dat", ChromiumPath + "resources.pak", ChromiumPath + "Ijwhost.dll"];
+    private static readonly string[] BrowserHostFiles = ["BRLSBrowserHost.exe", "BRLSBrowserHost.dll", ManagedPath + "CefSharp.Core.dll", ChromiumPath + "CefSharp.Core.Runtime.dll", ChromiumPath + "libcef.dll", ChromiumPath + "icudtl.dat", ChromiumPath + "resources.pak", ChromiumPath + "Ijwhost.dll"];
 
     private const string ManagedPath = GamePackage.ManagedFolder + "/";
 
     private const string ChromiumPath = ChromiumFolder + "/";
 
     /// <summary>
-    /// Publishes MNVTBrowserHost.exe with CEF and sorts it into the staged game's layout (after <see cref="ArrangeLayout"/>):
+    /// Publishes BRLSBrowserHost.exe with CEF and sorts it into the staged game's layout (after <see cref="ArrangeLayout"/>):
     /// the executable next to the game's, CefSharp in Dependencies/Managed, CEF in <see cref="ChromiumFolder"/>, only
     /// the locale <paramref name="locale"/> of CEF's translations. The host runs on the game's private runtime; AOT
     /// games, which have none, get one in Dependencies/Runtime (CefSharp is C++/CLI: it needs CoreCLR). Returns the
@@ -236,7 +236,7 @@ public static class GamePackager
             output = EngineLocation.PrebuiltBrowserHost(engineRoot);
             if (!Directory.Exists(output))
             {
-                return ([BuildDiagnostic.Error("MNVB406", $"The installed engine has no prebuilt browser host in {output}.")], 0);
+                return ([BuildDiagnostic.Error("BRLB406", $"The installed engine has no prebuilt browser host in {output}.")], 0);
             }
         }
         else
@@ -279,7 +279,7 @@ public static class GamePackager
             {
                 continue; // CEF's translations are 51 MB: only the locale the game runs CEF with
             }
-            else if (name.StartsWith("MNVTBrowserHost.", StringComparison.OrdinalIgnoreCase))
+            else if (name.StartsWith("BRLSBrowserHost.", StringComparison.OrdinalIgnoreCase))
             {
                 Place(file, name, keepExisting: false);
             }
@@ -297,14 +297,14 @@ public static class GamePackager
         var missing = BrowserHostFiles.Where(f => !File.Exists(Path.Combine(packageDirectory, f))).ToList();
         if (missing.Count > 0)
         {
-            return ([BuildDiagnostic.Error("MNVB406", $"The published browser host is missing {string.Join(", ", missing)}.")], bytes);
+            return ([BuildDiagnostic.Error("BRLB406", $"The published browser host is missing {string.Join(", ", missing)}.")], bytes);
         }
 
         return ([], bytes);
     }
 
     /// <summary>
-    /// Publishes MNVTBrowserHost.exe with CEF from the engine sources into <paramref name="output"/>, with a private
+    /// Publishes BRLSBrowserHost.exe with CEF from the engine sources into <paramref name="output"/>, with a private
     /// runtime in Dependencies/Runtime when <paramref name="privateRuntime"/>; the errors, if any.
     /// </summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishBrowserHostFromSourceAsync(
@@ -328,17 +328,17 @@ public static class GamePackager
             "-p:Deterministic=true",
             "-p:ContinuousIntegrationBuild=true",
             "-p:DebugType=none",
-            $"-p:MnvtPrivateRuntime={(privateRuntime ? "true" : "false")}",
+            $"-p:BrlsPrivateRuntime={(privateRuntime ? "true" : "false")}",
             .. version is null ? Array.Empty<string>() : [version.MsBuildProperty],
         ];
         var result = await DotnetCli.RunAsync(arguments, engineRoot, PublishTimeout, cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } error)
         {
-            return [BuildDiagnostic.Error("MNVB402", error)];
+            return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
         return result.ExitCode != 0
-            ? [BuildDiagnostic.Error("MNVB406", $"The browser host (MNVTBrowserHost.exe, CEF) could not be published (exit code {result.ExitCode}).\n{result.Output.Trim()}")]
+            ? [BuildDiagnostic.Error("BRLB406", $"The browser host (BRLSBrowserHost.exe, CEF) could not be published (exit code {result.ExitCode}).\n{result.Output.Trim()}")]
             : [];
     }
 
@@ -441,7 +441,7 @@ public static class GamePackager
         if (Directory.Exists(Path.Combine(scriptsOutput, "runtimes")))
         {
             // shortcut: game code's own native libraries are not packaged; add them to Dependencies/Native when a game needs one.
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB404", "The C# scripts depend on packages with native libraries (runtimes/ folder); those are not packaged.", scriptsOutput));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB404", "The C# scripts depend on packages with native libraries (runtimes/ folder); those are not packaged.", scriptsOutput));
         }
 
         return GamePackage.ScriptsEntryFolder + assemblyName + ".dll";

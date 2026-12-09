@@ -14,7 +14,7 @@ namespace Borealise.Engine.Obfuscation.Tests;
 /// <summary>Renaming an interface method renames every reference to it, including the ones explicit implementations hold.</summary>
 public sealed class ExplicitImplementationTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-obf-explicit-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-obf-explicit-").FullName;
 
     public void Dispose()
     {

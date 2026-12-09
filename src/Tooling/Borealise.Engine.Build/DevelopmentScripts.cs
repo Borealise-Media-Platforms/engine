@@ -29,7 +29,7 @@ public static class DevelopmentScripts
         }
         catch (FileNotFoundException ex)
         {
-            return new GameCodeResult(null, [BuildDiagnostic.Error("MNVB301", ex.Message, project.ProjectFile)]);
+            return new GameCodeResult(null, [BuildDiagnostic.Error("BRLB301", ex.Message, project.ProjectFile)]);
         }
 
         if (scripts is null)
@@ -76,7 +76,7 @@ public static class DevelopmentScripts
     }
 }
 
-/// <summary>Plays a project from its sources (<c>mnvt run</c>, Borealise.Engine.Player): compiles stale C# scripts, then runs it.</summary>
+/// <summary>Plays a project from its sources (<c>brls run</c>, Borealise.Engine.Player): compiles stale C# scripts, then runs it.</summary>
 public static partial class DevelopmentRun
 {
     /// <returns>The <see cref="GameApplication.Run"/> exit code.</returns>

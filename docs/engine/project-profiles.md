@@ -11,7 +11,7 @@ Every project is either **2D** or **3D**. The profile is the project's primary r
   "schemaVersion": 2,
   "name": "MyGame",
   "profile": "3d",
-  "startupScene": "Scenes/Main.mnvt"
+  "startupScene": "Scenes/Main.brls"
 }
 ```
 
@@ -21,41 +21,41 @@ Every project is either **2D** or **3D**. The profile is the project's primary r
 ## Creating a project
 
 ```bat
-scripts\mnvt.cmd new MyGame --profile 2d            :: Empty 2D Project (empty-2d)
-scripts\mnvt.cmd new MyGame --profile 3d            :: Empty 3D Project (empty-3d)
-scripts\mnvt.cmd new MyGame --template basic-2d     :: the template's profile
+scripts\brls.cmd new MyGame --profile 2d            :: Empty 2D Project (empty-2d)
+scripts\brls.cmd new MyGame --profile 3d            :: Empty 3D Project (empty-3d)
+scripts\brls.cmd new MyGame --template basic-2d     :: the template's profile
 ```
 
-`mnvt new` needs a profile: `--profile`, or a `--template` (each template declares one). A template of the other profile is refused (`--profile 3d --template basic-2d`). `mnvt new --list` shows each template's profile.
+`brls new` needs a profile: `--profile`, or a `--template` (each template declares one). A template of the other profile is refused (`--profile 3d --template basic-2d`). `brls new --list` shows each template's profile.
 
 In the editor's **Project Hub**, New Project asks for 2D or 3D first, then offers that profile's templates, starting with its empty one.
 
 | Template | Profile | Contents |
 |---|---|---|
 | `empty-2d` | 2D | A camera in an empty scene. |
-| `basic-2d` | 2D | A player moved by a C# component, a goal, and a `.mnvts` mission. |
+| `basic-2d` | 2D | A player moved by a C# component, a goal, and a `.brlss` mission. |
 | `empty-3d` | 3D | A perspective camera, a directional light and ambient light. |
 
-A template is a folder in `templates/` with a `template.json`: `id`, `name`, `description` and `profile`. Its `.mnvtproj` must declare the same profile; `ProjectTemplates.Create` checks this.
+A template is a folder in `templates/` with a `template.json`: `id`, `name`, `description` and `profile`. Its `.brlsproj` must declare the same profile; `ProjectTemplates.Create` checks this.
 
 ## Projects from before profiles
 
 Schema version 1 files have no profile. They still load, with `GameProject.NeedsProfileMigration` set, and `ProjectProfileMigration` gives them one:
 
-- **Inference.** The components in every scene (`.mnvt`) and prefab (`.mnvtprefab`) under `Assets` are compared against the built-in components of each profile. Only 2D components (sprites, tilemaps, 2D lights, 2D physics) mean 2D. Only 3D components (meshes, 3D lights, environment, model animation, terrain, 3D physics) mean 3D. Shared components (camera, transform, audio, UI, missions) and game components count for neither. A project with no profile-specific content is 2D, the engine's only mode before profiles; the message says so.
+- **Inference.** The components in every scene (`.brls`) and prefab (`.brlsprefab`) under `Assets` are compared against the built-in components of each profile. Only 2D components (sprites, tilemaps, 2D lights, 2D physics) mean 2D. Only 3D components (meshes, 3D lights, environment, model animation, terrain, 3D physics) mean 3D. Shared components (camera, transform, audio, UI, missions) and game components count for neither. A project with no profile-specific content is 2D, the engine's only mode before profiles; the message says so.
 - **Conflicts.** 2D and 3D content together is a conflict. Nothing is chosen automatically: the user must choose.
-- **Saving.** `Migrate` writes `"profile"` and `"schemaVersion": 2` and leaves every other setting as it was. The old file is first copied to `<name>.mnvtproj.v1.bak`; an existing backup is never overwritten. The new file is written next to the old one and then swapped in, so a failed write leaves the original intact.
+- **Saving.** `Migrate` writes `"profile"` and `"schemaVersion": 2` and leaves every other setting as it was. The old file is first copied to `<name>.brlsproj.v1.bak`; an existing backup is never overwritten. The new file is written next to the old one and then swapped in, so a failed write leaves the original intact.
 
 Where it happens:
 
 | Tool | Unambiguous project | Mixed 2D and 3D content |
 |---|---|---|
 | Editor (open from the hub or the command line) | Saves the inferred profile with a backup, and logs why | The Project Hub explains the conflict, lists examples, and asks **Make it 2D** / **Make it 3D** |
-| `mnvt migrate <project> [--profile 2d\|3d]` | Saves the inferred profile (or the given one) | Fails without `--profile`; with it, saves that profile |
-| `mnvt build`, `mnvt validate` | Builds as the inferred profile with warning `MNVB110`; the project file is not changed | Error `MNVB109` |
-| `mnvt run`, Player | Runs as the inferred profile and logs a warning | Does not start (exit code 2) |
+| `brls migrate <project> [--profile 2d\|3d]` | Saves the inferred profile (or the given one) | Fails without `--profile`; with it, saves that profile |
+| `brls build`, `brls validate` | Builds as the inferred profile with warning `BRLB110`; the project file is not changed | Error `BRLB109` |
+| `brls run`, Player | Runs as the inferred profile and logs a warning | Does not start (exit code 2) |
 
-A chosen profile must agree with the content: `--profile 3d` for a project with only 2D content is refused. Only a project with no profile-specific content, or a conflict, accepts either profile. Components of the other profile left in a conflicting project's scenes are reported by validation (`MNVB608`, see [modules](modules.md)).
+A chosen profile must agree with the content: `--profile 3d` for a project with only 2D content is refused. Only a project with no profile-specific content, or a conflict, accepts either profile. Components of the other profile left in a conflicting project's scenes are reported by validation (`BRLB608`, see [modules](modules.md)).
 
 Exported games always carry their profile. The packaged project file is written at the current schema version with the resolved profile, inferred if necessary.
 

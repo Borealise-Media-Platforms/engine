@@ -20,12 +20,12 @@ namespace Borealise.Engine.Editor.Tests;
 /// </summary>
 public sealed class AcceptanceTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-acceptance-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-acceptance-").FullName;
 
     public AcceptanceTests()
     {
         Directory.CreateDirectory(AssetsDir);
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt", "loadingScreen": { "enabled": false } }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls", "loadingScreen": { "enabled": false } }""");
     }
 
     private string AssetsDir => Path.Combine(_root, "Assets");
@@ -125,7 +125,7 @@ public sealed class AcceptanceTests : IDisposable
         Assert.All(Model(db, characterGuid).Textures, t => Assert.Equal(AssetTypes.Texture, db.GetAssetType(t.ProjectAsset!.Value)));
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(AssetsDir, "Characters", "Textures")));
 
-        // 8. Materials are extracted into editable .mnvtmat files.
+        // 8. Materials are extracted into editable .brlsmat files.
         var crateWorkflow = new ModelWorkflow(db, crateGuid);
         crateWorkflow.ExtractMaterials(crateWorkflow.DefaultFolder("Materials"), crateWorkflow.DefaultFolder("Textures"));
         var extracted = Model(db, crateGuid).Materials.Single().Override!.Value;
@@ -138,7 +138,7 @@ public sealed class AcceptanceTests : IDisposable
         Assert.Equal(0.2f, MaterialDefinition.Parse(File.ReadAllText(db.FullPath(extracted)), "check").Properties["_Roughness"].Numbers![0]);
 
         // 10. An imported material is remapped to an existing material.
-        var red = db.WriteText("Materials/Red.mnvtmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
+        var red = db.WriteText("Materials/Red.brlsmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
         var propWorkflow = new ModelWorkflow(db, propGuid);
         var propMaterial = prop.Materials[0].Name;
         propWorkflow.RemapMaterial(propMaterial, red);
@@ -158,7 +158,7 @@ public sealed class AcceptanceTests : IDisposable
         camera.Projection = CameraProjection.Perspective;
         scene.CreateGameObject("Sun").AddComponent<Light>().Shadows = true;
         var serializer = new SceneSerializer(Build.EngineModuleSet.CreateRegistry());
-        db.WriteText("Scenes/Main.mnvt", serializer.Serialize(scene));
+        db.WriteText("Scenes/Main.brls", serializer.Serialize(scene));
         var references = scene.FindObjectsOfType<MeshRenderer>().Select(r => r.Mesh).ToList();
         Assert.Equal(crate.Meshes.Count + walker.Meshes.Count + Model(db, propGuid).Meshes.Count, references.Count);
 
@@ -186,7 +186,7 @@ public sealed class AcceptanceTests : IDisposable
         Assert.NotEqual(sourceHashes, (db.Get(crateGuid)!.SourceHash, db.Get(characterGuid)!.SourceHash)); // both reimported
         Guid(db, "Crate/wooden_crate_01_1k.fbx");
         Guid(db, "Characters/CesiumMan.glb");
-        var reloaded = serializer.Deserialize(File.ReadAllText(db.FullPath(db.TryGetGuid("Scenes/Main.mnvt", out var sceneGuid) ? sceneGuid : default))).Scene;
+        var reloaded = serializer.Deserialize(File.ReadAllText(db.FullPath(db.TryGetGuid("Scenes/Main.brls", out var sceneGuid) ? sceneGuid : default))).Scene;
         foreach (var reference in reloaded.FindObjectsOfType<MeshRenderer>().Select(r => r.Mesh))
         {
             var name = reference.SubAsset![ModelCache.MeshSubAssetPrefix.Length..];

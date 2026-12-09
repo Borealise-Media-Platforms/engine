@@ -57,7 +57,7 @@ export function audioOpen(fill: Fill): number {
             return;
         }
 
-        const node = new AudioWorkletNode(context, 'mnvt-output', { numberOfInputs: 0, outputChannelCount: [2] });
+        const node = new AudioWorkletNode(context, 'brls-output', { numberOfInputs: 0, outputChannelCount: [2] });
         node.port.onmessage = (e: MessageEvent<number>) => { const samples = render(fill, e.data); node.port.postMessage(samples, [samples.buffer]); };
         connect(output, node);
     });

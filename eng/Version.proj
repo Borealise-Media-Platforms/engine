@@ -4,7 +4,7 @@
     with the MSBuild task (Directory.Build.targets) and the same global properties, and MSBuild runs a target once per
     project instance in a build: the whole session, solution or single project, on every node, gets one result.
 
-    - Pipeline builds (mnvt build, scripts/build.cmd, CI) pass MnvtVersionSession: a session folder the generator wrote,
+    - Pipeline builds (brls build, scripts/build.cmd, CI) pass BrlsVersionSession: a session folder the generator wrote,
       with an allocated build number. It is only read here.
     - Development builds (plain dotnet build) run the generator without allocation: BUILD 0, written only when the
       source state changes, so incremental builds stay incremental.
@@ -12,45 +12,45 @@
     A plain project (no SDK): it imports nothing, so it never versions itself.
   -->
   <PropertyGroup>
-    <MnvtRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</MnvtRoot>
-    <MnvtVersioningProject>$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/Borealise.Engine.Versioning.csproj</MnvtVersioningProject>
-    <MnvtVersioningTool>$(MnvtRoot)artifacts/versioning-tool/</MnvtVersioningTool>
-    <MnvtVersioningDll>$(MnvtVersioningTool)Borealise.Engine.Versioning.dll</MnvtVersioningDll>
-    <MnvtVersionSession Condition="'$(MnvtVersionSession)' == ''">$(MNVT_VERSION_SESSION)</MnvtVersionSession>
+    <BrlsRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</BrlsRoot>
+    <BrlsVersioningProject>$(BrlsRoot)src/Tooling/Borealise.Engine.Versioning/Borealise.Engine.Versioning.csproj</BrlsVersioningProject>
+    <BrlsVersioningTool>$(BrlsRoot)artifacts/versioning-tool/</BrlsVersioningTool>
+    <BrlsVersioningDll>$(BrlsVersioningTool)Borealise.Engine.Versioning.dll</BrlsVersioningDll>
+    <BrlsVersionSession Condition="'$(BrlsVersionSession)' == ''">$(BRLS_VERSION_SESSION)</BrlsVersionSession>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
   </PropertyGroup>
 
   <ItemGroup>
-    <MnvtVersioningSource Include="$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/**/*.cs;$(MnvtVersioningProject);$(MnvtRoot)Directory.Build.props;$(MnvtRoot)Directory.Packages.props"
-                          Exclude="$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/obj/**;$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/bin/**" />
+    <BrlsVersioningSource Include="$(BrlsRoot)src/Tooling/Borealise.Engine.Versioning/**/*.cs;$(BrlsVersioningProject);$(BrlsRoot)Directory.Build.props;$(BrlsRoot)Directory.Packages.props"
+                          Exclude="$(BrlsRoot)src/Tooling/Borealise.Engine.Versioning/obj/**;$(BrlsRoot)src/Tooling/Borealise.Engine.Versioning/bin/**" />
   </ItemGroup>
 
   <!-- The generator itself, built into artifacts/ (own obj folder, so it never races the solution's build of it). -->
-  <Target Name="BuildGenerator" Inputs="@(MnvtVersioningSource)" Outputs="$(MnvtVersioningDll)" Condition="'$(MnvtVersionSession)' == ''">
-    <Exec Command="dotnet build &quot;$(MnvtVersioningProject)&quot; -c Release -o &quot;$(MnvtVersioningTool)&quot; -p:MnvtVersioningToolBuild=true -nologo -v:q -nodeReuse:false -clp:NoSummary" />
-    <Touch Files="$(MnvtVersioningDll)" />
+  <Target Name="BuildGenerator" Inputs="@(BrlsVersioningSource)" Outputs="$(BrlsVersioningDll)" Condition="'$(BrlsVersionSession)' == ''">
+    <Exec Command="dotnet build &quot;$(BrlsVersioningProject)&quot; -c Release -o &quot;$(BrlsVersioningTool)&quot; -p:BrlsVersioningToolBuild=true -nologo -v:q -nodeReuse:false -clp:NoSummary" />
+    <Touch Files="$(BrlsVersioningDll)" />
   </Target>
 
-  <Target Name="Resolve" DependsOnTargets="BuildGenerator" Returns="@(MnvtVersionInfo)">
+  <Target Name="Resolve" DependsOnTargets="BuildGenerator" Returns="@(BrlsVersionInfo)">
     <PropertyGroup>
-      <_MnvtSession Condition="'$(MnvtVersionSession)' != ''">$([MSBuild]::NormalizeDirectory('$(MnvtVersionSession)'))</_MnvtSession>
-      <_MnvtSession Condition="'$(MnvtVersionSession)' == ''">$(MnvtRoot)artifacts/version/dev/$(Configuration)/</_MnvtSession>
+      <_BrlsSession Condition="'$(BrlsVersionSession)' != ''">$([MSBuild]::NormalizeDirectory('$(BrlsVersionSession)'))</_BrlsSession>
+      <_BrlsSession Condition="'$(BrlsVersionSession)' == ''">$(BrlsRoot)artifacts/version/dev/$(Configuration)/</_BrlsSession>
     </PropertyGroup>
-    <Error Condition="'$(MnvtVersionSession)' != '' and !Exists('$(_MnvtSession)version.props')"
-           Code="MNVV002" Text="MnvtVersionSession '$(MnvtVersionSession)' has no version.props; create it with Borealise.Engine.Versioning resolve --allocate." />
-    <Exec Condition="'$(MnvtVersionSession)' == ''" StandardOutputImportance="high"
-          Command="dotnet &quot;$(MnvtVersioningDll)&quot; resolve --root &quot;$(MnvtRoot.TrimEnd('\/'))&quot; --out &quot;$(_MnvtSession.TrimEnd('\/'))&quot; --configuration $(Configuration) --sdk &quot;$(MnvtSdkVersion)&quot; --msbuild &quot;$(MSBuildVersion)&quot;" />
+    <Error Condition="'$(BrlsVersionSession)' != '' and !Exists('$(_BrlsSession)version.props')"
+           Code="BRLV002" Text="BrlsVersionSession '$(BrlsVersionSession)' has no version.props; create it with Borealise.Engine.Versioning resolve --allocate." />
+    <Exec Condition="'$(BrlsVersionSession)' == ''" StandardOutputImportance="high"
+          Command="dotnet &quot;$(BrlsVersioningDll)&quot; resolve --root &quot;$(BrlsRoot.TrimEnd('\/'))&quot; --out &quot;$(_BrlsSession.TrimEnd('\/'))&quot; --configuration $(Configuration) --sdk &quot;$(BrlsSdkVersion)&quot; --msbuild &quot;$(MSBuildVersion)&quot;" />
 
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtVersion/text()"><Output TaskParameter="Result" PropertyName="_Version" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtPackageVersion/text()"><Output TaskParameter="Result" PropertyName="_PackageVersion" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtAssemblyVersion/text()"><Output TaskParameter="Result" PropertyName="_AssemblyVersion" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtFileVersion/text()"><Output TaskParameter="Result" PropertyName="_FileVersion" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtInformationalVersion/text()"><Output TaskParameter="Result" PropertyName="_InformationalVersion" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtBuildId/text()"><Output TaskParameter="Result" PropertyName="_BuildId" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtCommit/text()"><Output TaskParameter="Result" PropertyName="_Commit" /></XmlPeek>
-    <XmlPeek XmlInputPath="$(_MnvtSession)version.props" Query="/Project/PropertyGroup/MnvtBuildTimestamp/text()"><Output TaskParameter="Result" PropertyName="_Timestamp" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsVersion/text()"><Output TaskParameter="Result" PropertyName="_Version" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsPackageVersion/text()"><Output TaskParameter="Result" PropertyName="_PackageVersion" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsAssemblyVersion/text()"><Output TaskParameter="Result" PropertyName="_AssemblyVersion" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsFileVersion/text()"><Output TaskParameter="Result" PropertyName="_FileVersion" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsInformationalVersion/text()"><Output TaskParameter="Result" PropertyName="_InformationalVersion" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsBuildId/text()"><Output TaskParameter="Result" PropertyName="_BuildId" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsCommit/text()"><Output TaskParameter="Result" PropertyName="_Commit" /></XmlPeek>
+    <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsBuildTimestamp/text()"><Output TaskParameter="Result" PropertyName="_Timestamp" /></XmlPeek>
     <ItemGroup>
-      <MnvtVersionInfo Include="$(_MnvtSession)" Version="$(_Version)" PackageVersion="$(_PackageVersion)" AssemblyVersion="$(_AssemblyVersion)" FileVersion="$(_FileVersion)"
+      <BrlsVersionInfo Include="$(_BrlsSession)" Version="$(_Version)" PackageVersion="$(_PackageVersion)" AssemblyVersion="$(_AssemblyVersion)" FileVersion="$(_FileVersion)"
                        InformationalVersion="$(_InformationalVersion)" BuildId="$(_BuildId)" Commit="$(_Commit)" Timestamp="$(_Timestamp)" />
     </ItemGroup>
   </Target>

@@ -65,7 +65,7 @@ public sealed class Parser
         TokenKind.Func => ParseFunction(),
         TokenKind.On => ParseHandler(),
         TokenKind.Mission => ParseMission(),
-        _ => throw Error("MNV2001", $"Expected a declaration (var, const, func, on, mission), found {Describe(Current)}."),
+        _ => throw Error("BRL2001", $"Expected a declaration (var, const, func, on, mission), found {Describe(Current)}."),
     };
 
     private VarDeclaration ParseVarDeclaration()
@@ -79,7 +79,7 @@ public sealed class Parser
         }
         else if (keyword.Kind == TokenKind.Const)
         {
-            throw Error("MNV2002", $"Constant '{name.Text}' needs a value.");
+            throw Error("BRL2002", $"Constant '{name.Text}' needs a value.");
         }
 
         EndStatement();
@@ -124,7 +124,7 @@ public sealed class Parser
         var hook = Expect(TokenKind.Identifier, "a hook name (start, complete, fail, cancel) or 'event'");
         if (hook.Text is not ("start" or "complete" or "fail" or "cancel"))
         {
-            throw Error("MNV2003", $"Unknown hook '{hook.Text}'. Expected start, complete, fail, cancel or event.", hook.Location);
+            throw Error("BRL2003", $"Unknown hook '{hook.Text}'. Expected start, complete, fail, cancel or event.", hook.Location);
         }
 
         return new HandlerDeclaration(hook.Text, null, null, ParseBlock(), keyword.Location);
@@ -147,7 +147,7 @@ public sealed class Parser
                     var key = Advance();
                     if (!MissionMetadataKeys.Contains(key.Text))
                     {
-                        throw Error("MNV2004", $"Unknown mission property '{key.Text}'. Allowed: {string.Join(", ", MissionMetadataKeys)}. Use 'var' for mission variables.", key.Location);
+                        throw Error("BRL2004", $"Unknown mission property '{key.Text}'. Allowed: {string.Join(", ", MissionMetadataKeys)}. Use 'var' for mission variables.", key.Location);
                     }
 
                     Advance();
@@ -162,7 +162,7 @@ public sealed class Parser
                     TokenKind.Func => ParseFunction(),
                     TokenKind.On => ParseHandler(),
                     TokenKind.Objective => (Declaration)ParseObjective(),
-                    _ => throw Error("MNV2005", $"Expected a mission member (property, var, func, on, objective), found {Describe(Current)}."),
+                    _ => throw Error("BRL2005", $"Expected a mission member (property, var, func, on, objective), found {Describe(Current)}."),
                 };
             });
 
@@ -296,7 +296,7 @@ public sealed class Parser
                 Advance();
                 statement = ParseExpression() is CallExpression call
                     ? new SpawnStatement(call, start.Location)
-                    : throw Error("MNV2006", "'spawn' must be followed by a function call.", start.Location);
+                    : throw Error("BRL2006", "'spawn' must be followed by a function call.", start.Location);
                 break;
             case TokenKind.After or TokenKind.Every:
                 Advance();
@@ -376,7 +376,7 @@ public sealed class Parser
             var op = Advance();
             if (expression is not (NameExpression or MemberExpression or IndexExpression))
             {
-                throw Error("MNV2007", "Only variables, map members and list elements can be assigned.", op.Location);
+                throw Error("BRL2007", "Only variables, map members and list elements can be assigned.", op.Location);
             }
 
             return new AssignStatement(expression, op.Kind, ParseExpression(), start.Location);
@@ -462,7 +462,7 @@ public sealed class Parser
                 var dot = Advance();
                 var member = Current.Kind == TokenKind.Identifier || Lexer.IsKeyword(Current.Text)
                     ? Advance()
-                    : throw Error("MNV2008", $"Expected a member name after '.', found {Describe(Current)}.");
+                    : throw Error("BRL2008", $"Expected a member name after '.', found {Describe(Current)}.");
                 expression = new MemberExpression(expression, member.Text, dot.Location);
             }
             else if (Kind == TokenKind.LeftBracket)
@@ -522,7 +522,7 @@ public sealed class Parser
             case TokenKind.LeftBrace:
                 return ParseMap();
             default:
-                throw Error("MNV2009", $"Expected an expression, found {Describe(token)}.");
+                throw Error("BRL2009", $"Expected an expression, found {Describe(token)}.");
         }
     }
 
@@ -535,7 +535,7 @@ public sealed class Parser
         {
             var key = Kind is TokenKind.String or TokenKind.Identifier
                 ? Advance()
-                : throw Error("MNV2010", $"Expected a map key (name or string), found {Describe(Current)}.");
+                : throw Error("BRL2010", $"Expected a map key (name or string), found {Describe(Current)}.");
             Expect(TokenKind.Colon, "':' after a map key");
             entries.Add(((string?)key.Value ?? key.Text, ParseExpression()));
             SkipNewlines();
@@ -583,7 +583,7 @@ public sealed class Parser
         }
         else if (Kind is not (TokenKind.RightBrace or TokenKind.EndOfFile))
         {
-            throw Error("MNV2011", $"Expected the end of the statement, found {Describe(Current)}.");
+            throw Error("BRL2011", $"Expected the end of the statement, found {Describe(Current)}.");
         }
     }
 
@@ -620,7 +620,7 @@ public sealed class Parser
     }
 
     private Token Expect(TokenKind kind, string what) =>
-        Kind == kind ? Advance() : throw Error("MNV2000", $"Expected {what}, found {Describe(Current)}.");
+        Kind == kind ? Advance() : throw Error("BRL2000", $"Expected {what}, found {Describe(Current)}.");
 
     private ParseError Error(string code, string message, SourceLocation? at = null)
     {

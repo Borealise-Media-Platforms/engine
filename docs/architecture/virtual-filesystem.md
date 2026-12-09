@@ -1,6 +1,6 @@
-# Virtual file system and `.mnvtpack` packages
+# Virtual file system and `.brlspack` packages
 
-Exported games read their content from `.mnvtpack` packages through an engine-owned virtual file system (VFS), not
+Exported games read their content from `.brlspack` packages through an engine-owned virtual file system (VFS), not
 from a project folder. Development keeps working from the project folder, through the same VFS. This page covers the
 audit that led to the design, the VFS API, the binary package format, compression, encryption, signatures, the build
 pipeline, the separation of exported games from projects, diagnostics, measurements, and what the protection does
@@ -9,7 +9,7 @@ and does not achieve.
 Code: `src/Engine/Borealise.Engine.IO` (VFS and package format, no engine references), `Borealise.Engine.Assets.AssetDatabase`
 (asset reads), `Borealise.Engine.Runtime` (`GameContent`, `GamePackage`, `EmbeddedPackageKey`, export guard),
 `Borealise.Engine.Build` (`ContentPackageWriter`, `ContentKeys`, `SigningKeys`, `BuildIdentity`, `PackageTools`,
-`PackageBenchmark`, `BuildValidator`), `Borealise.Engine.CLI` (`mnvt package ...`). Tests: `tests/Borealise.Engine.IO.Tests`,
+`PackageBenchmark`, `BuildValidator`), `Borealise.Engine.CLI` (`brls package ...`). Tests: `tests/Borealise.Engine.IO.Tests`,
 `tests/Borealise.Engine.Build.Tests` (`PackagingTests`, `BuildPipelineTests`).
 
 ## 1. Audit: where the runtime read files before
@@ -26,12 +26,12 @@ almost all game content through one class, so the VFS replaced storage underneat
 | Models (`ModelCache`) | `AssetDatabase.ReadArtifact(guid, "model")` | VFS: `Artifacts/<guid>/model` |
 | Audio clips (`AudioSystem`) | `scene.AssetReader` → `AssetDatabase.ReadAllBytes` | VFS |
 | Fonts (`GameRuntime.Loading`, UI) | `AssetDatabase.ReadAllBytes(guid)` | VFS |
-| `.mnvts` scripts and bytecode (`MissionRunner`) | `ITextAssetReader`, `AssetDatabase.ReadCompiled` | VFS: `Bytecode/<guid>.mnvtb` |
+| `.brlss` scripts and bytecode (`MissionRunner`) | `ITextAssetReader`, `AssetDatabase.ReadCompiled` | VFS: `Bytecode/<guid>.brlsb` |
 | UI documents (`UIDocument`) | `AssetDatabase.ReadAllBytes(guid)` | VFS |
-| Browser `mnvt://game/` (`BrowserModule`) | `AssetDatabase.ReadAllBytes(guid)` for paths under `Web/` | VFS (see [CEF](#cef)) |
+| Browser `brls://game/` (`BrowserModule`) | `AssetDatabase.ReadAllBytes(guid)` for paths under `Web/` | VFS (see [CEF](#cef)) |
 | Precompiled SPIR-V (`VulkanGraphicsDevice` `PrecompiledShaders`) | `ContentArchiveSet.TryRead` | `GameContent.TryRead` → VFS |
 | Game C# code (`GameHost.LoadScripts`) | `ContentArchiveSet.TryRead("Scripts/...")` | VFS, trusted mounts only |
-| Project settings (`GameProject.LoadPackaged`) | `<Name>.mnvtproj` entry in the archive | `RuntimeConfig.json` entry (not a project file) |
+| Project settings (`GameProject.LoadPackaged`) | `<Name>.brlsproj` entry in the archive | `RuntimeConfig.json` entry (not a project file) |
 | Asset index (`AssetDatabase.OpenPackaged`) | `assets.json` entry | VFS |
 | Window icon (`GameApplication`) | archive, or `File.ReadAllBytes` in development | VFS / unchanged in development |
 
@@ -41,10 +41,10 @@ debug UI layout, system fonts for the debug UI, native libraries and assemblies 
 editor's own work (importers, `.meta` files, `Library/`). Importing, writing metas and the asset cache are editing work
 and stay on the project folder.
 
-What existed before this work: content was already split per level (Unity-style) into `.mnvtpak` archives, each entry
+What existed before this work: content was already split per level (Unity-style) into `.brlspak` archives, each entry
 encrypted whole with AES-256-GCM and deflated, one key embedded in plain hex in the host. That format had no chunking
 (a 200 MB entry was read whole), no signatures, no per-package keys, no compression choice, no VFS, and the packaged
-project was a `.mnvtproj` file inside the archive. `.mnvtpak` is gone; builds made with it must be rebuilt (the
+project was a `.brlsproj` file inside the archive. `.brlspak` is gone; builds made with it must be rebuilt (the
 manifest schema went from 1 to 2 and version 1 is refused with that message).
 
 ## 2. The virtual file system
@@ -64,13 +64,13 @@ public interface IVirtualFileSystem
 }
 
 var vfs = new VirtualFileSystem();
-var dlc = vfs.MountPackage("DLC1.mnvtpack", new PackageOpenOptions(keys, [publicKey], RequireSignature: true),
+var dlc = vfs.MountPackage("DLC1.brlspack", new PackageOpenOptions(keys, [publicKey], RequireSignature: true),
                            new MountOptions(Priority: 10));
 var bytes = await vfs.ReadAllBytesAsync("Assets/Textures/UI/MainMenu.png", cancellationToken);
 vfs.Unmount(dlc);
 ```
 
-- **Providers** (`IFileSystemProvider`): `PackageFileSystemProvider` (a `.mnvtpack`), `PhysicalFileSystemProvider`
+- **Providers** (`IFileSystemProvider`): `PackageFileSystemProvider` (a `.brlspack`), `PhysicalFileSystemProvider`
   (a folder: development), `MemoryFileSystemProvider` (tests, generated content, overrides). A separate "development
   provider" was not needed: development mounts the project's folders with the physical provider.
 - **Mounting.** Mount points place a source under a virtual folder; higher `Priority` wins, and among equal priorities
@@ -90,11 +90,11 @@ vfs.Unmount(dlc);
   `AssetRef`s, `AssetDatabase` and paths, never the VFS's storage.
 
 `AssetDatabase` reads all asset data through `AssetDatabase.Content`: in exported games, the mounted packages; in
-development (editor, Player, `mnvt run`), the project's `Assets` folder mounted at `Assets/` and
+development (editor, Player, `brls run`), the project's `Assets` folder mounted at `Assets/` and
 `Library/Artifacts` at `Artifacts/`. New: `AssetDatabase.OpenRead(guid)` (a stream, for large or streamed assets) and
 `ReadAllBytesAsync(guid)`.
 
-## 3. The `.mnvtpack` format (version 1.0)
+## 3. The `.brlspack` format (version 1.0)
 
 Little-endian throughout. Designed for random access: the header and index are read when a package opens; file data
 is read chunk by chunk when it is read, never the whole package.
@@ -111,7 +111,7 @@ signature    Signature block (when signed)
 
 | Offset | Size | Field |
 |---|---|---|
-| 0 | 8 | Magic `MNVTPACK` |
+| 0 | 8 | Magic `BRLSPACK` |
 | 8 | 2 | Major format version (1). Readers refuse other majors (`UnsupportedVersion`) |
 | 10 | 2 | Minor version (0). New minors may only use reserved space; readers accept them |
 | 12 | 4 | Header size (320) |
@@ -138,7 +138,7 @@ index, all within the file; every offset is checked before it is used.
 
 `u16 count`, then `count` pairs of (`u16 length`, UTF-8 key, `u16 length`, UTF-8 value), sorted by key. Builds write
 `kind` (globals, level, ...), `scene`, `game`, `target`, `profile`, `engine`. Readable without a key
-(`mnvt package inspect`).
+(`brls package inspect`).
 
 ### Index block
 
@@ -221,15 +221,15 @@ managed (ZstdSharp.Port, K4os.Compression.LZ4: MIT, ahead-of-time compatible); t
 `"compressionByExtension": { ".wav": "fast" }` overrides the profile per file type. Already-compressed types (PNG,
 JPEG, WebP, Ogg, MP3, FLAC, GLB, WOFF, MP4, ...) are stored as is without trying.
 
-`mnvt package benchmark <exported game>` repacks a game's content with every profile and reports size, write time and
+`brls package benchmark <exported game>` repacks a game's content with every profile and reports size, write time and
 read time on the machine at hand (see [Measurements](#9-measurements)).
 
 ## 5. Encryption and keys
 
 - **Algorithm.** AES-256-GCM (the BCL's), per chunk and for the index. No custom cryptography.
-- **Keys.** The project's master key is `Settings/content.key` (32 random bytes, hex; created by `mnvt new` or the first
+- **Keys.** The project's master key is `Settings/content.key` (32 random bytes, hex; created by `brls new` or the first
   build, committed with the project). It is never used directly: each package derives its own data key,
-  `HKDF-SHA256(master, salt, "MNVTPACK v1 data key" || package GUID)`. The salt is `HMAC-SHA256(master, "salt" ||
+  `HKDF-SHA256(master, salt, "BRLSPACK v1 data key" || package GUID)`. The salt is `HMAC-SHA256(master, "salt" ||
   package GUID || build id)`. Package GUIDs derive from the build id and the file name, and the build id is a hash of
   everything the build is made from (`BuildIdentity`). So every package of every distinct build has its own key, and
   identical builds are reproducible.
@@ -238,7 +238,7 @@ read time on the machine at hand (see [Measurements](#9-measurements)).
   identical too; different data never shares a nonce.
 - **Key ids and rotation.** The header names the master key by id (the first 8 bytes of SHA-256 of a label and the
   key), so readers pick the right key from a `PackageKeyRing` and report a missing key by id instead of failing to
-  decrypt. `mnvt package keys <project> --rotate` creates a new key and keeps the old one as
+  decrypt. `brls package keys <project> --rotate` creates a new key and keeps the old one as
   `Settings/content.key.<id>.retired` for tools; shipped games keep working with the key they were built with.
 - **What metadata is plain.** The header (sizes, GUIDs, key id, salt) and the info block (`kind`, `game`, `target`,
   ...). The bootstrap needs nothing more: the key id selects the key, the salt derives the data key, and the index is
@@ -274,14 +274,14 @@ Checksums, encryption and signatures do different jobs:
   offset and length, so stripping or moving the signature breaks it, and clearing the "signed" flag fails the policy.
 - **Keys.** Signing keys are PKCS#8 PEM files. The **development key** is per machine
   (`%LOCALAPPDATA%\Borealise.Engine\Keys\development-signing-key.pem`, created by the first build). The **release key** is
-  passed with `mnvt build --signing-key key.pem` or `MNVT_SIGNING_KEY`, and created with
-  `mnvt package keys <project> --new-signing-key <file outside the project>`. Release builds signed with the development
-  key warn (MNVB114). A key inside `Assets/` is refused (MNVB113), and validation fails if any shipped content holds a
-  private key (MNVB518). Private keys never ship; the game embeds only the public key
+  passed with `brls build --signing-key key.pem` or `BRLS_SIGNING_KEY`, and created with
+  `brls package keys <project> --new-signing-key <file outside the project>`. Release builds signed with the development
+  key warn (BRLB114). A key inside `Assets/` is refused (BRLB113), and validation fails if any shipped content holds a
+  private key (BRLB518). Private keys never ship; the game embeds only the public key
   (`Borealise.Engine.PackageVerificationKey`).
 - **Policy.** Exported games require every package and the manifest to be signed by the embedded key
   (`RequireSignature`); unsigned, unknown-signer or invalid packages stop the game with exit code 2. Tools open
-  packages with any policy: `mnvt package verify` reports an unknown signer as unverified authenticity.
+  packages with any policy: `brls package verify` reports an unknown signer as unverified authenticity.
 - **Signed build manifest.** `<Game>_Data/package.json` lists each package's GUID and header hash and the build id, and
   `package.sig` holds its signature. The game verifies the manifest, opens exactly the listed packages and refuses any
   whose GUID, header hash or build id differ, so a package cannot be replaced, even by a validly signed one from
@@ -292,11 +292,11 @@ Checksums, encryption and signatures do different jobs:
 
 ## 7. Build pipeline
 
-`mnvt build` (see [Building](../build-system/building.md)):
+`brls build` (see [Building](../build-system/building.md)):
 
 1. Resolve the profile, the modules and the content key; resolve the signing key.
 2. Compile C# game code (JIT or AOT backend).
-3. Compile content: import, compile `.mnvts` to bytecode, load scenes and prefabs, follow dependencies, strip unused
+3. Compile content: import, compile `.brlss` to bytecode, load scenes and prefabs, follow dependencies, strip unused
    assets (usage analysis), precompile shaders.
 4. Compute the build id; write packages (`ContentPackageWriter`): `globals` (runtime configuration, asset index, C#
    code), `defaultresources` (SPIR-V), `levelN`, `sharedassets`, `resources`. Each file gets its asset GUID and
@@ -304,32 +304,32 @@ Checksums, encryption and signatures do different jobs:
 5. Publish the host with the masked key and the public key; the private runtime; crash handler; browser host.
 6. Write and sign the manifest; validate everything (`BuildValidator`); swap the output in.
 
-`mnvt package build <project>` runs steps 1-4 and writes the packages and a signed manifest without the host
+`brls package build <project>` runs steps 1-4 and writes the packages and a signed manifest without the host
 (`Builds/<profile>-packages`), for inspecting what a build ships.
 
-What never ships: the `.mnvtproj` (its runtime settings ship as `RuntimeConfig.json`, without `scripts` and
+What never ships: the `.brlsproj` (its runtime settings ship as `RuntimeConfig.json`, without `scripts` and
 `buildProfiles`), `.meta` files (GUIDs travel in the encrypted asset index), source model files (their imported
 artifacts ship), `Library/`, `Settings/` and keys, editor, importer, model-import, shader-compiler and build assemblies
-(MNVB507), unused assets (stripped) and unused modules (MNVB517). `.mnvts` sources ship next to their bytecode
+(BRLB507), unused assets (stripped) and unused modules (BRLB517). `.brlss` sources ship next to their bytecode
 (encrypted) so the asset index stays complete; the runtime only reads bytecode.
 
 ## 8. Development and release
 
-| | Development (editor, Player, `mnvt run`) | Exported game |
+| | Development (editor, Player, `brls run`) | Exported game |
 |---|---|---|
 | Content source | Project folders through the VFS (`Assets/`, `Artifacts/`) | Signed, encrypted packages through the VFS |
 | Names | Human-readable paths | Same paths, inside the encrypted index |
 | Hot reload, importers, debug info | Available | Not shipped (debug UI only with the `devtools` module) |
 | Signature policy | None | Manifest and every package must be signed by the embedded key |
-| Package testing | `mnvt package build`, `inspect`, `verify`, `benchmark` | - |
+| Package testing | `brls package build`, `inspect`, `verify`, `benchmark` | - |
 
 ### Exported games are not projects
 
 `GameProject.Classify(path)` decides by content, not by a missing file name: a folder with a `*_Data` folder holding a
-build manifest, a game executable with its data folder, a runtime configuration (`"kind": "mnvt.runtimeConfig"`, also
-when renamed to `.mnvtproj` or extracted from a package) are exported games; a folder of `.mnvtpack` files or a
+build manifest, a game executable with its data folder, a runtime configuration (`"kind": "brls.runtimeConfig"`, also
+when renamed to `.brlsproj` or extracted from a package) are exported games; a folder of `.brlspack` files or a
 package file is packaged content. `GameProject.Load`/`FindProjectFile` throw `NotAProjectException` (a
-`FileNotFoundException`) for those, so the editor's Project Hub, its command line and `mnvt` report "... is an exported
+`FileNotFoundException`) for those, so the editor's Project Hub, its command line and `brls` report "... is an exported
 game (a game build), not an editable Borealise.Engine project ... open the original project folder instead." Even with the
 check bypassed, an extracted build is not the original project: there are no `.meta` files (opening it would assign
 new GUIDs and break every reference), no C# sources, no build profiles, and models are imported artifacts. This is a
@@ -337,9 +337,9 @@ separate goal from protecting assets: it stops a build from posing as a project,
 
 ## CEF
 
-Game web pages are assets under `Assets/Web`. `mnvt://game/<path>` maps to `Web/<path>`
+Game web pages are assets under `Assets/Web`. `brls://game/<path>` maps to `Web/<path>`
 (`BrowserSecurityPolicy.TryGetGameAssetPath`, which refuses anything outside `Web/`); the game reads the file through
-`AssetDatabase` (so through the VFS and the packages) and sends the bytes to `MNVTBrowserHost.exe` over its pipe,
+`AssetDatabase` (so through the VFS and the packages) and sends the bytes to `BRLSBrowserHost.exe` over its pipe,
 where `GameSchemeHandlerFactory` serves them. CEF never receives a file path, a package offset or file-system access.
 
 ## Mods and extra content
@@ -349,7 +349,7 @@ At startup, after the official packages, the game mounts extra content the runti
 
 | | DLC | Mods |
 |---|---|---|
-| Where | `<Game>_Data/DLC/*.mnvtpack` | `Mods/*.mnvtpack` next to the executable |
+| Where | `<Game>_Data/DLC/*.brlspack` | `Mods/*.brlspack` next to the executable |
 | Switch | `"content": { "dlc": true }` (default on) | `"content": { "mods": true }` (default off) |
 | Trust | Trusted: must be signed with the game's key | Untrusted: any or no signature, never serves `Scripts/` |
 | Encryption | The project key, or a key of its own (below) | None (the game has no key for it) |
@@ -367,11 +367,11 @@ At startup, after the official packages, the game mounts extra content the runti
   mod is not loaded before it, or has a version outside the constraint, is skipped. Constraints use `=`, `>=`, `>`,
   `<=`, `<` on versions of 1-4 numbers (`1.2` equals `1.2.0`); a constraint is never met by a non-numeric version. `requires` names a mod's manifest `name`, or its file name without extension
   when it has none. The startup log shows each mod's name and version; `ExtraContentResult.Mod` holds the manifest.
-- **Authoring.** `mnvt package dlc <project> --folder Assets/DLC/Forest --name Forest` packages one folder's assets
+- **Authoring.** `brls package dlc <project> --folder Assets/DLC/Forest --name Forest` packages one folder's assets
   (models as artifacts, scripts with bytecode, textures with proxies) and its index, signed and encrypted. The main
   build strips those assets when nothing in the game references them.
 - **DLC code.** C# for a DLC lives in a class library that references the game's scripts project, listed in the
-  project file: `"content": { "dlcCode": { "Forest": "DLC/Forest/Forest.Scripts.csproj" } }`. `mnvt package dlc --name
+  project file: `"content": { "dlcCode": { "Forest": "DLC/Forest/Forest.Scripts.csproj" } }`. `brls package dlc --name
   Forest` builds it and sets the package properties `dlc` (the name) and `scripts` (the assembly's file name).
   - **JIT games:** the assembly ships in the DLC as `Scripts/<Assembly>.dll`, next to the game's code. The game host
     loads it into the game's code context (so it sees the game's types) and registers its components, at startup or
@@ -386,9 +386,9 @@ At startup, after the official packages, the game mounts extra content the runti
 - **Server-provided keys.** `--separate-key` encrypts the DLC with a key of its own, written next to the package for
   the game's server, never shipped. The game finds the package, reports it as waiting for its key
   (`DownloadableContent.WaitingForKey`), and mounts it when game code passes the key it got from the server:
-  `DownloadableContent.Mount("Forest.mnvtpack", key, out var problem)`. A wrong key or a package not signed with the
+  `DownloadableContent.Mount("Forest.brlspack", key, out var problem)`. A wrong key or a package not signed with the
   game's key is refused. Offline games never need this.
-- `.mnvts` bytecode in any package runs in the sandboxed VM (no file, process or network access) and is verified when loaded.
+- `.brlss` bytecode in any package runs in the sandboxed VM (no file, process or network access) and is verified when loaded.
 - Not implemented: per-mod capability restrictions beyond code, and DLC code for ahead-of-time games released after
   the game itself.
 
@@ -426,7 +426,7 @@ At startup, after the official packages, the game mounts extra content the runti
 
 ## 9. Measurements
 
-`mnvt package benchmark <exported game>` (2026-11-13, Windows 11, 12 threads, NVMe, warm OS file cache on both
+`brls package benchmark <exported game>` (2026-11-13, Windows 11, 12 threads, NVMe, warm OS file cache on both
 sides; release exports, Balanced, encrypted). "Plain files" are the same files on disk read through the physical
 provider, the development path.
 

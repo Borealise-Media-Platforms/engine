@@ -15,19 +15,19 @@ public sealed record ProjectTemplate(string Id, string Name, string Description,
 
 /// <summary>
 /// Project creation from <c>templates/*</c>. A template is a folder with a <c>template.json</c> (<c>id</c>, <c>name</c>,
-/// <c>description</c> and <c>profile</c>, "2d" or "3d", which its .mnvtproj must declare too). Tokens are replaced in file names (<c>__Name__</c>, <c>__Identifier__</c>) and in text files
+/// <c>description</c> and <c>profile</c>, "2d" or "3d", which its .brlsproj must declare too). Tokens are replaced in file names (<c>__Name__</c>, <c>__Identifier__</c>) and in text files
 /// (<c>{{Name}}</c>, <c>{{Identifier}}</c>, <c>{{EngineRoot}}</c>, <c>{{EngineVersion}}</c>: an installed engine's package version). Every new project gets its own content encryption key.
 /// </summary>
 public static class ProjectTemplates
 {
     public const string ManifestFile = "template.json";
 
-    /// <summary>The template <c>mnvt new --profile</c> uses: <c>empty-2d</c> or <c>empty-3d</c>.</summary>
+    /// <summary>The template <c>brls new --profile</c> uses: <c>empty-2d</c> or <c>empty-3d</c>.</summary>
     public static string DefaultTemplateId(ProjectProfile profile) => "empty-" + profile.Id();
 
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mnvtproj", ".mnvt", ".mnvtprefab", ".mnvts", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".gitignore",
+        ".brlsproj", ".brls", ".brlsprefab", ".brlss", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".gitignore",
     };
 
     private static readonly HashSet<string> SkippedFolders = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "Library", "Builds" };
@@ -69,7 +69,7 @@ public static class ProjectTemplates
     }
 
     /// <summary>Creates <paramref name="targetDirectory"/> from the template and checks that the new project loads.</summary>
-    /// <returns>The new .mnvtproj file.</returns>
+    /// <returns>The new .brlsproj file.</returns>
     /// <exception cref="ArgumentException">The name is not a valid project name.</exception>
     /// <exception cref="IOException">The target folder exists and is not empty.</exception>
     public static string Create(ProjectTemplate template, string name, string targetDirectory, string engineRoot)

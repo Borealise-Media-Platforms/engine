@@ -59,8 +59,8 @@ jobs:
         run: scripts\build.cmd Release
         # Only here: tests make their own builds and must not inherit the release identity.
         env:
-          MNVT_BUILD_NUMBER: ${{ github.run_number }}
-          MNVT_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'development' }}
+          BRLS_BUILD_NUMBER: ${{ github.run_number }}
+          BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'development' }}
 
       # Game script projects reference engine projects and build them in Debug. Built here once, so the test
       # processes that compile scripts in parallel find them up to date instead of compiling the same obj/Debug.
@@ -78,7 +78,7 @@ jobs:
           "version=$($info.version)" >> $env:GITHUB_OUTPUT
           Write-Host "Borealise.Engine $($info.informationalVersion), build $($info.buildId)"
 
-      # The release is an installed engine without sources (scripts/Package-Release.ps1): the editor, mnvt, the engine
+      # The release is an installed engine without sources (scripts/Package-Release.ps1): the editor, brls, the engine
       # as NuGet packages with the game host's startup project, and the crash handler and browser host prebuilt.
       - name: Package
         if: github.event_name == 'workflow_dispatch' && inputs.release

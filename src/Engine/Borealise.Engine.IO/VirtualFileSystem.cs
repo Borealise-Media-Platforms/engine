@@ -46,12 +46,12 @@ public sealed class VirtualFileSystem : IVirtualFileSystem, IDisposable
         return new MountHandle(mount.Sequence, mount.Name);
     }
 
-    /// <summary>Opens a <c>.mnvtpack</c> file and mounts it.</summary>
+    /// <summary>Opens a <c>.brlspack</c> file and mounts it.</summary>
     /// <exception cref="PackageException">Not a package, unsupported version, damaged, wrong key or failed signature.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     public MountHandle MountPackage(string file, PackageOpenOptions? packageOptions = null, MountOptions? options = null)
     {
-        var package = MnvtPackage.Open(file, (packageOptions ?? new PackageOpenOptions()) with { Statistics = Statistics });
+        var package = BrlsPackage.Open(file, (packageOptions ?? new PackageOpenOptions()) with { Statistics = Statistics });
         try
         {
             return Mount(new PackageFileSystemProvider(package), options);
@@ -82,7 +82,7 @@ public sealed class VirtualFileSystem : IVirtualFileSystem, IDisposable
         return true;
     }
 
-    /// <summary>Removes every source with this display name (e.g. "GameData.mnvtpack"). Returns how many were removed.</summary>
+    /// <summary>Removes every source with this display name (e.g. "GameData.brlspack"). Returns how many were removed.</summary>
     public int Unmount(string name)
     {
         var handles = Volatile.Read(ref _mounts).Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).Select(m => new MountHandle(m.Sequence, m.Name)).ToList();

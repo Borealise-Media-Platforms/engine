@@ -9,28 +9,28 @@
       AssemblyMetadata      Borealise.Engine.BuildId, Borealise.Engine.Commit, Borealise.Engine.BuildTimestamp
     Borealise.Engine.Core also compiles the session's EngineVersion.g.cs and ships its version.json as Borealise.Engine.version.json.
   -->
-  <Target Name="MnvtApplyVersion" Condition="'$(MnvtVersioning)' == 'true'" BeforeTargets="AssignTargetPaths;GetAssemblyVersion;GetCopyToOutputDirectoryItems;CoreCompile">
+  <Target Name="BrlsApplyVersion" Condition="'$(BrlsVersioning)' == 'true'" BeforeTargets="AssignTargetPaths;GetAssemblyVersion;GetCopyToOutputDirectoryItems;CoreCompile">
     <MSBuild Projects="$(MSBuildThisFileDirectory)eng/Version.proj" Targets="Resolve"
-             Properties="Configuration=$(Configuration);MnvtVersionSession=$(MnvtVersionSession);MnvtSdkVersion=$(NETCoreSdkVersion)"
-             RemoveProperties="Platform;TargetFramework;RuntimeIdentifier;SelfContained;PublishAot;SolutionDir;SolutionExt;SolutionFileName;SolutionName;SolutionPath;CurrentSolutionConfigurationContents;BuildingSolutionFile;MnvtGameName;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap">
-      <Output TaskParameter="TargetOutputs" ItemName="_MnvtVersionInfo" />
+             Properties="Configuration=$(Configuration);BrlsVersionSession=$(BrlsVersionSession);BrlsSdkVersion=$(NETCoreSdkVersion)"
+             RemoveProperties="Platform;TargetFramework;RuntimeIdentifier;SelfContained;PublishAot;SolutionDir;SolutionExt;SolutionFileName;SolutionName;SolutionPath;CurrentSolutionConfigurationContents;BuildingSolutionFile;BrlsGameName;BrlsConsole;BrlsPackageKey;BrlsVerificationKey;BrlsDevTools;BrlsBootstrap">
+      <Output TaskParameter="TargetOutputs" ItemName="_BrlsVersionInfo" />
     </MSBuild>
     <PropertyGroup>
-      <Version>@(_MnvtVersionInfo->'%(PackageVersion)')</Version>
+      <Version>@(_BrlsVersionInfo->'%(PackageVersion)')</Version>
       <!-- Set at target time too: PackageVersion was already expanded from the default Version at evaluation, so a
            NuGet pack (e.g. Borealise.Engine.Sdk) would otherwise ship 1.0.0 instead of the build's version. -->
-      <PackageVersion>@(_MnvtVersionInfo->'%(PackageVersion)')</PackageVersion>
-      <AssemblyVersion>@(_MnvtVersionInfo->'%(AssemblyVersion)')</AssemblyVersion>
-      <FileVersion>@(_MnvtVersionInfo->'%(FileVersion)')</FileVersion>
-      <InformationalVersion>@(_MnvtVersionInfo->'%(InformationalVersion)')</InformationalVersion>
+      <PackageVersion>@(_BrlsVersionInfo->'%(PackageVersion)')</PackageVersion>
+      <AssemblyVersion>@(_BrlsVersionInfo->'%(AssemblyVersion)')</AssemblyVersion>
+      <FileVersion>@(_BrlsVersionInfo->'%(FileVersion)')</FileVersion>
+      <InformationalVersion>@(_BrlsVersionInfo->'%(InformationalVersion)')</InformationalVersion>
       <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
     <ItemGroup>
-      <AssemblyMetadata Include="Borealise.Engine.BuildId" Value="@(_MnvtVersionInfo->'%(BuildId)')" />
-      <AssemblyMetadata Include="Borealise.Engine.Commit" Value="@(_MnvtVersionInfo->'%(Commit)')" />
-      <AssemblyMetadata Include="Borealise.Engine.BuildTimestamp" Value="@(_MnvtVersionInfo->'%(Timestamp)')" />
-      <Compile Include="@(_MnvtVersionInfo->'%(Identity)EngineVersion.g.cs')" Condition="'$(MSBuildProjectName)' == 'Borealise.Engine.Core'" />
-      <None Include="@(_MnvtVersionInfo->'%(Identity)version.json')" Link="Borealise.Engine.version.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never"
+      <AssemblyMetadata Include="Borealise.Engine.BuildId" Value="@(_BrlsVersionInfo->'%(BuildId)')" />
+      <AssemblyMetadata Include="Borealise.Engine.Commit" Value="@(_BrlsVersionInfo->'%(Commit)')" />
+      <AssemblyMetadata Include="Borealise.Engine.BuildTimestamp" Value="@(_BrlsVersionInfo->'%(Timestamp)')" />
+      <Compile Include="@(_BrlsVersionInfo->'%(Identity)EngineVersion.g.cs')" Condition="'$(MSBuildProjectName)' == 'Borealise.Engine.Core'" />
+      <None Include="@(_BrlsVersionInfo->'%(Identity)version.json')" Link="Borealise.Engine.version.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never"
             Condition="'$(MSBuildProjectName)' == 'Borealise.Engine.Core'" />
     </ItemGroup>
   </Target>

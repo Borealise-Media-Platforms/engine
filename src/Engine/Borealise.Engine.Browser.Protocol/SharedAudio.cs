@@ -45,7 +45,7 @@ public sealed class SharedAudio : IDisposable
 
     private unsafe short* Samples => (short*)(_base + HeaderBytes);
 
-    public static string NameFor(string session, int browser, int generation) => $"mnvt-browser-{session}-{browser}-audio-{generation}";
+    public static string NameFor(string session, int browser, int generation) => $"brls-browser-{session}-{browser}-audio-{generation}";
 
     /// <summary>The host: a ring of <paramref name="seconds"/> of audio.</summary>
     public static unsafe SharedAudio Create(string name, int channels, int sampleRate, float seconds = 1f)

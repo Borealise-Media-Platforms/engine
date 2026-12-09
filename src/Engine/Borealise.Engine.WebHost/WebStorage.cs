@@ -29,7 +29,7 @@ internal static partial class WebStorage
             : Path.Combine(Environment.GetEnvironmentVariable("HOME") ?? "/home/web_user", ".local", "share");
         Directory.CreateDirectory(_folder);
         Directory.SetCurrentDirectory(_folder);
-        _prefix = "mnvt:" + site + ":";
+        _prefix = "brls:" + site + ":";
         foreach (var key in StorageKeys(_prefix))
         {
             var relative = key[_prefix.Length..];
@@ -96,15 +96,15 @@ internal static partial class WebStorage
         }
     }
 
-    [JSImport("host.storageKeys", "mnvt-host")]
+    [JSImport("host.storageKeys", "brls-host")]
     private static partial string[] StorageKeys(string prefix);
 
-    [JSImport("host.storageGet", "mnvt-host")]
+    [JSImport("host.storageGet", "brls-host")]
     private static partial string StorageGet(string key);
 
-    [JSImport("host.storageSet", "mnvt-host")]
+    [JSImport("host.storageSet", "brls-host")]
     private static partial bool StorageSet(string key, string value);
 
-    [JSImport("host.storageRemove", "mnvt-host")]
+    [JSImport("host.storageRemove", "brls-host")]
     private static partial void StorageRemove(string key);
 }

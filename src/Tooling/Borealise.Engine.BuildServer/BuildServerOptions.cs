@@ -39,7 +39,7 @@ public sealed class BuildServerOptions
 
     public RepositoryOptions Game { get; set; } = new();
 
-    /// <summary>The game project's folder within the game repository (where its .mnvtproj is).</summary>
+    /// <summary>The game project's folder within the game repository (where its .brlsproj is).</summary>
     public string Project { get; set; } = "";
 
     /// <summary>Checked in order; the first whose ref matches a push builds it.</summary>
@@ -85,7 +85,7 @@ public sealed class TriggerOptions
 /// <summary>One profile of the game built by a trigger, and the game's step after it.</summary>
 public sealed class ProfileOptions
 {
-    /// <summary>The build profile (<c>buildProfiles</c> of the .mnvtproj).</summary>
+    /// <summary>The build profile (<c>buildProfiles</c> of the .brlsproj).</summary>
     public string Profile { get; set; } = "";
 
     public bool Obfuscate { get; set; }

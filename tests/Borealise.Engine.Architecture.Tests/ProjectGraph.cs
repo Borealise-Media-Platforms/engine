@@ -13,7 +13,7 @@ public sealed class ProjectGraph
 
     private ProjectGraph(Dictionary<string, Node> nodes) => _nodes = nodes;
 
-    /// <param name="DevelopmentReferences">References only present in development builds (Condition on MnvtDevTools); not part of the release graph.</param>
+    /// <param name="DevelopmentReferences">References only present in development builds (Condition on BrlsDevTools); not part of the release graph.</param>
     public sealed record Node(string Name, string Area, IReadOnlyList<string> ProjectReferences, IReadOnlyList<string> Packages, IReadOnlyList<string> DevelopmentReferences);
 
     public IEnumerable<Node> Projects => _nodes.Values;
@@ -31,15 +31,24 @@ public sealed class ProjectGraph
             var name = Path.GetFileNameWithoutExtension(path);
             var area = Path.GetRelativePath(src, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
 
-            static bool DevelopmentOnly(XElement e) => ((string?)e.Attribute("Condition"))?.Contains("MnvtDevTools", StringComparison.Ordinal) == true;
+            static bool DevelopmentOnly(XElement e) => ((string?)e.Attribute("Condition"))?.Contains("BrlsDevTools", StringComparison.Ordinal) == true;
             var directory = Path.GetDirectoryName(path)!;
-            var removed = xml.Descendants("ProjectReference")
-                .Where(e => e.Attribute("Remove") is not null)
-                .SelectMany(e => ExpandReference(directory, (string)e.Attribute("Remove")!))
+
+            // The project's own references and those of the files it imports by a relative path (GameplayReferences.props),
+            // each resolved from the file that declares it.
+            var declared = xml.Descendants("ProjectReference").Select(e => (Element: e, Directory: directory))
+                .Concat(xml.Descendants("Import")
+                    .Select(i => Path.GetFullPath((string)i.Attribute("Project")!, directory))
+                    .Where(File.Exists)
+                    .SelectMany(file => XDocument.Load(file).Descendants("ProjectReference").Select(e => (Element: e, Directory: Path.GetDirectoryName(file)!))))
+                .ToList();
+            var removed = declared
+                .Where(d => d.Element.Attribute("Remove") is not null)
+                .SelectMany(d => ExpandReference(d.Directory, (string)d.Element.Attribute("Remove")!))
                 .ToHashSet(StringComparer.Ordinal);
-            IEnumerable<string> Included(bool development) => xml.Descendants("ProjectReference")
-                .Where(e => e.Attribute("Include") is not null && DevelopmentOnly(e) == development)
-                .SelectMany(e => ExpandReference(directory, (string)e.Attribute("Include")!))
+            IEnumerable<string> Included(bool development) => declared
+                .Where(d => d.Element.Attribute("Include") is not null && DevelopmentOnly(d.Element) == development)
+                .SelectMany(d => ExpandReference(d.Directory, (string)d.Element.Attribute("Include")!))
                 .Where(r => !removed.Contains(r))
                 .Distinct(StringComparer.Ordinal);
             var references = Included(development: false).ToList();

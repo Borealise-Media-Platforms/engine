@@ -8,13 +8,13 @@ using Borealise.Engine.Scripting.VM;
 namespace Borealise.Engine.Scripting.Bytecode;
 
 /// <summary>
-/// Binary <c>.mnvb</c> format: "MNVB" magic, format version, then the script tables. Reading always runs
+/// Binary <c>.brlb</c> format: "BRLB" magic, format version, then the script tables. Reading always runs
 /// <see cref="Verify"/>, so a corrupt or hand-made file cannot make the VM index out of bounds or jump outside code.
 /// </summary>
 public static class BytecodeSerializer
 {
     public const int FormatVersion = 1;
-    private static ReadOnlySpan<byte> Magic => "MNVB"u8;
+    private static ReadOnlySpan<byte> Magic => "BRLB"u8;
 
     public static byte[] Write(CompiledScript script)
     {

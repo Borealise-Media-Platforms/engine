@@ -33,17 +33,17 @@ Each element follows the same pattern:
 
 ## In games: `WorldTerrain`
 
-A terrain world is an asset: a `.mnvtterrain` file holding TerrainHeaven's project JSON (asset type `Terrain`).
+A terrain world is an asset: a `.brlsterrain` file holding TerrainHeaven's project JSON (asset type `Terrain`).
 
 - **Importer.** Validates the file. Every texture and prop it references becomes an import dependency, so builds include them.
-- **Reference lookup.** A reference is an `asset:` link, or a path next to the `.mnvtterrain` file, or a path from the Assets root, tried in that order.
+- **Reference lookup.** A reference is an `asset:` link, or a path next to the `.brlsterrain` file, or a path from the Assets root, tried in that order.
 - **Missing references.** A reference that matches no asset is an import warning; the world draws without it.
 
 Put the `WorldTerrain` component (in `Borealise.Engine.Terrain.Components`) on a GameObject and set its `Project`. The world is built in that GameObject's local space.
 
 | Setting | Meaning |
 |---|---|
-| `Project` | The `.mnvtterrain` asset. It is loaded on first use; if loading fails, `LoadError` says why. |
+| `Project` | The `.brlsterrain` asset. It is loaded on first use; if loading fails, `LoadError` says why. |
 | `LodLevel` | 0 (as authored) to 3 (coarsest). |
 | `DrawFoliage`, `DrawProps` | Show the foliage cards and placed props. |
 

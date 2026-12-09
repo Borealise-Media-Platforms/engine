@@ -4,7 +4,7 @@ The UI framework builds on the retained UI in [ui-system.md](ui-system.md) and o
 a code builder (`V`), fluent setters, reactive control flow, motion, a design system (tokens, theme, fonts, icons) and
 the components games usually need: dialogs, toasts, tabs, list rows, form fields.
 
-Code and `.mnvtui` documents share one look: the design tokens produce an ordinary `UITheme`, so document widgets
+Code and `.brlsui` documents share one look: the design tokens produce an ordinary `UITheme`, so document widgets
 pick up the same styles as built ones.
 
 ## Building UI in code
@@ -195,7 +195,7 @@ Skeletons are placeholders in the shape of what is coming:
 
 ## Data in layout documents
 
-A `.mnvtui` element can bind its properties to names:
+A `.brlsui` element can bind its properties to names:
 
 ```json
 { "type": "Label", "name": "Score", "text": "0", "bind": { "text": "score", "visible": "showScore" } }
@@ -240,7 +240,7 @@ The defaults are `DesignTokens.Midnight()`, a dark violet-blue theme, and `Midni
 
 - `Design.Current` is a `Signal<DesignTokens>` and `Design.Tokens` reads it. Setting it (`Design.Current.Value = tokens with { Accent = ... }`)
   rebuilds the theme of every context that called `UseDesign()`.
-- `UITheme.Design(tokens)` builds the theme, which is usable like any other `UITheme`, including for `.mnvtui`
+- `UITheme.Design(tokens)` builds the theme, which is usable like any other `UITheme`, including for `.brlsui`
   documents.
 - **Style classes** (`StyleClass`, space-separated; `V` sets them):
   - text roles: `display`, `title`, `heading`, `body`, `strong`, `muted`, `small`, `caption`, `label`, `danger-text`, `success-text`;

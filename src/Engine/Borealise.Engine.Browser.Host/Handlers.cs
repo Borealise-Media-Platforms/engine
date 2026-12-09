@@ -134,8 +134,8 @@ internal sealed class PageErrorReporter(BrowserSession session) : IRenderProcess
 }
 
 /// <summary>
-/// <c>mnvt://game/...</c> files of the game's <c>Assets/Web</c> (asked from the game over the pipe) and
-/// <c>mnvt://inline/&lt;id&gt;.html</c> pages set with LoadHtml. Trusted-local browsers only.
+/// <c>brls://game/...</c> files of the game's <c>Assets/Web</c> (asked from the game over the pipe) and
+/// <c>brls://inline/&lt;id&gt;.html</c> pages set with LoadHtml. Trusted-local browsers only.
 /// </summary>
 internal sealed class GameSchemeHandlerFactory(BrowserHost host) : ISchemeHandlerFactory
 {

@@ -95,8 +95,8 @@ public static class AssetImporters
     public static IReadOnlyList<IAssetImporter> CreateDefault() =>
     [
         new TextureImporter(),
-        new SceneImporter(AssetTypes.Scene, ".mnvt"),
-        new SceneImporter(AssetTypes.Prefab, ".mnvtprefab"),
+        new SceneImporter(AssetTypes.Scene, ".brls"),
+        new SceneImporter(AssetTypes.Prefab, ".brlsprefab"),
         new UILayoutImporter(),
         new ModelPlaceholderImporter(),
         new JsonImporter(),
@@ -182,7 +182,7 @@ public sealed class TextureImporter : IAssetImporter
     public IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".svg"];
 
     public static TextureImportSettings Read(JObject settings) =>
-        settings.ToObject<TextureImportSettings>(MnvtJson.CreateSerializer()) ?? new TextureImportSettings();
+        settings.ToObject<TextureImportSettings>(BrlsJson.CreateSerializer()) ?? new TextureImportSettings();
 
     private static readonly HashSet<string> KnownSettings =
         [.. typeof(TextureImportSettings).GetProperties().Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..])];
@@ -227,7 +227,7 @@ public sealed class TextureImporter : IAssetImporter
             parsed.SvgScale = 1f;
         }
 
-        return JObject.FromObject(parsed, MnvtJson.CreateSerializer());
+        return JObject.FromObject(parsed, BrlsJson.CreateSerializer());
     }
 
     public void Import(AssetImportContext context)
@@ -389,7 +389,7 @@ public sealed class ModelPlaceholderImporter : IAssetImporter
 }
 
 /// <summary>UI layouts: JSON with a schema version and a root element; references (fonts, images) become dependencies.</summary>
-public sealed class UILayoutImporter() : SimpleImporter("UILayout", AssetTypes.UILayout, ".mnvtui")
+public sealed class UILayoutImporter() : SimpleImporter("UILayout", AssetTypes.UILayout, ".brlsui")
 {
     public override void Import(AssetImportContext context)
     {

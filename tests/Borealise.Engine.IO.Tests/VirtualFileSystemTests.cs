@@ -131,7 +131,7 @@ public sealed class VirtualFileSystemTests
     [Fact]
     public void PhysicalProvider_StaysInsideItsRoot_AndHidesExcludedFiles()
     {
-        var root = Directory.CreateTempSubdirectory("mnvt-vfs-").FullName;
+        var root = Directory.CreateTempSubdirectory("brls-vfs-").FullName;
         try
         {
             Directory.CreateDirectory(Path.Combine(root, "Assets", ".hidden"));

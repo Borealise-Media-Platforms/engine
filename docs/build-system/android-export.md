@@ -1,10 +1,10 @@
 # Android export
 
-`mnvt build <project> --target android` (or `"target": "android"` in a profile) exports a game as one APK. The APK
+`brls build <project> --target android` (or `"target": "android"` in a profile) exports a game as one APK. The APK
 runs on arm64 phones and on x86_64 emulators with Android 10 (API 29) or later and Vulkan 1.3.
 
 ```bash
-scripts\mnvt.cmd build samples/Platformer --target android --output Builds/android
+scripts\brls.cmd build samples/Platformer --target android --output Builds/android
 adb install -r Builds/android/Platformer.apk
 adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 ```
@@ -15,7 +15,7 @@ adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 - The Android SDK and a JDK. Set `ANDROID_HOME` and `JAVA_HOME`. Without them the build looks in
   `%LOCALAPPDATA%\Android\Sdk` and `%LOCALAPPDATA%\Android\jdk`, where the workload's installer puts them:
   `dotnet build -t:InstallAndroidDependencies -f net11.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
-- The engine's sources: the build publishes `src/Engine/Borealise.Engine.GameHost.Android` (`MNVB401` without it).
+- The engine's sources: the build publishes `src/Engine/Borealise.Engine.GameHost.Android` (`BRLB401` without it).
 
 - A Linux build machine needs glibc 2.33 or newer: the SDK's zip tool (`libZipSharpNative`) does not load on older
   ones (`XAJVC7000`).
@@ -28,7 +28,7 @@ A build takes several minutes and makes a debug-signed APK. Sign it yourself bef
 ## What the APK contains
 
 The host is `Borealise.Engine.GameHost.Android`, a .NET for Android app. It runs on CoreCLR, so the game's C# loads from its
-signed packages at run time, the same way as on the desktop (`jit` scripting backend only, `MNVB129` for `aot`). Like
+signed packages at run time, the same way as on the desktop (`jit` scripting backend only, `BRLB129` for `aot`). Like
 the desktop host, it references only the game's modules (`ModuleBootstrap`).
 
 - `<Game>_Data` (package.json, package.sig, the packages) goes into the APK's assets. On the first start, and after an
@@ -73,7 +73,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 ## Not available
 
 - Modules with native code that has no Android build: `browser`, `browser.audio`, `browser.2d`, `browser.3d` and
-  `devtools` (`MNVB128`).
-- Running the build (`mnvt build --run`): install the APK with `adb` (`MNVB130`).
+  `devtools` (`BRLB128`).
+- Running the build (`brls build --run`): install the APK with `adb` (`BRLB130`).
 - Multi-touch and gestures: only the first finger counts. Portrait orientation.
 - The Discord SDK has no Android library: Discord presence turns itself off.

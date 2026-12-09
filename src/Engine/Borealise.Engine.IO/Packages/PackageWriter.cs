@@ -33,7 +33,7 @@ public sealed record PackageWriteResult(
     int DuplicateFiles, TimeSpan CompressTime, TimeSpan EncryptTime);
 
 /// <summary>
-/// Writes a <c>.mnvtpack</c>. Files are split into chunks of <see cref="PackageWriterOptions.ChunkSize"/>, each compressed,
+/// Writes a <c>.brlspack</c>. Files are split into chunks of <see cref="PackageWriterOptions.ChunkSize"/>, each compressed,
 /// encrypted and hashed independently and streamed to disk, so writing never holds a whole file. Identical files share
 /// chunks. Output is deterministic for identical input and options: chunk nonces are synthetic (derived from the data
 /// key, the chunk index and the chunk's content), so a nonce never repeats for different data under one key.

@@ -91,7 +91,7 @@ public sealed class VersionFormatTests
     [Fact]
     public void Session_IsOnlyRewrittenWhenItChanges_AndItsSourceIsEscaped()
     {
-        var directory = Directory.CreateTempSubdirectory("mnvt-session-").FullName;
+        var directory = Directory.CreateTempSubdirectory("brls-session-").FullName;
         try
         {
             var info = Sample(minor: 1411, build: 4, prerelease: "dev", dirty: false) with { Source = Sample(1411, 4, null, false).Source with { Subject = "Fix \"quotes\" \\ and\nnewlines" } };
@@ -105,7 +105,7 @@ public sealed class VersionFormatTests
             var text = File.ReadAllText(source);
             Assert.Contains("public static string CommitSubject => \"Fix \\\"quotes\\\" \\\\ and\\nnewlines\";", text.Replace("string?", "string", StringComparison.Ordinal), StringComparison.Ordinal);
             Assert.Contains("public static int Build => 4;", text, StringComparison.Ordinal);
-            Assert.Contains("<MnvtFileVersion>1.1411.140.4</MnvtFileVersion>", File.ReadAllText(Path.Combine(directory, VersionSession.PropsFile)), StringComparison.Ordinal);
+            Assert.Contains("<BrlsFileVersion>1.1411.140.4</BrlsFileVersion>", File.ReadAllText(Path.Combine(directory, VersionSession.PropsFile)), StringComparison.Ordinal);
             Assert.Equal(info.ToJson().ToString(), VersionSession.Read(directory)!.ToJson().ToString());
         }
         finally

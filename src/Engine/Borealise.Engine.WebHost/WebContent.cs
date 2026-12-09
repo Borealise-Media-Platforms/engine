@@ -19,7 +19,7 @@ namespace Borealise.Engine.WebHost;
 /// </remarks>
 internal static partial class WebContent
 {
-    /// <summary><c>&lt;Game&gt;_Data/</c> as mnvt build names it (assembly metadata), or <c>Data/</c>.</summary>
+    /// <summary><c>&lt;Game&gt;_Data/</c> as brls build names it (assembly metadata), or <c>Data/</c>.</summary>
     public static string Folder { get; } = (typeof(WebContent).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
         .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "Borealise.Engine.DataFolder")?.Value ?? "Data") + "/";
 
@@ -29,7 +29,7 @@ internal static partial class WebContent
     /// <exception cref="HttpRequestException">A file could not be downloaded.</exception>
     public static async Task<GamePackage> DownloadAsync(HttpClient http, PackageVerificationKey signer)
     {
-        await JSHost.ImportAsync("mnvt-host", HostScript.Url).ConfigureAwait(true);
+        await JSHost.ImportAsync("brls-host", HostScript.Url).ConfigureAwait(true);
         System.IO.Directory.CreateDirectory(Directory);
         var manifest = await http.GetByteArrayAsync(Folder + GamePackage.ManifestFile).ConfigureAwait(true);
         var signature = (await http.GetStringAsync(Folder + GamePackage.SignatureFile).ConfigureAwait(true)).Trim();
@@ -51,6 +51,6 @@ internal static partial class WebContent
     }
 
     /// <summary>ECDSA P-256 / SHA-256 with a 64-byte r||s signature, as <see cref="PackageVerificationKey.VerifyDetached"/>; false for a malformed signature.</summary>
-    [JSImport("host.verify", "mnvt-host")]
+    [JSImport("host.verify", "brls-host")]
     private static partial Task<bool> Verify(string spkiBase64, string dataBase64, string signatureBase64);
 }

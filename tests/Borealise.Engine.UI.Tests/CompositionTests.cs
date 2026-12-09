@@ -489,7 +489,7 @@ public sealed class CompositionTests
               { "type": "TextField", "name": "Name", "bind": { "text": "playerName" } },
               { "type": "Toggle", "name": "Sound", "text": "Sound", "bind": { "checked": "sound" } } ] } }
             """;
-        var root = ui.Context.Root.AddChild(UILayoutSerializer.Load(Json, "test.mnvtui"));
+        var root = ui.Context.Root.AddChild(UILayoutSerializer.Load(Json, "test.brlsui"));
         var data = new UIData();
         var score = Signal.Create(3);
         var name = Signal.Create("Ann");
@@ -522,7 +522,7 @@ public sealed class CompositionTests
     public void LayoutDocuments_RejectBindingsOfUnknownProperties()
     {
         const string Json = """{ "schemaVersion": 1, "root": { "type": "Label", "bind": { "nope": "x", "text": 5 } } }""";
-        var error = Assert.Throws<Serialization.SerializationException>(() => UILayoutSerializer.Load(Json, "bad.mnvtui"));
+        var error = Assert.Throws<Serialization.SerializationException>(() => UILayoutSerializer.Load(Json, "bad.brlsui"));
         Assert.Contains("root.bind.nope", error.Message, StringComparison.Ordinal);
         Assert.Contains("root.bind.text", error.Message, StringComparison.Ordinal);
     }

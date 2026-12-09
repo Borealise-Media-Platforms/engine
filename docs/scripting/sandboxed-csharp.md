@@ -157,7 +157,7 @@ The loader checks, before any guest code runs:
 The interpreter is plain managed C#: guest values live in `CilValue` slots and `CilObject` field arrays, never in raw
 memory, so a wrong value kind at run time is a fault, not a corruption. A fuzz test corrupts compiled assemblies at
 random and checks that nothing but `CilVerificationException` and `CilRuntimeException` ever leaves the sandbox
-(`MNVT_CIL_FUZZ_ROUNDS` sets how many rounds; 1,500 per program by default; `MNVT_CIL_FUZZ_FROM` replays from a
+(`BRLS_CIL_FUZZ_ROUNDS` sets how many rounds; 1,500 per program by default; `BRLS_CIL_FUZZ_FROM` replays from a
 failing round).
 
 ## Limits of this version

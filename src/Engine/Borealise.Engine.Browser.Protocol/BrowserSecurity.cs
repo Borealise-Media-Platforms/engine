@@ -8,7 +8,7 @@ namespace Borealise.Engine.BrowserHosting;
 public enum BrowserSecurityProfile
 {
     /// <summary>
-    /// Game-owned UI: <c>mnvt://</c> assets (and http/https hosts on the allowlist); the bridge is on for those origins
+    /// Game-owned UI: <c>brls://</c> assets (and http/https hosts on the allowlist); the bridge is on for those origins
     /// with the capabilities granted.
     /// </summary>
     TrustedLocal,
@@ -43,14 +43,14 @@ public enum BrowserCapabilities
 /// </summary>
 public sealed record BrowserSecurityPolicy(BrowserSecurityProfile Profile, IReadOnlyList<string> AllowedDomains, BrowserCapabilities Capabilities)
 {
-    /// <summary>The custom scheme of game-owned web assets: <c>mnvt://game/index.html</c>.</summary>
-    public const string GameScheme = "mnvt";
+    /// <summary>The custom scheme of game-owned web assets: <c>brls://game/index.html</c>.</summary>
+    public const string GameScheme = "brls";
 
-    /// <summary>The asset folder <c>mnvt://game/</c> serves: <c>Assets/Web</c>.</summary>
+    /// <summary>The asset folder <c>brls://game/</c> serves: <c>Assets/Web</c>.</summary>
     public const string GameWebRoot = "Web/";
 
     /// <summary>
-    /// Maps <c>mnvt://game/ui/menu.html</c> to the asset path <c>Web/ui/menu.html</c> (a trailing slash means
+    /// Maps <c>brls://game/ui/menu.html</c> to the asset path <c>Web/ui/menu.html</c> (a trailing slash means
     /// <c>index.html</c>). False for another host, and for any path that could leave <c>Assets/Web</c>: <c>..</c> or
     /// <c>.</c> segments (also percent-encoded), backslashes, colons, empty segments or control characters.
     /// </summary>
@@ -125,7 +125,7 @@ public sealed record BrowserSecurityPolicy(BrowserSecurityProfile Profile, IRead
 
     /// <summary>
     /// Whether a page may load a resource (script, image, fetch) from <paramref name="url"/>. Remote web pages load from
-    /// anywhere (or the allowlist); game UI and restricted browsers only from <c>mnvt://</c> (game UI), <c>data:</c>,
+    /// anywhere (or the allowlist); game UI and restricted browsers only from <c>brls://</c> (game UI), <c>data:</c>,
     /// <c>blob:</c> and allowlisted hosts, so a remote script never runs next to the bridge.
     /// </summary>
     public bool IsSubresourceAllowed(string url)

@@ -11,16 +11,16 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class UndoTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-undo-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-undo-").FullName;
     private readonly EditorSession _session;
 
     public UndoTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt" }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls" }""");
         _session = new EditorSession(GameProject.Load(_root), Build.EngineModuleSet.CreateRegistry());
-        _session.OpenScene("Scenes/Main.mnvt");
+        _session.OpenScene("Scenes/Main.brls");
     }
 
     private UndoHistory History => _session.History;

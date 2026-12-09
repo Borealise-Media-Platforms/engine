@@ -37,7 +37,7 @@ public readonly record struct MaterialValue
 }
 
 /// <summary>
-/// A material asset (<c>.mnvtmat</c>, schema 2):
+/// A material asset (<c>.brlsmat</c>, schema 2):
 /// <code>
 /// { "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "cull": "Back", "renderQueue": 2000,
 ///   "properties": { "_BaseColor": [1, 0.8, 0.6, 1], "_Metallic": 0.2, "_BaseColorMap": "asset:&lt;guid&gt;" } }
@@ -57,7 +57,7 @@ public readonly record struct MaterialValue
 /// </summary>
 public sealed partial class MaterialDefinition
 {
-    public const string Extension = ".mnvtmat";
+    public const string Extension = ".brlsmat";
     public const string BuiltinSprite = "builtin:sprite";
     public const string BuiltinStandard = "builtin:standard";
     public const string BuiltinUnlit = "builtin:unlit";

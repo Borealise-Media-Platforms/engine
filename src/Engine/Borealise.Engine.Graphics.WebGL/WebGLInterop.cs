@@ -6,10 +6,10 @@ using System.Runtime.InteropServices.JavaScript;
 
 namespace Borealise.Engine.Graphics.WebGL;
 
-/// <summary>The calls into mnvt.js (web/src/webgl), imported as <see cref="Module"/>.</summary>
+/// <summary>The calls into brls.js (web/src/webgl), imported as <see cref="Module"/>.</summary>
 internal static partial class WebGLInterop
 {
-    public const string Module = "mnvt-webgl";
+    public const string Module = "brls-webgl";
 
     /// <summary>Creates the WebGL2 context on the canvas; the renderer's name, or "" when the browser has no WebGL2.</summary>
     [JSImport("webgl.init", Module)]

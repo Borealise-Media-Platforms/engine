@@ -10,7 +10,7 @@ using Borealise.Engine.UI.Widgets;
 namespace Borealise.Engine.UI;
 
 /// <summary>
-/// Named values for layout documents. An element's <c>bind</c> block in a <c>.mnvtui</c> file maps its properties to
+/// Named values for layout documents. An element's <c>bind</c> block in a <c>.brlsui</c> file maps its properties to
 /// names (<c>"bind": { "text": "playerName", "visible": "menuOpen" }</c>); game code provides the names here:
 /// <code>
 /// var data = GetComponent&lt;UIDocument&gt;().Data;

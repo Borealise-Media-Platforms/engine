@@ -31,8 +31,8 @@ public sealed record BundleRequest(
     IReadOnlyDictionary<string, string>? Properties = null, ContentBundlePolicy? Policy = null);
 
 /// <summary>
-/// Builds a content bundle (<c>mnvt package bundle</c>, docs/architecture/content-bundles.md): the root prefab and every
-/// asset it references, except those in provided folders, as an unencrypted, unsigned <c>.mnvtbundle</c> with its
+/// Builds a content bundle (<c>brls package bundle</c>, docs/architecture/content-bundles.md): the root prefab and every
+/// asset it references, except those in provided folders, as an unencrypted, unsigned <c>.brlsbundle</c> with its
 /// manifest and index. Bundles never carry code: a referenced script fails the build. The written file is opened again
 /// with the policy, so what the build accepts the game accepts too.
 /// </summary>
@@ -46,7 +46,7 @@ public static class BundleBuilder
         var policy = request.Policy ?? new ContentBundlePolicy();
         if (request.Kind.Length is 0 or > 64 || request.Name.Length is 0 or > 128)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB122", "A bundle needs a kind of 1-64 characters and a name of 1-128."));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB122", "A bundle needs a kind of 1-64 characters and a name of 1-128."));
             return new BundleResult(null, 0, diagnostics);
         }
 
@@ -59,7 +59,7 @@ public static class BundleBuilder
         }
         catch (ArgumentException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB122", ex.Message, request.Root));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB122", ex.Message, request.Root));
             return new BundleResult(null, 0, diagnostics);
         }
 
@@ -67,7 +67,7 @@ public static class BundleBuilder
         var assets = AssetDatabase.OpenReadOnly(project.AssetsDirectory, EngineImporters.All(), artifactsLibrary: ContentCompiler.LibraryOf(project));
         if (!assets.TryGetGuid(rootPath, out var root) || assets.Get(root) is not { Type: AssetTypes.Prefab })
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB122", $"Assets/{rootPath} is not a prefab.", rootPath));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB122", $"Assets/{rootPath} is not a prefab.", rootPath));
             return new BundleResult(null, 0, diagnostics);
         }
 
@@ -76,13 +76,13 @@ public static class BundleBuilder
         {
             if (assets.Get(guid) is not { } record)
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB124", $"The bundle references asset {guid}, which is not in the project; it will be missing.", rootPath));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB124", $"The bundle references asset {guid}, which is not in the project; it will be missing.", rootPath));
             }
             else if (!provided.Any(folder => VirtualPath.IsUnder(record.Path, folder)))
             {
                 if (record.Type == AssetTypes.Script || !policy.AllowedAssetTypes.Contains(record.Type))
                 {
-                    diagnostics.Add(BuildDiagnostic.Error("MNVB123", $"Assets/{record.Path}: assets of type {record.Type} cannot go in a bundle (bundles carry no code).", record.Path));
+                    diagnostics.Add(BuildDiagnostic.Error("BRLB123", $"Assets/{record.Path}: assets of type {record.Type} cannot go in a bundle (bundles carry no code).", record.Path));
                 }
 
                 records.Add(record);
@@ -123,7 +123,7 @@ public static class BundleBuilder
         catch (ContentBundleException ex)
         {
             File.Delete(file); // never leave a bundle the game would refuse
-            diagnostics.AddRange(ex.Problems.Select(p => BuildDiagnostic.Error("MNVB123", p, file)));
+            diagnostics.AddRange(ex.Problems.Select(p => BuildDiagnostic.Error("BRLB123", p, file)));
             return new BundleResult(null, 0, diagnostics);
         }
 
@@ -159,7 +159,7 @@ public static class BundleBuilder
                 }
                 catch (JsonException ex)
                 {
-                    diagnostics.Add(BuildDiagnostic.Error("MNVB123", $"Assets/{record.Path}: not valid JSON ({ex.Message}).", record.Path));
+                    diagnostics.Add(BuildDiagnostic.Error("BRLB123", $"Assets/{record.Path}: not valid JSON ({ex.Message}).", record.Path));
                 }
             }
 

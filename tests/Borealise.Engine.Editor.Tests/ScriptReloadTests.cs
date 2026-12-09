@@ -14,15 +14,15 @@ public sealed class ScriptReloadTests : IDisposable
 {
     private static readonly string[] EngineAssemblies = ["Core", "Mathematics", "ECS", "Input", "Serialization", "Scenes"];
 
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-reload-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-reload-").FullName;
     private DateTime _clock = DateTime.UtcNow;
 
     public ScriptReloadTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "Scripts/Game.csproj" } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls", "scripts": { "project": "Scripts/Game.csproj" } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), $$"""
             { "schemaVersion": 2, "name": "Main", "gameObjects": [
               { "id": "11111111-1111-1111-1111-111111111111", "name": "Player",
                 "components": [ { "type": "Game.Health", "id": "22222222-2222-2222-2222-222222222222", "data": { "points": 42 } } ] } ] }
@@ -79,7 +79,7 @@ public sealed class ScriptReloadTests : IDisposable
     public async Task EditCompileReload_PreservesSceneData_AndBlocksPlayOnErrors()
     {
         var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
-        session.OpenScene("Scenes/Main.mnvt");
+        session.OpenScene("Scenes/Main.brls");
         var player = session.Scene.Find("Player")!;
         Assert.IsType<MissingComponent>(player.Components[1]); // scripts not compiled yet
         session.Selection.Select(player);
@@ -133,7 +133,7 @@ public sealed class ScriptReloadTests : IDisposable
     public async Task ReloadDuringPlay_ContinuesTheRunningGame()
     {
         var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
-        session.OpenScene("Scenes/Main.mnvt");
+        session.OpenScene("Scenes/Main.brls");
         var play = new PlayModeController(session, NullLoggerFactory.Instance);
         using var scripts = new ScriptReloadController(session, play, NullLogger.Instance);
         var reloads = 0;

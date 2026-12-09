@@ -16,7 +16,7 @@ namespace Borealise.Engine.Runtime.Tests;
 [Collection(nameof(RuntimeStatics))]
 public sealed class RuntimeDiagnosticsTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-diag-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-diag-").FullName;
     private readonly StubDevice _device = new();
     private readonly Scene _scene = new("Level") { RethrowScriptExceptions = true };
     private long _frame;
@@ -194,10 +194,10 @@ public sealed class RuntimeDiagnosticsTests : IDisposable
     public void ProjectDiagnostics_LoadValidateAndSaveWithoutTouchingTheRest()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "gameObjects": [] }""");
-        var file = Path.Combine(_root, "Game.mnvtproj");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "gameObjects": [] }""");
+        var file = Path.Combine(_root, "Game.brlsproj");
         File.WriteAllText(file, """
-            { "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt", "window": { "width": 800 },
+            { "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls", "window": { "width": 800 },
               "diagnostics": { "showOverlayByDefault": true, "maxDebugDrawCommands": -4,
                                "budgets": { "maxDrawCalls": 300, "gpuMemoryMb": 2048 }, "overlay": { "corner": "bottomRight" } } }
             """);
@@ -224,9 +224,9 @@ public sealed class RuntimeDiagnosticsTests : IDisposable
     public void IncludeInRelease_IsMigratedToTheDevToolsSwitch_AndSavedAsIt()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "gameObjects": [] }""");
-        var file = Path.Combine(_root, "Game.mnvtproj");
-        File.WriteAllText(file, """{ "schemaVersion": 2, "profile": "2d", "name": "Game", "startupScene": "Scenes/Main.mnvt", "diagnostics": { "includeInRelease": true } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "gameObjects": [] }""");
+        var file = Path.Combine(_root, "Game.brlsproj");
+        File.WriteAllText(file, """{ "schemaVersion": 2, "profile": "2d", "name": "Game", "startupScene": "Scenes/Main.brls", "diagnostics": { "includeInRelease": true } }""");
 
         var project = GameProject.Load(file);
         Assert.True(project.Modules["devtools"]);
@@ -249,17 +249,17 @@ public sealed class RuntimeDiagnosticsTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Icons"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "gameObjects": [] }""");
         File.WriteAllBytes(Path.Combine(_root, "Assets", "Icons", "game.png"), [1]);
-        var file = Path.Combine(_root, "Game.mnvtproj");
+        var file = Path.Combine(_root, "Game.brlsproj");
         File.WriteAllText(file, """
-            { "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt",
+            { "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls",
               "window": { "mode": "borderlessFullscreen", "icon": "Icons/game.png", "minWidth": 640, "minHeight": 360, "x": 10, "y": 20, "topMost": true } }
             """);
         var window = GameProject.Load(file).Window;
         Assert.Equal((WindowMode.BorderlessFullscreen, "Icons/game.png", 640, 360, 10, 20, true), (window.Mode, window.Icon, window.MinWidth, window.MinHeight, window.X, window.Y, window.TopMost));
 
-        File.WriteAllText(file, """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt", "window": { "icon": "Icons/missing.png", "minWidth": 900, "maxWidth": 800, "x": 5 } }""");
+        File.WriteAllText(file, """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls", "window": { "icon": "Icons/missing.png", "minWidth": 900, "maxWidth": 800, "x": 5 } }""");
         var ex = Assert.Throws<Serialization.SerializationException>(() => GameProject.Load(file));
         Assert.Contains("window.icon", ex.Diagnostics.Select(d => d.Path));
         Assert.Contains("Icons/missing.png", ex.Message, StringComparison.Ordinal);

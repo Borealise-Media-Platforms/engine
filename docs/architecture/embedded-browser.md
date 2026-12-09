@@ -22,16 +22,16 @@ feasibility research (Phase 0) and the architecture chosen; the user-facing guid
 
 ## Architecture: a browser host process
 
-The browser runs out of the game's process, in `MNVTBrowserHost.exe` (`Borealise.Engine.Browser.Host`), which hosts CEF with
+The browser runs out of the game's process, in `BRLSBrowserHost.exe` (`Borealise.Engine.Browser.Host`), which hosts CEF with
 CefSharp.OffScreen and is also CEF's subprocess executable (self-hosting). The game talks to it through
 `Borealise.Engine.Browser`, which knows nothing of CEF:
 
 ```text
-game process                                         MNVTBrowserHost.exe (CoreCLR, CefSharp)
+game process                                         BRLSBrowserHost.exe (CoreCLR, CefSharp)
   BrowserInstance API  ── named pipe (JSON) ──►       commands: create, navigate, input, JavaScript, close
   events, responses    ◄─ named pipe (JSON) ──        events: load, title, console, messages, crashes
   BrowserTexture       ◄─ shared memory ─────         frames: RGBA pixels and the dirty rectangle, per browser
-  mnvt:// asset reads  ── pipe request/response ──►   scheme handler for the game's web assets
+  brls:// asset reads  ── pipe request/response ──►   scheme handler for the game's web assets
                                                       └─ CEF renderer, GPU and utility processes (same exe)
 ```
 
@@ -70,11 +70,11 @@ engine uses. The texture sink in the game (`BrowserFrame` to `BrowserTexture`) i
 
 | Part | Project | Depends on |
 |---|---|---|
-| Message names and framing, the shared frame, security policy and `mnvt://` path rules (used by both processes) | `Borealise.Engine.Browser.Protocol` (module `browser`) | Newtonsoft.Json |
+| Message names and framing, the shared frame, security policy and `brls://` path rules (used by both processes) | `Borealise.Engine.Browser.Protocol` (module `browser`) | Newtonsoft.Json |
 | API (`BrowserService`, `BrowserInstance`), host process and IPC client, bridge checks, input model, texture upload pass, the event system, diagnostics, `BrowserSurface` | `Borealise.Engine.Browser` (module `browser`, 2D and 3D) | Protocol, Runtime |
 | `BrowserSurface2D`: a browser on a `SpriteRenderer`, pointer mapping in 2D | `Borealise.Engine.Browser.World2D` (module `browser.2d`) | Browser, World2D |
 | `BrowserSurface3D`: a browser on a `MeshRenderer` (emissive), raycast with triangle UVs | `Borealise.Engine.Browser.World3D` (module `browser.3d`) | Browser, World3D |
-| CEF host | `Borealise.Engine.Browser.Host` (`MNVTBrowserHost.exe`, not in a module: the build adds it with `browser`) | CefSharp.OffScreen.NETCore, Protocol |
+| CEF host | `Borealise.Engine.Browser.Host` (`BRLSBrowserHost.exe`, not in a module: the build adds it with `browser`) | CefSharp.OffScreen.NETCore, Protocol |
 
 Browser textures are ordinary `Texture2D`s registered in the `ResourceCache` under a runtime id
 (`ResourceCache.SetRuntimeTexture`), so the existing sprite and mesh renderers draw `asset:<TextureId>`: no second
@@ -99,7 +99,7 @@ origin again, then the game checks origin and capability once more before raisin
 
 ### Security
 
-Each browser has a profile: `TrustedLocal` (game UI, `mnvt://` assets and granted bridge capabilities),
+Each browser has a profile: `TrustedLocal` (game UI, `brls://` assets and granted bridge capabilities),
 `RemoteWeb` (http/https, the bridge off unless granted), `Restricted` (allowlisted domains only, no bridge). The host
 enforces navigation, popups, downloads, permissions, `file://`, and external protocols in CEF's request, life span,
 download and permission handlers; the game enforces bridge capabilities again on every message.

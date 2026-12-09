@@ -7,7 +7,7 @@ using System.Runtime.Serialization;
 namespace Borealise.Engine.Modules;
 
 /// <summary>
-/// A project's primary rendering mode (<c>"profile"</c> in the .mnvtproj). Exactly one per project: 2D and 3D are
+/// A project's primary rendering mode (<c>"profile"</c> in the .brlsproj). Exactly one per project: 2D and 3D are
 /// mutually exclusive, and there is no hybrid profile. The profile decides which engine modules a project gets.
 /// </summary>
 public enum ProjectProfile

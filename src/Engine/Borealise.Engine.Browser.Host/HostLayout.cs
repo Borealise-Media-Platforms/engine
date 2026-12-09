@@ -49,7 +49,7 @@ internal static partial class HostLayout
         // LOAD_LIBRARY_SEARCH_* flags (AddDllDirectory folders); plain LoadLibrary calls (CEF's own) use SetDllDirectory.
         if (AddDllDirectory(chromium) == 0 || !SetDllDirectory(chromium))
         {
-            Console.Error.WriteLine($"MNVTBrowserHost: adding {chromium} to the DLL search path failed with error {Marshal.GetLastPInvokeError()}.");
+            Console.Error.WriteLine($"BRLSBrowserHost: adding {chromium} to the DLL search path failed with error {Marshal.GetLastPInvokeError()}.");
         }
     }
 

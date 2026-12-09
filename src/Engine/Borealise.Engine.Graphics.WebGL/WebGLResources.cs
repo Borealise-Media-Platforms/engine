@@ -4,7 +4,7 @@
 
 namespace Borealise.Engine.Graphics.WebGL;
 
-/// <summary>A WebGL object: its id in the browser's tables (mnvt.js (web/src/webgl)), freed through the stream.</summary>
+/// <summary>A WebGL object: its id in the browser's tables (brls.js (web/src/webgl)), freed through the stream.</summary>
 internal interface IWebGLObject
 {
     int Id { get; }

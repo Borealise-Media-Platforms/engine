@@ -11,7 +11,7 @@ using Borealise.Engine.Runtime;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// Developer tooling for <c>.mnvtpack</c> files (<c>mnvt package ...</c>): inspect, verify, extract and analyze. These are
+/// Developer tooling for <c>.brlspack</c> files (<c>brls package ...</c>): inspect, verify, extract and analyze. These are
 /// the engine's own authorized tools; they open encrypted packages with the project's keys, or with the key of the game
 /// the package belongs to. Extraction is a tool, never a runtime feature, and its output is not an editable project.
 /// </summary>
@@ -61,7 +61,7 @@ public static class PackageTools
     {
         ArgumentNullException.ThrowIfNull(options);
         var text = new StringBuilder();
-        var info = MnvtPackage.ReadInfo(file);
+        var info = BrlsPackage.ReadInfo(file);
         Line($"Package      {Path.GetFileName(file)}  ({Size(info.FileLength)})");
         Line($"Format       {info.FormatVersion}");
         Line($"Package GUID {info.PackageGuid}");
@@ -76,7 +76,7 @@ public static class PackageTools
 
         try
         {
-            using var package = MnvtPackage.Open(file, options);
+            using var package = BrlsPackage.Open(file, options);
             var entries = package.Entries.ToList();
             var original = entries.Sum(e => e.Length);
             Line($"Signature    {package.Signature}");
@@ -111,7 +111,7 @@ public static class PackageTools
         ArgumentNullException.ThrowIfNull(options);
         try
         {
-            using var package = MnvtPackage.Open(file, options with { RequireSignature = requireTrustedSignature });
+            using var package = BrlsPackage.Open(file, options with { RequireSignature = requireTrustedSignature });
             var result = package.Verify();
             var problems = result.Problems.ToList();
             if (package.Signature == PackageSignatureStatus.UnknownSigner)
@@ -132,7 +132,7 @@ public static class PackageTools
     /// <exception cref="PackageException">The package cannot be opened or a file is damaged.</exception>
     public static int Extract(string file, string outputDirectory, PackageOpenOptions options)
     {
-        using var package = MnvtPackage.Open(file, options);
+        using var package = BrlsPackage.Open(file, options);
         var root = Path.GetFullPath(outputDirectory);
         var count = 0;
         foreach (var entry in package.Entries)
@@ -155,7 +155,7 @@ public static class PackageTools
     }
 
     /// <summary>
-    /// What packages a build of the project would contain (<c>mnvt package analyze</c>): per package the files and their
+    /// What packages a build of the project would contain (<c>brls package analyze</c>): per package the files and their
     /// size, duplicate content, and the assets stripped as unused; from <see cref="ContentCompiler"/> without writing anything.
     /// </summary>
     public static string Analyze(GameProject project, ContentResult content)

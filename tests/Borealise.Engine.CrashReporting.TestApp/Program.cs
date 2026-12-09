@@ -11,7 +11,7 @@ if (CrashReporter.Run(args, new CrashReporterOptions("Crash Test", reports, log)
     return code;
 }
 
-File.AppendAllText(log, $"game {Environment.ProcessId} running {mode}, inherited by children: {Environment.GetEnvironmentVariable("MNVT_CRASH_GAME") ?? "nothing"}{Environment.NewLine}");
+File.AppendAllText(log, $"game {Environment.ProcessId} running {mode}, inherited by children: {Environment.GetEnvironmentVariable("BRLS_CRASH_GAME") ?? "nothing"}{Environment.NewLine}");
 switch (mode)
 {
     case "managed":

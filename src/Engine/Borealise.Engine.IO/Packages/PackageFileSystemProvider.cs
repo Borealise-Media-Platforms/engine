@@ -4,12 +4,12 @@
 
 namespace Borealise.Engine.IO.Packages;
 
-/// <summary>Serves the files of one <see cref="MnvtPackage"/> to a <see cref="VirtualFileSystem"/>; owns the package.</summary>
+/// <summary>Serves the files of one <see cref="BrlsPackage"/> to a <see cref="VirtualFileSystem"/>; owns the package.</summary>
 public sealed class PackageFileSystemProvider : IFileSystemProvider
 {
     private readonly HashSet<string> _directories = new(VirtualPath.Comparer);
 
-    public PackageFileSystemProvider(MnvtPackage package)
+    public PackageFileSystemProvider(BrlsPackage package)
     {
         Package = package ?? throw new ArgumentNullException(nameof(package));
         long bytes = 0;
@@ -24,7 +24,7 @@ public sealed class PackageFileSystemProvider : IFileSystemProvider
         Size = (package.Count, bytes);
     }
 
-    public MnvtPackage Package { get; }
+    public BrlsPackage Package { get; }
 
     public string Name => Path.GetFileName(Package.FilePath);
 

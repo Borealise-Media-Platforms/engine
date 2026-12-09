@@ -6,7 +6,7 @@
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.Audio\Borealise.Engine.Browser.Audio.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.World2D\Borealise.Engine.Browser.World2D.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.World3D\Borealise.Engine.Browser.World3D.csproj" />
-    <!-- Built first so the host tests find MNVTBrowserHost.exe in its build output (BrowserService.FindHost); not copied here. -->
+    <!-- Built first so the host tests find BRLSBrowserHost.exe in its build output (BrowserService.FindHost); not copied here. -->
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.Host\Borealise.Engine.Browser.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" />
   </ItemGroup>
 </Project>

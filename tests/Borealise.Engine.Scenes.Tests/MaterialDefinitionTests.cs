@@ -21,7 +21,7 @@ public sealed class MaterialDefinitionTests
         definition.Properties["_BaseColorMap"] = MaterialValue.TextureAsset(BaseMap);
         var json = definition.ToJson();
 
-        var copy = MaterialDefinition.Parse(json, "Body.mnvtmat");
+        var copy = MaterialDefinition.Parse(json, "Body.brlsmat");
         Assert.Equal(json, copy.ToJson()); // stable
         Assert.Equal((MaterialDefinition.BuiltinStandard, (Guid?)null, "Opaque", "None", (bool?)null, (bool?)true, (int?)2450),
             (copy.Builtin, copy.Shader, copy.Blend, copy.Cull, copy.DepthTest, copy.DepthWrite, copy.RenderQueue));
@@ -34,7 +34,7 @@ public sealed class MaterialDefinitionTests
     [Fact]
     public void CustomShaders_TakeAnOptionalVertexStage_AndBothAreDependencies()
     {
-        var copy = MaterialDefinition.Parse($$"""{ "schemaVersion": 2, "shader": "asset:{{FragmentShader}}", "vertexShader": "asset:{{VertexShader}}", "properties": { "_Mask": "asset:{{BaseMap}}" } }""", "custom.mnvtmat");
+        var copy = MaterialDefinition.Parse($$"""{ "schemaVersion": 2, "shader": "asset:{{FragmentShader}}", "vertexShader": "asset:{{VertexShader}}", "properties": { "_Mask": "asset:{{BaseMap}}" } }""", "custom.brlsmat");
         Assert.Null(copy.Builtin);
         Assert.Equal((FragmentShader, VertexShader), (copy.Shader!.Value, copy.VertexShader!.Value));
         Assert.Equal("Alpha", copy.Blend); // custom shaders default to alpha blending, as sprite materials always did
@@ -44,12 +44,12 @@ public sealed class MaterialDefinitionTests
     [Fact]
     public void Schema1Materials_Migrate_UniformsBecomeProperties()
     {
-        var copy = MaterialDefinition.Parse($$"""{ "schemaVersion": 1, "shader": "asset:{{FragmentShader}}", "blend": "Additive", "uniforms": { "uTint": [1, 0, 0, 1] } }""", "glow.mnvtmat");
+        var copy = MaterialDefinition.Parse($$"""{ "schemaVersion": 1, "shader": "asset:{{FragmentShader}}", "blend": "Additive", "uniforms": { "uTint": [1, 0, 0, 1] } }""", "glow.brlsmat");
         Assert.Equal("Additive", copy.Blend);
         Assert.Equal([1f, 0f, 0f, 1f], copy.Uniforms["uTint"]);
         Assert.Contains("\"schemaVersion\": 2", copy.ToJson(), StringComparison.Ordinal);
         Assert.Contains("\"properties\"", copy.ToJson(), StringComparison.Ordinal);
-        Assert.Equal(MaterialDefinition.BuiltinSprite, MaterialDefinition.Parse("""{ "schemaVersion": 2 }""", "plain.mnvtmat").Builtin);
+        Assert.Equal(MaterialDefinition.BuiltinSprite, MaterialDefinition.Parse("""{ "schemaVersion": 2 }""", "plain.brlsmat").Builtin);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class MaterialDefinitionTests
         var ex = Assert.Throws<SerializationException>(() => MaterialDefinition.Parse("""
             { "schemaVersion": 2, "shader": "builtin:standard", "vertexShader": "asset:00000000-0000-0000-0000-000000000001", "cull": "Sideways",
               "depthTest": "yes", "renderQueue": 9000, "properties": { "uModel": 1, "_Map": "textures/a.png", "_Three": [1, 2, 3] } }
-            """, "bad.mnvtmat"));
+            """, "bad.brlsmat"));
         Assert.Equal(
             ["vertexShader", "cull", "depthTest", "renderQueue", "properties.uModel", "properties._Map", "properties._Three"],
             ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Path));

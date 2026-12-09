@@ -8,7 +8,7 @@
 
 import { CAPTURE_CHUNK } from './audio-sizes';
 
-class MnvtCapture extends AudioWorkletProcessor {
+class BrlsCapture extends AudioWorkletProcessor {
     private chunk = new Int16Array(CAPTURE_CHUNK);
     private n = 0;
 
@@ -29,4 +29,4 @@ class MnvtCapture extends AudioWorkletProcessor {
     }
 }
 
-registerProcessor('mnvt-capture', MnvtCapture);
+registerProcessor('brls-capture', BrlsCapture);

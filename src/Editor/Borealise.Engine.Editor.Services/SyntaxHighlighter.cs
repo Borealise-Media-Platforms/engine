@@ -8,8 +8,8 @@ public enum ScriptLanguage
 {
     CSharp,
 
-    /// <summary>The engine's mission language (<c>.mnvts</c>).</summary>
-    Mnvts,
+    /// <summary>The engine's mission language (<c>.brlss</c>).</summary>
+    Brlss,
 }
 
 /// <summary>What a piece of code is, for colouring (the classes of VS Code's Dark+ theme).</summary>
@@ -112,10 +112,10 @@ public sealed class HighlightedText
 }
 
 /// <summary>
-/// Colours C# and <c>.mnvts</c> source the way VS Code's Dark+ theme does, with a fast lexical pass (no semantic
+/// Colours C# and <c>.brlss</c> source the way VS Code's Dark+ theme does, with a fast lexical pass (no semantic
 /// analysis): keywords and control keywords, strings (C# verbatim, interpolated and raw strings included), numbers,
 /// comments, preprocessor lines, function calls (a name followed by '('), types (C#: names starting with a capital;
-/// .mnvts: names before a '.', such as <c>audio.play</c>) and other names as variables.
+/// .brlss: names before a '.', such as <c>audio.play</c>) and other names as variables.
 /// </summary>
 public static class SyntaxHighlighter
 {
@@ -136,7 +136,7 @@ public static class SyntaxHighlighter
         "nint", "nuint", "not", "and", "or", "with", "field", "add", "remove",
     };
 
-    private static readonly HashSet<string> MnvtsControl = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> BrlssControl = new(StringComparer.Ordinal)
     {
         "if", "else", "while", "for", "in", "break", "continue", "return", "wait", "until", "try", "catch", "throw", "spawn", "after", "every",
     };
@@ -144,7 +144,7 @@ public static class SyntaxHighlighter
     public static ScriptLanguage? LanguageOf(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".cs" => ScriptLanguage.CSharp,
-        ".mnvts" => ScriptLanguage.Mnvts,
+        ".brlss" => ScriptLanguage.Brlss,
         _ => null,
     };
 
@@ -246,7 +246,7 @@ public static class SyntaxHighlighter
 
     private static TokenClass Classify(string word, string text, int after, bool csharp)
     {
-        if (csharp ? CSharpControl.Contains(word) : MnvtsControl.Contains(word))
+        if (csharp ? CSharpControl.Contains(word) : BrlssControl.Contains(word))
         {
             return TokenClass.Control;
         }

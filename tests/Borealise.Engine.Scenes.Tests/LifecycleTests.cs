@@ -254,7 +254,7 @@ public sealed class LifecycleTests : IDisposable
         scene.CreateGameObject().AddComponent<Switcher>();
         scene.Start();
         scene.Update(Frame);
-        Assert.Equal(["Scenes/Next.mnvt"], loader.Requests);
+        Assert.Equal(["Scenes/Next.brls"], loader.Requests);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class LifecycleTests : IDisposable
 
     private sealed class Switcher : Component
     {
-        public override void Update() => SceneManager.LoadScene("Scenes/Next.mnvt");
+        public override void Update() => SceneManager.LoadScene("Scenes/Next.brls");
     }
 
     private sealed class Builder : Component

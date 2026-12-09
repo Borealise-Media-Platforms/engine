@@ -1,6 +1,6 @@
 # Materials, 3D Lighting and 2D Lighting
 
-## Materials (`.mnvtmat`, schema 2)
+## Materials (`.brlsmat`, schema 2)
 
 Materials serve sprites, tilemaps and 3D meshes. Create one from the Project panel (right-click the file list, then
 **Create > Material**) and edit it in the [material inspector](../editor/editor.md#material-inspector).
@@ -81,7 +81,7 @@ void main()
 
 - Assign a material to `SpriteRenderer.Material` or `Tilemap.Material`. Sprites with different materials batch separately: a draw breaks when the texture **or** the material changes.
 - Assign a material to `MeshRenderer.Material` for 3D; without one, the renderer's color and texture use a built-in Standard material.
-- **Validation.** The importer (and `mnvt build`) validates the JSON and records shaders and textures as dependencies. GLSL compiles when the material is first used, because compilation needs a GPU; `mnvt build` precompiles it.
+- **Validation.** The importer (and `brls build`) validates the JSON and records shaders and textures as dependencies. GLSL compiles when the material is first used, because compilation needs a GPU; `brls build` precompiles it.
 - **Fallback.** An invalid material or a shader that fails to compile logs one error with the compiler output, and the sprite draws with the default material.
 - **Reloading.** Editing a material, its shaders or its textures reloads it in the editor.
 

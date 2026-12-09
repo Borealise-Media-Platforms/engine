@@ -17,7 +17,7 @@ public sealed record ProfileResolution(ProjectProfile Profile, ProfileInference?
 
 /// <summary>A pre-profile project has both 2D and 3D content: its profile must be chosen, never guessed.</summary>
 public sealed class ProfileConflictException(ProfileInference inference)
-    : InvalidOperationException(inference.Describe() + " Use `mnvt migrate <project> --profile 2d|3d` or the editor.")
+    : InvalidOperationException(inference.Describe() + " Use `brls migrate <project> --profile 2d|3d` or the editor.")
 {
     public ProfileInference Inference { get; } = inference;
 }
@@ -29,7 +29,7 @@ public sealed class ProfileConflictException(ProfileInference inference)
 /// </summary>
 public static class ProjectProfileMigration
 {
-    private static readonly string[] ContentExtensions = [".mnvt", ".mnvtprefab"];
+    private static readonly string[] ContentExtensions = [".brls", ".brlsprefab"];
 
     /// <summary>Scans the scenes and prefabs under Assets. Files that are not valid JSON are listed in <paramref name="unreadable"/> and skipped.</summary>
     public static ProfileInference Infer(GameProject project, ICollection<string>? unreadable = null) =>

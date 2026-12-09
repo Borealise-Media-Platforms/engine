@@ -13,7 +13,7 @@ namespace Borealise.Engine.Editor.Tests;
 /// <summary>Extract, remap and reset on real model fixtures, through a real asset database.</summary>
 public sealed class ModelWorkflowTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-model-workflow-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-model-workflow-").FullName;
 
     public ModelWorkflowTests() => Directory.CreateDirectory(AssetsDir);
 
@@ -75,10 +75,10 @@ public sealed class ModelWorkflowTests : IDisposable
         var scene = new Scene();
         scene.CreateGameObject("Old").AddComponent<MeshRenderer>().Mesh = new AssetRef(workflow.Guid, "mesh/Ground"); // renamed to "Floor" since
         scene.CreateGameObject("Current").AddComponent<MeshRenderer>().Mesh = new AssetRef(workflow.Guid, "mesh/Floor");
-        db.WriteText("Scenes/Level.mnvt", new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
+        db.WriteText("Scenes/Level.brls", new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
 
         var missing = Assert.Single(workflow.FindMissingMeshReferences());
-        Assert.Equal(("Ground", "Scenes/Level.mnvt"), (missing.Mesh, Assert.Single(missing.UsedBy)));
+        Assert.Equal(("Ground", "Scenes/Level.brls"), (missing.Mesh, Assert.Single(missing.UsedBy)));
 
         Assert.Empty(workflow.Relink("Ground", "Floor"));
         Assert.Empty(workflow.FindMissingMeshReferences());
@@ -94,7 +94,7 @@ public sealed class ModelWorkflowTests : IDisposable
         var (db, workflow) = Import("Khronos/MultiUVTest.glb", "Models/MultiUV.glb");
         workflow.ExtractMaterials(workflow.DefaultFolder("Materials"), workflow.DefaultFolder("Textures"));
 
-        var path = Assert.Single(Directory.EnumerateFiles(Path.Combine(AssetsDir, "Models", "Materials"), "*.mnvtmat"));
+        var path = Assert.Single(Directory.EnumerateFiles(Path.Combine(AssetsDir, "Models", "Materials"), "*.brlsmat"));
         var definition = MaterialDefinition.Parse(File.ReadAllText(path), path);
         Assert.Equal(1f, definition.Properties["_EmissiveUVSet"].Numbers![0]);
         Assert.False(definition.Properties.ContainsKey("_BaseColorUVSet")); // UV set 0 is the default
@@ -108,7 +108,7 @@ public sealed class ModelWorkflowTests : IDisposable
         var source = workflow.Load()!.Materials.Single();
 
         workflow.ExtractMaterials(workflow.DefaultFolder("Materials"), workflow.DefaultFolder("Textures"));
-        var path = $"Crate/Materials/wooden_crate_01_1k_{source.Name}.mnvtmat";
+        var path = $"Crate/Materials/wooden_crate_01_1k_{source.Name}.brlsmat";
         Assert.True(db.TryGetGuid(path, out var material), path);
         var model = workflow.Load()!;
         Assert.Equal(material, model.Materials.Single().Override);
@@ -136,7 +136,7 @@ public sealed class ModelWorkflowTests : IDisposable
     {
         var (db, workflow) = Import("Khronos/BoxAnimated.glb", "Box.glb");
         var name = workflow.Load()!.Materials[0].Name;
-        var other = db.WriteText("Materials/Red.mnvtmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
+        var other = db.WriteText("Materials/Red.brlsmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
 
         workflow.RemapMaterial(name, other);
         Assert.Equal(other, workflow.Load()!.FindMaterial(name)!.Override);

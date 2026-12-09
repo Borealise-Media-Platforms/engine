@@ -15,7 +15,7 @@ namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
 /// The Inspector section of a <see cref="ParticleSystem"/>: preview controls and statistics, presets, saving to and
-/// loading from a <c>.mnvtparticle</c> asset, then one section per module (optional modules with an enable checkbox).
+/// loading from a <c>.brlsparticle</c> asset, then one section per module (optional modules with an enable checkbox).
 /// Fields are drawn from the module classes' properties; curves and gradients use <see cref="ParticleCurveEditor"/>.
 /// The preview is the scene's own system drawn by the project's particle renderer (<see cref="ParticlePreview"/>).
 /// </summary>

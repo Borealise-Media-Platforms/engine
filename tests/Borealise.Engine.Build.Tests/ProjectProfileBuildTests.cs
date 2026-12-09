@@ -10,10 +10,10 @@ using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Build.Tests;
 
-/// <summary>Project profiles in templates, `mnvt new`, `mnvt migrate`, validation and packaging.</summary>
+/// <summary>Project profiles in templates, `brls new`, `brls migrate`, validation and packaging.</summary>
 public sealed class ProjectProfileBuildTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-profiles-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-profiles-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -65,7 +65,7 @@ public sealed class ProjectProfileBuildTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(Cli.Ok, await Cli.RunAsync(["new", "Old", "--profile", "3d", "--path", _root], output, NullLoggerFactory.Instance, ct));
         var root = Path.Combine(_root, "Old");
-        var file = Path.Combine(root, "Old.mnvtproj");
+        var file = Path.Combine(root, "Old.brlsproj");
         var legacy = JObject.Parse(File.ReadAllText(file));
         legacy["schemaVersion"] = 1;
         legacy.Remove("profile");
@@ -73,22 +73,22 @@ public sealed class ProjectProfileBuildTests : IDisposable
 
         var builder = new GameBuilder(NullLogger.Instance);
         var inferred = await builder.ValidateProjectAsync(root, ct);
-        Assert.Contains(inferred, d => d is { Code: "MNVB110", Severity: BuildSeverity.Warning } && d.Message.Contains("3D", StringComparison.Ordinal));
+        Assert.Contains(inferred, d => d is { Code: "BRLB110", Severity: BuildSeverity.Warning } && d.Message.Contains("3D", StringComparison.Ordinal));
         Assert.DoesNotContain(inferred, d => d.Severity == BuildSeverity.Error);
 
         // Add 2D content: the project mixes both and must be decided.
-        var scene = Path.Combine(root, "Assets", "Scenes", "Main.mnvt");
+        var scene = Path.Combine(root, "Assets", "Scenes", "Main.brls");
         var document = JObject.Parse(File.ReadAllText(scene));
         ((JArray)document["gameObjects"]![0]!["components"]!).Add(JObject.Parse("""{ "type": "Borealise.Engine.SpriteRenderer", "id": "c3000000-0000-0000-0000-000000000009", "enabled": true, "data": {} }"""));
         File.WriteAllText(scene, document.ToString());
-        Assert.Contains(await builder.ValidateProjectAsync(root, ct), d => d is { Code: "MNVB109", Severity: BuildSeverity.Error });
+        Assert.Contains(await builder.ValidateProjectAsync(root, ct), d => d is { Code: "BRLB109", Severity: BuildSeverity.Error });
         Assert.Equal(Cli.Failed, await Cli.RunAsync(["migrate", root], output, NullLoggerFactory.Instance, ct));
         Assert.Equal(1, JObject.Parse(File.ReadAllText(file)).Value<int>("schemaVersion")); // untouched
 
         Assert.Equal(Cli.Ok, await Cli.RunAsync(["migrate", root, "--profile", "3d"], output, NullLoggerFactory.Instance, ct));
         Assert.Equal(ProjectProfile.ThreeD, GameProject.Load(root).Profile);
         Assert.True(File.Exists(file + ".v1.bak"));
-        Assert.DoesNotContain(await builder.ValidateProjectAsync(root, ct), d => d.Code is "MNVB109" or "MNVB110");
+        Assert.DoesNotContain(await builder.ValidateProjectAsync(root, ct), d => d.Code is "BRLB109" or "BRLB110");
         Assert.Equal(Cli.Ok, await Cli.RunAsync(["migrate", root], output, NullLoggerFactory.Instance, ct)); // nothing left to do
         Assert.Contains("nothing to migrate", output.ToString(), StringComparison.Ordinal);
     }

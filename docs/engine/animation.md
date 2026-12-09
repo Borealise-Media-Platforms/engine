@@ -2,7 +2,7 @@
 
 Frame-by-frame animation from sprite sheets.
 
-## Clips (`.mnvtanim`)
+## Clips (`.brlsanim`)
 
 ```json
 {
@@ -20,7 +20,7 @@ Frame-by-frame animation from sprite sheets.
 - **Sheet layout.** The sheet is a grid of `frameWidth × frameHeight` cells, counted from the image's top-left. Sheet index `n` is at column `n % columns`, row `n / columns`.
 - **Frames.** `frames` lists sheet indices in playback order, and may repeat them (ping-pong, holds).
 - **Rate and looping.** `frameRate` is in frames per second, from 0 to 240. `loop` defaults to true.
-- **Validation.** The asset importer and the runtime use the same parser (`SpriteAnimationClip`, in Serialization). An invalid clip fails import, and the editor and `mnvt build` show every problem with its JSON path.
+- **Validation.** The asset importer and the runtime use the same parser (`SpriteAnimationClip`, in Serialization). An invalid clip fails import, and the editor and `brls build` show every problem with its JSON path.
 - **Dependencies.** The sheet texture is recorded as a dependency.
 - **Sharp pixel art.** Give the sheet the `point` filter.
 

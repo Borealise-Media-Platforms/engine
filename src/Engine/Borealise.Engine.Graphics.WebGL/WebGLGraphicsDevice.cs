@@ -33,14 +33,14 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
 
     /// <summary>Imports the executor from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>) and creates the context on the canvas.</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>
-    public static async Task<WebGLGraphicsDevice> CreateAsync(string canvasId, int width, int height, string moduleUrl = "../mnvt.js")
+    public static async Task<WebGLGraphicsDevice> CreateAsync(string canvasId, int width, int height, string moduleUrl = "../brls.js")
     {
         await ImportAsync(moduleUrl).ConfigureAwait(true);
         return Create(canvasId, width, height);
     }
 
     /// <summary>Imports the executor (relative to <c>_framework/dotnet.js</c>), so <see cref="Create"/> can run where code cannot wait, as in <c>IGameLoop.Load</c>.</summary>
-    public static Task ImportAsync(string moduleUrl = "../mnvt.js") => JSHost.ImportAsync(WebGLInterop.Module, moduleUrl);
+    public static Task ImportAsync(string moduleUrl = "../brls.js") => JSHost.ImportAsync(WebGLInterop.Module, moduleUrl);
 
     /// <summary>Creates the context on the canvas; the executor must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>

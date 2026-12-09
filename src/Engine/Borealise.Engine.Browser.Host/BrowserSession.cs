@@ -295,7 +295,7 @@ internal sealed class BrowserSession : IDisposable
             (u) => {
               let x;
               try { x = new URL(u); } catch (e) { return false; }
-              if (x.protocol === 'mnvt:') return {{(policy.Profile == BrowserSecurityProfile.TrustedLocal ? "true" : "false")}};
+              if (x.protocol === 'brls:') return {{(policy.Profile == BrowserSecurityProfile.TrustedLocal ? "true" : "false")}};
               if (x.protocol !== 'https:' && x.protocol !== 'http:') return false;
               const hosts = {{JsonConvert.SerializeObject(hosts)}};
               return {{(anyHost ? "true" : "false")}} || hosts.some(d => x.hostname === d || x.hostname.endsWith('.' + d));
@@ -521,7 +521,7 @@ internal sealed class BrowserSession : IDisposable
         try
         {
             // Through the frame: it runs as soon as the page has a script context instead of refusing before.
-            var response = await _browser.GetMainFrame().EvaluateScriptAsync(script, "mnvt://evaluate", 1, TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+            var response = await _browser.GetMainFrame().EvaluateScriptAsync(script, "brls://evaluate", 1, TimeSpan.FromSeconds(30)).ConfigureAwait(false);
             result["ok"] = response.Success;
             if (response.Success)
             {

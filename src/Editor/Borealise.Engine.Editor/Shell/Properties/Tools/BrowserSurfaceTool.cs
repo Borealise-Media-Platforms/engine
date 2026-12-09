@@ -10,7 +10,7 @@ using Borealise.Engine.Browser;
 namespace Borealise.Engine.Editor.Shell.Properties.Tools;
 
 /// <summary>
-/// A browser surface's checks (is the URL allowed by its profile, does the mnvt:// file exist) and, in Play mode, its
+/// A browser surface's checks (is the URL allowed by its profile, does the brls:// file exist) and, in Play mode, its
 /// live state: page, texture, paints and uploads, the browser host, and Reload / crash test buttons.
 /// </summary>
 internal sealed class BrowserSurfaceTool : ComponentTool
@@ -41,7 +41,7 @@ internal sealed class BrowserSurfaceTool : ComponentTool
         _buttons.IsVisible = _surface.Browser is not null;
         if (_surface.Browser is not { } browser)
         {
-            _state.Text = "The page opens in Play mode (MNVTBrowserHost.exe, Chromium).";
+            _state.Text = "The page opens in Play mode (BRLSBrowserHost.exe, Chromium).";
             return;
         }
 

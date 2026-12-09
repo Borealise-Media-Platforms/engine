@@ -132,7 +132,7 @@ public sealed class Lexer
 
         if (_position >= _text.Length)
         {
-            _diagnostics.Error("MNV1003", "Unterminated block comment.", start);
+            _diagnostics.Error("BRL1003", "Unterminated block comment.", start);
             return;
         }
 
@@ -172,7 +172,7 @@ public sealed class Lexer
             var c = Peek();
             if (c is '\0' or '\n')
             {
-                _diagnostics.Error("MNV1002", "Unterminated string.", location);
+                _diagnostics.Error("BRL1002", "Unterminated string.", location);
                 break;
             }
 
@@ -193,7 +193,7 @@ public sealed class Lexer
                     case '"': builder.Append('"'); break;
                     case '\\': builder.Append('\\'); break;
                     default:
-                        _diagnostics.Error("MNV1004", $"Unknown escape sequence '\\{escape}'.", Here);
+                        _diagnostics.Error("BRL1004", $"Unknown escape sequence '\\{escape}'.", Here);
                         break;
                 }
             }
@@ -259,7 +259,7 @@ public sealed class Lexer
 
         if (token.Length == 0)
         {
-            _diagnostics.Error("MNV1001", $"Unexpected character '{c}'.", location);
+            _diagnostics.Error("BRL1001", $"Unexpected character '{c}'.", location);
             _position++;
             return;
         }

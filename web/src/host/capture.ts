@@ -58,7 +58,7 @@ async function record(state: Microphone, sampleRate: number): Promise<void> {
 
     let node: AudioNode;
     if (await addWorklet(state.context, captureSource)) {
-        const worklet = new AudioWorkletNode(state.context, 'mnvt-capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+        const worklet = new AudioWorkletNode(state.context, 'brls-capture', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
         worklet.port.onmessage = (e: MessageEvent<Int16Array>) => take(e.data);
         node = worklet;
     } else {

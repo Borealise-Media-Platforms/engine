@@ -23,7 +23,7 @@ public static partial class EngineVersion
     /// <summary>"Borealise.Engine 1.1411.140.4-dev (abcdef123456, dirty)": for window titles, logs and crash reports.</summary>
     public static string Summary => $"Borealise.Engine {Version} ({ShortCommit}{(IsDirtyBuild ? ", dirty" : "")})";
 
-    /// <summary>The human-readable block of <c>mnvt --version</c> and the editor's About window.</summary>
+    /// <summary>The human-readable block of <c>brls --version</c> and the editor's About window.</summary>
     public static string Describe()
     {
         var text = new StringBuilder().Append("Borealise.Engine ").Append(Version).Append("\n\n");

@@ -14,7 +14,7 @@ public sealed class EngineModuleTests : IDisposable
     // Shared scene components (Transform, Camera) are registered by core itself.
     private static readonly string[] HostedInCore = ["core"];
 
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-modules-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-modules-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -99,9 +99,9 @@ public sealed class EngineModuleTests : IDisposable
     private void WriteProject(string profile, string modules, params string[] components)
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"),
-            $$"""{ "schemaVersion": 2, "name": "Game", "profile": "{{profile}}", "modules": {{modules}}, "startupScene": "Scenes/Main.mnvt" }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"),
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"),
+            $$"""{ "schemaVersion": 2, "name": "Game", "profile": "{{profile}}", "modules": {{modules}}, "startupScene": "Scenes/Main.brls" }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"),
             "{ \"schemaVersion\": 3, \"name\": \"Main\", \"gameObjects\": [ { \"id\": \"" + Guid.NewGuid() + "\", \"name\": \"O\", \"components\": ["
             + string.Join(", ", components.Select(c => $"{{ \"type\": \"{c}\", \"data\": {{}} }}")) + "] } ] }");
     }

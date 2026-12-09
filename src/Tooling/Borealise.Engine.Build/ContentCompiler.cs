@@ -15,7 +15,7 @@ using Borealise.Engine.Scripting.Missions;
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Mnvts = Borealise.Engine.Scripting;
+using Brlss = Borealise.Engine.Scripting;
 using Borealise.Engine.Graphics.Vulkan.ShaderCompilation;
 
 namespace Borealise.Engine.Build;
@@ -39,7 +39,7 @@ public sealed record ContentResult(IReadOnlyList<BuildDiagnostic> Diagnostics, i
 /// <summary>
 /// Asset compilation for exported games. Opens the project's assets read-only (call <see cref="CreateMissingMetas"/> and
 /// <see cref="ImportModels"/> first; models are packed as their imported artifact, not as the source file), runs
-/// every importer, compiles <c>.mnvts</c> scripts to verified bytecode against the full runtime API, loads every scene
+/// every importer, compiles <c>.brlss</c> scripts to verified bytecode against the full runtime API, loads every scene
 /// and prefab with the game's components, checks asset references, and compiles every shader the game uses to SPIR-V
 /// (shader errors fail the build). With an output it writes the game content split over packages
 /// (<see cref="ContentLayout"/>): globals hold the asset index (GUIDs, paths, types, import settings and package, so
@@ -75,7 +75,7 @@ public static class ContentCompiler
 
         AssetDatabase.OpenForEditing(project.AssetsDirectory, Path.Combine(project.RootDirectory, "Library"), EngineImporters.All());
         return [.. missing.Where(f => File.Exists(f + AssetDatabase.MetaExtension)).Select(f => BuildDiagnostic.Warning(
-            "MNVB209", "Created its .meta file (the asset's GUID); commit it together with the asset.", AssetPaths.ToRelative(project.AssetsDirectory, f)))];
+            "BRLB209", "Created its .meta file (the asset's GUID); commit it together with the asset.", AssetPaths.ToRelative(project.AssetsDirectory, f)))];
     }
 
     /// <summary>
@@ -100,8 +100,8 @@ public static class ContentCompiler
             foreach (var message in record.Messages)
             {
                 diagnostics.Add(message.StartsWith("error: ", StringComparison.Ordinal)
-                    ? BuildDiagnostic.Error("MNVB220", message["error: ".Length..], record.Path)
-                    : BuildDiagnostic.Warning("MNVB221", message.StartsWith("warning: ", StringComparison.Ordinal) ? message["warning: ".Length..] : message, record.Path));
+                    ? BuildDiagnostic.Error("BRLB220", message["error: ".Length..], record.Path)
+                    : BuildDiagnostic.Warning("BRLB221", message.StartsWith("warning: ", StringComparison.Ordinal) ? message["warning: ".Length..] : message, record.Path));
             }
         }
 
@@ -121,7 +121,7 @@ public static class ContentCompiler
         ArgumentNullException.ThrowIfNull(registry);
         var diagnostics = new List<BuildDiagnostic>();
         var assets = AssetDatabase.OpenReadOnly(project.AssetsDirectory, EngineImporters.All(), artifactsLibrary: LibraryOf(project));
-        diagnostics.AddRange(assets.Diagnostics.Select(d => BuildDiagnostic.FromSerialization("MNVB201", d)));
+        diagnostics.AddRange(assets.Diagnostics.Select(d => BuildDiagnostic.FromSerialization("BRLB201", d)));
 
         var importers = EngineImporters.All()
             .SelectMany(i => i.Extensions.Select(e => (Extension: e, Importer: i)))
@@ -144,7 +144,7 @@ public static class ContentCompiler
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB202", $"Cannot read asset: {ex.Message}", record.Path));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB202", $"Cannot read asset: {ex.Message}", record.Path));
                 continue;
             }
 
@@ -183,7 +183,7 @@ public static class ContentCompiler
         diagnostics.AddRange(resolution.Diagnostics.Where(d => d.Severity == ModuleSeverity.Error).Select(d => BuildDiagnostic.Error(d.Code, d.Message, project.ProjectFile)));
         foreach (var note in usage.Notes)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB223", note));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB223", note));
         }
 
         // Pass 2: every shipped asset (and its bytecode) into its level, shared assets or resources package.
@@ -266,7 +266,7 @@ public static class ContentCompiler
             catch (ShaderCompilationException ex)
             {
                 // An engine shader failing is an engine or toolchain problem (shaderc), reported like a material's: the build fails with the message.
-                diagnostics.Add(BuildDiagnostic.Error("MNVB212", $"Built-in shader failed to compile: {ex.Message}", builtin.Name));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB212", $"Built-in shader failed to compile: {ex.Message}", builtin.Name));
             }
         }
         foreach (var material in assets.Assets.Where(a => a.Type == AssetTypes.Material && usage.Includes(a.Guid)).OrderBy(a => a.Path, StringComparer.Ordinal))
@@ -284,11 +284,11 @@ public static class ContentCompiler
             }
             catch (ShaderCompilationException ex)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB210", ex.Message, material.Path));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB210", ex.Message, material.Path));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or SerializationException or ArgumentException)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB211", $"Material cannot be read: {ex.Message}", material.Path));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB211", $"Material cannot be read: {ex.Message}", material.Path));
             }
         }
 
@@ -330,7 +330,7 @@ public static class ContentCompiler
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB224", $"No streaming proxy (the texture loads whole): {ex.Message}", record.Path));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB224", $"No streaming proxy (the texture loads whole): {ex.Message}", record.Path));
             return [];
         }
     }
@@ -344,7 +344,7 @@ public static class ContentCompiler
     {
         if (assets.ReadArtifact(record.Guid, ModelArtifact.Name) is not { } artifact)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB222", "The model has no imported artifact (it never imported successfully); fix the import errors in the editor.", record.Path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB222", "The model has no imported artifact (it never imported successfully); fix the import errors in the editor.", record.Path));
             return null;
         }
 
@@ -355,7 +355,7 @@ public static class ContentCompiler
         }
         catch (InvalidDataException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB222", $"The model's artifact is unreadable ({ex.Message}); reimport it.", record.Path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB222", $"The model's artifact is unreadable ({ex.Message}); reimport it.", record.Path));
             return null;
         }
 
@@ -363,7 +363,7 @@ public static class ContentCompiler
             .Concat(model.Materials.Where(m => m.Override is not null).Select(m => m.Override!.Value)).ToHashSet();
         foreach (var missing in used.Where(d => assets.GetAssetType(d) is null).Order())
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB206", $"References asset {missing}, which is not in the project.", record.Path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB206", $"References asset {missing}, which is not in the project.", record.Path));
         }
 
         var artifacts = new List<(string, byte[])> { (ModelArtifact.Name, artifact) };
@@ -374,7 +374,7 @@ public static class ContentCompiler
                 var name = ModelArtifact.DetailArtifactName(i);
                 if (assets.ReadArtifact(record.Guid, name) is not { } detail)
                 {
-                    diagnostics.Add(BuildDiagnostic.Error("MNVB222", $"The full-detail geometry of mesh '{model.Meshes[i].Name}' is missing; reimport the model.", record.Path));
+                    diagnostics.Add(BuildDiagnostic.Error("BRLB222", $"The full-detail geometry of mesh '{model.Meshes[i].Name}' is missing; reimport the model.", record.Path));
                     return null;
                 }
 
@@ -390,18 +390,18 @@ public static class ContentCompiler
         var problems = new List<string>();
         var context = new AssetImportContext(record.Path, data, importer.NormalizeSettings(assets.GetSettings(record.Guid), problems));
         importer.Import(context);
-        diagnostics.AddRange(problems.Select(p => BuildDiagnostic.Warning("MNVB203", $"Import settings: {p}", record.Path)));
+        diagnostics.AddRange(problems.Select(p => BuildDiagnostic.Warning("BRLB203", $"Import settings: {p}", record.Path)));
 
         // The strict script compile below reports script diagnostics with line numbers.
         if (record.Type != AssetTypes.Script)
         {
-            diagnostics.AddRange(context.Errors.Select(e => BuildDiagnostic.Error("MNVB204", e, record.Path)));
-            diagnostics.AddRange(context.Warnings.Select(w => BuildDiagnostic.Warning("MNVB205", w, record.Path)));
+            diagnostics.AddRange(context.Errors.Select(e => BuildDiagnostic.Error("BRLB204", e, record.Path)));
+            diagnostics.AddRange(context.Warnings.Select(w => BuildDiagnostic.Warning("BRLB205", w, record.Path)));
         }
 
         foreach (var missing in context.Dependencies.Where(d => assets.GetAssetType(d) is null).Order())
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB206", $"References asset {missing}, which is not in the project.", record.Path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB206", $"References asset {missing}, which is not in the project.", record.Path));
         }
 
         return [.. context.Dependencies.Where(d => d != record.Guid)];
@@ -417,13 +417,13 @@ public static class ContentCompiler
         }
         catch (DecoderFallbackException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB204", $"Not valid UTF-8 text: {ex.Message}", path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB204", $"Not valid UTF-8 text: {ex.Message}", path));
             return null;
         }
 
-        var result = Mnvts.Compiler.ScriptCompiler.Compile(source, path, new Mnvts.Compiler.CompileOptions { Api = StandardApi.All });
+        var result = Brlss.Compiler.ScriptCompiler.Compile(source, path, new Brlss.Compiler.CompileOptions { Api = StandardApi.All });
         diagnostics.AddRange(result.Diagnostics.Select(d => new BuildDiagnostic(
-            d.Severity == Mnvts.Syntax.DiagnosticSeverity.Error ? BuildSeverity.Error : BuildSeverity.Warning,
+            d.Severity == Brlss.Syntax.DiagnosticSeverity.Error ? BuildSeverity.Error : BuildSeverity.Warning,
             d.Code,
             d.Message,
             path,
@@ -440,11 +440,11 @@ public static class ContentCompiler
             var loaded = record.Type == AssetTypes.Scene
                 ? serializer.Deserialize(json, record.Path).Diagnostics
                 : serializer.InstantiatePrefab(json, new Scene(), null, record.Path).Diagnostics;
-            diagnostics.AddRange(loaded.Select(d => BuildDiagnostic.FromSerialization("MNVB207", d, record.Path)));
+            diagnostics.AddRange(loaded.Select(d => BuildDiagnostic.FromSerialization("BRLB207", d, record.Path)));
         }
         catch (SerializationException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB208", ex.Message, record.Path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB208", ex.Message, record.Path));
         }
     }
 

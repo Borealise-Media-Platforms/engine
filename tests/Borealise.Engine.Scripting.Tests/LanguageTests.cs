@@ -24,10 +24,10 @@ public class LanguageTests
     }
 
     [Theory]
-    [InlineData("var s = \"open", "MNV1002")]
-    [InlineData("var x = 1 # 2", "MNV1001")]
-    [InlineData("/* never closed", "MNV1003")]
-    [InlineData("var s = \"\\q\"", "MNV1004")]
+    [InlineData("var s = \"open", "BRL1002")]
+    [InlineData("var x = 1 # 2", "BRL1001")]
+    [InlineData("/* never closed", "BRL1003")]
+    [InlineData("var s = \"\\q\"", "BRL1004")]
     public void Lexer_Errors(string source, string code) => Assert.Contains(Errors(source), d => d.Code == code);
 
     [Fact]
@@ -174,17 +174,17 @@ public class LanguageTests
             """));
 
     [Theory]
-    [InlineData("on start { log(missing) }", "MNV3011")]
-    [InlineData("const A = 1\non start { A = 2 }", "MNV3004")]
-    [InlineData("on start { break }", "MNV3016")]
-    [InlineData("func f(a) { }\non start { f() }", "MNV3019")]
-    [InlineData("on start { nope.call() }", "MNV3014")]
-    [InlineData("on start { log(1, 2) }", "MNV3019")]
-    [InlineData("var x = 1\nvar x = 2", "MNV3002")]
-    [InlineData("on start { var x = \"a\" - 1 }", "MNV3020")]
-    [InlineData("on start { wait -1 }", "MNV3022")]
-    [InlineData("on start { var x = 1\n after 1 { log(x) } }", "MNV3010")]
-    [InlineData("on complete { }", "MNV3005")]
+    [InlineData("on start { log(missing) }", "BRL3011")]
+    [InlineData("const A = 1\non start { A = 2 }", "BRL3004")]
+    [InlineData("on start { break }", "BRL3016")]
+    [InlineData("func f(a) { }\non start { f() }", "BRL3019")]
+    [InlineData("on start { nope.call() }", "BRL3014")]
+    [InlineData("on start { log(1, 2) }", "BRL3019")]
+    [InlineData("var x = 1\nvar x = 2", "BRL3002")]
+    [InlineData("on start { var x = \"a\" - 1 }", "BRL3020")]
+    [InlineData("on start { wait -1 }", "BRL3022")]
+    [InlineData("on start { var x = 1\n after 1 { log(x) } }", "BRL3010")]
+    [InlineData("on complete { }", "BRL3005")]
     public void SemanticErrors(string source, string code)
     {
         var errors = Errors(source, new Compiler.CompileOptions { Api = new Compiler.ScriptApi().Add("log", 1, 1, "") });
@@ -196,7 +196,7 @@ public class LanguageTests
     {
         var result = Compiler.ScriptCompiler.Compile("on start { game.reward(5) }", "t", new Compiler.CompileOptions { AllowUnknownFunctions = true });
         Assert.True(result.Succeeded);
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNV3015" && d.Severity == DiagnosticSeverity.Warning);
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRL3015" && d.Severity == DiagnosticSeverity.Warning);
         var link = Assert.Throws<VM.ScriptLinkException>(() => new VM.ScriptVM(result.Script!));
         Assert.Equal(["game.reward"], link.Missing);
     }
@@ -205,6 +205,6 @@ public class LanguageTests
     public void Diagnostics_FormatWithFileLineAndCode()
     {
         var error = Errors("on start {\n  log(missing)\n}", new Compiler.CompileOptions { Api = new Compiler.ScriptApi().Add("log", 1, 1, "") }).Single();
-        Assert.Equal("test.mnvts(2,7): error MNV3011: Undefined name 'missing'.", error.ToString());
+        Assert.Equal("test.brlss(2,7): error BRL3011: Undefined name 'missing'.", error.ToString());
     }
 }

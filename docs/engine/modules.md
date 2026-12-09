@@ -2,7 +2,7 @@
 
 The engine is a set of **modules**. A project has a module or does not. Which ones it has follows from its [profile](project-profiles.md) (2D or 3D), each module's activation, and the project's own switches. The module catalog, the resolver and the lifecycle are explicit: modules are registered in code, resolved deterministically and started in dependency order. Nothing is discovered by scanning assemblies.
 
-> Status: catalog, resolver, lifecycle and `mnvt modules` are in place (phase 2). The game host registers and starts only the project's modules, and validation rejects content of modules a project does not have. Exports still contain every module's assemblies; stripping them is phase 3. See [limitations](#limitations).
+> Status: catalog, resolver, lifecycle and `brls modules` are in place (phase 2). The game host registers and starts only the project's modules, and validation rejects content of modules a project does not have. Exports still contain every module's assemblies; stripping them is phase 3. See [limitations](#limitations).
 
 ## The catalog
 
@@ -21,10 +21,10 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 
 `ModuleCatalog.Create` validates a set of definitions as a whole and creates nothing if any is invalid (`ModuleCatalogException` lists every problem):
 
-- Ids are unique (`MNVB601`) and well formed. Profiles are listed, once each. An `Always` module supports every profile. No module depends on itself or lists a dependency twice (`MNVB602`).
-- Every assembly, native library, build asset and component has one owner (`MNVB602`).
-- Every dependency exists (`MNVB603`), and there are no cycles, through optional dependencies either (`MNVB604`).
-- A required dependency exists in every profile of the module that requires it (`MNVB609`). Optional integrations may be profile-specific.
+- Ids are unique (`BRLB601`) and well formed. Profiles are listed, once each. An `Always` module supports every profile. No module depends on itself or lists a dependency twice (`BRLB602`).
+- Every assembly, native library, build asset and component has one owner (`BRLB602`).
+- Every dependency exists (`BRLB603`), and there are no cycles, through optional dependencies either (`BRLB604`).
+- A required dependency exists in every profile of the module that requires it (`BRLB609`). Optional integrations may be profile-specific.
 
 ### Built-in modules
 
@@ -45,12 +45,12 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 | `physics.2d` | 2D | auto | world.2d | | Physics2D, Box2D.NET |
 | `physics.3d` | 3D | auto | world.3d | | Physics3D, BepuPhysics, BepuUtilities |
 | `terrain` | 3D | auto | world.3d, physics.3d | | Terrain, Terrain.Components, Clipper2; the terrain shader |
-| `particles` | 2D, 3D | auto | core | | Particles: particle systems (simulation, emission, shapes, lifetime modules, curves, gradients, `.mnvtparticle`); see [Particle systems](particles.md) |
+| `particles` | 2D, 3D | auto | core | | Particles: particle systems (simulation, emission, shapes, lifetime modules, curves, gradients, `.brlsparticle`); see [Particle systems](particles.md) |
 | `particles.2d` | 2D | with `particles` | particles, world.2d | | Particles2D: draws particle systems in the sprite batch |
 | `particles.3d` | 3D | with `particles` | particles, world.3d | | Particles3D: billboards and oriented quads, depth-tested and sorted; the particle shader |
 | `discord` | 2D, 3D | auto | core | | Discord, Discord.Sdk (the Discord Social SDK): Rich Presence, invitations, signing in with Discord for friends (`DiscordPresence`); `discord_partner_sdk.dll` (10 MB; 14 MB on Linux); see [Discord](discord.md) |
 | `browser.audio` | 2D, 3D | with `browser` | browser, audio | | Browser.Audio: page audio into the mixer (left out when the project has no audio) |
-| `browser` | 2D, 3D | auto | core, runtime | | Browser, Browser.Protocol: Chromium pages in textures, C# API, JavaScript bridge; the build adds `MNVTBrowserHost.exe`, CefSharp and CEF (`Dependencies/Native/Chromium`, about 360 MB). See [Embedded browser](browser.md) |
+| `browser` | 2D, 3D | auto | core, runtime | | Browser, Browser.Protocol: Chromium pages in textures, C# API, JavaScript bridge; the build adds `BRLSBrowserHost.exe`, CefSharp and CEF (`Dependencies/Native/Chromium`, about 360 MB). See [Embedded browser](browser.md) |
 | `browser.2d` | 2D | auto | browser, world.2d | | Browser.World2D: `BrowserSurface2D` |
 | `browser.3d` | 3D | auto | browser, world.3d | | Browser.World3D: `BrowserSurface3D` |
 
@@ -67,21 +67,21 @@ Each optional module has one of three states in `modules`:
 | Value | Meaning |
 |---|---|
 | `true` | Always included, used or not (content the analysis cannot see, such as a module only reached through reflection) |
-| `false` | Never included. Using it anyway is an error (`MNVB608`) |
+| `false` | Never included. Using it anyway is an error (`BRLB608`) |
 | missing | Auto: a build includes it when the project uses it |
 
-`ModuleResolver.Resolve(catalog, profile, switches, usage)` (or `ProjectModules.Resolve` for a `GameProject`) returns the result. `usage` is what a build's [usage analysis](#usage-analysis) found, as evidence per module. Without it (the editor, `mnvt run`, the Player) every Auto module of the profile is available, so editing never loses a feature.
+`ModuleResolver.Resolve(catalog, profile, switches, usage)` (or `ProjectModules.Resolve` for a `GameProject`) returns the result. `usage` is what a build's [usage analysis](#usage-analysis) found, as evidence per module. Without it (the editor, `brls run`, the Player) every Auto module of the profile is available, so editing never loses a feature.
 
 - **Enabled modules in startup order.** Each module comes after everything it depends on, and ties are broken by id, so the same input always gives the same order. Shutdown is the reverse. Each enabled module carries its reason: `always`, `enabled in the project`, `used: <evidence>`, `required by x`, or `available in 2D` without a usage analysis.
-- **Required dependencies are added automatically**, with an info diagnostic (`MNVB610`).
+- **Required dependencies are added automatically**, with an info diagnostic (`BRLB610`).
 - **Errors are never resolved by guessing:**
 
 | Code | Problem |
 |---|---|
-| `MNVB605` | A module of the other profile is enabled, or required (`"physics.3d": true` in a 2D project) |
-| `MNVB606` | The project names a module that does not exist |
-| `MNVB607` | An `Always` module is disabled, or a module an enabled module requires is disabled. The fix is to disable the dependent too |
-| `MNVB608` | A scene or prefab uses a component of a module the project does not have (a `Tilemap` in a 3D project, an `AudioSource` with `audio` disabled) |
+| `BRLB605` | A module of the other profile is enabled, or required (`"physics.3d": true` in a 2D project) |
+| `BRLB606` | The project names a module that does not exist |
+| `BRLB607` | An `Always` module is disabled, or a module an enabled module requires is disabled. The fix is to disable the dependent too |
+| `BRLB608` | A scene or prefab uses a component of a module the project does not have (a `Tilemap` in a 3D project, an `AudioSource` with `audio` disabled) |
 
 - **Excluded modules**, each with its reason: `not available in 2D`, `disabled in the project`, `opt-in, not enabled`, `not used: no components, assets or API of it in the project`.
 
@@ -94,20 +94,20 @@ A build includes only the modules and assets the game uses (`UsageAnalyzer`, run
 - the startup scene;
 - assets named by project settings (window icon, splash and loading screen images and fonts);
 - assets marked `"alwaysInclude": true` in their `.meta` (see [Assets](assets.md#metadata));
-- assets whose path (scenes and prefabs also without extension) or `asset:` reference appears as a string literal in the C# scripts (read from the compiled assembly's metadata, without loading it) or in a reachable `.mnvts` script.
+- assets whose path (scenes and prefabs also without extension) or `asset:` reference appears as a string literal in the C# scripts (read from the compiled assembly's metadata, without loading it) or in a reachable `.brlss` script.
 
-From there it follows every reference the importers recorded: scene to prefab (nested), to material, to shader and texture, to model and its textures. Unreached assets are not shipped and are counted in the build log (`Modules: ...; N unused assets not shipped`). Unreached scenes, prefabs and audio clips are also reported as warning `MNVB223`, so content loaded by a computed path is never dropped silently: mark it `alwaysInclude`.
+From there it follows every reference the importers recorded: scene to prefab (nested), to material, to shader and texture, to model and its textures. Unreached assets are not shipped and are counted in the build log (`Modules: ...; N unused assets not shipped`). Unreached scenes, prefabs and audio clips are also reported as warning `BRLB223`, so content loaded by a computed path is never dropped silently: mark it `alwaysInclude`.
 
 **Modules.** Evidence comes from the shipped content only:
 
 | Evidence | Example |
 |---|---|
-| A module's component in a shipped scene or prefab | `Rigidbody2D in Scenes/Main.mnvt` enables `physics.2d` |
-| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.mnvts` scripts and `.cilasm` assemblies `scripting` |
+| A module's component in a shipped scene or prefab | `Rigidbody2D in Scenes/Main.brls` enables `physics.2d` |
+| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.brlss` scripts and `.cilasm` assemblies `scripting` |
 | `audio.*` calls in a shipped mission script | enables `audio` |
 | A type the C# scripts reference from a module's assembly | `C# scripts use AudioSource (Borealise.Engine.Audio)` |
 
-Required modules follow as usual (`physics.2d` brings `world.2d`). A module that `Accompanies` another (`particles.2d` accompanies `particles`) is included whenever that module is, in the profiles it supports, unless the project switches it, or something it requires, off. It is never included on its own. Evidence for a module of the other profile, or for a module the project disables, is an error (`MNVB608`) naming the evidence.
+Required modules follow as usual (`physics.2d` brings `world.2d`). A module that `Accompanies` another (`particles.2d` accompanies `particles`) is included whenever that module is, in the profiles it supports, unless the project switches it, or something it requires, off. It is never included on its own. Evidence for a module of the other profile, or for a module the project disables, is an error (`BRLB608`) naming the evidence.
 
 The packaged project file lists every optional module of the profile as `true` or `false`, exactly as the build resolved them, so the game starts the modules it was built with and no others.
 
@@ -131,7 +131,7 @@ The game executable is built with the game's modules only. `ModuleBootstrap` (Bo
 - `ModuleBootstrap.g.cs`: `HostModules.Create`, one explicit constructor call per resolved module in startup order. No reflection and no assembly scanning, so it is safe for trimming and AOT.
 - `ModuleBootstrap.g.props`: references to those modules' projects, and it swaps the host's development list (`HostModules.cs`) for the generated file.
 
-`dotnet publish` of GameHost imports the props through `-p:MnvtBootstrap`. Assemblies and natives of modules the game does not use are never built into it. The manifest records the game's modules (`package.json` `modules`). The validator then requires only those modules' native libraries (MNVB506), and fails on any file of a module the game does not have (MNVB517). Without a bootstrap (solution builds, tests) GameHost references every module; `ModuleBootstrapTests` keeps that list equal to the generator's.
+`dotnet publish` of GameHost imports the props through `-p:BrlsBootstrap`. Assemblies and natives of modules the game does not use are never built into it. The manifest records the game's modules (`package.json` `modules`). The validator then requires only those modules' native libraries (BRLB506), and fails on any file of a module the game does not have (BRLB517). Without a bootstrap (solution builds, tests) GameHost references every module; `ModuleBootstrapTests` keeps that list equal to the generator's.
 
 | Export (release) | Modules beyond core, platform, graphics, assets and runtime | Engine and third-party assemblies | Natives |
 |---|---|---|---|
@@ -140,7 +140,7 @@ The game executable is built with the game's modules only. `ModuleBootstrap` (Bo
 | Showcase3D | world.3d, physics.3d | + World3D(.Rendering), Physics3D, Bepu | glfw3, vma |
 | TerrainDemo | world.3d, physics.3d, terrain | + World3D(.Rendering), Physics3D, Bepu, Terrain(.Components), Clipper2 | glfw3, vma |
 
-`mnvt build` and `mnvt validate` stop on any of these errors. The game host does not start (exit code 2). This includes `MNVB608` when a project runs from its sources (`mnvt run`, the Player): left to the scene loader, such a component would load as a `MissingComponent` and silently do nothing. Exports were checked when they were built.
+`brls build` and `brls validate` stop on any of these errors. The game host does not start (exit code 2). This includes `BRLB608` when a project runs from its sources (`brls run`, the Player): left to the scene loader, such a component would load as a `MissingComponent` and silently do nothing. Exports were checked when they were built.
 
 ## Lifecycle
 
@@ -178,20 +178,20 @@ Runtime references no optional module. Modules plug into the host through explic
 | `IMeshItemIntegration` | World3D.Rendering | Meshes drawn inside the 3D pass, with its lights and shadows | terrain |
 | `IScreenIntegration` | Runtime | A screen-space layer over the scene (input before gameplay, drawing after the scene) | ui |
 
-Scene host services that modules define are typed, per scene, and set by the host or a module: `Scene.AssetReader` (asset bytes), `Scene.GetService<T>()` / `SetService<T>()` with module extension members such as world.3d's `scene.ModelAnimations` and `scene.MeshData`, and the audio module's `ISceneAudio`, which mission scripts' `audio.*` natives use (a script error without audio). The splash and loading screens are drawn by Runtime with the sprite batch and text, without the UI module. Importers of module asset types (`.mnvts`, `.mnvtterrain`, models) are build tooling (`EngineImporters` in Borealise.Engine.Build); a game reads imported content and never imports.
+Scene host services that modules define are typed, per scene, and set by the host or a module: `Scene.AssetReader` (asset bytes), `Scene.GetService<T>()` / `SetService<T>()` with module extension members such as world.3d's `scene.ModelAnimations` and `scene.MeshData`, and the audio module's `ISceneAudio`, which mission scripts' `audio.*` natives use (a script error without audio). The splash and loading screens are drawn by Runtime with the sprite batch and text, without the UI module. Importers of module asset types (`.brlss`, `.brlsterrain`, models) are build tooling (`EngineImporters` in Borealise.Engine.Build); a game reads imported content and never imports.
 
-## `mnvt modules`
+## `brls modules`
 
 ```text
-mnvt modules list [project]     the catalog; with a project, each module's status in it
-mnvt modules validate <project> resolution problems plus content of missing modules (exit 1 on errors)
-mnvt modules graph <project>    startup order, reasons, dependencies, dependency tree, excluded modules
+brls modules list [project]     the catalog; with a project, each module's status in it
+brls modules validate <project> resolution problems plus content of missing modules (exit 1 on errors)
+brls modules graph <project>    startup order, reasons, dependencies, dependency tree, excluded modules
 ```
 
 These commands resolve without a usage analysis, so Auto modules show as `available in 2D`: what the editor and development runs get. The modules a build includes, with the evidence for each, are in the build log (`Modules: ...`).
 
 ```text
-> mnvt modules graph samples/Platformer
+> brls modules graph samples/Platformer
 Platformer (2D): 10 modules, in startup order (shutdown is the reverse)
 
   #   Module      Why              Depends on

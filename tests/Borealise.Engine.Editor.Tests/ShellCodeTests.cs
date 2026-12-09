@@ -13,7 +13,7 @@ public sealed class ShellCodeTests
     public void ScriptsAreHighlightedByTheirExtension()
     {
         Assert.Equal("C#", CodeDocumentView.Highlighting("Player.cs")?.Name);
-        Assert.Equal("JavaScript", CodeDocumentView.Highlighting("Level1.mnvts")?.Name);
+        Assert.Equal("JavaScript", CodeDocumentView.Highlighting("Level1.brlss")?.Name);
         Assert.Null(CodeDocumentView.Highlighting("notes.unknownext"));
     }
 

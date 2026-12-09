@@ -150,26 +150,26 @@ public sealed class StreamingSettings
 public sealed class ContentSettings
 {
     /// <summary>
-    /// Mount <c>&lt;Game&gt;_Data/DLC/*.mnvtpack</c>: official extra content, which must be signed with the game's key and
+    /// Mount <c>&lt;Game&gt;_Data/DLC/*.brlspack</c>: official extra content, which must be signed with the game's key and
     /// may hold code and encrypted content. On by default (an empty or missing folder mounts nothing).
     /// </summary>
     public bool Dlc { get; set; } = true;
 
     /// <summary>
-    /// Mount <c>Mods/*.mnvtpack</c> next to the executable: user content, unencrypted, signed or not, never trusted with
+    /// Mount <c>Mods/*.brlspack</c> next to the executable: user content, unencrypted, signed or not, never trusted with
     /// code (no C# assemblies are served from it). Off unless the game opts in.
     /// </summary>
     public bool Mods { get; set; }
 
     /// <summary>
-    /// C# code of DLC: DLC name (<c>mnvt package dlc --name</c>) to a class library project relative to the project root,
-    /// which references the game's scripts project. <c>mnvt package dlc</c> builds and packages it; ahead-of-time builds
+    /// C# code of DLC: DLC name (<c>brls package dlc --name</c>) to a class library project relative to the project root,
+    /// which references the game's scripts project. <c>brls package dlc</c> builds and packages it; ahead-of-time builds
     /// of the game compile it in, and enable its components when that DLC is mounted.
     /// </summary>
     public Dictionary<string, string> DlcCode { get; set; } = new(StringComparer.Ordinal);
 }
 
-/// <summary>A named export configuration (<c>"buildProfiles"</c> in the .mnvtproj), used by <c>mnvt build</c>.</summary>
+/// <summary>A named export configuration (<c>"buildProfiles"</c> in the .brlsproj), used by <c>brls build</c>.</summary>
 public sealed class BuildProfile
 {
     /// <summary>"win-x64", "linux-x64", "android" (an APK), or "browser-wasm" (2D games in a web page; "web" for short).</summary>
@@ -235,12 +235,12 @@ public sealed class BuildProfile
 }
 
 /// <summary>
-/// The <c>.mnvtproj</c> file at the root of a game project. Asset paths everywhere are relative to the
+/// The <c>.brlsproj</c> file at the root of a game project. Asset paths everywhere are relative to the
 /// project's <c>Assets</c> folder and may not escape it.
 /// </summary>
 public sealed class GameProject
 {
-    public const string Extension = ".mnvtproj";
+    public const string Extension = ".brlsproj";
 
     /// <summary>2 added <see cref="Profile"/>; version 1 files load without one and are migrated by <see cref="ProjectProfileMigration"/>.</summary>
     public const int CurrentSchemaVersion = 2;
@@ -267,7 +267,7 @@ public sealed class GameProject
     [JsonIgnore]
     public bool NeedsProfileMigration => Profile is null;
 
-    /// <summary>Scene loaded at startup, relative to Assets, e.g. "Scenes/Main.mnvt".</summary>
+    /// <summary>Scene loaded at startup, relative to Assets, e.g. "Scenes/Main.brls".</summary>
     public string StartupScene { get; set; } = "";
 
     public WindowSettings Window { get; set; } = new();
@@ -310,7 +310,7 @@ public sealed class GameProject
     [JsonIgnore]
     public string AssetsDirectory => Path.Combine(RootDirectory, "Assets");
 
-    /// <param name="path">A .mnvtproj file, or a directory containing exactly one.</param>
+    /// <param name="path">A .brlsproj file, or a directory containing exactly one.</param>
     /// <exception cref="SerializationException">The file is unreadable or fails validation.</exception>
     public static GameProject Load(string path)
     {
@@ -330,13 +330,13 @@ public sealed class GameProject
 
     /// <summary>
     /// Package entry with an exported game's runtime configuration: the project's settings the game needs, without
-    /// development settings (C# project, build profiles), marked with <c>"kind": "mnvt.runtimeConfig"</c>. It is not a
+    /// development settings (C# project, build profiles), marked with <c>"kind": "brls.runtimeConfig"</c>. It is not a
     /// project file, and <see cref="Load"/> refuses it even when renamed to one.
     /// </summary>
     public const string RuntimeConfigEntry = "RuntimeConfig.json";
 
     /// <summary>Value of the <c>"kind"</c> property that marks a runtime configuration.</summary>
-    public const string RuntimeConfigKind = "mnvt.runtimeConfig";
+    public const string RuntimeConfigKind = "brls.runtimeConfig";
 
     private const string KindProperty = "kind";
 
@@ -393,7 +393,7 @@ public sealed class GameProject
                     throw new InvalidDataException($"Unknown profile {other.ToString(Formatting.None)}; use \"2d\" or \"3d\".");
             }
 
-            project = document.ToObject<GameProject>(MnvtJson.CreateSerializer())
+            project = document.ToObject<GameProject>(BrlsJson.CreateSerializer())
                 ?? throw new InvalidDataException("Project file is empty.");
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
@@ -421,7 +421,7 @@ public sealed class GameProject
         var document = JObject.Parse(File.ReadAllText(ProjectFile));
         var saved = settings.Clone();
         saved.IncludeInRelease = false; // stored as the devtools switch
-        document["diagnostics"] = JObject.FromObject(saved, MnvtJson.CreateSerializer());
+        document["diagnostics"] = JObject.FromObject(saved, BrlsJson.CreateSerializer());
         if (settings.IncludeInRelease)
         {
             Modules[DevToolsModule] = true;
@@ -516,7 +516,7 @@ public sealed class GameProject
     /// <summary>
     /// What <paramref name="path"/> (a folder or file) is, judged by its content, not by a missing file name: an exported
     /// game (a <c>*_Data</c> folder with a build manifest, its executable, or a runtime configuration even when renamed
-    /// to <c>.mnvtproj</c>), a folder of game packages, an editable project, or none of these.
+    /// to <c>.brlsproj</c>), a folder of game packages, an editable project, or none of these.
     /// </summary>
     public static ProjectFolderKind Classify(string path)
     {
@@ -527,10 +527,10 @@ public sealed class GameProject
             var folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
             return extension.ToUpperInvariant() switch
             {
-                ".MNVTPACK" => ProjectFolderKind.GamePackages,
+                ".BRLSPACK" => ProjectFolderKind.GamePackages,
                 ".EXE" when File.Exists(Path.Combine(folder, GamePackage.DataFolder(Path.GetFileNameWithoutExtension(path)), GamePackage.ManifestFile)) => ProjectFolderKind.ExportedGame,
                 _ when IsRuntimeConfig(path) => ProjectFolderKind.ExportedGame,
-                ".MNVTPROJ" => ProjectFolderKind.Project,
+                ".BRLSPROJ" => ProjectFolderKind.Project,
                 _ => ProjectFolderKind.None,
             };
         }

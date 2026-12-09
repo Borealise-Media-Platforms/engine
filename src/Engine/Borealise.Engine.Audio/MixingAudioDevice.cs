@@ -407,7 +407,7 @@ public class MixingAudioDevice : IAudioDevice
         _clipStreams.Add(stream); // under the lock (from ClipVoice.Play)
         if (_streamer is null && System.Runtime.CompilerServices.RuntimeFeature.IsMultithreadingSupported)
         {
-            _streamer = new Thread(StreamLoop) { IsBackground = true, Name = "MNVT audio streaming", Priority = ThreadPriority.AboveNormal };
+            _streamer = new Thread(StreamLoop) { IsBackground = true, Name = "BRLS audio streaming", Priority = ThreadPriority.AboveNormal };
             _streamer.Start();
         }
 

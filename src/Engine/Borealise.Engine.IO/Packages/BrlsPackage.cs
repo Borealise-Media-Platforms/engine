@@ -46,11 +46,11 @@ public sealed record PackageVerification(IReadOnlyList<string> Problems, int Chu
 }
 
 /// <summary>
-/// An open <c>.mnvtpack</c>: header, info, index and signature are validated when opening; file data is read chunk by
+/// An open <c>.brlspack</c>: header, info, index and signature are validated when opening; file data is read chunk by
 /// chunk on demand, each chunk's hash (and, when encrypted, its AES-GCM tag) checked before it is decrypted or
 /// decompressed. Nothing else is loaded into memory. Thread-safe; disposal waits for open streams to close.
 /// </summary>
-public sealed class MnvtPackage : IDisposable
+public sealed class BrlsPackage : IDisposable
 {
     private readonly SafeFileHandle _file;
     private readonly byte[]? _dataKey;
@@ -65,7 +65,7 @@ public sealed class MnvtPackage : IDisposable
     private bool _disposeRequested;
     private bool _closed;
 
-    private MnvtPackage(PackageInfo info, PackageSignatureStatus signature, SafeFileHandle file, byte[]? dataKey, byte[] index, Entry[] entries, Chunk[] chunks, Guid[] dependencies, IoStatistics statistics)
+    private BrlsPackage(PackageInfo info, PackageSignatureStatus signature, SafeFileHandle file, byte[]? dataKey, byte[] index, Entry[] entries, Chunk[] chunks, Guid[] dependencies, IoStatistics statistics)
     {
         Info = info;
         Signature = signature;
@@ -112,7 +112,7 @@ public sealed class MnvtPackage : IDisposable
 
     /// <exception cref="PackageException">Malformed, unsupported, damaged, missing or wrong key, or a signature the policy rejects.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static MnvtPackage Open(string file, PackageOpenOptions? options = null)
+    public static BrlsPackage Open(string file, PackageOpenOptions? options = null)
     {
         options ??= new PackageOpenOptions();
         var statistics = options.Statistics ?? new IoStatistics();
@@ -162,7 +162,7 @@ public sealed class MnvtPackage : IDisposable
 
             var (entries, chunks, dependencies) = PackageIndexReader.Read(index, info.ChunkSize, layout.InfoOffset);
             statistics.AddPackageOpen(Stopwatch.GetTimestamp() - started);
-            return new MnvtPackage(info, signature, handle, dataKey, index, entries, chunks, dependencies, statistics);
+            return new BrlsPackage(info, signature, handle, dataKey, index, entries, chunks, dependencies, statistics);
         }
         catch
         {
@@ -222,7 +222,7 @@ public sealed class MnvtPackage : IDisposable
         }
     }
 
-    /// <summary>Reads and checks every chunk (each shared chunk once): what <c>mnvt package verify</c> runs.</summary>
+    /// <summary>Reads and checks every chunk (each shared chunk once): what <c>brls package verify</c> runs.</summary>
     public PackageVerification Verify()
     {
         var started = Stopwatch.GetTimestamp();

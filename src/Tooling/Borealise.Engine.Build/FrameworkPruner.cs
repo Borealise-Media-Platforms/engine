@@ -19,8 +19,8 @@ public sealed record FrameworkPruning(IReadOnlyList<string> Removed, long Remove
 /// resources), crash-dump support (createdump, DAC) and the assemblies CoreLib loads by name stay. Natives go only
 /// when the assembly that calls them went, or when nothing can load them (the alternative GCs, selected only by
 /// <c>DOTNET_GCName</c>). The framework's deps.json is rewritten to list exactly what remains, as the host requires.
-/// Verification: the validator checks that every reference resolves (MNVB505) and every deps.json entry exists
-/// (MNVB504), and <c>--run</c> starts the game. Code that loads framework assemblies by name at run time is not seen:
+/// Verification: the validator checks that every reference resolves (BRLB505) and every deps.json entry exists
+/// (BRLB504), and <c>--run</c> starts the game. Code that loads framework assemblies by name at run time is not seen:
 /// set <c>"pruneFramework": false</c> in the build profile for such games.
 /// </summary>
 public static class FrameworkPruner

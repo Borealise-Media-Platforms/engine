@@ -32,7 +32,7 @@ public sealed class SpriteRenderer : Component
     [SerializeField]
     public bool FlipY { get; set; }
 
-    /// <summary>Shader, blend mode and uniforms (<c>.mnvtmat</c>); none uses the default sprite material.</summary>
+    /// <summary>Shader, blend mode and uniforms (<c>.brlsmat</c>); none uses the default sprite material.</summary>
     [SerializeField]
     [AssetType(AssetTypes.Material)]
     public AssetRef Material { get; set; }

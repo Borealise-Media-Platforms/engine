@@ -1,8 +1,8 @@
 # Build server
 
-`src/Tooling/Borealise.Engine.BuildServer` (`mnvt-build-server`) builds a game on a machine of its own when its GitHub
+`src/Tooling/Borealise.Engine.BuildServer` (`brls-build-server`) builds a game on a machine of its own when its GitHub
 repository, or the engine's, changes. It checks out the engine and the game side by side, runs the engine's
-`mnvt build` for the profiles a trigger names, keeps each build with its log and packages, and runs the game's own
+`brls build` for the profiles a trigger names, keeps each build with its log and packages, and runs the game's own
 script after each profile (deploying, publishing). Builds run one at a time; the game's `Library` build cache stays
 between them, so a build redoes only what changed.
 
@@ -15,15 +15,15 @@ between them, so a build redoes only what changed.
 3. A newer push of a branch supersedes its older build: skipped while it waits, stopped (its processes killed) while
    it runs, so the newest commit is built at once. Tags never are.
 4. The build checks out the engine's branch and the game's commit under `<workspace>/src`, builds the engine's CLI
-   once into `<workspace>/cli`, then for each profile runs `dotnet <workspace>/cli/mnvt.dll build <game>/<project>
+   once into `<workspace>/cli`, then for each profile runs `dotnet <workspace>/cli/brls.dll build <game>/<project>
    --profile <name> --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output
    (fastest compression: the packages are already compressed) to `<workspace>/builds/<id>/<profile>.zip` and runs
    the profile's hook.
-   The builds version the engine from its commit alone (`MNVT_REPRODUCIBLE=true`, `SOURCE_DATE_EPOCH` the engine
-   commit's time, `MNVT_BUILD_NUMBER=1`), so its assemblies stay identical, and are not compiled again, until the
+   The builds version the engine from its commit alone (`BRLS_REPRODUCIBLE=true`, `SOURCE_DATE_EPOCH` the engine
+   commit's time, `BRLS_BUILD_NUMBER=1`), so its assemblies stay identical, and are not compiled again, until the
    engine changes; the game's script builds share one output folder per configuration for the same reason. Set
-   `MNVT_CHANNEL` in the server's environment for the channel (`release`, not the `development` default).
-5. With a GitHub token, the commit gets a status (`mnvt-build/<trigger>`): pending, then success or failure, linked
+   `BRLS_CHANNEL` in the server's environment for the channel (`release`, not the `development` default).
+5. With a GitHub token, the commit gets a status (`brls-build/<trigger>`): pending, then success or failure, linked
    to the build.
 
 The hook is a shell command (`bash -c`, `cmd /c` on Windows) run in the game's checkout with these variables, on top
@@ -31,12 +31,12 @@ of the server's environment and the profile's `environment`:
 
 | Variable | Value |
 |---|---|
-| `MNVT_BUILD_ID`, `MNVT_BUILD_REF`, `MNVT_BUILD_COMMIT` | the build, the ref and the game commit built |
-| `MNVT_BUILD_PROFILE` | the profile |
-| `MNVT_BUILD_OUTPUT` | the game as built (deleted after the hook) |
-| `MNVT_BUILD_PACKAGE` | its zip |
-| `MNVT_BUILD_REPORT` | the build report (JSON) |
-| `MNVT_BUILD_VERSION` | the game's version (`engine.fileVersion` of the report) |
+| `BRLS_BUILD_ID`, `BRLS_BUILD_REF`, `BRLS_BUILD_COMMIT` | the build, the ref and the game commit built |
+| `BRLS_BUILD_PROFILE` | the profile |
+| `BRLS_BUILD_OUTPUT` | the game as built (deleted after the hook) |
+| `BRLS_BUILD_PACKAGE` | its zip |
+| `BRLS_BUILD_REPORT` | the build report (JSON) |
+| `BRLS_BUILD_VERSION` | the game's version (`engine.fileVersion` of the report) |
 
 A failed build or hook fails its profile and the build; the other profiles still run.
 
@@ -47,7 +47,7 @@ A failed build or hook fails its profile and the build; the other profiles still
 ```json
 {
   "BuildServer": {
-    "Workspace": "/srv/mnvt-build",
+    "Workspace": "/srv/brls-build",
     "PublicUrl": "https://build.example.com/",
     "KeepBuilds": 30,
     "ProfileTimeout": "01:00:00",
@@ -59,7 +59,7 @@ A failed build or hook fails its profile and the build; the other profiles still
         "Profiles": [ { "Profile": "web", "Hook": "Deploy/builder/deploy-web.sh" } ] },
       { "Name": "release", "Ref": "refs/tags/v*",
         "Profiles": [ { "Profile": "release", "Obfuscate": true, "ObfuscationScheme": "unicode",
-                        "SigningKey": "/etc/mnvt-build/release-signing.pem" } ] }
+                        "SigningKey": "/etc/brls-build/release-signing.pem" } ] }
     ]
   }
 }
@@ -74,7 +74,7 @@ Secrets go in the environment, never in a repository:
   A private repository can be cloned with a read-only deploy key instead: give it as `git@github.com:owner/name.git`
   and put the key in the server user's `~/.ssh` (with a `Host github.com` entry naming it).
 - Whatever the builds need, which they inherit: `SENTRY_AUTH_TOKEN` ([Sentry](../engine/crash-reporting.md#sentry)),
-  `MNVT_OBFUSCATION_SEED`, the hooks' keys.
+  `BRLS_OBFUSCATION_SEED`, the hooks' keys.
 
 ## API
 

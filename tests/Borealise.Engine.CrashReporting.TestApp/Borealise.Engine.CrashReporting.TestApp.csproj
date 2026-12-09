@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
-    <!-- MNVTCrashHandler.exe next to the app, as it is next to games and the editor. -->
+    <!-- BRLSCrashHandler.exe next to the app, as it is next to games and the editor. -->
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashHandler\Borealise.Engine.CrashHandler.csproj" />
   </ItemGroup>
 </Project>

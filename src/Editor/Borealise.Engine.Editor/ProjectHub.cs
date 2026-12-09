@@ -315,7 +315,7 @@ internal sealed class ProjectHub(ILoggerFactory loggerFactory, RecentProjects re
     private void DrawOpen()
     {
         ImGui.SeparatorText("Open project");
-        ImGui.InputText("Folder or .mnvtproj", ref _openPath, 400);
+        ImGui.InputText("Folder or .brlsproj", ref _openPath, 400);
         if (ImGui.Button($"{Icons.FolderOpen}  Open", new SysVector2(160, 0)))
         {
             try

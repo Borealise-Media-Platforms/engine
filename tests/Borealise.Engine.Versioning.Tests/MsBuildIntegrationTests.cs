@@ -65,12 +65,12 @@ public sealed class MsBuildIntegrationTests
         var artifacts = Path.Combine(repo.State, "artifacts");
 
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = Engine };
-        foreach (var a in (string[])["build", Path.Combine(Engine, "src", "Engine", "Borealise.Engine.Scenes", "Borealise.Engine.Scenes.csproj"), "--artifacts-path", artifacts, "-nologo", "-v:q", "-nodeReuse:false", $"-p:MnvtVersionSession={session}"])
+        foreach (var a in (string[])["build", Path.Combine(Engine, "src", "Engine", "Borealise.Engine.Scenes", "Borealise.Engine.Scenes.csproj"), "--artifacts-path", artifacts, "-nologo", "-v:q", "-nodeReuse:false", $"-p:BrlsVersionSession={session}"])
         {
             start.ArgumentList.Add(a);
         }
 
-        start.Environment["MNVT_BUILD_STATE_DIR"] = repo.State;
+        start.Environment["BRLS_BUILD_STATE_DIR"] = repo.State;
         using (var build = Process.Start(start)!)
         {
             var output = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);

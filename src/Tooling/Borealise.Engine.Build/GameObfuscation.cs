@@ -24,7 +24,7 @@ public sealed record ObfuscationSettings
     /// <summary>Secret the new names derive from. Prefer the environment variable over a stored value.</summary>
     public string? Seed { get; init; }
 
-    public string SeedEnvironmentVariable { get; init; } = "MNVT_OBFUSCATION_SEED";
+    public string SeedEnvironmentVariable { get; init; } = "BRLS_OBFUSCATION_SEED";
 }
 
 /// <summary>What obfuscating one assembly produced.</summary>

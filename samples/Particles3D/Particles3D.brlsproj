@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "name": "{{Name}}",
+  "name": "Particles3D",
   "profile": "3d",
-  "startupScene": "Scenes/Main.mnvt",
-  "window": { "title": "{{Name}}", "width": 1280, "height": 720, "vSync": true, "resizable": true },
+  "startupScene": "Scenes/Main.brls",
+  "window": { "title": "Particles3D", "width": 1280, "height": 720, "vSync": true, "resizable": true },
   "fixedTimestep": 0.016666668,
   "buildProfiles": [
     { "name": "debug", "configuration": "Debug", "target": "win-x64" },

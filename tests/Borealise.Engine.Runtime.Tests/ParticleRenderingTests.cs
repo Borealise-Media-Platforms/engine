@@ -18,7 +18,7 @@ namespace Borealise.Engine.Runtime.Tests;
 public sealed class ParticleRenderingTests : IDisposable
 {
     private const int Size = 64;
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-particles-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-particles-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

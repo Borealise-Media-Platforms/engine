@@ -20,7 +20,7 @@ public abstract class BrowserSurface : Component
 
     /// <summary>The first page (see <see cref="BrowserOptions.Url"/>).</summary>
     [SerializeField]
-    public string Url { get; set; } = "mnvt://game/index.html";
+    public string Url { get; set; } = "brls://game/index.html";
 
     [SerializeField]
     public int PageWidth { get; set; } = 1280;

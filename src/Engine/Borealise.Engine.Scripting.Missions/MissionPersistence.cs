@@ -40,7 +40,7 @@ public sealed class MissionSaveData
 
     public static JsonMigrationPipeline Migrations { get; } = new(CurrentSchemaVersion);
 
-    public string ToJson() => MnvtJson.Serialize(this);
+    public string ToJson() => BrlsJson.Serialize(this);
 
     /// <exception cref="SerializationException">Malformed or unsupported save data.</exception>
     public static MissionSaveData FromJson(string json, string sourceName = "<save>")
@@ -50,7 +50,7 @@ public sealed class MissionSaveData
         {
             var document = JObject.Parse(json);
             Migrations.Migrate(document, diagnostics);
-            return document.ToObject<MissionSaveData>(MnvtJson.CreateSerializer()) ?? throw new InvalidDataException("Empty save data.");
+            return document.ToObject<MissionSaveData>(BrlsJson.CreateSerializer()) ?? throw new InvalidDataException("Empty save data.");
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {

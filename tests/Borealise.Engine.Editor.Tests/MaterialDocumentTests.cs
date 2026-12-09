@@ -10,7 +10,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class MaterialDocumentTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-matdoc-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-matdoc-").FullName;
     private readonly AssetDatabase _assets;
     private readonly Guid _material;
 
@@ -18,12 +18,12 @@ public sealed class MaterialDocumentTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets"));
         _assets = AssetDatabase.OpenForEditing(Path.Combine(_root, "Assets"), Path.Combine(_root, "Library"));
-        _material = _assets.WriteText("Materials/Body.mnvtmat", MaterialDocument.NewStandardMaterialJson());
+        _material = _assets.WriteText("Materials/Body.brlsmat", MaterialDocument.NewStandardMaterialJson());
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    private MaterialDefinition OnDisk() => MaterialDefinition.Parse(File.ReadAllText(Path.Combine(_root, "Assets", "Materials", "Body.mnvtmat")), "Body.mnvtmat");
+    private MaterialDefinition OnDisk() => MaterialDefinition.Parse(File.ReadAllText(Path.Combine(_root, "Assets", "Materials", "Body.brlsmat")), "Body.brlsmat");
 
     [Fact]
     public void NewMaterials_AreOpaqueWhiteStandard()

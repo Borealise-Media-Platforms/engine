@@ -9,7 +9,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine;
 
 /// <summary>
-/// A particle emitter. Its settings are inline (<see cref="Settings"/>) or come from a <c>.mnvtparticle</c> asset
+/// A particle emitter. Its settings are inline (<see cref="Settings"/>) or come from a <c>.brlsparticle</c> asset
 /// (<see cref="Asset"/>, which replaces the inline settings when the system starts). The particles live in
 /// <see cref="Simulation"/>; the 2D and 3D particle modules draw them. Advanced by <see cref="Update"/> on scaled or
 /// unscaled time (<see cref="MainModule.UseUnscaledTime"/>).
@@ -35,7 +35,7 @@ public sealed partial class ParticleSystem : Component
     private readonly Dictionary<string, ParticleSystem?> _subEmitters = new(StringComparer.Ordinal);
     private ParticleRandom _subEmitterRandom = new(0x5EED);
 
-    /// <summary>A <c>.mnvtparticle</c> asset; set at run time, it loads and restarts the system.</summary>
+    /// <summary>A <c>.brlsparticle</c> asset; set at run time, it loads and restarts the system.</summary>
     public AssetRef Asset
     {
         get => _asset;

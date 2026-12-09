@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "name": "Particles2D",
   "profile": "2d",
-  "startupScene": "Scenes/Main.mnvt",
+  "startupScene": "Scenes/Main.brls",
   "window": { "title": "Particles2D", "width": 1280, "height": 720, "vSync": true, "resizable": true },
   "fixedTimestep": 0.016666668,
   "buildProfiles": [

@@ -15,7 +15,7 @@ namespace Borealise.Engine.Build.Tests;
 [Collection(GameExports.Name)]
 public sealed class DlcCodeTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-dlc-code-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-dlc-code-").FullName;
 
     public void Dispose()
     {
@@ -40,13 +40,13 @@ public sealed class DlcCodeTests : IDisposable
         var player = Path.Combine(directory, "Scripts", "PlayerController.cs");
         File.WriteAllText(player, File.ReadAllText(player).Replace(
             "    public override void Update()",
-            "    public override void Start() => SceneManager.LoadScene(\"DLC/Forest/Forest.mnvt\");\n\n    public override void Update()",
+            "    public override void Start() => SceneManager.LoadScene(\"DLC/Forest/Forest.brls\");\n\n    public override void Update()",
             StringComparison.Ordinal));
 
         // The DLC: a scene in Assets/DLC/Forest, and its code in a class library that builds on the game's.
         var assets = Path.Combine(directory, "Assets", "DLC", "Forest");
         Directory.CreateDirectory(assets);
-        File.WriteAllText(Path.Combine(assets, "Forest.mnvt"), """
+        File.WriteAllText(Path.Combine(assets, "Forest.brls"), """
             { "schemaVersion": 2, "name": "Forest", "gameObjects": [
               { "id": "f0000000-0000-0000-0000-000000000001", "name": "Greeter", "active": true, "parent": null,
                 "transform": { "localPosition": { "x": 0.0, "y": 0.0 }, "localRotation": 0.0, "localScale": { "x": 1.0, "y": 1.0 } },
@@ -98,7 +98,7 @@ public sealed class DlcCodeTests : IDisposable
         var profile = GameBuilder.ResolveProfile(project, options, diagnostics)!;
         var dlc = await DlcBuilder.BuildAsync(project, profile, "Assets/DLC/Forest", "Forest", Path.Combine(_root, "dlc"), null, separateKey: false, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(dlc.Diagnostics.HasErrors(), string.Join("\n", dlc.Diagnostics));
-        using (var package = IO.Packages.MnvtPackage.Open(dlc.PackageFile!, new IO.Packages.PackageOpenOptions(new IO.Packages.PackageKeyRing(ContentKeys.LoadOrCreate(project, [])!))))
+        using (var package = IO.Packages.BrlsPackage.Open(dlc.PackageFile!, new IO.Packages.PackageOpenOptions(new IO.Packages.PackageKeyRing(ContentKeys.LoadOrCreate(project, [])!))))
         {
             Assert.Equal(("Forest", "Forest.Scripts.dll"), (package.Info.Properties[GameContent.DlcProperty], package.Info.Properties[GameContent.ScriptsProperty]));
             Assert.Equal(backend == "jit", package.Contains("Scripts/Forest.Scripts.dll")); // ahead-of-time games have it built in
@@ -106,13 +106,13 @@ public sealed class DlcCodeTests : IDisposable
 
         var dlcFolder = Path.Combine(output, "DlcTest_Data", GameContent.DlcFolder);
         Directory.CreateDirectory(dlcFolder);
-        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.mnvtpack"));
+        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.brlspack"));
 
         using var game = Process.Start(new ProcessStartInfo(Path.Combine(output, "DlcTest.exe"), "--frames 30") { WorkingDirectory = output, UseShellExecute = false })!;
         Assert.True(game.WaitForExit(TimeSpan.FromMinutes(2)), "the game did not exit");
         var log = File.ReadAllText(Path.Combine(output, "Logs", "game.log"));
         Assert.True(game.ExitCode == 0, log);
-        Assert.Contains("Code of DLC/Forest.mnvtpack loaded", log, StringComparison.Ordinal);
+        Assert.Contains("Code of DLC/Forest.brlspack loaded", log, StringComparison.Ordinal);
         Assert.Contains("forest code runs next to PlayerController", log, StringComparison.Ordinal);
     }
 
@@ -136,7 +136,7 @@ public sealed class DlcCodeTests : IDisposable
 
         var dlcFolder = Path.Combine(output, "DlcTest_Data", GameContent.DlcFolder);
         Directory.CreateDirectory(dlcFolder);
-        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.mnvtpack"));
+        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.brlspack"));
 
         using var game = Process.Start(new ProcessStartInfo(Path.Combine(output, "DlcTest.exe"), "--frames 30") { WorkingDirectory = output, UseShellExecute = false })!;
         Assert.True(game.WaitForExit(TimeSpan.FromMinutes(2)), "the game did not exit");
@@ -171,7 +171,7 @@ public sealed class DlcCodeTests : IDisposable
 
         var dlcFolder = Path.Combine(output, "DlcTest_Data", GameContent.DlcFolder);
         Directory.CreateDirectory(dlcFolder);
-        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.mnvtpack"));
+        File.Copy(dlc.PackageFile!, Path.Combine(dlcFolder, "Forest.brlspack"));
 
         using var game = Process.Start(new ProcessStartInfo(Path.Combine(output, "DlcTest.exe"), "--frames 30") { WorkingDirectory = output, UseShellExecute = false })!;
         Assert.True(game.WaitForExit(TimeSpan.FromMinutes(2)), "the game did not exit");

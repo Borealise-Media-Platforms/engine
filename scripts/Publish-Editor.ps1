@@ -36,7 +36,7 @@ New-Item -ItemType Directory -Force -Path $managed | Out-Null
 
 # Only the managed pile (the mess) moves to Dependencies/Managed; the two executables' entry assemblies stay by their
 # .exe. Native libraries at the root are left alone; the package ones come from runtimes/win-x64/native below.
-$keepAtRoot = @("Borealise.Engine.Editor.dll", "MNVTCrashHandler.dll")
+$keepAtRoot = @("Borealise.Engine.Editor.dll", "BRLSCrashHandler.dll")
 
 foreach ($dll in Get-ChildItem -Path $out -Filter *.dll -File) {
     if ($keepAtRoot -contains $dll.Name) { continue }
@@ -69,7 +69,7 @@ if ($Runtime -ne "win-x64") {
     return
 }
 
-# The browser host (MNVTBrowserHost.exe, CEF) in an exported game's layout (GamePackager.PublishBrowserHostAsync):
+# The browser host (BRLSBrowserHost.exe, CEF) in an exported game's layout (GamePackager.PublishBrowserHostAsync):
 # the exe next to the editor's, CefSharp in Dependencies/Managed, CEF in Dependencies/Native/Chromium (a folder of its
 # own: DependencyLayout preloads only the top of Dependencies/Native). BrowserService finds it next to the editor.
 
@@ -93,7 +93,7 @@ function Test-MixedMode([string]$path) {
     return $false
 }
 
-$browserHost = Join-Path ([IO.Path]::GetTempPath()) "mnvt-editor-browser-host"
+$browserHost = Join-Path ([IO.Path]::GetTempPath()) "brls-editor-browser-host"
 if (Test-Path $browserHost) { Remove-Item -Recurse -Force $browserHost }
 dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") -c $Configuration -o $browserHost $(if ($NoBuild) { "--no-build" })
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the browser host failed." }
@@ -108,7 +108,7 @@ foreach ($file in Get-ChildItem -Path $browserHost -File -Recurse) {
 
     $isManaged = $true
     try { [void][System.Reflection.AssemblyName]::GetAssemblyName($file.FullName) } catch { $isManaged = $false }
-    if ($name -like "MNVTBrowserHost.*" -and $relative -notmatch '[\\/]') {
+    if ($name -like "BRLSBrowserHost.*" -and $relative -notmatch '[\\/]') {
         $target = Join-Path $out $name
     }
     # CEF's files and CefSharp's C++/CLI assemblies, which need Ijwhost.dll beside them.

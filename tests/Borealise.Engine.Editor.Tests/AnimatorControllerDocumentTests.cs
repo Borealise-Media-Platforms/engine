@@ -10,13 +10,13 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class AnimatorControllerDocumentTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-animator-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-animator-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     private AnimatorControllerDocument New()
     {
-        var path = Path.Combine(_root, "Hero.mnvtanimator");
+        var path = Path.Combine(_root, "Hero.brlsanimator");
         AnimatorControllerDocument.CreateNew(path);
         return new AnimatorControllerDocument(path);
     }
@@ -63,7 +63,7 @@ public sealed class AnimatorControllerDocumentTests : IDisposable
         document.Save();
         Assert.False(document.IsDirty);
 
-        var definition = AnimatorControllerDefinition.Parse(File.ReadAllText(document.FullPath), "Hero.mnvtanimator"); // the runtime reads it
+        var definition = AnimatorControllerDefinition.Parse(File.ReadAllText(document.FullPath), "Hero.brlsanimator"); // the runtime reads it
         Assert.Equal(new AnimatorState("Run", "Run", 1.5f, true), definition.FindState("Run"));
         Assert.Equal(new AnimatorCondition("Trigger", AnimatorConditionMode.IsTrue, 0f), Assert.Single(definition.Transitions.Single(t => t.From is null).Conditions));
 
@@ -84,7 +84,7 @@ public sealed class AnimatorControllerDocumentTests : IDisposable
     [Fact]
     public void Mistakes_AreListed_AndABrokenFileStillOpens()
     {
-        var path = Path.Combine(_root, "Broken.mnvtanimator");
+        var path = Path.Combine(_root, "Broken.brlsanimator");
         File.WriteAllText(path, """{ "schemaVersion": 1, "states": [ { "name": "A", "clip": "A" } ], "transitions": [ { "from": "A", "to": "Nowhere" } ] }""");
         var document = new AnimatorControllerDocument(path);
 

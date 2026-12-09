@@ -72,7 +72,7 @@ public static class ContentKeys
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException)
             {
-                // not a key file: ignored by tools; the build reports an invalid current key (MNVB108)
+                // not a key file: ignored by tools; the build reports an invalid current key (BRLB108)
             }
         }
 
@@ -88,7 +88,7 @@ public static class ContentKeys
         if (!File.Exists(path))
         {
             Create(project.RootDirectory);
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB107", $"Created a content encryption key in {RelativePath}; commit it so every machine builds the same content.", path));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB107", $"Created a content encryption key in {RelativePath}; commit it so every machine builds the same content.", path));
         }
 
         try
@@ -97,7 +97,7 @@ public static class ContentKeys
         }
         catch (Exception ex) when (ex is FormatException or ArgumentException)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB108", $"{RelativePath} must hold a {PackageEncryptionKey.Size}-byte key in hex; delete it to generate a new one.", path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB108", $"{RelativePath} must hold a {PackageEncryptionKey.Size}-byte key in hex; delete it to generate a new one.", path));
             return null;
         }
     }
@@ -148,17 +148,17 @@ public static class ContentKeys
 
 /// <summary>
 /// The key that signs a build's packages and manifest (ECDSA P-256). Release builds should use the studio's release key,
-/// passed with <c>--signing-key &lt;file.pem&gt;</c> or the <c>MNVT_SIGNING_KEY</c> environment variable, kept outside
+/// passed with <c>--signing-key &lt;file.pem&gt;</c> or the <c>BRLS_SIGNING_KEY</c> environment variable, kept outside
 /// the project and never committed. Otherwise builds are signed with this machine's development key
 /// (<c>%LOCALAPPDATA%/Borealise.Engine/Keys/development-signing-key.pem</c>, created on first use). Only the public key ships.
 /// </summary>
 public static class SigningKeys
 {
-    public const string EnvironmentVariable = "MNVT_SIGNING_KEY";
+    public const string EnvironmentVariable = "BRLS_SIGNING_KEY";
 
-    /// <summary>Folder of the development key; tests point it elsewhere with <c>MNVT_KEYS_DIRECTORY</c>.</summary>
+    /// <summary>Folder of the development key; tests point it elsewhere with <c>BRLS_KEYS_DIRECTORY</c>.</summary>
     public static string DevelopmentKeyDirectory =>
-        Environment.GetEnvironmentVariable("MNVT_KEYS_DIRECTORY") is { Length: > 0 } folder ? folder
+        Environment.GetEnvironmentVariable("BRLS_KEYS_DIRECTORY") is { Length: > 0 } folder ? folder
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Borealise.Engine", "Keys");
 
     public static string DevelopmentKeyPath => Path.Combine(DevelopmentKeyDirectory, "development-signing-key.pem");
@@ -184,7 +184,7 @@ public static class SigningKeys
         {
             if (profile.Configuration == "Release")
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB114",
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB114",
                     $"Release build signed with this machine's development key; sign releases with your release key (--signing-key <file.pem> or {EnvironmentVariable})."));
             }
 
@@ -198,7 +198,7 @@ public static class SigningKeys
         var full = Path.GetFullPath(path);
         if (full.StartsWith(Path.GetFullPath(project.AssetsDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB113", "The signing key is inside the project's Assets folder, whose files ship with the game; keep it outside the project.", path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB113", "The signing key is inside the project's Assets folder, whose files ship with the game; keep it outside the project.", path));
             return null;
         }
 
@@ -208,7 +208,7 @@ public static class SigningKeys
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB112", $"Signing key unreadable: {ex.Message}", path));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB112", $"Signing key unreadable: {ex.Message}", path));
             return null;
         }
     }

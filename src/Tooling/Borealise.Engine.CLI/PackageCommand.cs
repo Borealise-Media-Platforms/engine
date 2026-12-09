@@ -8,13 +8,13 @@ using Borealise.Engine.Runtime;
 
 namespace Borealise.Engine.CLI;
 
-/// <summary><c>mnvt package build|inspect|verify|analyze|extract|keys</c>; the work is done by Borealise.Engine.Build.</summary>
+/// <summary><c>brls package build|inspect|verify|analyze|extract|keys</c>; the work is done by Borealise.Engine.Build.</summary>
 internal static class PackageCommand
 {
     public static async Task<int> RunAsync(CommandLine command, TextWriter output, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
     {
-        var verb = command.Positional.Count > 0 ? command.Positional[0] : throw new FormatException("Use: mnvt package build|inspect|verify|analyze|extract|keys|dlc|bundle|editor|import|benchmark ...");
-        var target = command.Positional.Count == 2 ? command.Positional[1] : throw new FormatException($"Use: mnvt package {verb} <{(verb is "build" or "analyze" or "keys" or "dlc" or "bundle" or "import" ? "project" : verb == "editor" ? "folder" : "file.mnvtpack")}>.");
+        var verb = command.Positional.Count > 0 ? command.Positional[0] : throw new FormatException("Use: brls package build|inspect|verify|analyze|extract|keys|dlc|bundle|editor|import|benchmark ...");
+        var target = command.Positional.Count == 2 ? command.Positional[1] : throw new FormatException($"Use: brls package {verb} <{(verb is "build" or "analyze" or "keys" or "dlc" or "bundle" or "import" ? "project" : verb == "editor" ? "folder" : "file.brlspack")}>.");
         var project = command.Value("--project") is { } projectPath ? GameProject.Load(projectPath) : null;
         switch (verb)
         {
@@ -73,7 +73,7 @@ internal static class PackageCommand
 
             case "extract":
             {
-                var folder = command.Value("--output") ?? throw new FormatException("Use: mnvt package extract <file.mnvtpack> --output <folder>.");
+                var folder = command.Value("--output") ?? throw new FormatException("Use: brls package extract <file.brlspack> --output <folder>.");
                 var count = PackageTools.Extract(target, folder, PackageTools.OptionsFor(target, project));
                 output.WriteLine($"Extracted {count} files to {Path.GetFullPath(folder)} (inspection only: this is not an editable project).");
                 return Cli.Ok;
@@ -88,8 +88,8 @@ internal static class PackageCommand
                 var diagnostics = new List<BuildDiagnostic>();
                 var profile = GameBuilder.ResolveProfile(loadedProject, Options(command), diagnostics) ?? throw new FormatException(string.Join(" ", diagnostics.Select(d => d.Message)));
                 var obfuscation = command.Has("--obfuscate") ? new ObfuscationSettings { Scheme = command.Value("--obfuscate-scheme") ?? "letters" } : null;
-                var result = await DlcBuilder.BuildAsync(loadedProject, profile, command.Value("--folder") ?? throw new FormatException("Use: mnvt package dlc <project> --folder <Assets/...> --name <Name>."),
-                    command.Value("--name") ?? throw new FormatException("Use: mnvt package dlc <project> --folder <Assets/...> --name <Name>."), command.Value("--output"), command.Value("--signing-key"), command.Has("--separate-key"), obfuscation, cancellationToken).ConfigureAwait(false);
+                var result = await DlcBuilder.BuildAsync(loadedProject, profile, command.Value("--folder") ?? throw new FormatException("Use: brls package dlc <project> --folder <Assets/...> --name <Name>."),
+                    command.Value("--name") ?? throw new FormatException("Use: brls package dlc <project> --folder <Assets/...> --name <Name>."), command.Value("--output"), command.Value("--signing-key"), command.Has("--separate-key"), obfuscation, cancellationToken).ConfigureAwait(false);
                 Cli.Report(output, result.Diagnostics);
                 output.WriteLine(result.PackageFile is null ? "DLC packaging FAILED." : $"{result.Assets} assets in {result.PackageFile}; copy it into <Game>_Data/{GameContent.DlcFolder}.");
                 return result.PackageFile is null ? Cli.Failed : Cli.Ok;
@@ -97,7 +97,7 @@ internal static class PackageCommand
 
             case "bundle":
             {
-                const string usage = "Use: mnvt package bundle <project> --root <Assets/...prefab> --kind <kind> --name <Name> [--provided <folder>[,<folder>...]] [--allow <type>[,<type>...]] [--output <folder>].";
+                const string usage = "Use: brls package bundle <project> --root <Assets/...prefab> --kind <kind> --name <Name> [--provided <folder>[,<folder>...]] [--allow <type>[,<type>...]] [--output <folder>].";
                 var request = new BundleRequest(
                     command.Value("--root") ?? throw new FormatException(usage),
                     command.Value("--kind") ?? throw new FormatException(usage),
@@ -115,7 +115,7 @@ internal static class PackageCommand
 
             case "editor":
             {
-                const string usage = "Use: mnvt package editor <folder with Assets/, Scripts/, Editor/> --name <Name> --version <version> [--description <text>] [--output <file.mnvtbundle>].";
+                const string usage = "Use: brls package editor <folder with Assets/, Scripts/, Editor/> --name <Name> --version <version> [--description <text>] [--output <file.brlsbundle>].";
                 var name = command.Value("--name") ?? throw new FormatException(usage);
                 var file = EditorPackageFile.Write(target, new EditorPackageManifest(name, command.Value("--version") ?? throw new FormatException(usage), command.Value("--description")),
                     command.Value("--output") ?? Path.Combine(target, name + Bundles.ContentBundleFile.Extension));
@@ -126,7 +126,7 @@ internal static class PackageCommand
 
             case "import":
             {
-                const string usage = "Use: mnvt package import <project> --file <package.mnvtbundle>. The package's C# code runs in the editor: import only packages you trust.";
+                const string usage = "Use: brls package import <project> --file <package.brlsbundle>. The package's C# code runs in the editor: import only packages you trust.";
                 var destination = GameProject.Load(target);
                 using var package = EditorPackageFile.Open(command.Value("--file") ?? throw new FormatException(usage));
                 var plan = EditorPackageImporter.Plan(destination, package);

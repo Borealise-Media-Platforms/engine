@@ -18,7 +18,7 @@ public sealed record SceneLoadResult(Scene Scene, IReadOnlyList<SerializationDia
 public sealed record PrefabInstance(GameObject Root, IReadOnlyList<SerializationDiagnostic> Diagnostics);
 
 /// <summary>
-/// Reads and writes <c>.mnvt</c> scenes and <c>.mnvtprefab</c> prefabs (same format; a prefab holds one root
+/// Reads and writes <c>.brls</c> scenes and <c>.brlsprefab</c> prefabs (same format; a prefab holds one root
 /// subtree). Loading never throws for problems inside individual objects: those become diagnostics and the rest
 /// still loads. Only unreadable documents throw.
 /// </summary>
@@ -490,7 +490,7 @@ public sealed class SceneSerializer
 
     private static JsonSerializer CreateSerializer(SceneReferenceConverter references)
     {
-        var settings = MnvtJson.CreateSettings();
+        var settings = BrlsJson.CreateSettings();
         settings.ContractResolver = new ComponentContractResolver(references);
         settings.MissingMemberHandling = MissingMemberHandling.Ignore; // reported explicitly with paths instead
         settings.Converters.Add(new AssetRefConverter());

@@ -157,8 +157,8 @@ public sealed class FaultTests
         var original = Guest.Compile(GuestPrograms.All[program]);
         var random = new Random(20261206);
         var limits = new CilLimits { MaxInstructions = 200_000 };
-        var rounds = int.TryParse(Environment.GetEnvironmentVariable("MNVT_CIL_FUZZ_ROUNDS"), out var n) ? n : 1500;
-        var from = int.TryParse(Environment.GetEnvironmentVariable("MNVT_CIL_FUZZ_FROM"), out var f) ? f : 0; // replays one failing round
+        var rounds = int.TryParse(Environment.GetEnvironmentVariable("BRLS_CIL_FUZZ_ROUNDS"), out var n) ? n : 1500;
+        var from = int.TryParse(Environment.GetEnvironmentVariable("BRLS_CIL_FUZZ_FROM"), out var f) ? f : 0; // replays one failing round
         for (var round = 0; round < rounds; round++)
         {
             var image = (byte[])original.Clone();

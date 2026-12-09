@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace Borealise.Engine.Particles;
 
 /// <summary>
-/// The <c>.mnvtparticle</c> asset: <see cref="ParticleSystemSettings"/> as JSON with a schema version. Shared by the
+/// The <c>.brlsparticle</c> asset: <see cref="ParticleSystemSettings"/> as JSON with a schema version. Shared by the
 /// importer (validation, dependencies) and the runtime. Only data: no delegates, no runtime objects; textures and
 /// materials are <c>asset:</c> references.
 /// <code>
@@ -19,7 +19,7 @@ namespace Borealise.Engine.Particles;
 /// </summary>
 public static class ParticleSystemAsset
 {
-    public const string Extension = ".mnvtparticle";
+    public const string Extension = ".brlsparticle";
     public const int CurrentSchemaVersion = 1;
     public const int MaxParticlesLimit = 1_000_000;
 
@@ -121,7 +121,7 @@ public static class ParticleSystemAsset
 
     private static JsonSerializer CreateSerializer()
     {
-        var serializer = MnvtJson.CreateSerializer();
+        var serializer = BrlsJson.CreateSerializer();
         serializer.Converters.Add(new AssetRefConverter());
         serializer.ObjectCreationHandling = ObjectCreationHandling.Replace; // lists and modules from the file replace the defaults
         return serializer;

@@ -53,7 +53,7 @@ public class MissionTests
     {
         public Host(string source)
         {
-            var result = ScriptCompiler.Compile(source, "missions.mnvts", new CompileOptions { Api = new ScriptApi().Merge(StandardApi.Core).Merge(StandardApi.Missions) });
+            var result = ScriptCompiler.Compile(source, "missions.brlss", new CompileOptions { Api = new ScriptApi().Merge(StandardApi.Core).Merge(StandardApi.Missions) });
             Assert.True(result.Succeeded, string.Join("\n", result.Diagnostics));
             Manager = new MissionManager(result.Script!);
             ScriptVM? vm = null;

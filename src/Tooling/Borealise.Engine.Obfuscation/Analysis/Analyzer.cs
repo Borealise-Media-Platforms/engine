@@ -66,7 +66,7 @@ internal sealed class Analyzer
         BuildCatalog();
         KeepRuntimeContracts();
         KeepSerialization();
-        if (_config.Preservation.PreserveSerializedFields) KeepMnvtSerializedMembers();
+        if (_config.Preservation.PreserveSerializedFields) KeepBrlsSerializedMembers();
         ApplyAttributes();
         ApplyRules();
         if (_config.Preservation.PreserveReflectionTargets) ScanCodeAndAttributes();
@@ -240,7 +240,7 @@ internal sealed class Analyzer
         }
     }
 
-    private void KeepMnvtSerializedMembers()
+    private void KeepBrlsSerializedMembers()
     {
         // Types whose serialized members the export will remap in scene data (components and the data types nested in
         // them): their members may be renamed. Every other type keeps its names, for other serializers.
@@ -256,10 +256,10 @@ internal sealed class Analyzer
             {
                 case FieldDefinition f when !f.IsStatic && !f.IsLiteral &&
                     ((f.IsPublic && !HasAttribute(f, EngineKnowledge.DontSerialize)) || HasAttribute(f, EngineKnowledge.SerializeField)):
-                    s.Preserve("mnvt-serialized-field");
+                    s.Preserve("brls-serialized-field");
                     break;
                 case PropertyDefinition p when HasAttribute(p, EngineKnowledge.SerializeField) && p.GetMethod != null && p.SetMethod != null:
-                    s.Preserve("mnvt-serialized-field");
+                    s.Preserve("brls-serialized-field");
                     break;
             }
         }

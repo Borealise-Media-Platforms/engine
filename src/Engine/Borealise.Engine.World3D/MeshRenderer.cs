@@ -81,7 +81,7 @@ public sealed class MeshRenderer : Component
     public AssetRef Texture { get; set; }
 
     /// <summary>
-    /// A custom material (<c>.mnvtmat</c>) whose shader reads the mesh vertex layout (locations 0 position, 1 normal,
+    /// A custom material (<c>.brlsmat</c>) whose shader reads the mesh vertex layout (locations 0 position, 1 normal,
     /// 2 tangent, 3 uv0, 4 uv1, 5 color) and <c>uViewProjection</c>/<c>uModel</c>; none uses the model's materials
     /// (model meshes) or the built-in one. Set, it draws every submesh.
     /// </summary>

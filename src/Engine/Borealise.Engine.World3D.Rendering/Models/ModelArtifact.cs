@@ -10,7 +10,7 @@ namespace Borealise.Engine.Assets.Models;
 
 /// <summary>
 /// The binary artifact of an imported model (<c>Library/Artifacts/&lt;guid&gt;/model</c>, and in exported games' archives):
-/// magic "MNVTMODL", a version, then nodes, meshes (streams, indices, submeshes, skinning), materials, textures
+/// magic "BRLSMODL", a version, then nodes, meshes (streams, indices, submeshes, skinning), materials, textures
 /// (embedded bytes or a project asset), skins and animations. Reading validates every count and index, so a damaged
 /// or foreign file is rejected instead of crashing the renderer. Meshes with levels of detail can keep their full-detail
 /// geometry in artifacts of their own (<see cref="DetailArtifactName"/>), read only when needed.
@@ -24,11 +24,11 @@ public static class ModelArtifact
     /// </summary>
     public const int Version = 5;
 
-    private static readonly byte[] DetailMagic = "MNVTMESH"u8.ToArray();
+    private static readonly byte[] DetailMagic = "BRLSMESH"u8.ToArray();
 
     /// <summary>Artifact holding the full-detail geometry of mesh <paramref name="meshIndex"/>, when it is streamed.</summary>
     public static string DetailArtifactName(int meshIndex) => $"mesh{meshIndex}";
-    private static readonly byte[] Magic = "MNVTMODL"u8.ToArray();
+    private static readonly byte[] Magic = "BRLSMODL"u8.ToArray();
     private const int MaxCount = 1 << 24;
 
     /// <param name="detailArtifacts">

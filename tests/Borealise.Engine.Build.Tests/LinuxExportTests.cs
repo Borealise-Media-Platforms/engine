@@ -12,7 +12,7 @@ namespace Borealise.Engine.Build.Tests;
 [Collection(GameExports.Name)]
 public sealed class LinuxExportTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-linux-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-linux-").FullName;
 
     public void Dispose()
     {
@@ -53,8 +53,8 @@ public sealed class LinuxExportTests : IDisposable
 
         var codes = LinuxExport.Check(profile, resolution, buildingOnLinux: false).Select(d => d.Code).ToList();
 
-        Assert.Equal(["MNVB126", "MNVB127"], codes);
-        Assert.DoesNotContain("MNVB127", LinuxExport.Check(profile, resolution, buildingOnLinux: true).Select(d => d.Code));
+        Assert.Equal(["BRLB126", "BRLB127"], codes);
+        Assert.DoesNotContain("BRLB127", LinuxExport.Check(profile, resolution, buildingOnLinux: true).Select(d => d.Code));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class LinuxExportTests : IDisposable
         Assert.Equal(Path.Combine(output, "LinuxTest"), result.Executable);
         Assert.True(File.Exists(Path.Combine(output, "LinuxTest")));
         Assert.False(File.Exists(Path.Combine(output, "LinuxTest.exe")));
-        Assert.False(File.Exists(Path.Combine(output, "MNVTCrashHandler.exe")));
+        Assert.False(File.Exists(Path.Combine(output, "BRLSCrashHandler.exe")));
         Assert.Empty(Directory.EnumerateFiles(output, "*.so*")); // all in Dependencies/Native
         foreach (var library in new[] { "libglfw.so.3", "libvma.so" }) // every game's window and GPU memory; the template has no audio
         {

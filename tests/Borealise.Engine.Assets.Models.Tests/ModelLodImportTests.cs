@@ -10,7 +10,7 @@ namespace Borealise.Engine.Assets.Models.Tests;
 /// <summary>Levels of detail: generated at import, written with streamed full-detail geometry, read back lazily.</summary>
 public sealed class ModelLodImportTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-lods-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-lods-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

@@ -96,5 +96,5 @@ A line read alone should still say where the game was. `LogContext` adds key=val
 
 ## Limitations
 
-- `.mnvts` `log(...)` messages show the `MissionRunner` as their source, not the script line.
+- `.brlss` `log(...)` messages show the `MissionRunner` as their source, not the script line.
 - Exported games take levels only from the file next to the executable; the project's `Settings/logging.json` is not packaged.

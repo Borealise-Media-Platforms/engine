@@ -11,7 +11,7 @@ import { bundle, BundleError } from '../bundler.mjs';
 
 /** Writes `files` (name -> source) into a fresh folder; returns its path. */
 function project(files) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mnvt-bundler-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brls-bundler-'));
     for (const [name, source] of Object.entries(files)) {
         fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
         fs.writeFileSync(path.join(root, name), source);

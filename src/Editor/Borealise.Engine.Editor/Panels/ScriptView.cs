@@ -14,7 +14,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// Read-only view of a <c>.mnvts</c> asset: mission outline and source with diagnostics marked on their lines.
+/// Read-only view of a <c>.brlss</c> asset: mission outline and source with diagnostics marked on their lines.
 /// Clicking a line number toggles a breakpoint; the line where the script debugger stopped is highlighted.
 /// </summary>
 internal sealed class ScriptView
@@ -101,7 +101,7 @@ internal sealed class ScriptView
                 {
                     Gui.Muted($"{line,4}  ");
                     ImGui.SameLine(0f, 0f);
-                    _highlighted ??= SyntaxHighlighter.Highlight(string.Join('\n', _lines), ScriptLanguage.Mnvts);
+                    _highlighted ??= SyntaxHighlighter.Highlight(string.Join('\n', _lines), ScriptLanguage.Brlss);
                     CodeView.Line(_highlighted, i);
                 }
             }

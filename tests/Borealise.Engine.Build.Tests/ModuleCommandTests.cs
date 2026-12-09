@@ -8,10 +8,10 @@ using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Build.Tests;
 
-/// <summary>`mnvt modules list | validate | graph` and module errors in project validation.</summary>
+/// <summary>`brls modules list | validate | graph` and module errors in project validation.</summary>
 public sealed class ModuleCommandTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-modules-cli-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-modules-cli-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -71,38 +71,38 @@ public sealed class ModuleCommandTests : IDisposable
         var project = await NewProject("Bad", "2d");
         Assert.Equal((Cli.Ok, true), await Run("modules", "validate", project) is var ok ? (ok.Exit, ok.Output.Contains("Modules OK.", StringComparison.Ordinal)) : default);
 
-        var file = Path.Combine(project, "Bad.mnvtproj");
+        var file = Path.Combine(project, "Bad.brlsproj");
         var document = JObject.Parse(File.ReadAllText(file));
         document["modules"] = JObject.Parse("""{ "physics.3d": true, "nope": true, "graphics": false }""");
         File.WriteAllText(file, document.ToString());
         var (exit, report) = await Run("modules", "validate", project);
         Assert.Equal(Cli.Failed, exit);
-        Assert.Contains("error MNVB605", report, StringComparison.Ordinal);
-        Assert.Contains("error MNVB606", report, StringComparison.Ordinal);
-        Assert.Contains("error MNVB607", report, StringComparison.Ordinal);
+        Assert.Contains("error BRLB605", report, StringComparison.Ordinal);
+        Assert.Contains("error BRLB606", report, StringComparison.Ordinal);
+        Assert.Contains("error BRLB607", report, StringComparison.Ordinal);
         Assert.Contains("Modules: 3 error(s).", report, StringComparison.Ordinal);
 
         var validation = await new GameBuilder(NullLogger.Instance).ValidateProjectAsync(project, TestContext.Current.CancellationToken);
-        Assert.Equal(["MNVB605", "MNVB606", "MNVB607"], validation.Where(d => d.Severity == BuildSeverity.Error).Select(d => d.Code).Order(StringComparer.Ordinal));
+        Assert.Equal(["BRLB605", "BRLB606", "BRLB607"], validation.Where(d => d.Severity == BuildSeverity.Error).Select(d => d.Code).Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public async Task ContentOfAnotherProfile_IsReportedByValidate()
     {
         var project = await NewProject("Mixed", "3d");
-        var scene = Path.Combine(project, "Assets", "Scenes", "Main.mnvt");
+        var scene = Path.Combine(project, "Assets", "Scenes", "Main.brls");
         var document = JObject.Parse(File.ReadAllText(scene));
         ((JArray)document["gameObjects"]![0]!["components"]!).Add(JObject.Parse("""{ "type": "Borealise.Engine.Tilemap", "id": "c3000000-0000-0000-0000-000000000009", "enabled": true, "data": {} }"""));
         File.WriteAllText(scene, document.ToString());
         var (exit, report) = await Run("modules", "validate", project);
         Assert.Equal(Cli.Failed, exit);
-        Assert.Contains("error MNVB608: Borealise.Engine.Tilemap (module 'world.2d', not available in 3D) is used in Scenes/Main.mnvt.", report, StringComparison.Ordinal);
+        Assert.Contains("error BRLB608: Borealise.Engine.Tilemap (module 'world.2d', not available in 3D) is used in Scenes/Main.brls.", report, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task UnreadableProjects_AreReported_NotThrown()
     {
-        File.WriteAllText(Path.Combine(_root, "Broken.mnvtproj"), "{ \"schemaVersion\": 2 }");
+        File.WriteAllText(Path.Combine(_root, "Broken.brlsproj"), "{ \"schemaVersion\": 2 }");
         Assert.Equal(Cli.Failed, (await Run("modules", "validate", _root)).Exit);
         Assert.Equal(Cli.Failed, (await Run("migrate", _root)).Exit);
     }
@@ -124,9 +124,9 @@ public sealed class ModuleCommandTests : IDisposable
         Assert.NotNull(report);
         Assert.False(diagnostics.HasErrors(), string.Join(Environment.NewLine, diagnostics));
         var enabled = report["modules"]!["enabled"]!.ToDictionary(m => (string)m["id"]!, m => (string)m["reason"]!);
-        Assert.StartsWith("used: ParticleSystem in Scenes/Main.mnvt", enabled["particles"], StringComparison.Ordinal);
+        Assert.StartsWith("used: ParticleSystem in Scenes/Main.brls", enabled["particles"], StringComparison.Ordinal);
         Assert.Equal("with particles", enabled[included]);
         Assert.DoesNotContain(excluded, enabled.Keys);
-        Assert.Contains(report["assets"]!["included"]!, a => (string?)a["path"] == "Textures/soft.png" && ((string?)a["reason"])!.StartsWith("referenced by Scenes/Main.mnvt", StringComparison.Ordinal)); // particle textures are dependencies of the scene
+        Assert.Contains(report["assets"]!["included"]!, a => (string?)a["path"] == "Textures/soft.png" && ((string?)a["reason"])!.StartsWith("referenced by Scenes/Main.brls", StringComparison.Ordinal)); // particle textures are dependencies of the scene
     }
 }

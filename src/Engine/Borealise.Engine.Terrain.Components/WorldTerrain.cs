@@ -11,7 +11,7 @@ using Borealise.Engine.Terrain.Project;
 namespace Borealise.Engine;
 
 /// <summary>
-/// A terrain world built with the terrain tools (a <c>.mnvtterrain</c> asset: TerrainHeaven project JSON) on this
+/// A terrain world built with the terrain tools (a <c>.brlsterrain</c> asset: TerrainHeaven project JSON) on this
 /// GameObject: terrain tiles, roads, intersections, rivers, stairs, fences, polygon patches, foliage and placed props,
 /// in the GameObject's local space. Rendered by the host; a <c>MeshCollider</c> on the same GameObject collides with its
 /// opaque surfaces (water does not collide).

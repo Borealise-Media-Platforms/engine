@@ -36,16 +36,16 @@ public static class AssetTypes
     /// <summary>A 3D model (FBX, glTF, GLB); its processed form is the <c>model</c> artifact.</summary>
     public const string Model = "Model";
 
-    /// <summary>A saved UI tree (<c>.mnvtui</c>).</summary>
+    /// <summary>A saved UI tree (<c>.brlsui</c>).</summary>
     public const string UILayout = "UILayout";
 
-    /// <summary>A state machine of model clips (<c>.mnvtanimator</c>), played by <c>ModelAnimatorController</c>.</summary>
+    /// <summary>A state machine of model clips (<c>.brlsanimator</c>), played by <c>ModelAnimatorController</c>.</summary>
     public const string AnimatorController = "AnimatorController";
 
-    /// <summary>A terrain world (<c>.mnvtterrain</c>: TerrainHeaven project JSON), drawn by <c>WorldTerrain</c>.</summary>
+    /// <summary>A terrain world (<c>.brlsterrain</c>: TerrainHeaven project JSON), drawn by <c>WorldTerrain</c>.</summary>
     public const string Terrain = "Terrain";
 
-    /// <summary>A particle system (<c>.mnvtparticle</c>).</summary>
+    /// <summary>A particle system (<c>.brlsparticle</c>).</summary>
     public const string ParticleSystem = "ParticleSystem";
 
     /// <summary>
@@ -54,7 +54,7 @@ public static class AssetTypes
     /// </summary>
     public const string CilAssembly = "CilAssembly";
 
-    /// <summary>A web page file (<c>.html</c>, <c>.css</c>, <c>.js</c>) loaded by embedded browsers through <c>mnvt://game/</c>.</summary>
+    /// <summary>A web page file (<c>.html</c>, <c>.css</c>, <c>.js</c>) loaded by embedded browsers through <c>brls://game/</c>.</summary>
     public const string Web = "Web";
     public const string Unknown = "Unknown";
 }

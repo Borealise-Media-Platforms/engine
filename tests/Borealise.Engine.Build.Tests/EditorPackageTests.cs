@@ -13,7 +13,7 @@ namespace Borealise.Engine.Build.Tests;
 public sealed class EditorPackageTests : IDisposable
 {
     private const string AssetGuid = "6b1d0c2e-5a77-4c21-9a3e-0b5f1f7f0001";
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-editor-package-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-editor-package-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -36,8 +36,8 @@ public sealed class EditorPackageTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("missing.mnvtbundle")]
-    [InlineData("bad|name.mnvtbundle")]
+    [InlineData("missing.brlsbundle")]
+    [InlineData("bad|name.brlsbundle")]
     public void OpeningNoFile_IsAPackageProblem_NotACrash(string name)
     {
         var file = name.Trim().Length == 0 ? name : Path.Combine(_root, name);
@@ -55,22 +55,22 @@ public sealed class EditorPackageTests : IDisposable
         Write(source, "Scripts/Kit/Kit.csproj", "<Project />");
         Write(source, "Editor/Kit/run.ps1", "rm -r /");
 
-        var error = Assert.Throws<EditorPackageException>(() => EditorPackageFile.Write(source, new EditorPackageManifest("Kit", "1"), Path.Combine(_root, "bad.mnvtbundle")));
+        var error = Assert.Throws<EditorPackageException>(() => EditorPackageFile.Write(source, new EditorPackageManifest("Kit", "1"), Path.Combine(_root, "bad.brlsbundle")));
 
         Assert.Contains(error.Problems, p => p.Contains("Scripts/Other/Stray.cs", StringComparison.Ordinal));
         Assert.Contains(error.Problems, p => p.Contains("Kit.csproj", StringComparison.Ordinal));
         Assert.Contains(error.Problems, p => p.Contains("run.ps1", StringComparison.Ordinal));
-        Assert.False(File.Exists(Path.Combine(_root, "bad.mnvtbundle")));
-        Assert.Throws<EditorPackageException>(() => EditorPackageFile.Write(source, new EditorPackageManifest("../Kit", "1"), Path.Combine(_root, "x.mnvtbundle")));
+        Assert.False(File.Exists(Path.Combine(_root, "bad.brlsbundle")));
+        Assert.Throws<EditorPackageException>(() => EditorPackageFile.Write(source, new EditorPackageManifest("../Kit", "1"), Path.Combine(_root, "x.brlsbundle")));
     }
 
     [Fact]
     public void AHandMadePackage_WithPathsOutsideItsFolders_IsRefused()
     {
-        var file = Path.Combine(_root, "evil.mnvtbundle");
+        var file = Path.Combine(_root, "evil.brlsbundle");
         using (var writer = new PackageWriter(file, new PackageWriterOptions(Guid.NewGuid(), Guid.NewGuid())))
         {
-            writer.Add("bundle.json", System.Text.Encoding.UTF8.GetBytes("""{ "schemaVersion": 1, "kind": "mnvt.package", "name": "Kit", "version": "1" }"""));
+            writer.Add("bundle.json", System.Text.Encoding.UTF8.GetBytes("""{ "schemaVersion": 1, "kind": "brls.package", "name": "Kit", "version": "1" }"""));
             writer.Add("Scripts/Elsewhere/Evil.cs", [1]);
             writer.Add("Other/Kit/x.txt", [1]);
             writer.Complete();
@@ -142,7 +142,7 @@ public sealed class EditorPackageTests : IDisposable
     {
         var project = NewProject();
         Directory.Delete(Path.Combine(project.RootDirectory, "Scripts"), recursive: true);
-        File.WriteAllText(project.ProjectFile, """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.mnvt" }""");
+        File.WriteAllText(project.ProjectFile, """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.brls" }""");
         project = GameProject.Load(project.ProjectFile);
         using var package = EditorPackageFile.Open(WritePackage("Kit", "1.0"));
 
@@ -159,10 +159,10 @@ public sealed class EditorPackageTests : IDisposable
     private GameProject NewProject()
     {
         var directory = Path.Combine(_root, "Game" + Guid.NewGuid().ToString("N")[..6]);
-        Write(directory, "Game.mnvtproj", """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.mnvt", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
-        Write(directory, "Assets/Main.mnvt", "{}"); // a project needs its startup scene to load
+        Write(directory, "Game.brlsproj", """{ "schemaVersion": 2, "name": "T", "profile": "2d", "startupScene": "Main.brls", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
+        Write(directory, "Assets/Main.brls", "{}"); // a project needs its startup scene to load
         Write(directory, "Scripts/Game.Scripts.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
-        return GameProject.Load(Path.Combine(directory, "Game.mnvtproj"));
+        return GameProject.Load(Path.Combine(directory, "Game.brlsproj"));
     }
 
     private string WritePackage(string name, string version, bool extraScript = false)
@@ -178,7 +178,7 @@ public sealed class EditorPackageTests : IDisposable
             Write(source, $"Scripts/{name}/Old.cs", "class Old {}");
         }
 
-        return EditorPackageFile.Write(source, new EditorPackageManifest(name, version, "A kit"), Path.Combine(_root, $"{name}-{version}.mnvtbundle"));
+        return EditorPackageFile.Write(source, new EditorPackageManifest(name, version, "A kit"), Path.Combine(_root, $"{name}-{version}.brlsbundle"));
     }
 
     private static void Write(string root, string relative, string text)

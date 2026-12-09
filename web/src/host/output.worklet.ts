@@ -7,7 +7,7 @@
 
 import { OUTPUT_BLOCK, OUTPUT_QUEUE } from './audio-sizes';
 
-class MnvtOutput extends AudioWorkletProcessor {
+class BrlsOutput extends AudioWorkletProcessor {
     private queue: Float32Array[] = [];
     private offset = 0;
     private queued = 0;
@@ -40,4 +40,4 @@ class MnvtOutput extends AudioWorkletProcessor {
     }
 }
 
-registerProcessor('mnvt-output', MnvtOutput);
+registerProcessor('brls-output', BrlsOutput);

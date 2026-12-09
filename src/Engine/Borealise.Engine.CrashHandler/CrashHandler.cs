@@ -11,7 +11,7 @@ using Microsoft.Win32.SafeHandles;
 namespace Borealise.Engine.CrashReporting;
 
 /// <summary>
-/// <c>MNVTCrashHandler.exe</c>: started by a game's first process (<see cref="CrashReporter.Run"/>), it starts the game
+/// <c>BRLSCrashHandler.exe</c>: started by a game's first process (<see cref="CrashReporter.Run"/>), it starts the game
 /// as its child with .NET's createdump switched on and watches it: dumps it when it asks (an unhandled .NET
 /// exception), and after a crash collects the report and shows the crash window. Returns the game's exit code. Loads no
 /// engine code: only Borealise.Engine.CrashReporting (the protocol) and the image libraries of the window.

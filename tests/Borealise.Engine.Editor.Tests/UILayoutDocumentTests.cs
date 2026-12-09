@@ -13,7 +13,7 @@ namespace Borealise.Engine.Editor.Tests;
 public sealed class UILayoutDocumentTests : IDisposable
 {
     private static readonly AssetRef FontAsset = new(Guid.Parse("e2000000-0000-4000-8000-000000000001"));
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-uidoc-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-uidoc-").FullName;
     private readonly Font _font = Font.LoadDefault();
 
     public void Dispose()
@@ -24,7 +24,7 @@ public sealed class UILayoutDocumentTests : IDisposable
 
     private UILayoutDocument Create()
     {
-        var path = Path.Combine(_root, "Menu.mnvtui");
+        var path = Path.Combine(_root, "Menu.brlsui");
         UILayoutDocument.CreateNew(path);
         return new UILayoutDocument(path, asset => asset == FontAsset ? _font : null);
     }
@@ -110,7 +110,7 @@ public sealed class UILayoutDocumentTests : IDisposable
     [Fact]
     public void TheShowcasePauseMenu_IsAValidLayout()
     {
-        var path = Path.Combine(Build.EngineLocation.FindRoot(), "samples", "UIShowcase", "Assets", "UI", "PauseMenu.mnvtui");
+        var path = Path.Combine(Build.EngineLocation.FindRoot(), "samples", "UIShowcase", "Assets", "UI", "PauseMenu.brlsui");
         var document = new UILayoutDocument(path, _ => _font);
         var actions = document.Root.Descendants().Select(e => e.Action).OfType<string>().ToList();
         Assert.Equal(["resume", "quit"], actions);

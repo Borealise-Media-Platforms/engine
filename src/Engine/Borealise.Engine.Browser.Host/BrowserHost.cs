@@ -161,7 +161,7 @@ internal sealed class BrowserHost(NamedPipeClientStream pipe, CancellationToken 
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidDataException)
         {
-            Console.Error.WriteLine($"MNVTBrowserHost: writing to the game failed: {ex.Message}");
+            Console.Error.WriteLine($"BRLSBrowserHost: writing to the game failed: {ex.Message}");
         }
     }
 }

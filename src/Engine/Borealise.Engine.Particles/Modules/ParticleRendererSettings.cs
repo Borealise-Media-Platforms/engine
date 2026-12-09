@@ -50,7 +50,7 @@ public sealed class ParticleRendererSettings
     /// <summary>Particle texture; none draws white squares (2D) or quads (3D).</summary>
     public AssetRef Texture { get; set; }
 
-    /// <summary>A material (.mnvtmat) to draw with instead of the built-in one.</summary>
+    /// <summary>A material (.brlsmat) to draw with instead of the built-in one.</summary>
     public AssetRef Material { get; set; }
 
     public ParticleBlendMode Blend { get; set; }

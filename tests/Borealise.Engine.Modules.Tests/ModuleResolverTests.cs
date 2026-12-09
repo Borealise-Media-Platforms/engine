@@ -142,22 +142,22 @@ public sealed class ModuleResolverTests
     {
         var resolution = Resolve(ProjectProfile.TwoD, ("physics.2d", false));
         var problems = resolution.CheckContent(
-            [new("Borealise.Engine.Rigidbody2D", "Scenes/Level.mnvt"), new("Borealise.Engine.MeshRenderer", "Prefabs/Crate.mnvtprefab"), new("Borealise.Engine.SpriteRenderer", "Scenes/Level.mnvt"), new("Game.Player", "Scenes/Level.mnvt")],
+            [new("Borealise.Engine.Rigidbody2D", "Scenes/Level.brls"), new("Borealise.Engine.MeshRenderer", "Prefabs/Crate.brlsprefab"), new("Borealise.Engine.SpriteRenderer", "Scenes/Level.brls"), new("Game.Player", "Scenes/Level.brls")],
             Builtin);
         Assert.Equal(2, problems.Count);
         Assert.All(problems, p => Assert.Equal(ModuleDiagnostic.ComponentOfDisabledModule, p.Code));
-        Assert.Contains("Borealise.Engine.Rigidbody2D (module 'physics.2d', disabled in the project) is used in Scenes/Level.mnvt.", problems.Select(p => p.Message));
-        Assert.Contains("Borealise.Engine.MeshRenderer (module 'world.3d', not available in 2D) is used in Prefabs/Crate.mnvtprefab.", problems.Select(p => p.Message));
+        Assert.Contains("Borealise.Engine.Rigidbody2D (module 'physics.2d', disabled in the project) is used in Scenes/Level.brls.", problems.Select(p => p.Message));
+        Assert.Contains("Borealise.Engine.MeshRenderer (module 'world.3d', not available in 2D) is used in Prefabs/Crate.brlsprefab.", problems.Select(p => p.Message));
     }
 
     [Fact]
     public void WithUsage_AutoModulesComeOnlyWhenUsed_AndExplicitSwitchesStillWin()
     {
-        var usage = new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.mnvt"] };
+        var usage = new Dictionary<string, IReadOnlyList<string>> { ["physics.2d"] = ["Rigidbody2D in Scenes/Main.brls"] };
         var resolution = ModuleResolver.Resolve(Builtin, ProjectProfile.TwoD, new Dictionary<string, bool> { ["ui"] = true }, usage);
         Assert.True(resolution.Succeeded);
         Assert.Equal(["core", "graphics", "assets", "platform", "runtime", "ui", "world.2d", "physics.2d"], Ids(resolution));
-        Assert.Equal("used: Rigidbody2D in Scenes/Main.mnvt", resolution.Reasons["physics.2d"]);
+        Assert.Equal("used: Rigidbody2D in Scenes/Main.brls", resolution.Reasons["physics.2d"]);
         Assert.Equal("required by physics.2d", resolution.Reasons["world.2d"]);
         Assert.Equal("enabled in the project", resolution.Reasons["ui"]);
         Assert.Equal("not used: no components, assets or API of it in the project", resolution.Excluded.Single(e => e.Module.Id == "audio").Reason);
@@ -179,7 +179,7 @@ public sealed class ModuleResolverTests
     [Fact]
     public void AccompanyingModules_ComeWithTheirModule_InTheirProfileOnly()
     {
-        var used = new Dictionary<string, IReadOnlyList<string>> { ["particles"] = ["ParticleSystem in Scenes/Main.mnvt"] };
+        var used = new Dictionary<string, IReadOnlyList<string>> { ["particles"] = ["ParticleSystem in Scenes/Main.brls"] };
         var twoD = ModuleResolver.Resolve(Builtin, ProjectProfile.TwoD, usage: used);
         Assert.Equal("with particles", twoD.Reasons["particles.2d"]);
         Assert.Equal("required by particles.2d", twoD.Reasons["world.2d"]);

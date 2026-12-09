@@ -32,19 +32,19 @@ public static class AndroidExport
     /// <summary>The APK in the output folder.</summary>
     public static string ApkFile(string executableName) => executableName + ".apk";
 
-    /// <summary>MNVB128 (a module without an Android build), MNVB129 (ahead-of-time scripts).</summary>
+    /// <summary>BRLB128 (a module without an Android build), BRLB129 (ahead-of-time scripts).</summary>
     public static IEnumerable<BuildDiagnostic> Check(BuildProfile profile, ModuleResolution resolution)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(resolution);
         foreach (var module in resolution.Modules.Where(m => UnsupportedModules.ContainsKey(m.Id)))
         {
-            yield return BuildDiagnostic.Error("MNVB128", $"Module '{module.Id}' is not available in Android builds: {UnsupportedModules[module.Id]}. Turn it off in the project's modules, or build for win-x64.");
+            yield return BuildDiagnostic.Error("BRLB128", $"Module '{module.Id}' is not available in Android builds: {UnsupportedModules[module.Id]}. Turn it off in the project's modules, or build for win-x64.");
         }
 
         if (profile.ScriptingBackend == "aot")
         {
-            yield return BuildDiagnostic.Error("MNVB129", "Android builds run the game's C# on the .NET runtime of the app; use the jit scripting backend.");
+            yield return BuildDiagnostic.Error("BRLB129", "Android builds run the game's C# on the .NET runtime of the app; use the jit scripting backend.");
         }
     }
 
@@ -60,7 +60,7 @@ public static class AndroidExport
         var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.GameHost.Android", "Borealise.Engine.GameHost.Android.csproj");
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("MNVB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
         }
 
         var publish = Path.Combine(workDirectory, "AndroidHost");
@@ -74,13 +74,13 @@ public static class AndroidExport
             "publish", hostProject, "-c", profile.Configuration, "-o", publish,
             "--artifacts-path", Path.Combine(workDirectory, "artifacts-android"),
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
-            $"-p:MnvtTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
-            $"-p:MnvtGameName={executableName}",
-            $"-p:MnvtGameTitle={title}",
-            $"-p:MnvtGameData={dataDirectory}",
-            $"-p:MnvtPackageKey={packageKey}",
-            $"-p:MnvtVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
-            $"-p:MnvtBootstrap={bootstrap}",
+            $"-p:BrlsTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
+            $"-p:BrlsGameName={executableName}",
+            $"-p:BrlsGameTitle={title}",
+            $"-p:BrlsGameData={dataDirectory}",
+            $"-p:BrlsPackageKey={packageKey}",
+            $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
+            $"-p:BrlsBootstrap={bootstrap}",
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
         arguments.AddRange(ToolchainProperties());
@@ -97,13 +97,13 @@ public static class AndroidExport
         var result = await DotnetCli.RunAsync(arguments, engineRoot, TimeSpan.FromMinutes(30), cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } error)
         {
-            return [BuildDiagnostic.Error("MNVB402", error)];
+            return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
         }
 
         if (diagnostics.HasErrors())
@@ -113,7 +113,7 @@ public static class AndroidExport
 
         if (Directory.EnumerateFiles(publish, "*-Signed.apk").FirstOrDefault() is not { } apk)
         {
-            return [BuildDiagnostic.Error("MNVB403", $"dotnet publish made no signed APK in {publish}.")];
+            return [BuildDiagnostic.Error("BRLB403", $"dotnet publish made no signed APK in {publish}.")];
         }
 
         File.Copy(apk, Path.Combine(packageDirectory, ApkFile(executableName)), overwrite: true);

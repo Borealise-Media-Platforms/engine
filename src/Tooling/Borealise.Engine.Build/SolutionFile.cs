@@ -11,7 +11,7 @@ namespace Borealise.Engine.Build;
 
 /// <summary>
 /// Writes a Visual Studio solution (<c>.sln</c>) for a game project, so it opens from a double-click with the game's
-/// C# scripts project loaded. The solution references the scripts project the <c>.mnvtproj</c> names; a project with
+/// C# scripts project loaded. The solution references the scripts project the <c>.brlsproj</c> names; a project with
 /// no scripts gets an empty solution. GUIDs are derived from the names, so re-running produces the same file.
 /// </summary>
 public static class SolutionFile

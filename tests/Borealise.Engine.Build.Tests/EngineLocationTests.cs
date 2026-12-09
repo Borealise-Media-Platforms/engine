@@ -9,7 +9,7 @@ namespace Borealise.Engine.Build.Tests;
 
 public sealed class EngineLocationTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-installed-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-installed-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

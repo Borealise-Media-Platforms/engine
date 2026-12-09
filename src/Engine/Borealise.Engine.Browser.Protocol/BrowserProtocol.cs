@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 namespace Borealise.Engine.BrowserHosting;
 
 /// <summary>
-/// Messages between the game and <c>MNVTBrowserHost.exe</c>. Each is a JSON object with <c>"type"</c>, usually
+/// Messages between the game and <c>BRLSBrowserHost.exe</c>. Each is a JSON object with <c>"type"</c>, usually
 /// <c>"browser"</c> (the browser id) and, for requests that get an answer, <c>"id"</c> (the request id). The host is
 /// started with <c>--pipe name</c> and connects to the game's pipe server.
 /// </summary>
@@ -25,7 +25,7 @@ public static class BrowserProtocol
     /// <summary>Pipe buffers: writes of small messages return without waiting for the other side to read.</summary>
     public const int PipeBufferBytes = 64 * 1024;
 
-    public const string HostFileName = "MNVTBrowserHost.exe";
+    public const string HostFileName = "BRLSBrowserHost.exe";
     public const string PipeArgument = "--pipe";
     public const string ParentArgument = "--parent";
 

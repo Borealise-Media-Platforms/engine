@@ -57,13 +57,13 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 - `Material` = `Shader` + `BlendMode` (Opaque, Alpha, Premultiplied, Additive, Multiply) + named uniforms.
 - Shaders are GLSL `#version 450 core` written GL-style: loose `uniform`s, and `in`/`out` without locations. shaderc compiles them to SPIR-V under Vulkan relaxed rules.
-- **Shader compilation is a tool.** shaderc lives in `Borealise.Engine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (MNVB507).
+- **Shader compilation is a tool.** shaderc lives in `Borealise.Engine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (BRLB507).
   - Fragment inputs are linked to vertex outputs by name.
   - Material uniforms are matched by name through SPIR-V reflection.
   - Two names are reserved: `uViewProjection` and `uTexture` (binding 0, the only texture). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
   - Storage buffers, push constants and extra samplers are rejected.
 - Compile failures throw `ShaderCompilationException` with stage `vertex` or `fragment` and the compiler log. Linking and resource problems use stage `link`.
-- Exported games ship every shader precompiled to SPIR-V in `defaultresources.mnvtpack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<application>` and are safe to delete.
+- Exported games ship every shader precompiled to SPIR-V in `defaultresources.brlspack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<application>` and are safe to delete.
 
 ## Scissor and dynamic buffers
 
@@ -74,9 +74,9 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 - The Khronos validation layer is used when it is installed (the LunarG Vulkan SDK) and requested:
   - on by default in Debug builds of the engine;
-  - forced with `--gpu-validation` (`GameWindowOptions.GraphicsValidation`) or `MNVT_VULKAN_VALIDATION=1`, and turned off with `=0`.
+  - forced with `--gpu-validation` (`GameWindowOptions.GraphicsValidation`) or `BRLS_VULKAN_VALIDATION=1`, and turned off with `=0`.
   Messages are logged (event 1102) and counted (`device.Validation`). Loader messages about third-party overlay layers are logged as warnings only.
-- `MNVT_VULKAN_DEVICE=<part of a name>` picks a GPU. Otherwise a discrete GPU wins, then the one with more device-local memory, among devices that meet the requirements.
+- `BRLS_VULKAN_DEVICE=<part of a name>` picks a GPU. Otherwise a discrete GPU wins, then the one with more device-local memory, among devices that meet the requirements.
 - GPU timing (timestamp queries), allocator statistics, memory budget, pipeline and descriptor counts, and backend facts feed the [diagnostics](../engine/diagnostics.md).
 
 ## Platform requirements

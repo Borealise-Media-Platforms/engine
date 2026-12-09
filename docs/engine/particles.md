@@ -1,10 +1,10 @@
 # Particle systems
 
-Particle systems are the `particles` [module](modules.md) (`Borealise.Engine.Particles`), available in 2D and 3D projects. A build includes the module only when a scene uses a `ParticleSystem` or the game ships a `.mnvtparticle` asset. This page covers the simulation, which is shared by both profiles. Drawing is done by `particles.2d` and `particles.3d`.
+Particle systems are the `particles` [module](modules.md) (`Borealise.Engine.Particles`), available in 2D and 3D projects. A build includes the module only when a scene uses a `ParticleSystem` or the game ships a `.brlsparticle` asset. This page covers the simulation, which is shared by both profiles. Drawing is done by `particles.2d` and `particles.3d`.
 
 | Phase | Status |
 |---|---|
-| Core: data model, lifecycle, storage, emission, bursts, shapes, curves, gradients, lifetime modules, `.mnvtparticle` | Done |
+| Core: data model, lifecycle, storage, emission, bursts, shapes, curves, gradients, lifetime modules, `.brlsparticle` | Done |
 | 2D rendering (`particles.2d`), editor inspector and preview, presets, sample `samples/Particles2D` | Done |
 | 3D rendering (`particles.3d`): billboard modes, depth, sorting; editor preview in the 3D Scene view; sample `samples/Particles3D` | Done |
 | Noise, collision (world planes), sub-emitters | Done |
@@ -34,7 +34,7 @@ bool playing = fire.IsPlaying, paused = fire.IsPaused, emitting = fire.IsEmittin
 
 - **Lifecycle:** `PlayOnAwake` plays on `Start`. `Stop()` stops emitting and lets alive particles finish; `StopEmittingAndClear` removes them too.
 - **Finishing:** a non-looping system finishes when its cycle is over and its last particle has died. It then runs its `StopAction` (none, disable or destroy the object) and raises `Stopped`.
-- **Settings:** `Settings` (`ParticleSystemSettings`) is saved with the scene. Setting `Asset` to a `.mnvtparticle` replaces it with the asset's settings when the system starts, or immediately when set at run time.
+- **Settings:** `Settings` (`ParticleSystemSettings`) is saved with the scene. Setting `Asset` to a `.brlsparticle` replaces it with the asset's settings when the system starts, or immediately when set at run time.
 
 ## Simulation
 
@@ -74,7 +74,7 @@ A sub-emitter names a child object (at any depth) with a `ParticleSystem`. On `b
 - **Inheritance:** optionally part of the particle's velocity (`inheritVelocity`) and its color (`inheritColor`).
 - **Safety:** children only, so emitters cannot form cycles. `maxEmitsPerStep` caps what one step emits, which prevents runaway chains.
 - **Recording:** events are recorded only for the kinds something uses, in a reused buffer (`ParticleSimulation.Events`).
-- **Targets:** the target system usually has `playOnAwake` off and no emission of its own. The reference is a name, so it also works inside `.mnvtparticle` assets and prefabs.
+- **Targets:** the target system usually has `playOnAwake` off and no emission of its own. The reference is a name, so it also works inside `.brlsparticle` assets and prefabs.
 
 ### Curves and gradients
 
@@ -85,7 +85,7 @@ A sub-emitter names a child object (at any depth) with a `ParticleSystem`. On `b
 `Borealise.Engine.Particles2D` draws every particle system of a 2D scene in the view's sprite batch, from a scene pass with order 210, after the sprites.
 - **Drawing:** per particle it uses the texture (a white square without one), the current color, size and rotation, and the sprite-sheet frame (a grid of `columns` x `rows`, row by row from the top-left).
 - **Stretched mode:** a particle points along its velocity and grows by `speedScale` per unit of speed.
-- **Blending:** `additive` uses an additive material on the sprite shader. A `.mnvtmat` material in `renderer.material` replaces both.
+- **Blending:** `additive` uses an additive material on the sprite shader. A `.brlsmat` material in `renderer.material` replaces both.
 - **Sorting:** particles share the batch with sprites, so they sort with them by `sortingOrder`, then by submission order. `oldestInFront` and `youngestInFront` order a system's particles by age, through reused key arrays without allocating. They batch by texture and material: one draw call per run, never one per particle.
 - **Culling and statistics:** particles outside the view are skipped. The pass counts `particles.systems`, `particles.drawn` and `particles.culled`.
 - **Spaces:** local-space particles are placed with the emitter's transform, and their size follows its scale.
@@ -126,7 +126,7 @@ The module comes with `particles` in 3D projects, as `particles.2d` does in 2D p
 - **Inspector:** a `ParticleSystem` shows, from top to bottom:
   - preview controls (play/pause, restart, stop, speed);
   - live statistics (particles and maximum, emitted, cycle time, seed, buffer memory, oldest particle, average lifetime, enabled modules);
-  - presets, and asset tools: *Save as Asset* writes `Particles/<name>.mnvtparticle` and assigns it; *Apply to Asset* and *Revert to Asset* follow once one is assigned;
+  - presets, and asset tools: *Save as Asset* writes `Particles/<name>.brlsparticle` and assigns it; *Apply to Asset* and *Revert to Asset* follow once one is assigned;
   - one section per module, with optional modules enabled by a checkbox in their header.
 - **Fields:**
   - curves are drawn as a graph with draggable keys, plus a key table (time, value, in and out tangents);
@@ -178,7 +178,7 @@ Budgets `maxParticles` (alive particles) and `particleSimulationMs` warn as othe
 - **Next step, if a game needs it:** an opt-in GPU backend per system, for systems without sub-emitters or collision events, behind the same settings, with its own GPU timing metric.
 - **Until then:** the GPU metric reports unsupported, and nothing uploads CPU particles under a GPU label.
 
-## `.mnvtparticle` assets
+## `.brlsparticle` assets
 
 JSON of `ParticleSystemSettings` with a `schemaVersion`, written and read with Newtonsoft.Json. Missing values take their defaults, and unknown fields are errors. Textures and materials are `asset:` references; nothing else references runtime objects.
 

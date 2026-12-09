@@ -8,7 +8,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class FileManagerTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("mnvt-files-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("brls-files-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 

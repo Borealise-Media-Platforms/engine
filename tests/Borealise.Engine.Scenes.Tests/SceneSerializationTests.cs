@@ -57,7 +57,7 @@ public class SceneSerializationTests
     public void RoundTrip_PreservesHierarchyValuesAndReferences()
     {
         var original = BuildScene();
-        var result = Serializer.Deserialize(Serializer.Serialize(original), "Level.mnvt");
+        var result = Serializer.Deserialize(Serializer.Serialize(original), "Level.brls");
         Assert.Empty(result.Diagnostics);
 
         var scene = result.Scene;
@@ -100,7 +100,7 @@ public class SceneSerializationTests
         Assert.True(effects.IsNeutral);
         (effects.Saturation, effects.Brightness, effects.Contrast, effects.Vignette, effects.Tint) = (0f, 1.5f, 9f, 0.4f, Color.Cyan);
 
-        var result = Serializer.Deserialize(Serializer.Serialize(scene), "Graded.mnvt");
+        var result = Serializer.Deserialize(Serializer.Serialize(scene), "Graded.brls");
 
         Assert.Empty(result.Diagnostics);
         var loaded = result.Scene.Find("Camera")!.GetComponent<PostProcess2D>()!;
@@ -229,7 +229,7 @@ public class SceneSerializationTests
     [InlineData("""{ "schemaVersion": 1 }""")]
     [InlineData("""{ "schemaVersion": 2, "gameObjects": [], "gameObjects": [] }""")]
     public void UnreadableDocuments_Throw(string json) =>
-        Assert.Throws<SerializationException>(() => Serializer.Deserialize(json, "bad.mnvt"));
+        Assert.Throws<SerializationException>(() => Serializer.Deserialize(json, "bad.brls"));
 
     [Fact]
     public void TypeNamesInData_AreNeverInstantiated()

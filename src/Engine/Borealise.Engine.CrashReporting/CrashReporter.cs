@@ -46,7 +46,7 @@ public enum CrashKind
 }
 
 /// <summary>
-/// Unity-style crash reporting with a separate crash handler, <c>MNVTCrashHandler.exe</c> next to the executable.
+/// Unity-style crash reporting with a separate crash handler, <c>BRLSCrashHandler.exe</c> next to the executable.
 /// <see cref="Run"/>, called first in <c>Main</c>:
 /// <list type="bullet">
 /// <item>in the process the user started, starts the handler and ends (returns an exit code). The handler starts the
@@ -58,7 +58,7 @@ public enum CrashKind
 /// Native crashes, fail-fast and stack overflows are dumped by createdump. After a crash the handler collects the
 /// dump, the exception, the log and system facts into a report folder and shows a small window while it does.
 /// Off (the game runs in the first process) with a debugger attached, <c>--no-crash-reporter</c>,
-/// <c>MNVT_CRASH_REPORTER=0</c>, or without the handler executable.
+/// <c>BRLS_CRASH_REPORTER=0</c>, or without the handler executable.
 /// </summary>
 public static partial class CrashReporter
 {

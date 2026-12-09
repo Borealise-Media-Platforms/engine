@@ -10,7 +10,7 @@ namespace Borealise.Engine.Runtime.Tests;
 
 public sealed class LoggingSettingsTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-logging-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-logging-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

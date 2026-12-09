@@ -96,7 +96,7 @@ public sealed class DesignGallery : Component
     {
         if (Input.GetKeyDown(Key.F1))
         {
-            SceneManager.LoadScene("Scenes/Main.mnvt");
+            SceneManager.LoadScene("Scenes/Main.brls");
         }
     }
 

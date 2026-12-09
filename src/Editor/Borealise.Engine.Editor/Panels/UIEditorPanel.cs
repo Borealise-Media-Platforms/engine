@@ -17,7 +17,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// Edits a UI layout (<c>.mnvtui</c>):
+/// Edits a UI layout (<c>.brlsui</c>):
 /// <list type="bullet">
 /// <item>the element tree, with add, duplicate, delete and reorder;</item>
 /// <item>a live preview, drawn with the game UI renderer at a chosen resolution (click to select);</item>
@@ -127,7 +127,7 @@ internal sealed partial class UIEditorPanel : IDisposable
 
         if (_document is not { } document)
         {
-            Gui.Muted("Double-click a .mnvtui layout in the Project panel, or right-click a folder there: Create > UI Layout.");
+            Gui.Muted("Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.");
             ImGui.End();
             return;
         }

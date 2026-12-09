@@ -35,7 +35,7 @@ public sealed class EditorPreferences
     /// <summary>Arguments of a custom editor: <c>{file}</c>, <c>{line}</c>, <c>{column}</c> and <c>{project}</c> are replaced (quote them yourself).</summary>
     public string CustomEditorArguments { get; set; } = "\"{file}\"";
 
-    /// <summary>Double-clicking a script (C#, .mnvts) opens it in the external editor instead of the Script Editor.</summary>
+    /// <summary>Double-clicking a script (C#, .brlss) opens it in the external editor instead of the Script Editor.</summary>
     public bool OpenScriptsExternally { get; set; }
 
     /// <summary>The saved preferences, or defaults when there are none or the file is unreadable.</summary>

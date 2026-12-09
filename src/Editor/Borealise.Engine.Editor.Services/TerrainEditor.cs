@@ -58,7 +58,7 @@ public enum TerrainModifiers
 /// Edits a <see cref="WorldTerrain"/>'s world in the Scene view, as TerrainHeaven's tools do: placing elements (spline
 /// elements by drag, snapping and connecting to free nodes), selecting and dragging nodes, the height, texture,
 /// foliage and prop brushes. UI-free: the Scene view passes rays in world space and a projection for node picking.
-/// Every finished action is recorded in <see cref="History"/> and saved to the <c>.mnvtterrain</c> file at once, so
+/// Every finished action is recorded in <see cref="History"/> and saved to the <c>.brlsterrain</c> file at once, so
 /// the asset on disk always matches what is shown.
 /// </summary>
 public sealed partial class TerrainEditor(ILogger logger)
@@ -85,7 +85,7 @@ public sealed partial class TerrainEditor(ILogger logger)
 
     public TerrainHistory? History { get; private set; }
 
-    /// <summary>The <c>.mnvtterrain</c> file being edited.</summary>
+    /// <summary>The <c>.brlsterrain</c> file being edited.</summary>
     public string? FilePath { get; private set; }
 
     public TerrainTool Tool

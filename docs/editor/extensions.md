@@ -6,7 +6,7 @@ and upload content) instead of a separate program.
 
 ## The editor project
 
-`scripts.editorProject` in the `.mnvtproj` names a C# class library next to the game scripts:
+`scripts.editorProject` in the `.brlsproj` names a C# class library next to the game scripts:
 
 ```json
 "scripts": {
@@ -22,7 +22,7 @@ the scripts do). It may reference anything else it needs (HTTP contracts, say); 
   into `Library/EditorAssemblies`, and watches both folders: editing either reloads both.
 - **Loading.** The game code loads as usual; the editor assembly loads into the same collectible generation, so it
   sees the game's types (`ComponentInspector<Health>`) and unloads with them. Its components are not registered.
-- **Never shipped.** Exports, `mnvt run` and the Player build `scripts.project` only (`ScriptProject.For`), so the
+- **Never shipped.** Exports, `brls run` and the Player build `scripts.project` only (`ScriptProject.For`), so the
   editor code and what it references never reach a game.
 - A project without `editorProject` works as before. Importing an [editor package](packages.md) with editor code
   creates one.

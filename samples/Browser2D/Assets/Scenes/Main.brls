@@ -237,7 +237,7 @@
           "id": "b0000000-0000-0000-0000-000000000202",
           "enabled": true,
           "data": {
-            "url": "mnvt://game/hud.html",
+            "url": "brls://game/hud.html",
             "pageWidth": 400,
             "pageHeight": 160,
             "transparent": true,

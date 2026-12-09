@@ -87,7 +87,7 @@ public sealed class BrowserModule : IEngineModule, ISceneIntegration, IRenderInt
         _service = null;
     }
 
-    /// <summary>mnvt://game/ reads: only paths under Web/ reach here (<see cref="BrowserHosting.BrowserSecurityPolicy.TryGetGameAssetPath"/>).</summary>
+    /// <summary>brls://game/ reads: only paths under Web/ reach here (<see cref="BrowserHosting.BrowserSecurityPolicy.TryGetGameAssetPath"/>).</summary>
     private byte[]? ReadWebFile(string path)
     {
         if (!path.StartsWith(BrowserHosting.BrowserSecurityPolicy.GameWebRoot, StringComparison.Ordinal))

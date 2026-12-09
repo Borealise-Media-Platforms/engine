@@ -42,7 +42,7 @@ public sealed record ContentPackage(string File, string Kind, [property: JsonIgn
 
 /// <summary>
 /// Layout of an exported game and its build manifest, <c>&lt;Game&gt;_Data/package.json</c>: what was built, how, the
-/// identity of every content package and a hash of every file in the game folder. Written by <c>mnvt build</c> and
+/// identity of every content package and a hash of every file in the game folder. Written by <c>brls build</c> and
 /// signed (<see cref="SignatureFile"/>); the game verifies the signature with the public key compiled into it, then
 /// opens exactly the packages listed, refusing any whose identity differs. Contains no timestamps or machine paths.
 /// <code>
@@ -50,14 +50,14 @@ public sealed record ContentPackage(string File, string Kind, [property: JsonIgn
 /// Dependencies/Managed   engine and package assemblies
 /// Dependencies/Native    native libraries (glfw3.dll, soft_oal.dll, vma.dll)
 /// Dependencies/Runtime   private .NET runtime (host/fxr, shared/Microsoft.NETCore.App)
-/// Game_Data/globals.mnvtpack           runtime configuration, asset index, C# game code
-/// Game_Data/defaultresources.mnvtpack  engine-generated resources: precompiled shaders
-/// Game_Data/level0.mnvtpack ...        one per scene (level0 = startup scene): the scene and assets only it uses
-/// Game_Data/sharedassets.mnvtpack      assets used by several scenes
-/// Game_Data/resources.mnvtpack         assets no scene references (loaded by path or GUID)
+/// Game_Data/globals.brlspack           runtime configuration, asset index, C# game code
+/// Game_Data/defaultresources.brlspack  engine-generated resources: precompiled shaders
+/// Game_Data/level0.brlspack ...        one per scene (level0 = startup scene): the scene and assets only it uses
+/// Game_Data/sharedassets.brlspack      assets used by several scenes
+/// Game_Data/resources.brlspack         assets no scene references (loaded by path or GUID)
 /// Game_Data/package.json, package.sig  build manifest and its signature
 /// </code>
-/// Packages are <c>.mnvtpack</c> files (Borealise.Engine.IO.Packages); every file lives in exactly one.
+/// Packages are <c>.brlspack</c> files (Borealise.Engine.IO.Packages); every file lives in exactly one.
 /// </summary>
 public sealed partial class GamePackage
 {
@@ -66,7 +66,7 @@ public sealed partial class GamePackage
     /// <summary>Detached signature of <see cref="ManifestFile"/>: base64 of an ECDSA P-256 / SHA-256 signature of its exact bytes.</summary>
     public const string SignatureFile = "package.sig";
 
-    public const string PackageExtension = ".mnvtpack";
+    public const string PackageExtension = ".brlspack";
     public const string GlobalsPackage = "globals" + PackageExtension;
     public const string DefaultResourcesPackage = "defaultresources" + PackageExtension;
     public const string SharedAssetsPackage = "sharedassets" + PackageExtension;
@@ -83,7 +83,7 @@ public sealed partial class GamePackage
     /// <summary>Assembly metadata key of the game host that carries the public key packages and the manifest must be signed with (hex SubjectPublicKeyInfo).</summary>
     public const string VerificationKeyMetadata = "Borealise.Engine.PackageVerificationKey";
 
-    /// <summary>2: .mnvtpack packages with identities, build id, signed manifest. Version 1 (.mnvtpak archives) is no longer readable: rebuild.</summary>
+    /// <summary>2: .brlspack packages with identities, build id, signed manifest. Version 1 (.brlspak archives) is no longer readable: rebuild.</summary>
     public const int CurrentSchemaVersion = 2;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -212,7 +212,7 @@ public sealed partial class GamePackage
             }
 
             new JsonMigrationPipeline(CurrentSchemaVersion).Migrate(document, diagnostics);
-            var package = document.ToObject<GamePackage>(MnvtJson.CreateSerializer()) ?? throw new InvalidDataException("Manifest is empty.");
+            var package = document.ToObject<GamePackage>(BrlsJson.CreateSerializer()) ?? throw new InvalidDataException("Manifest is empty.");
             if (package.ScriptsAssembly is { } scripts)
             {
                 AssetPaths.Canonical(scripts); // refuses absolute or escaping paths
@@ -253,7 +253,7 @@ public sealed partial class GamePackage
     public void Save(string dataDirectory, PackageSigningKey? signer = null)
     {
         Files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
-        var bytes = System.Text.Encoding.UTF8.GetBytes(JObject.FromObject(this, MnvtJson.CreateSerializer()).ToString(Formatting.Indented));
+        var bytes = System.Text.Encoding.UTF8.GetBytes(JObject.FromObject(this, BrlsJson.CreateSerializer()).ToString(Formatting.Indented));
         File.WriteAllBytes(Path.Combine(dataDirectory, ManifestFile), bytes);
         if (signer is not null)
         {

@@ -17,7 +17,7 @@ public sealed class BrowserHostTestGroup
 }
 
 /// <summary>
-/// End to end through MNVTBrowserHost.exe and Chromium: pixels, JavaScript, the bridge, input, security and crash
+/// End to end through BRLSBrowserHost.exe and Chromium: pixels, JavaScript, the bridge, input, security and crash
 /// recovery. Skipped when the host is not built (it is built with this project).
 /// </summary>
 [Collection(BrowserHostTestGroup.Name)]
@@ -31,7 +31,7 @@ public sealed class BrowserHostTests : IDisposable
     {
         if (!OperatingSystem.IsWindows() || BrowserService.FindHost() is null)
         {
-            Assert.Skip("MNVTBrowserHost.exe is not built (src/Engine/Borealise.Engine.Browser.Host).");
+            Assert.Skip("BRLSBrowserHost.exe is not built (src/Engine/Borealise.Engine.Browser.Host).");
         }
 
         _service = new BrowserService(NullLogger.Instance, new BrowserServiceOptions { Gpu = false });
@@ -104,7 +104,7 @@ public sealed class BrowserHostTests : IDisposable
         Assert.Equal(5, messages.Single(m => m.Name == "sum").DataAs<int>());
         Assert.Contains("missing", messages.Single(m => m.Name == "rejected").DataAs<string>(), StringComparison.Ordinal);
         Assert.Contains("logged", logs);
-        Assert.All(messages, m => Assert.StartsWith("mnvt://inline/", m.Origin, StringComparison.Ordinal));
+        Assert.All(messages, m => Assert.StartsWith("brls://inline/", m.Origin, StringComparison.Ordinal));
 
         browser.PostMessage("ping", new { n = 41 });
         Assert.True(Pump(() => messages.Any(m => m.Name == "pong")));
@@ -138,7 +138,7 @@ public sealed class BrowserHostTests : IDisposable
     public void Popups_AreBlocked()
     {
         // A popup opened from a click (Chromium's own blocker stops the ones without a user gesture).
-        using var browser = Open("<button style='position:absolute;inset:0' onclick=\"window.open('mnvt://game/x.html')\">x</button>", profile: BrowserSecurityProfile.TrustedLocal);
+        using var browser = Open("<button style='position:absolute;inset:0' onclick=\"window.open('brls://game/x.html')\">x</button>", profile: BrowserSecurityProfile.TrustedLocal);
         var blocked = new List<string>();
         browser.Blocked += (what, _) => blocked.Add(what);
         browser.SendMouseButton(10, 10, BrowserMouseButton.Left, released: false);
@@ -181,10 +181,10 @@ public sealed class BrowserHostTests : IDisposable
             asked.Add(path);
             return path == "Web/index.html" ? Encoding.UTF8.GetBytes("<title>From assets</title><script src='app.js'></script>") : path == "Web/app.js" ? "document.title += ' + js';"u8.ToArray() : null;
         };
-        using var browser = _service.Create(new BrowserOptions { Url = "mnvt://game/index.html", Width = 32, Height = 32, Profile = BrowserSecurityProfile.TrustedLocal });
+        using var browser = _service.Create(new BrowserOptions { Url = "brls://game/index.html", Width = 32, Height = 32, Profile = BrowserSecurityProfile.TrustedLocal });
         var loaded = new List<(string Url, int Status)>();
         browser.LoadCompleted += (url, status) => loaded.Add((url, status));
-        Assert.True(Pump(() => loaded.Any(l => l.Url.StartsWith("mnvt://game/", StringComparison.Ordinal))), Describe(loaded));
+        Assert.True(Pump(() => loaded.Any(l => l.Url.StartsWith("brls://game/", StringComparison.Ordinal))), Describe(loaded));
         Assert.Equal(200, loaded.Last().Status);
         Assert.Equal("From assets + js", Await(browser.ExecuteJavaScriptAsync("document.title"))!.Value<string>());
         Assert.All(asked, p => Assert.StartsWith("Web/", p, StringComparison.Ordinal));
@@ -197,7 +197,7 @@ public sealed class BrowserHostTests : IDisposable
         using var browser = Open("<title>remote</title>", profile: BrowserSecurityProfile.RemoteWeb);
         var blocked = new List<string>();
         browser.Blocked += (_, url) => blocked.Add(url);
-        browser.Navigate("mnvt://game/index.html");
+        browser.Navigate("brls://game/index.html");
         Assert.True(Pump(() => blocked.Count > 0));
         Assert.Equal("remote", Await(browser.ExecuteJavaScriptAsync("document.title"))?.Value<string>());
     }

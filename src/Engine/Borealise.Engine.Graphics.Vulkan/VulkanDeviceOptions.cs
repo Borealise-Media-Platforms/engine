@@ -11,7 +11,7 @@ public sealed record VulkanDeviceOptions
 
     /// <summary>
     /// Khronos validation layer. Null: on in Debug builds of the engine when the layer is installed. The environment
-    /// variable <c>MNVT_VULKAN_VALIDATION</c> (1/0) overrides both.
+    /// variable <c>BRLS_VULKAN_VALIDATION</c> (1/0) overrides both.
     /// </summary>
     public bool? Validation { get; init; }
 
@@ -21,7 +21,7 @@ public sealed record VulkanDeviceOptions
     /// <summary>Directory for compiled SPIR-V; null keeps it in memory only.</summary>
     public string? ShaderCacheDirectory { get; init; }
 
-    /// <summary>Part of a GPU name to prefer (case-insensitive), e.g. "Intel". Environment variable <c>MNVT_VULKAN_DEVICE</c> overrides it.</summary>
+    /// <summary>Part of a GPU name to prefer (case-insensitive), e.g. "Intel". Environment variable <c>BRLS_VULKAN_DEVICE</c> overrides it.</summary>
     public string? PreferredDevice { get; init; }
 
     public string ApplicationName { get; init; } = "Borealise.Engine";
@@ -67,7 +67,7 @@ public sealed record VulkanDeviceOptions
 
     internal (bool Enabled, bool Explicit) ResolveValidation()
     {
-        switch (Environment.GetEnvironmentVariable("MNVT_VULKAN_VALIDATION")?.Trim().ToUpperInvariant())
+        switch (Environment.GetEnvironmentVariable("BRLS_VULKAN_VALIDATION")?.Trim().ToUpperInvariant())
         {
             case "1" or "TRUE" or "ON":
                 return (true, true);
@@ -87,5 +87,5 @@ public sealed record VulkanDeviceOptions
     }
 
     internal string? ResolvePreferredDevice() =>
-        Environment.GetEnvironmentVariable("MNVT_VULKAN_DEVICE") is { Length: > 0 } fromEnvironment ? fromEnvironment : PreferredDevice;
+        Environment.GetEnvironmentVariable("BRLS_VULKAN_DEVICE") is { Length: > 0 } fromEnvironment ? fromEnvironment : PreferredDevice;
 }

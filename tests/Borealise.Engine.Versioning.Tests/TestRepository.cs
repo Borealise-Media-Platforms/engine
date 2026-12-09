@@ -13,7 +13,7 @@ public sealed class TestRepository : IDisposable
 
     public TestRepository(int commits = 3, string config = DefaultConfig, bool git = true)
     {
-        Root = Directory.CreateTempSubdirectory("mnvt-version-").FullName;
+        Root = Directory.CreateTempSubdirectory("brls-version-").FullName;
         Directory.CreateDirectory(Path.Combine(Root, "eng"));
         File.WriteAllText(Path.Combine(Root, "eng", "version.json"), config);
         File.WriteAllText(Path.Combine(Root, ".gitignore"), "state/\n");
@@ -36,7 +36,7 @@ public sealed class TestRepository : IDisposable
     /// <summary>An environment with only the given variables (the test process's own CI variables must not leak in).</summary>
     public Func<string, string?> Environment(params (string Name, string Value)[] variables)
     {
-        var all = variables.Append(("MNVT_BUILD_STATE_DIR", State)).ToDictionary(v => v.Item1, v => v.Item2, StringComparer.Ordinal);
+        var all = variables.Append(("BRLS_BUILD_STATE_DIR", State)).ToDictionary(v => v.Item1, v => v.Item2, StringComparer.Ordinal);
         return name => all.GetValueOrDefault(name);
     }
 

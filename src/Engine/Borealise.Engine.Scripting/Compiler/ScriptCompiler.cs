@@ -27,7 +27,7 @@ public sealed record CompileResult(CompiledScript? Script, IReadOnlyList<Diagnos
     public IEnumerable<Diagnostic> Errors => Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error);
 }
 
-/// <summary>Compiles <c>.mnvts</c> source to <see cref="CompiledScript"/> bytecode.</summary>
+/// <summary>Compiles <c>.brlss</c> source to <see cref="CompiledScript"/> bytecode.</summary>
 public static class ScriptCompiler
 {
     public static CompileResult Compile(string text, string sourceName, CompileOptions? options = null)

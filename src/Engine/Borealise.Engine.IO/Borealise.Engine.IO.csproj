@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Virtual file system and the .mnvtpack package format (docs/architecture/virtual-filesystem.md). Foundation library:
+    Virtual file system and the .brlspack package format (docs/architecture/virtual-filesystem.md). Foundation library:
     no engine references. Compression codecs are pure managed (AOT-compatible); cryptography is the BCL's.
   -->
   <PropertyGroup>

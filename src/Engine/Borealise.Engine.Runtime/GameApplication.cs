@@ -25,7 +25,7 @@ public static partial class GameApplication
     /// <summary>
     /// Runs a project. Arguments: <c>[project path] [--frames N] [--screenshot file.png] [--gpu-validation] [--profile report.txt]
     /// [--overlay] [--no-diagnostics]</c> (<c>--overlay</c> shows the debug HUD from the start).
-    /// Without a path, the single .mnvtproj next to the executable is used.
+    /// Without a path, the single .brlsproj next to the executable is used.
     /// </summary>
     /// <param name="prepareComponents">Registers game components (e.g. loads compiled scripts); returning false aborts startup.</param>
     /// <param name="content">Content of an exported game; its runtime configuration is read from it and a path argument is ignored.</param>
@@ -60,7 +60,7 @@ public static partial class GameApplication
 
         try
         {
-            // A project from before profiles plays with its inferred profile; the editor or `mnvt migrate` saves it.
+            // A project from before profiles plays with its inferred profile; the editor or `brls migrate` saves it.
             if (ProjectProfileMigration.Resolve(project) is { Inference: { } inference } resolution)
             {
                 LogProfileInferred(logger, Modules.ProjectProfiles.DisplayName(resolution.Profile), inference.Describe());
@@ -264,7 +264,7 @@ public static partial class GameApplication
     [LoggerMessage(EventId = 3206, Level = LogLevel.Error, Message = "Modules failed to shut down")]
     private static partial void LogModulesShutdownFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 3204, Level = LogLevel.Warning, Message = "The project has no profile; running as {Profile}. {Reason} Save it with `mnvt migrate` or the editor")]
+    [LoggerMessage(EventId = 3204, Level = LogLevel.Warning, Message = "The project has no profile; running as {Profile}. {Reason} Save it with `brls migrate` or the editor")]
     private static partial void LogProfileInferred(ILogger logger, string profile, string reason);
 
     [LoggerMessage(EventId = 3200, Level = LogLevel.Critical, Message = "Game could not start")]

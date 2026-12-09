@@ -14,7 +14,7 @@ using Borealise.Engine.Graphics.Vulkan.ShaderCompilation;
 namespace Borealise.Engine.CLI;
 
 /// <summary>
-/// <c>mnvt</c> commands. Each command only parses arguments and reports results; project creation, build
+/// <c>brls</c> commands. Each command only parses arguments and reports results; project creation, build
 /// orchestration, packaging and validation live in Borealise.Engine.Build.
 /// </summary>
 public static class Cli
@@ -24,14 +24,14 @@ public static class Cli
     public const int UsageError = 64;
 
     public const string Usage = """
-        Usage: mnvt <command> [options]
+        Usage: brls <command> [options]
 
           --version             The engine build: version, commit, build id, date, configuration
           version [--json] [--verbose]
                                 The same as --version; --json: complete metadata; --verbose: also the build host and what
                                 the next build of this engine tree would get (eng/version.json, Git state, build counter)
           new <Name> --profile 2d|3d [--template <id>] [--path <parent folder>]
-                                Create a 2D or 3D project (Empty 2D / Empty 3D, or a template of that profile; see `mnvt new --list`)
+                                Create a 2D or 3D project (Empty 2D / Empty 3D, or a template of that profile; see `brls new --list`)
           sln <project>           Write a Visual Studio solution (.sln) for the project, so it opens from a double-click
           modules list [project]  Engine modules: profiles, activation, dependencies (and their status in the project)
           modules validate <project>
@@ -50,16 +50,16 @@ public static class Cli
                           [--output folder] [--signing-key key.pem] [--run [frames]]
                           [--obfuscate [--obfuscate-scheme letters|unicode]]
                                 Export a standalone game (default: the "release" profile into Builds/<profile>)
-                                --obfuscate renames the game's code (JIT exports; seed: MNVT_OBFUSCATION_SEED)
+                                --obfuscate renames the game's code (JIT exports; seed: BRLS_OBFUSCATION_SEED)
           package build <project> [--profile name] [--configuration ...] [--output folder] [--signing-key key.pem]
-                                Build only the content packages (.mnvtpack) and their signed manifest
-          package inspect <file.mnvtpack> [--project <project>] [--entries]
+                                Build only the content packages (.brlspack) and their signed manifest
+          package inspect <file.brlspack> [--project <project>] [--entries]
                                 Header, signature, encryption and contents of a package
-          package verify <file.mnvtpack | exported game> [--project <project>] [--trust key.pem]
+          package verify <file.brlspack | exported game> [--project <project>] [--trust key.pem]
                                 Check signatures and every chunk of a package (or validate a whole game)
           package analyze <project> [--profile name]
                                 What each package of a build would hold: sizes, duplicates, stripped assets
-          package extract <file.mnvtpack> --output <folder> [--project <project>]
+          package extract <file.brlspack> --output <folder> [--project <project>]
                                 Developer tool: write a package's files to a folder (not an editable project)
           package keys <project> [--rotate] [--new-signing-key key.pem]
                                 Show the project's encryption key and signing keys; rotate the key; create a release signing key
@@ -67,19 +67,19 @@ public static class Cli
                                 Package one folder's assets as DLC for <Game>_Data/DLC (own key with --separate-key, for a server)
                                 --obfuscate renames the DLC's own code (JIT DLC; the DLC must target the engine API, not the game's renamed script types)
           package bundle <project> --root <Assets/...prefab> --kind <kind> --name <Name> [--provided folder,...] [--allow type,...] [--output dir]
-                                Package a prefab and what it references as a content bundle (.mnvtbundle: no code, loaded at run time)
+                                Package a prefab and what it references as a content bundle (.brlsbundle: no code, loaded at run time)
                                 --provided: folders whose assets the game already ships (an SDK's shared assets): referenced, not packaged
-                                --allow: asset types the game accepts beyond plain data (CilAssembly: sandboxed scripts); never .mnvts
-          package editor <folder> --name <Name> --version <v> [--description text] [--output file.mnvtbundle]
-                                Package a kit for the editor (.mnvtbundle of kind mnvt.package): the folder's Assets/<Name>, Scripts/<Name>, Editor/<Name>
-          package import <project> --file <package.mnvtbundle>
+                                --allow: asset types the game accepts beyond plain data (CilAssembly: sandboxed scripts); never .brlss
+          package editor <folder> --name <Name> --version <v> [--description text] [--output file.brlsbundle]
+                                Package a kit for the editor (.brlsbundle of kind brls.package): the folder's Assets/<Name>, Scripts/<Name>, Editor/<Name>
+          package import <project> --file <package.brlsbundle>
                                 Import an editor package into a project (its C# code runs in the editor: only packages you trust)
           package benchmark <exported game> [--project <project>] [--no-repack]
                                 Read times from the packages against the same files on disk, and each compression profile
           validate <project | exported game folder> [--run [frames]]
                                 Check a project, or an exported game, without building
 
-        <project> is a .mnvtproj file or the folder containing it.
+        <project> is a .brlsproj file or the folder containing it.
         """;
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, ILoggerFactory loggerFactory, CancellationToken cancellationToken = default)
@@ -182,7 +182,7 @@ public static class Cli
         var target = Path.GetFullPath(Path.Combine(command.Value("--path") ?? ".", name));
         var file = ProjectTemplates.Create(template, name, target, engineRoot);
         var solution = SolutionFile.Write(target);
-        output.WriteLine($"Created {template.Profile.DisplayName()} project {file} from '{template.Id}'.\nOpen {Path.GetFileName(solution)} in Visual Studio, or: mnvt run \"{target}\"  or  mnvt editor \"{target}\"");
+        output.WriteLine($"Created {template.Profile.DisplayName()} project {file} from '{template.Id}'.\nOpen {Path.GetFileName(solution)} in Visual Studio, or: brls run \"{target}\"  or  brls editor \"{target}\"");
         return Ok;
     }
 
@@ -201,7 +201,7 @@ public static class Cli
 
     private static int ModulesCommand(CommandLine command, TextWriter output)
     {
-        var verb = command.Positional.Count > 0 ? command.Positional[0] : throw new FormatException("Use: mnvt modules list [project] | validate <project> | graph <project>.");
+        var verb = command.Positional.Count > 0 ? command.Positional[0] : throw new FormatException("Use: brls modules list [project] | validate <project> | graph <project>.");
         if (verb is not ("list" or "validate" or "graph"))
         {
             throw new FormatException($"Unknown modules command '{verb}'; use list, validate or graph.");
@@ -211,7 +211,7 @@ public static class Cli
         {
             1 when verb == "list" => null,
             2 => command.Positional[1],
-            _ => throw new FormatException(verb == "list" ? "Use: mnvt modules list [project]." : $"Use: mnvt modules {verb} <project>."),
+            _ => throw new FormatException(verb == "list" ? "Use: brls modules list [project]." : $"Use: brls modules {verb} <project>."),
         };
 
         var catalog = ModuleCatalog.Builtin;
@@ -318,7 +318,7 @@ public static class Cli
             ScriptingBackend = command.Value("--scripting-backend"),
             TestRunFrames = command.Has("--run") ? command.Int("--run", 120) : null,
             SigningKey = command.Value("--signing-key"),
-            // JIT exports only: renames the game's classes and hides strings. Seed from MNVT_OBFUSCATION_SEED.
+            // JIT exports only: renames the game's classes and hides strings. Seed from BRLS_OBFUSCATION_SEED.
             Obfuscation = command.Has("--obfuscate") ? new ObfuscationSettings { Scheme = command.Value("--obfuscate-scheme") ?? "letters" } : null,
         };
         var result = await new GameBuilder(loggerFactory.CreateLogger("Build")).BuildAsync(command.Single("project"), options, cancellationToken).ConfigureAwait(false);
@@ -367,7 +367,7 @@ public static class Cli
         {
             if (command.Has("--run"))
             {
-                throw new FormatException("--run applies to exported games; use `mnvt run` for projects.");
+                throw new FormatException("--run applies to exported games; use `brls run` for projects.");
             }
 
             diagnostics = [.. await new GameBuilder(loggerFactory.CreateLogger("Validate")).ValidateProjectAsync(target, cancellationToken).ConfigureAwait(false)];

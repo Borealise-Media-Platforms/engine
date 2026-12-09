@@ -11,7 +11,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class ProjectToolsTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-tools-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-tools-").FullName;
 
     public void Dispose()
     {
@@ -34,7 +34,7 @@ public sealed class ProjectToolsTests : IDisposable
 
         string Project(string name)
         {
-            var path = Path.Combine(_root, name, name + ".mnvtproj");
+            var path = Path.Combine(_root, name, name + ".brlsproj");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, "{}");
             return path;

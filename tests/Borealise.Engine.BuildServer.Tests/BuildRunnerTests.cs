@@ -9,7 +9,7 @@ namespace Borealise.Engine.BuildServer.Tests;
 public sealed class BuildRunnerTests : IDisposable
 {
     private const string Commit = "0123456789abcdef0123456789abcdef01234567";
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-build-server-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-build-server-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -37,9 +37,9 @@ public sealed class BuildRunnerTests : IDisposable
         Assert.Contains(processes.Commands, c => c.File == "git" && c.Arguments.SequenceEqual(["checkout", "--force", "--detach", Commit]));
         Assert.Single(processes.Commands, c => c.File == "dotnet" && c.Arguments[0] == "build"); // the CLI, once
         var builds = processes.Commands.Where(c => c.File == "dotnet" && c.Arguments.Contains("--profile")).ToList();
-        Assert.All(builds, b => Assert.EndsWith("mnvt.dll", b.Arguments[0], StringComparison.Ordinal));
-        Assert.All(builds, b => Assert.Equal(("true", "1764921600", "1"), (b.Environment["MNVT_REPRODUCIBLE"], b.Environment["SOURCE_DATE_EPOCH"], b.Environment["MNVT_BUILD_NUMBER"])));
-        Assert.All(builds, b => Assert.Equal(Path.Combine(_root, "src", "Engine"), b.Environment["MNVT_ENGINE_ROOT"]));
+        Assert.All(builds, b => Assert.EndsWith("brls.dll", b.Arguments[0], StringComparison.Ordinal));
+        Assert.All(builds, b => Assert.Equal(("true", "1764921600", "1"), (b.Environment["BRLS_REPRODUCIBLE"], b.Environment["SOURCE_DATE_EPOCH"], b.Environment["BRLS_BUILD_NUMBER"])));
+        Assert.All(builds, b => Assert.Equal(Path.Combine(_root, "src", "Engine"), b.Environment["BRLS_ENGINE_ROOT"]));
         Assert.Equal(["web", "linux"], builds.Select(b => b.Arguments[b.Arguments.ToList().IndexOf("--profile") + 1]));
         Assert.All(job.Profiles, p => Assert.Equal((BuildState.Succeeded, "1.2.3.4"), (p.State, p.Version)));
         using (var zip = ZipFile.OpenRead(Path.Combine(store.Folder(job.Id), "web.zip")))
@@ -48,7 +48,7 @@ public sealed class BuildRunnerTests : IDisposable
         }
 
         var hook = Assert.Single(processes.Commands, c => c.Display == "deploy");
-        Assert.Equal(("web", "1.2.3.4", Commit), (hook.Environment["MNVT_BUILD_PROFILE"], hook.Environment["MNVT_BUILD_VERSION"], hook.Environment["MNVT_BUILD_COMMIT"]));
+        Assert.Equal(("web", "1.2.3.4", Commit), (hook.Environment["BRLS_BUILD_PROFILE"], hook.Environment["BRLS_BUILD_VERSION"], hook.Environment["BRLS_BUILD_COMMIT"]));
         Assert.False(Directory.Exists(Path.Combine(store.Folder(job.Id), "out"))); // the packages keep the builds
         Assert.Contains("$ dotnet build", File.ReadAllText(Path.Combine(store.Folder(job.Id), "log.txt")), StringComparison.Ordinal);
     }

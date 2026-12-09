@@ -22,7 +22,7 @@ namespace Borealise.Engine.Runtime.Tests;
 public sealed class EmptySceneDepthTests : IDisposable
 {
     private const int Size = 64;
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-depth-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-depth-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

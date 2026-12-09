@@ -13,7 +13,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// The Animator window: edits an animator controller (<c>.mnvtanimator</c>) as a graph, like Unity's Animator window.
+/// The Animator window: edits an animator controller (<c>.brlsanimator</c>) as a graph, like Unity's Animator window.
 /// <list type="bullet">
 /// <item>Parameters on the left: add, rename, type, default, delete.</item>
 /// <item>The graph: states as nodes (the default one orange, the playing one green during Play Mode), "Any State",
@@ -128,7 +128,7 @@ internal sealed class AnimatorEditorPanel(EditorContext context)
 
         if (_document is not { } document)
         {
-            Gui.Muted("Double-click a .mnvtanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.");
+            Gui.Muted("Double-click a .brlsanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.");
             ImGui.End();
             return;
         }

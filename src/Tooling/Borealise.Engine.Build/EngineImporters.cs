@@ -18,10 +18,10 @@ public static class EngineImporters
 }
 
 /// <summary>
-/// Compiles <c>.mnvts</c> scripts on import, so errors show when a script is saved rather than when the game runs.
+/// Compiles <c>.brlss</c> scripts on import, so errors show when a script is saved rather than when the game runs.
 /// Functions outside <see cref="Borealise.Engine.Scripting.Missions.StandardApi.All"/> are allowed with a warning (game code may add modules).
 /// </summary>
-public sealed class ScriptImporter() : SimpleImporter("Script", AssetTypes.Script, ".mnvts")
+public sealed class ScriptImporter() : SimpleImporter("Script", AssetTypes.Script, ".brlss")
 {
     public override int Version => 2;
 
@@ -58,7 +58,7 @@ public sealed class ScriptImporter() : SimpleImporter("Script", AssetTypes.Scrip
 }
 
 /// <summary>
-/// Terrain worlds (<c>.mnvtterrain</c>, TerrainHeaven project JSON): validates the file and records the textures and prop
+/// Terrain worlds (<c>.brlsterrain</c>, TerrainHeaven project JSON): validates the file and records the textures and prop
 /// meshes it references as dependencies (paths next to the file or from the Assets root, or <c>asset:</c> references), so
 /// builds include them. A reference that matches no asset is a warning: the terrain draws without it.
 /// </summary>
@@ -90,7 +90,7 @@ public sealed class ParticleSystemImporter() : SimpleImporter("ParticleSystem", 
     }
 }
 
-public sealed class TerrainImporter() : SimpleImporter("Terrain", AssetTypes.Terrain, ".mnvtterrain")
+public sealed class TerrainImporter() : SimpleImporter("Terrain", AssetTypes.Terrain, ".brlsterrain")
 {
     public override void Import(AssetImportContext context)
     {

@@ -12,8 +12,8 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor;
 
 /// <summary>
-/// File > Import Package... (docs/editor/packages.md): choose an editor package (<c>.mnvtbundle</c> of kind
-/// <c>mnvt.package</c>), see what it adds, replaces and removes and that its code will run here, then import it.
+/// File > Import Package... (docs/editor/packages.md): choose an editor package (<c>.brlsbundle</c> of kind
+/// <c>brls.package</c>), see what it adds, replaces and removes and that its code will run here, then import it.
 /// </summary>
 internal sealed class PackageImportDialog(EditorContext context, ScriptReloadController scripts) : IDisposable
 {
@@ -69,7 +69,7 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
 
     private void DrawChoose()
     {
-        ImGui.TextUnformatted("Package file (.mnvtbundle):");
+        ImGui.TextUnformatted("Package file (.brlsbundle):");
         ImGui.SetNextItemWidth(-90f);
         var submitted = ImGui.InputText("##package", ref _path, 1024, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();

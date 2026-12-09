@@ -15,7 +15,7 @@
     <EmbeddedResource Include="Text\Fonts\SourceSans3-Regular.ttf" LogicalName="Borealise.Engine.DefaultFont.ttf" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-logo.svg" LogicalName="Borealise.Engine.Graphics.mnvtengine-logo.svg" Link="Svg\mnvtengine-logo.svg" />
-    <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-icon.svg" LogicalName="Borealise.Engine.Graphics.mnvtengine-icon.svg" Link="Svg\mnvtengine-icon.svg" />
+    <EmbeddedResource Include="..\..\..\docs\images\brlsengine-logo.svg" LogicalName="Borealise.Engine.Graphics.brlsengine-logo.svg" Link="Svg\brlsengine-logo.svg" />
+    <EmbeddedResource Include="..\..\..\docs\images\brlsengine-icon.svg" LogicalName="Borealise.Engine.Graphics.brlsengine-icon.svg" Link="Svg\brlsengine-icon.svg" />
   </ItemGroup>
 </Project>

@@ -7,7 +7,7 @@
 | `Borealise.Engine.ECS` | `World`: entities with generations, sparse-set component pools (structs and classes), `Query<...>`, `GameSystem` + `SystemScheduler`. |
 | `Borealise.Engine.Input` | Backend-free `InputState`, `Key`, `MouseButton`, axes. Fed by `Platform`. |
 | `Borealise.Engine.Scenes` | Gameplay API in namespace `Borealise.Engine`: `Scene`, `GameObject`, `Component`, `Transform`, `SpriteRenderer`, `Camera`, `Time`, `Input`, `SceneManager`. Infrastructure in `Borealise.Engine.Scenes`: registry, serializer, `MissingComponent`. No graphics or window dependency. |
-| `Borealise.Engine.Runtime` | `GameProject` (`.mnvtproj`), `ResourceCache`, `SceneRenderer`, `GameRuntime`, `GameApplication.Run`. The graphics backend is injected by the host. |
+| `Borealise.Engine.Runtime` | `GameProject` (`.brlsproj`), `ResourceCache`, `SceneRenderer`, `GameRuntime`, `GameApplication.Run`. The graphics backend is injected by the host. |
 
 ## The hybrid ECS
 
@@ -64,7 +64,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
 - `SetParent(parent, worldPositionStays = true)` rejects cycles and parenting across scenes.
 - With a rotated parent that also has non-uniform scale, the matrix is exact, but `LossyScale` is an approximation.
 
-## Scene files (`.mnvt`, schema 3)
+## Scene files (`.brls`, schema 3)
 
 ```json
 {
@@ -98,22 +98,22 @@ Schema 2 files (2D transforms: `{x, y}` positions and scales, rotation in degree
 - **Fatal errors:** only an unreadable document throws `SerializationException`. That means malformed JSON, duplicate keys, a missing or newer `schemaVersion`, or no `gameObjects` array.
 - **Migrations:** register upgrade steps in `SceneSerializer.Migrations` (a `JsonMigrationPipeline`) when the schema changes. Each step upgrades the document by one version.
 - **Schema 1 → 2:** sprite textures change from paths to `AssetRef`s. Paths are resolved through the asset database; unknown paths are cleared with a warning.
-- **Prefabs** (`.mnvtprefab`) use the same format; see [assets](assets.md#prefabs).
+- **Prefabs** (`.brlsprefab`) use the same format; see [assets](assets.md#prefabs).
 
 ## Game projects
 
 ```text
 MyGame/
-├── MyGame.mnvtproj   { "schemaVersion": 2, "name", "profile": "2d" | "3d", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
+├── MyGame.brlsproj   { "schemaVersion": 2, "name", "profile": "2d" | "3d", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
 └── Assets/
-    ├── Scenes/Main.mnvt
+    ├── Scenes/Main.brls
     └── Textures/player.png
 ```
 
 - Asset paths are relative to `Assets/`. Absolute paths, and paths that escape `Assets/` (for example `../`), are rejected. This is a trust boundary for project files.
 - Every asset has a `.meta` file with its GUID; see [assets](assets.md). A standalone game opens the asset database read-only.
 - The project file is strict: unknown keys are errors. It is validated on load: name, [profile](project-profiles.md), timestep, window size, and that the startup scene exists.
-- **MSBuild note:** MSBuild treats any `*.*proj` file as a project. If a `.mnvtproj` sits next to the game's `.csproj`, name the `.csproj` explicitly in `dotnet build`. The solution build is unaffected.
+- **MSBuild note:** MSBuild treats any `*.*proj` file as a project. If a `.brlsproj` sits next to the game's `.csproj`, name the `.csproj` explicitly in `dotnet build`. The solution build is unaffected.
 
 ## Standalone runtime
 
@@ -127,7 +127,7 @@ return GameApplication.Run(args,
     (project, registry) => LoadScripts(project, registry)); // false aborts startup (exit code 3)
 ```
 
-- **Project discovery:** the host uses the project path argument, or else the single `.mnvtproj` next to the executable.
+- **Project discovery:** the host uses the project path argument, or else the single `.brlsproj` next to the executable.
 - **Options:** `--frames N` exits after N frames, `--screenshot file.png` saves the last frame, and `--gpu-validation` enables the Vulkan validation layer. Exit code 4 means no Vulkan 1.4 GPU or driver was found.
 - **Exit codes:** 0 ok, 1 GPU resource leak, 2 project or startup scene unreadable.
 - **Scene switching:** `SceneManager.LoadScene(path)` switches at the end of the frame. A broken target scene is logged and the current scene keeps running. The frame in which a scene switches in is drawn black. Objects that set themselves up in their first `Start`/`LateUpdate` (an avatar hidden until placed, UI built on arrival) are not shown half set up for that one frame. Without the black frame, the new scene showed through a fade overlay rebuilt in `OnMovedToScene`. The editor's Game view does the same in Play Mode (`PlayModeController.TakeFreshScene`).

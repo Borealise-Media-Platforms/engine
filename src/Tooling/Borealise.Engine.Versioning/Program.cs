@@ -5,7 +5,7 @@
 using Borealise.Engine.Versioning;
 using Newtonsoft.Json;
 
-// mnvt-version: the generator as a command, for eng/Version.proj, scripts/build.cmd and CI.
+// brls-version: the generator as a command, for eng/Version.proj, scripts/build.cmd and CI.
 //   resolve  --root <engine> --out <session folder> [--allocate] [--configuration C] [--sdk V] [--msbuild V] [--kind K]
 //   complete --root <engine> --session <session folder> --result succeeded|failed|canceled
 //   show     --root <engine> [--json]       what a development build of the current tree would get (writes nothing)
@@ -77,7 +77,7 @@ try
 }
 catch (Exception ex) when (ex is VersionConfigException or IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
 {
-    Console.Error.WriteLine($"error MNVV001: {ex.Message}");
+    Console.Error.WriteLine($"error BRLV001: {ex.Message}");
     return 1;
 }
 

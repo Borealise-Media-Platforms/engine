@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine.
 //
-// Writes the browser host's page and its one script, mnvt.<hash>.js (minified: one line), into web/dist, where
-// Borealise.Engine.WebHost publishes them from (the site's root). The host's build runs it (MnvtBundleWeb); by hand:
+// Writes the browser host's page and its one script, brls.<hash>.js (minified: one line), into web/dist, where
+// Borealise.Engine.WebHost publishes them from (the site's root). The host's build runs it (BrlsBundleWeb); by hand:
 //
 //   npm run build                bundle web/src into web/dist
 //   npm run build -- --pretty    readable, with the sources' comments, to debug in a browser
@@ -18,7 +18,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, 'src'), dist = path.join(here, 'dist');
 
 /** The site's script: its entry, the name the page source loads it by, and what stays an import (the .NET runtime). */
-const script = { entry: 'index.ts', out: 'mnvt.js', external: ['./_framework/dotnet.js'] };
+const script = { entry: 'index.ts', out: 'brls.js', external: ['./_framework/dotnet.js'] };
 
 const header = [
     '// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>',
@@ -27,13 +27,13 @@ const header = [
 ].join('\n');
 
 /**
- * The script as mnvt.<hash>.js, and the page loading it as mnvt.<hash>.js?built=<unix time>: a new script is a new
+ * The script as brls.<hash>.js, and the page loading it as brls.<hash>.js?built=<unix time>: a new script is a new
  * address, so browsers and CDNs never serve a stale one. The time is the build that first made this script, kept while
  * the script stays the same.
  */
 function outputs(minified) {
     const code = `${header}${bundle(path.join(src, script.entry), { external: script.external, minified }).trimEnd()}\n`;
-    const name = `mnvt.${crypto.createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+    const name = `brls.${crypto.createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
     const page = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
     if (!page.includes(`src="${script.out}"`)) throw new BundleError(`web/src/index.html: no <script src="${script.out}"> to point at the bundle`);
     const previous = path.join(dist, 'index.html');

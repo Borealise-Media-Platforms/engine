@@ -62,7 +62,7 @@ It records the decisions and is kept up to date as the phases land.
 | Coordinate conventions | Negative-height viewport, so clip space stays y-up like GL. Render targets are no longer flipped (`IsFlippedVertically = false`). Viewport and scissor stay bottom-left in the public API and are converted internally. Clip z of `Matrix4x4.Ortho` at z = 0 is inside Vulkan's [0, 1] | Engine-facing API and math unchanged |
 | Uploads | Staging buffers recorded into the frame's upload command buffer, submitted before the frame's draws; staging freed by deferred destruction | Correct ordering without extra queue waits. A transfer queue is not used: uploads are small and rare in a 2D engine |
 | Readback | `ReadPixels` submits the work so far, waits for that submission only and continues the frame in a new command buffer | Used by tests and screenshots, never in the normal frame loop |
-| Validation | Enabled by default in Debug builds of the engine when `VK_LAYER_KHRONOS_validation` is present; `--gpu-validation` / `MNVT_VULKAN_VALIDATION=1` force it, `=0` disables it. Messages go to `ILogger` with counts exposed for diagnostics and tests | Never required in production |
+| Validation | Enabled by default in Debug builds of the engine when `VK_LAYER_KHRONOS_validation` is present; `--gpu-validation` / `BRLS_VULKAN_VALIDATION=1` force it, `=0` disables it. Messages go to `ILogger` with counts exposed for diagnostics and tests | Never required in production |
 | Headless device | `VulkanGraphicsDevice.CreateHeadless` renders into an offscreen back buffer | GPU tests without a window or swapchain |
 | GL removal | After all hosts, tests and samples run on Vulkan and pass with validation | Spec Phase 6 |
 

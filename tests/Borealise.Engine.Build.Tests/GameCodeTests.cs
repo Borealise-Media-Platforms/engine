@@ -49,14 +49,14 @@ public sealed class GameCodeTests : IDisposable
 
     private static readonly string[] EngineAssemblies = ["Core", "Mathematics", "ECS", "Input", "Serialization", "Scenes"];
 
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-gamecode-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-gamecode-").FullName;
 
     public GameCodeTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "gameObjects": [] }""");
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "Scripts/TestGame.csproj" } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls", "scripts": { "project": "Scripts/TestGame.csproj" } }""");
 
         var engine = AppContext.BaseDirectory;
         var references = string.Join("\n", EngineAssemblies
@@ -130,7 +130,7 @@ public sealed class GameCodeTests : IDisposable
 
             public static class Late
             {
-                public static string Run() => typeof(Borealise.Engine.Serialization.MnvtJson).Assembly.GetName().Name!.Length > 0 ? "ok" : "no";
+                public static string Run() => typeof(Borealise.Engine.Serialization.BrlsJson).Assembly.GetName().Name!.Length > 0 ? "ok" : "no";
             }
             """);
         var build = await ScriptCompiler.BuildAsync(Project, TestContext.Current.CancellationToken);
@@ -279,7 +279,7 @@ public sealed class GameCodeTests : IDisposable
     [Fact]
     public void ScriptsProjectPath_MustStayInsideTheProject()
     {
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "../evil.csproj" } }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls", "scripts": { "project": "../evil.csproj" } }""");
         Assert.Throws<Serialization.SerializationException>(() => GameProject.Load(_root));
     }
 }

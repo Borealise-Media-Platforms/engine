@@ -9,7 +9,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine.UI;
 
 /// <summary>
-/// Shows a UI layout asset (<c>.mnvtui</c>, made in the editor's UI Editor) in its own context while the component is
+/// Shows a UI layout asset (<c>.brlsui</c>, made in the editor's UI Editor) in its own context while the component is
 /// active. Game code binds behaviour by action name (<c>GetComponent&lt;UIDocument&gt;().Context!.OnAction("play", ...)</c>)
 /// and data by name (<c>.Data.Set("score", score)</c>, for the layout's <c>bind</c> entries).
 /// Without a UI system in the scene (the editor's edit mode) it shows nothing.

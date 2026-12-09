@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The .mnvts gameplay language: lexer, parser, compiler, bytecode, VM. No engine, graphics or editor dependencies. -->
+  <!-- The .brlss gameplay language: lexer, parser, compiler, bytecode, VM. No engine, graphics or editor dependencies. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Borealise.Engine.Scripting.Tests" />
   </ItemGroup>

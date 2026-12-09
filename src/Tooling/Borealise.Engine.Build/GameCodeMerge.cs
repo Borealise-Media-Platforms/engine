@@ -24,7 +24,7 @@ public static class GameCodeMerge
         var host = Path.Combine(packageDirectory, executableName + ".dll");
         var managed = Path.Combine(packageDirectory, GamePackage.ManagedFolder);
         var code = Inputs(scriptsOutput, assemblyName, managed);
-        var output = Directory.CreateTempSubdirectory("mnvt-merge-").FullName;
+        var output = Directory.CreateTempSubdirectory("brls-merge-").FullName;
         var merged = Path.Combine(output, executableName + ".dll");
         var log = new RepackLog();
         try
@@ -46,7 +46,7 @@ public static class GameCodeMerge
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or BadImageFormatException or ArgumentException or NotSupportedException)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB413", $"The game's code could not be merged into {executableName}.dll: {ex.Message}{log.Errors}"));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB413", $"The game's code could not be merged into {executableName}.dll: {ex.Message}{log.Errors}"));
             File.Delete(merged); // the host stays as published
             return false;
         }

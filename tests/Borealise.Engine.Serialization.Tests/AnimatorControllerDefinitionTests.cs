@@ -20,7 +20,7 @@ public sealed class AnimatorControllerDefinitionTests
     [Fact]
     public void Parse_ReadsParametersStatesAndTransitions()
     {
-        var controller = AnimatorControllerDefinition.Parse(Locomotion, "Locomotion.mnvtanimator");
+        var controller = AnimatorControllerDefinition.Parse(Locomotion, "Locomotion.brlsanimator");
 
         Assert.Equal("Idle", controller.DefaultState);
         Assert.Equal([new AnimatorParameter("speed", AnimatorParameterType.Float, 0f), new("grounded", AnimatorParameterType.Bool, 1f), new("jump", AnimatorParameterType.Trigger, 0f), new("combo", AnimatorParameterType.Int, 2f)], controller.Parameters);
@@ -48,7 +48,7 @@ public sealed class AnimatorControllerDefinitionTests
             { "schemaVersion": 1, "parameters": { "speed": { "type": "float" }, "grounded": { "type": "bool" }, "jump": { "type": "trigger" } },
               "states": [ { "name": "Idle", "clip": "Idle" }, { "name": "Run", "clip": "Run" } ], "transitions": [ {{transition}} ] }
             """;
-        var error = Assert.Throws<SerializationException>(() => AnimatorControllerDefinition.Parse(json, "Bad.mnvtanimator"));
+        var error = Assert.Throws<SerializationException>(() => AnimatorControllerDefinition.Parse(json, "Bad.brlsanimator"));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
@@ -56,9 +56,9 @@ public sealed class AnimatorControllerDefinitionTests
     public void Parse_ReportsBadStatesAndParameters_AndCreateValidatesCodeBuiltControllers()
     {
         var error = Assert.Throws<SerializationException>(() => AnimatorControllerDefinition.Parse(
-            """{ "schemaVersion": 1, "parameters": { "x": { "type": "vector" } }, "states": [ { "name": "A", "clip": "A" }, { "name": "A", "clip": "B" } ], "defaultState": "C" }""", "Bad.mnvtanimator"));
+            """{ "schemaVersion": 1, "parameters": { "x": { "type": "vector" } }, "states": [ { "name": "A", "clip": "A" }, { "name": "A", "clip": "B" } ], "defaultState": "C" }""", "Bad.brlsanimator"));
         Assert.Contains(error.Diagnostics, d => d.Path == "parameters.x");
-        Assert.Throws<SerializationException>(() => AnimatorControllerDefinition.Parse("""{ "schemaVersion": 1, "states": [] }""", "Empty.mnvtanimator"));
+        Assert.Throws<SerializationException>(() => AnimatorControllerDefinition.Parse("""{ "schemaVersion": 1, "states": [] }""", "Empty.brlsanimator"));
 
         var duplicate = Assert.Throws<ArgumentException>(() => AnimatorControllerDefinition.Create([], [new("A", "A", 1f, true), new("A", "B", 1f, true)], []));
         Assert.Contains("Two states are named 'A'", duplicate.Message, StringComparison.Ordinal);

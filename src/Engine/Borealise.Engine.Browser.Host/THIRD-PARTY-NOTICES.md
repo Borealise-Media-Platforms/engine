@@ -1,4 +1,4 @@
-# Third-party code in MNVTBrowserHost (the embedded browser)
+# Third-party code in BRLSBrowserHost (the embedded browser)
 
 Shipped in `Dependencies/Native/Chromium` of games with the `browser` module, with the license files in `licenses/`.
 

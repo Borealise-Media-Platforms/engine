@@ -9,13 +9,13 @@ public enum ProjectFolderKind
 {
     None,
 
-    /// <summary>An editable development project (a <c>.mnvtproj</c> project file).</summary>
+    /// <summary>An editable development project (a <c>.brlsproj</c> project file).</summary>
     Project,
 
     /// <summary>An exported game: its folder, executable, data folder, or its runtime configuration (also extracted or renamed).</summary>
     ExportedGame,
 
-    /// <summary>A folder of <c>.mnvtpack</c> packages, or a package file.</summary>
+    /// <summary>A folder of <c>.brlspack</c> packages, or a package file.</summary>
     GamePackages,
 }
 
@@ -26,7 +26,7 @@ public enum ProjectFolderKind
 /// </summary>
 public sealed class NotAProjectException(string path, ProjectFolderKind kind)
     : FileNotFoundException(kind == ProjectFolderKind.GamePackages
-        ? $"'{path}' holds packaged game content (.mnvtpack), not an editable Borealise.Engine project. Open the original project folder instead."
+        ? $"'{path}' holds packaged game content (.brlspack), not an editable Borealise.Engine project. Open the original project folder instead."
         : $"'{path}' is an exported game (a game build), not an editable Borealise.Engine project. Builds contain packaged runtime content only; open the original project folder instead.", path)
 {
     public ProjectFolderKind Kind { get; } = kind;

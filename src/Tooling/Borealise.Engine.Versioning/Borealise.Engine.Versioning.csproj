@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <MnvtVersioning>false</MnvtVersioning>
+    <BrlsVersioning>false</BrlsVersioning>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" />

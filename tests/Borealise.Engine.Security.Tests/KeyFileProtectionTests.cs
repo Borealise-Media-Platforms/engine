@@ -9,7 +9,7 @@ namespace Borealise.Engine.Security.Tests;
 /// <summary>The Linux protection (a user key file), tested on any system with a key file of its own.</summary>
 public sealed class KeyFileProtectionTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("mnvt-keyfile-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("brls-keyfile-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 

@@ -1,10 +1,10 @@
 # Web export
 
-`mnvt build <project> --target web` (or `browser-wasm`) exports a 2D game as a static site. It runs in any browser
+`brls build <project> --target web` (or `browser-wasm`) exports a 2D game as a static site. It runs in any browser
 with WebGL 2 and WebAssembly, and any static web server can host it.
 
 ```bash
-scripts\mnvt.cmd build samples/Platformer --target web --output Builds/web
+scripts\brls.cmd build samples/Platformer --target web --output Builds/web
 cd Builds/web && python -m http.server 8080    # then open http://localhost:8080
 ```
 
@@ -15,30 +15,30 @@ signature, only there.
 
 ```text
 index.html     the page: a full-window canvas and a status line
-mnvt.<hash>.js the one script: the .NET start-up, the WebGL2 backend, the canvas window, audio, storage, signatures
+brls.<hash>.js the one script: the .NET start-up, the WebGL2 backend, the canvas window, audio, storage, signatures
 _framework/    .NET for WebAssembly, the engine and the game's code, trimmed
-<Game>_Data/   package.json, package.sig and the .mnvtpack packages
+<Game>_Data/   package.json, package.sig and the .brlspack packages
 ```
 
 ## The script
 
 The script is written in TypeScript in [`web/src`](../../web/src) and bundled into `web/dist` (not in git) by
-`web/bundle.mjs`, a small bundler on Babel. `Borealise.Engine.WebHost` runs it before it builds (`MnvtBundleWeb`: `npm ci`
+`web/bundle.mjs`, a small bundler on Babel. `Borealise.Engine.WebHost` runs it before it builds (`BrlsBundleWeb`: `npm ci`
 the first time, then only when `web/src` changed) and publishes `web/dist` at the site's root. Projects have no
-`wwwroot`. **Browser builds need Node.js 24 or later** (MNVB404 without it).
+`wwwroot`. **Browser builds need Node.js 24 or later** (BRLB404 without it).
 
 - **One file, one line.** The modules go one after another in one scope: dependencies first, types stripped, then
   minified by Babel's generator (no comments or spaces; names are kept, so a stack trace still reads). Two modules
   declaring the same top-level name fail the bundle instead of being renamed.
-- **One module for three callers.** The page loads `mnvt.js`, which starts .NET (`main.ts`, without a top-level await:
+- **One module for three callers.** The page loads `brls.js`, which starts .NET (`main.ts`, without a top-level await:
   .NET imports the same module while the game starts, and an import waits for the module's evaluation to end). .NET
-  then imports it as `mnvt-host`, `mnvt-web` and `mnvt-webgl` and calls one namespace each:
-  `[JSImport("webgl.flush", "mnvt-webgl")]`.
+  then imports it as `brls-host`, `brls-web` and `brls-webgl` and calls one namespace each:
+  `[JSImport("webgl.flush", "brls-webgl")]`.
 - **Worklets and workers** are modules too: `import source from './output.worklet?source'` bundles the file on its own
   and inlines its code as a string, which the page loads from a Blob.
-- **A new address per build.** The script is `mnvt.<hash>.js` (its content's SHA-256) and the page loads it as
-  `mnvt.<hash>.js?built=<unix time>`, so browsers and CDNs never serve a stale one. The time stays while the script
-  does. `main.ts` publishes its own address (`mnvtScript`) and .NET imports exactly that (`HostScript`): another
+- **A new address per build.** The script is `brls.<hash>.js` (its content's SHA-256) and the page loads it as
+  `brls.<hash>.js?built=<unix time>`, so browsers and CDNs never serve a stale one. The time stays while the script
+  does. `main.ts` publishes its own address (`brlsScript`) and .NET imports exactly that (`HostScript`): another
   address would load a second copy of the module.
 - **By hand**, in `web/`: `npm run build`, or `npm run build -- --pretty` for a readable bundle to debug in a browser.
   CI runs `npm run check`: types (`tsc`), the bundle, and the bundler's tests (`node --test`).
@@ -58,7 +58,7 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
 
 Files in the project's `Web/` folder (a `404.html`, `robots.txt`, icons) are copied to the site's root beside the
 host's, folders kept. They cannot replace the host's files (`index.html`, the script, `_framework/`): the build fails
-with MNVB523. The web server decides what they do, as with any static site (`error_page 404 /404.html;` in nginx).
+with BRLB523. The web server decides what they do, as with any static site (`error_page 404 /404.html;` in nginx).
 
 ## Content and trust
 
@@ -73,7 +73,7 @@ The host downloads `<Game>_Data/` into the in-memory file system, and the engine
 
 ## Limits
 
-Modules a browser cannot run fail the build with `MNVB125`:
+Modules a browser cannot run fail the build with `BRLB125`:
 
 - `world.3d`, `particles.3d`, `physics.3d`, `terrain`: 3D needs the Vulkan backend.
 - `browser*`: the embedded browser (CEF) is native code.
@@ -86,10 +86,10 @@ P-256, HKDF and AES-GCM, so the protocol is the same as over UDP.
 
 The validator also checks the site:
 
-- `MNVB521`: a required file is missing.
-- `MNVB522`: `_framework` holds desktop-only or native engine code, such as Vulkan, DebugUI, CEF or OpenAL.
+- `BRLB521`: a required file is missing.
+- `BRLB522`: `_framework` holds desktop-only or native engine code, such as Vulkan, DebugUI, CEF or OpenAL.
 
-`--run` does not run browser builds (`MNVB126`).
+`--run` does not run browser builds (`BRLB126`).
 
 Other limits:
 

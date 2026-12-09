@@ -42,7 +42,7 @@ public enum DiagnosticSeverity
     Error,
 }
 
-/// <summary>A compiler message. Codes: MNV1xxx lexical, MNV2xxx syntax, MNV3xxx semantic, MNV4xxx bytecode/linking.</summary>
+/// <summary>A compiler message. Codes: BRL1xxx lexical, BRL2xxx syntax, BRL3xxx semantic, BRL4xxx bytecode/linking.</summary>
 public sealed record Diagnostic(DiagnosticSeverity Severity, string Code, string Message, string Source, SourceLocation Location)
 {
     public override string ToString() =>

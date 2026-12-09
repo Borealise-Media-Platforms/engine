@@ -9,7 +9,7 @@ namespace Borealise.Engine.Build.Tests;
 
 public sealed class WebExportTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "mnvt-web-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "brls-web-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
     {
@@ -25,7 +25,7 @@ public sealed class WebExportTests : IDisposable
     [Fact]
     public void BrowserBootstrap_PlaysAudioSilently_CompilesTheGameIn_AndIsNotNativeAot()
     {
-        var resolution = Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["audio"] = ["AudioSource in Scenes/Main.mnvt"] });
+        var resolution = Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>> { ["audio"] = ["AudioSource in Scenes/Main.brls"] });
         var source = ModuleBootstrap.Source(resolution, browser: true);
         var aot = new AotInput("// components", @"C:\Work\Game.Scripts.dll", ["Borealise.Engine.Audio", "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.Graphics.Vulkan", "Newtonsoft.Json"], NativeAot: false);
         var props = XDocument.Parse(ModuleBootstrap.Props(resolution, @"C:\Work\ModuleBootstrap.g.cs", aot, @"C:\Work\GameComponents.g.cs", browser: true));
@@ -43,10 +43,10 @@ public sealed class WebExportTests : IDisposable
     [Fact]
     public void CheckModules_RejectsWhatABrowserCannotRun()
     {
-        var threeD = WebExport.CheckModules(Resolve(ProjectProfile.ThreeD, new Dictionary<string, IReadOnlyList<string>> { ["world.3d"] = ["MeshRenderer in Scenes/Main.mnvt"] })).ToList(); // a module is in once the game uses it
+        var threeD = WebExport.CheckModules(Resolve(ProjectProfile.ThreeD, new Dictionary<string, IReadOnlyList<string>> { ["world.3d"] = ["MeshRenderer in Scenes/Main.brls"] })).ToList(); // a module is in once the game uses it
         var twoD = WebExport.CheckModules(Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>>()));
 
-        Assert.Contains(threeD, d => d.Code == "MNVB125" && d.Message.Contains("'world.3d'", StringComparison.Ordinal));
+        Assert.Contains(threeD, d => d.Code == "BRLB125" && d.Message.Contains("'world.3d'", StringComparison.Ordinal));
         Assert.Empty(twoD);
     }
 
@@ -65,8 +65,8 @@ public sealed class WebExportTests : IDisposable
 
         WebExport.ValidateSite(_root, diagnostics);
 
-        Assert.Equal(["MNVB521", "MNVB522"], diagnostics.Select(d => d.Code).Order(StringComparer.Ordinal));
-        Assert.Contains(diagnostics, d => d.Message.Contains("mnvt.<hash>.js", StringComparison.Ordinal));
+        Assert.Equal(["BRLB521", "BRLB522"], diagnostics.Select(d => d.Code).Order(StringComparer.Ordinal));
+        Assert.Contains(diagnostics, d => d.Message.Contains("brls.<hash>.js", StringComparison.Ordinal));
         Assert.Contains(diagnostics, d => d.Message.Contains("Borealise.Engine.DebugUI", StringComparison.Ordinal));
     }
 
@@ -88,6 +88,6 @@ public sealed class WebExportTests : IDisposable
         Assert.Equal("lost", File.ReadAllText(Path.Combine(site, "404.html")));
         Assert.True(File.Exists(Path.Combine(site, "img", "logo.svg")));
         Assert.Equal("host", File.ReadAllText(Path.Combine(site, "index.html")));
-        Assert.Equal("MNVB523", Assert.Single(diagnostics).Code);
+        Assert.Equal("BRLB523", Assert.Single(diagnostics).Code);
     }
 }

@@ -39,7 +39,7 @@
           {
             "type": "Label",
             "name": "Hint",
-            "text": "Made in the UI Editor: Assets/UI/PauseMenu.mnvtui",
+            "text": "Made in the UI Editor: Assets/UI/PauseMenu.brlsui",
             "properties": { "alignment": "center", "wrap": true },
             "style": { "fontSize": 14.0, "foreground": { "r": 0.7, "g": 0.72, "b": 0.78, "a": 1.0 } }
           },

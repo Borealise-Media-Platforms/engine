@@ -46,7 +46,7 @@ public sealed class EditorExtensionTests : IDisposable
 {
     private static readonly string[] EngineAssemblies = ["Core", "Mathematics", "ECS", "Input", "Serialization", "Scenes", "Bundles", "Editor.Extensions"];
 
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-extensions-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-extensions-").FullName;
     private DateTime _clock = DateTime.UtcNow;
 
     public void Dispose()
@@ -123,9 +123,9 @@ public sealed class EditorExtensionTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
         Directory.CreateDirectory(Path.Combine(_root, "Editor"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"),
-            """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "Scripts/Game.csproj", "editorProject": "Editor/Game.Editor.csproj" } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"),
+            """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls", "scripts": { "project": "Scripts/Game.csproj", "editorProject": "Editor/Game.Editor.csproj" } }""");
         var references = string.Join("\n", EngineAssemblies.Select(n => $"""<Reference Include="{Path.Combine(AppContext.BaseDirectory, $"Borealise.Engine.{n}.dll")}" Private="false" />"""));
         File.WriteAllText(Path.Combine(_root, "Scripts", "Game.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">

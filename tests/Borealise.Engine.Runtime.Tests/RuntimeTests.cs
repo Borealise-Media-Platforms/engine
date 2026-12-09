@@ -16,21 +16,21 @@ namespace Borealise.Engine.Runtime.Tests;
 
 public sealed class RuntimeTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-runtime-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-runtime-").FullName;
 
     public RuntimeTests() => Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    private string WriteProject(string startupScene = "Scenes/First.mnvt", string extra = "")
+    private string WriteProject(string startupScene = "Scenes/First.brls", string extra = "")
     {
-        var path = Path.Combine(_root, "Test.mnvtproj");
+        var path = Path.Combine(_root, "Test.brlsproj");
         File.WriteAllText(path, $$"""{ "schemaVersion": 1, "name": "Test", "startupScene": "{{startupScene}}", "loadingScreen": { "enabled": false } {{extra}} }""");
         return path;
     }
 
     private void WriteScene(string name, string componentsJson) =>
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", name + ".mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", name + ".brls"), $$"""
             { "schemaVersion": 1, "name": "{{name}}", "gameObjects": [
               { "id": "{{Guid.NewGuid()}}", "name": "Camera", "components": [ { "type": "Borealise.Engine.Camera", "data": {} } ] },
               { "id": "{{Guid.NewGuid()}}", "name": "Logic", "components": [ {{componentsJson}} ] } ] }
@@ -41,15 +41,15 @@ public sealed class RuntimeTests : IDisposable
     {
         WriteScene("First", "");
         var file = WriteProject();
-        Assert.Equal("Scenes/First.mnvt", GameProject.Load(file).StartupScene);
+        Assert.Equal("Scenes/First.brls", GameProject.Load(file).StartupScene);
         Assert.Equal(_root, GameProject.Load(_root).RootDirectory);
     }
 
     [Theory]
-    [InlineData("Scenes/Missing.mnvt", "", "not found")]
-    [InlineData("../outside.mnvt", "", "leaves the Assets folder")]
-    [InlineData("Scenes/First.mnvt", """, "fixedTimestep": 0""", "fixedTimestep")]
-    [InlineData("Scenes/First.mnvt", """, "unknownSetting": 1""", "unknownSetting")]
+    [InlineData("Scenes/Missing.brls", "", "not found")]
+    [InlineData("../outside.brls", "", "leaves the Assets folder")]
+    [InlineData("Scenes/First.brls", """, "fixedTimestep": 0""", "fixedTimestep")]
+    [InlineData("Scenes/First.brls", """, "unknownSetting": 1""", "unknownSetting")]
     public void Project_ValidationFailures(string startup, string extra, string expected)
     {
         WriteScene("First", "");
@@ -76,7 +76,7 @@ public sealed class RuntimeTests : IDisposable
     [Fact]
     public void Runtime_RunsStandaloneAndSwitchesScenes()
     {
-        WriteScene("First", """{ "type": "Test.Switcher", "data": { "target": "Scenes/Second.mnvt" } }""");
+        WriteScene("First", """{ "type": "Test.Switcher", "data": { "target": "Scenes/Second.brls" } }""");
         WriteScene("Second", """{ "type": "Test.Marker", "data": {} }, { "type": "Borealise.Engine.SpriteRenderer", "data": { "texture": "Textures/missing.png" } }""");
         var project = GameProject.Load(WriteProject());
         var registry = ComponentRegistry.CreateDefault().Register<Switcher>().Register<Marker>();
@@ -125,13 +125,13 @@ public sealed class RuntimeTests : IDisposable
     public void Runtime_InstantiatesPrefabsFromReadOnlyAssets()
     {
         var prefabGuid = Guid.NewGuid();
-        File.WriteAllText(Path.Combine(_root, "Assets", "Bullet.mnvtprefab"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Bullet.brlsprefab"), $$"""
             { "schemaVersion": 2, "name": "Bullet", "gameObjects": [ { "id": "{{Guid.NewGuid()}}", "name": "Bullet", "parent": null,
               "components": [ { "type": "Test.Marker", "data": {} } ] } ] }
             """);
-        File.WriteAllText(Path.Combine(_root, "Assets", "Bullet.mnvtprefab.meta"), $$"""{ "schemaVersion": 1, "guid": "{{prefabGuid}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Bullet.brlsprefab.meta"), $$"""{ "schemaVersion": 1, "guid": "{{prefabGuid}}", "settings": {} }""");
         WriteScene("First", $$"""{ "type": "Test.Shooter", "data": { "bullet": "asset:{{prefabGuid}}" } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
 
         var project = GameProject.Load(WriteProject());
         var registry = ComponentRegistry.CreateDefault().Register<Shooter>().Register<Marker>();
@@ -174,16 +174,16 @@ public sealed class RuntimeTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "Assets", "red.frag.meta"), Meta(redShader));
         File.WriteAllText(Path.Combine(_root, "Assets", "broken.frag"), "#version 450 core\nvoid main() { this is not glsl }");
         File.WriteAllText(Path.Combine(_root, "Assets", "broken.frag.meta"), Meta(brokenShader));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Red.mnvtmat"), $$"""{ "schemaVersion": 1, "shader": "asset:{{redShader}}", "uniforms": { "uColor": [1, 0, 0, 1] } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Red.mnvtmat.meta"), Meta(red));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Broken.mnvtmat"), $$"""{ "schemaVersion": 1, "shader": "asset:{{brokenShader}}" }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Broken.mnvtmat.meta"), Meta(broken));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Red.brlsmat"), $$"""{ "schemaVersion": 1, "shader": "asset:{{redShader}}", "uniforms": { "uColor": [1, 0, 0, 1] } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Red.brlsmat.meta"), Meta(red));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Broken.brlsmat"), $$"""{ "schemaVersion": 1, "shader": "asset:{{brokenShader}}" }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Broken.brlsmat.meta"), Meta(broken));
 
         string Sprite(float x, float y, float w, float h, Guid? material = null) =>
             $$"""{ "type": "Borealise.Engine.SpriteRenderer", "data": { "texture": "asset:{{white}}", "size": { "x": {{w}}, "y": {{h}} }{{(material is { } m ? $", \"material\": \"asset:{m}\"" : "")}} } }""";
         string Object(string name, float x, float y, string component) =>
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": { "x": {{x}}, "y": {{y}} } }, "components": [ {{component}} ] }""";
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 2, "name": "Lit", "gameObjects": [
               {{Object("Camera", 0, 0, """{ "type": "Borealise.Engine.Camera", "data": { "orthographicSize": 5.0 } }""")}},
               {{Object("Floor", 0, 0, Sprite(0, 0, 20, 20))}},
@@ -200,7 +200,7 @@ public sealed class RuntimeTests : IDisposable
         var runtime = RunHidden(project, Build.EngineModuleSet.CreateRegistry(), factory, frames: 3, screenshot);
 
         Assert.Equal(0, runtime.ExitCode); // no GPU resources leaked
-        Assert.Single(logs.Snapshot(), e => e.Level >= LogLevel.Error && e.Message.Contains("Broken.mnvtmat", StringComparison.Ordinal));
+        Assert.Single(logs.Snapshot(), e => e.Level >= LogLevel.Error && e.Message.Contains("Broken.brlsmat", StringComparison.Ordinal));
         var image = Graphics.Image.Load(screenshot);
         var unit = image.Height / 10f; // orthographic size 5: the view is 10 units tall (the window may be wider than requested)
         (int X, int Y) At(float x, float y) => ((int)((image.Width / 2f) + (x * unit)), (int)((image.Height / 2f) - (y * unit)));
@@ -225,7 +225,7 @@ public sealed class RuntimeTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "Assets", "white.png.meta"), $$"""{ "schemaVersion": 1, "guid": "{{white}}", "settings": { "filter": "point" } }""");
         string Object(string name, string components) =>
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": { "x": 0, "y": 0 } }, "components": [ {{components}} ] }""";
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 2, "name": "Graded", "gameObjects": [
               {{Object("Camera", """{ "type": "Borealise.Engine.Camera", "data": { "orthographicSize": 5.0 } }, { "type": "Borealise.Engine.PostProcess2D", "data": { "saturation": 0.0 } }""")}},
               {{Object("Red", $$"""{ "type": "Borealise.Engine.SpriteRenderer", "data": { "texture": "asset:{{white}}", "color": { "r": 1, "g": 0, "b": 0, "a": 1 }, "size": { "x": 20, "y": 20 } } }""")}} ] }
@@ -251,7 +251,7 @@ public sealed class RuntimeTests : IDisposable
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": {{position}}, "localRotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "localScale": {{scale}} }, "components": [ {{components}} ] }""";
         string Mesh(string primitive, string color) => $$"""{ "type": "Borealise.Engine.MeshRenderer", "data": { "primitive": "{{primitive}}", "color": {{color}} } }""";
         const string Red = """{ "r": 1, "g": 0, "b": 0, "a": 1 }""", Green = """{ "r": 0, "g": 1, "b": 0, "a": 1 }""", Blue = """{ "r": 0, "g": 0, "b": 1, "a": 1 }""";
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 3, "name": "3D", "gameObjects": [
               {{Object("Camera", """{ "x": 0, "y": 0, "z": 6 }""", """{ "type": "Borealise.Engine.Camera", "data": { "projection": "Perspective", "fieldOfView": 60.0, "backgroundColor": { "r": 0, "g": 0, "b": 0, "a": 1 } } }""")}},
               {{Object("Near", """{ "x": 0, "y": 0, "z": 0 }""", Mesh("Cube", Red), """{ "x": 2, "y": 2, "z": 2 }""")}},
@@ -275,11 +275,11 @@ public sealed class RuntimeTests : IDisposable
     public void CopiesOfAMeshAndMaterial_DrawInstanced_AndLookTheSameAsSeparateDraws()
     {
         var material = Guid.NewGuid();
-        File.WriteAllText(Path.Combine(_root, "Assets", "Blue.mnvtmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [0.2, 0.4, 1, 1] } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Blue.mnvtmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{material}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Blue.brlsmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [0.2, 0.4, 1, 1] } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Blue.brlsmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{material}}", "settings": {} }""");
         string Cube(int i) =>
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "Cube {{i}}", "transform": { "localPosition": { "x": {{(i % 4) - 1.5f}}, "y": {{(i / 4) - 1.5f}}, "z": 0 }, "localRotation": { "x": 0, "y": 0.38, "z": 0, "w": 0.92 }, "localScale": { "x": 0.6, "y": 0.6, "z": 0.6 } }, "components": [ { "type": "Borealise.Engine.MeshRenderer", "data": { "primitive": "Cube", "material": "asset:{{material}}" } } ] }""";
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 3, "name": "Crowd", "gameObjects": [
               { "id": "{{Guid.NewGuid()}}", "name": "Camera", "transform": { "localPosition": { "x": 0, "y": 0, "z": 6 }, "localRotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "localScale": { "x": 1, "y": 1, "z": 1 } },
                 "components": [ { "type": "Borealise.Engine.Camera", "data": { "projection": "Perspective", "fieldOfView": 60.0, "backgroundColor": { "r": 0, "g": 0, "b": 0, "a": 1 } } } ] },
@@ -316,11 +316,11 @@ public sealed class RuntimeTests : IDisposable
     public void MaterialOverrides_ChangeOneRenderer_NotOthersSharingTheMaterial()
     {
         var material = Guid.NewGuid();
-        File.WriteAllText(Path.Combine(_root, "Assets", "Red.mnvtmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Red.mnvtmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{material}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Red.brlsmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Red.brlsmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{material}}", "settings": {} }""");
         string Cube(string name, float x, string extra) =>
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": { "x": {{x}}, "y": 0, "z": 0 }, "localRotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "localScale": { "x": 2, "y": 2, "z": 2 } }, "components": [ { "type": "Borealise.Engine.MeshRenderer", "data": { "primitive": "Cube", "material": "asset:{{material}}" } }{{extra}} ] }""";
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 3, "name": "Tints", "gameObjects": [
               { "id": "{{Guid.NewGuid()}}", "name": "Camera", "transform": { "localPosition": { "x": 0, "y": 0, "z": 8 }, "localRotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "localScale": { "x": 1, "y": 1, "z": 1 } },
                 "components": [ { "type": "Borealise.Engine.Camera", "data": { "projection": "Perspective", "fieldOfView": 60.0, "backgroundColor": { "r": 0, "g": 0, "b": 0, "a": 1 } } } ] },
@@ -347,7 +347,7 @@ public sealed class RuntimeTests : IDisposable
             $$"""{ "id": "{{Guid.NewGuid()}}", "name": "{{name}}", "transform": { "localPosition": {{position}}, "localRotation": {{rotation}}, "localScale": { "x": 1, "y": 1, "z": 1 } }, "components": [ {{components}} ] }""";
         const string Identity = """{ "x": 0, "y": 0, "z": 0, "w": 1 }""", Down = """{ "x": -0.7071068, "y": 0, "z": 0, "w": 0.7071068 }""";
         var points = string.Join(",", Enumerable.Range(0, 9).Select(i => Object($"Point {i}", $$"""{ "x": {{i * 3}}, "y": 1, "z": 0 }""", Identity, """{ "type": "Borealise.Engine.Light", "data": { "type": "Point", "intensity": 0.2 } }""")));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), $$"""
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
             { "schemaVersion": 3, "name": "Lit", "gameObjects": [
               {{Object("Camera", """{ "x": 0, "y": 3, "z": 0 }""", Down, """{ "type": "Borealise.Engine.Camera", "data": { "projection": "Perspective", "fieldOfView": 60.0, "backgroundColor": { "r": 0, "g": 0, "b": 0, "a": 1 } } }""")}},
               {{Object("Floor", """{ "x": 0, "y": 0, "z": 0 }""", Identity, """{ "type": "Borealise.Engine.MeshRenderer", "data": { "primitive": "Plane" } }""")}},

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "name": "Showcase3D",
   "profile": "3d",
-  "startupScene": "Scenes/Main.mnvt",
+  "startupScene": "Scenes/Main.brls",
   "window": {
     "title": "Borealise.Engine - Showcase3D",
     "width": 1280,

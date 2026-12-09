@@ -8,8 +8,8 @@ using Borealise.Engine.Mathematics;
 namespace Borealise.Engine.CrashReporting.Tests;
 
 /// <summary>
-/// The crash window's wordmark is the engine logo (docs/images/mnvtengine-logo.svg) rendered dark, embedded as a PNG
-/// because the crash handler loads no engine code. Set <c>MNVT_UPDATE_LOGO=1</c> to regenerate it after the logo changes.
+/// The crash window's wordmark is the engine logo (docs/images/brlsengine-logo.svg) rendered dark, embedded as a PNG
+/// because the crash handler loads no engine code. Set <c>BRLS_UPDATE_LOGO=1</c> to regenerate it after the logo changes.
 /// </summary>
 public sealed class CrashLogoTests
 {
@@ -19,9 +19,9 @@ public sealed class CrashLogoTests
     [Fact]
     public void TheEmbeddedWordmark_IsTheEngineLogo()
     {
-        var svg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "mnvtengine-logo.svg"));
-        var expected = SvgRasterizer.Render(svg, "mnvtengine-logo.svg", Scale, Ink).Image;
-        if (Environment.GetEnvironmentVariable("MNVT_UPDATE_LOGO") == "1")
+        var svg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "brlsengine-logo.svg"));
+        var expected = SvgRasterizer.Render(svg, "brlsengine-logo.svg", Scale, Ink).Image;
+        if (Environment.GetEnvironmentVariable("BRLS_UPDATE_LOGO") == "1")
         {
             var target = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Engine", "Borealise.Engine.CrashHandler", "Resources", "logo-dark.png"));
             using var file = File.Create(target);
@@ -33,6 +33,6 @@ public sealed class CrashLogoTests
         Assert.NotNull(stream);
         var embedded = StbImageSharp.ImageResult.FromStream(stream, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
         Assert.Equal((expected.Width, expected.Height), (embedded.Width, embedded.Height));
-        Assert.Equal(expected.Pixels, embedded.Data); // regenerate with MNVT_UPDATE_LOGO=1 if the logo or the rasterizer changed
+        Assert.Equal(expected.Pixels, embedded.Data); // regenerate with BRLS_UPDATE_LOGO=1 if the logo or the rasterizer changed
     }
 }

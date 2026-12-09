@@ -13,7 +13,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class TerrainEditorTests : IDisposable
 {
-    private readonly string _file = Path.Combine(Path.GetTempPath(), $"mnvt-terrain-{Guid.NewGuid():N}.mnvtterrain");
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"brls-terrain-{Guid.NewGuid():N}.brlsterrain");
     private readonly WorldTerrain _component;
     private readonly TerrainEditor _editor = new(NullLogger.Instance);
 

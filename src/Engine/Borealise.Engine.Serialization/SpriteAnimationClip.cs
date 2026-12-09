@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Borealise.Engine.Serialization;
 
 /// <summary>
-/// A sprite animation (<c>.mnvtanim</c>): frames cut from a sprite sheet laid out as a grid, played at a fixed rate.
+/// A sprite animation (<c>.brlsanim</c>): frames cut from a sprite sheet laid out as a grid, played at a fixed rate.
 /// Shared by the asset importer (validation, dependencies) and the runtime animator.
 /// <code>
 /// { "schemaVersion": 1, "texture": "asset:&lt;guid&gt;", "frameWidth": 16, "frameHeight": 16, "columns": 4,
@@ -20,7 +20,7 @@ namespace Borealise.Engine.Serialization;
 /// </summary>
 public sealed class SpriteAnimationClip
 {
-    public const string Extension = ".mnvtanim";
+    public const string Extension = ".brlsanim";
     public const int CurrentSchemaVersion = 1;
     private const string AssetPrefix = "asset:";
 

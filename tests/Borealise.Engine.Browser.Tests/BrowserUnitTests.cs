@@ -16,10 +16,10 @@ public sealed class SecurityPolicyTests
     private static BrowserSecurityPolicy Policy(BrowserSecurityProfile profile, BrowserCapabilities capabilities = BrowserCapabilities.None, params string[] domains) => new(profile, domains, capabilities);
 
     [Theory]
-    [InlineData("mnvt://game/index.html", "Web/index.html")]
-    [InlineData("mnvt://game/ui/menu.html?x=1#top", "Web/ui/menu.html")]
-    [InlineData("mnvt://game/", "Web/index.html")]
-    [InlineData("mnvt://GAME/a%20b.css", "Web/a b.css")]
+    [InlineData("brls://game/index.html", "Web/index.html")]
+    [InlineData("brls://game/ui/menu.html?x=1#top", "Web/ui/menu.html")]
+    [InlineData("brls://game/", "Web/index.html")]
+    [InlineData("brls://GAME/a%20b.css", "Web/a b.css")]
     public void GamePaths_MapIntoAssetsWeb(string url, string expected)
     {
         Assert.True(BrowserSecurityPolicy.TryGetGameAssetPath(url, out var path));
@@ -27,14 +27,14 @@ public sealed class SecurityPolicyTests
     }
 
     [Theory]
-    [InlineData("mnvt://game/%2e%2e/Settings/content.key")]
-    [InlineData("mnvt://game/a/%2E%2E/%2E%2E/x")]
-    [InlineData("mnvt://game/..%5c..%5cx")]
-    [InlineData("mnvt://game/a%5cb")]
-    [InlineData("mnvt://game/C:/Windows/win.ini")]
-    [InlineData("mnvt://game/a//b")]
-    [InlineData("mnvt://game/a/%00b")]
-    [InlineData("mnvt://other/index.html")]
+    [InlineData("brls://game/%2e%2e/Settings/content.key")]
+    [InlineData("brls://game/a/%2E%2E/%2E%2E/x")]
+    [InlineData("brls://game/..%5c..%5cx")]
+    [InlineData("brls://game/a%5cb")]
+    [InlineData("brls://game/C:/Windows/win.ini")]
+    [InlineData("brls://game/a//b")]
+    [InlineData("brls://game/a/%00b")]
+    [InlineData("brls://other/index.html")]
     [InlineData("https://game/index.html")]
     [InlineData("not a url")]
     public void GamePaths_RejectEscapes(string url) => Assert.False(BrowserSecurityPolicy.TryGetGameAssetPath(url, out _));
@@ -43,19 +43,19 @@ public sealed class SecurityPolicyTests
     public void GamePaths_NormalizedDotSegmentsStayInsideWeb()
     {
         // Uri resolves "a/../b" itself; whatever it yields must stay under Web/.
-        if (BrowserSecurityPolicy.TryGetGameAssetPath("mnvt://game/a/../../../b.html", out var path))
+        if (BrowserSecurityPolicy.TryGetGameAssetPath("brls://game/a/../../../b.html", out var path))
         {
             Assert.Equal("Web/b.html", path);
         }
     }
 
     [Theory]
-    [InlineData(BrowserSecurityProfile.TrustedLocal, "mnvt://game/index.html", true)]
+    [InlineData(BrowserSecurityProfile.TrustedLocal, "brls://game/index.html", true)]
     [InlineData(BrowserSecurityProfile.TrustedLocal, "https://example.com/", false)]
     [InlineData(BrowserSecurityProfile.TrustedLocal, "about:blank", true)]
     [InlineData(BrowserSecurityProfile.RemoteWeb, "https://example.com/", true)]
     [InlineData(BrowserSecurityProfile.RemoteWeb, "http://example.com/", true)]
-    [InlineData(BrowserSecurityProfile.RemoteWeb, "mnvt://game/index.html", false)]
+    [InlineData(BrowserSecurityProfile.RemoteWeb, "brls://game/index.html", false)]
     [InlineData(BrowserSecurityProfile.RemoteWeb, "file:///C:/Windows/win.ini", false)]
     [InlineData(BrowserSecurityProfile.RemoteWeb, "javascript:alert(1)", false)]
     [InlineData(BrowserSecurityProfile.RemoteWeb, "chrome://settings", false)]
@@ -80,8 +80,8 @@ public sealed class SecurityPolicyTests
     [Fact]
     public void Bridge_NeedsCapabilities_AndATrustedOrigin()
     {
-        Assert.False(Policy(BrowserSecurityProfile.TrustedLocal).IsBridgeAllowed("mnvt://game/index.html"));
-        Assert.True(Policy(BrowserSecurityProfile.TrustedLocal, BrowserCapabilities.Messages).IsBridgeAllowed("mnvt://game/index.html"));
+        Assert.False(Policy(BrowserSecurityProfile.TrustedLocal).IsBridgeAllowed("brls://game/index.html"));
+        Assert.True(Policy(BrowserSecurityProfile.TrustedLocal, BrowserCapabilities.Messages).IsBridgeAllowed("brls://game/index.html"));
         Assert.False(Policy(BrowserSecurityProfile.TrustedLocal, BrowserCapabilities.Messages).IsBridgeAllowed("https://example.com/"));
         Assert.True(Policy(BrowserSecurityProfile.TrustedLocal, BrowserCapabilities.Messages, "example.com").IsBridgeAllowed("https://example.com/"));
         Assert.False(Policy(BrowserSecurityProfile.RemoteWeb, BrowserCapabilities.Messages).IsBridgeAllowed("https://example.com/"));
@@ -94,11 +94,11 @@ public sealed class SecurityPolicyTests
     public void Subresources_OfGameUi_StayLocal()
     {
         var ui = Policy(BrowserSecurityProfile.TrustedLocal, BrowserCapabilities.Messages);
-        Assert.True(ui.IsSubresourceAllowed("mnvt://game/app.js"));
+        Assert.True(ui.IsSubresourceAllowed("brls://game/app.js"));
         Assert.True(ui.IsSubresourceAllowed("data:image/png;base64,AA=="));
         Assert.False(ui.IsSubresourceAllowed("https://cdn.example.com/lib.js")); // a remote script next to the bridge
         Assert.True(Policy(BrowserSecurityProfile.RemoteWeb).IsSubresourceAllowed("https://cdn.example.com/lib.js"));
-        Assert.False(Policy(BrowserSecurityProfile.RemoteWeb).IsSubresourceAllowed("mnvt://game/app.js"));
+        Assert.False(Policy(BrowserSecurityProfile.RemoteWeb).IsSubresourceAllowed("brls://game/app.js"));
         Assert.False(Policy(BrowserSecurityProfile.Restricted, BrowserCapabilities.None, "example.com").IsSubresourceAllowed("https://tracker.net/x.js"));
         Assert.False(Policy(BrowserSecurityProfile.RemoteWeb).IsSubresourceAllowed("file:///C:/x.js"));
     }
@@ -115,7 +115,7 @@ public sealed class SharedFrameTests
             Assert.Skip("Named shared memory is Windows-only.");
         }
 
-        var name = "mnvt-test-" + Guid.NewGuid().ToString("N");
+        var name = "brls-test-" + Guid.NewGuid().ToString("N");
         using var host = SharedFrame.Create(name, 8, 4);
         using var game = SharedFrame.Open(name, 8, 4)!;
         var bgra = new uint[8 * 4];
@@ -148,7 +148,7 @@ public sealed class SharedFrameTests
             Assert.Skip("Named shared memory is Windows-only.");
         }
 
-        var name = "mnvt-test-" + Guid.NewGuid().ToString("N");
+        var name = "brls-test-" + Guid.NewGuid().ToString("N");
         using var host = SharedFrame.Create(name, 1, 1);
         using var game = SharedFrame.Open(name, 1, 1)!;
         var bgra = new uint[] { 0x80004080u }; // premultiplied: A=0x80, R=0x00, G=0x40, B=0x80
@@ -175,7 +175,7 @@ public sealed class SharedFrameTests
             Assert.Skip("Named shared memory is Windows-only.");
         }
 
-        Assert.Null(SharedFrame.Open("mnvt-test-missing-" + Guid.NewGuid().ToString("N"), 4, 4));
+        Assert.Null(SharedFrame.Open("brls-test-missing-" + Guid.NewGuid().ToString("N"), 4, 4));
     }
 }
 
@@ -190,7 +190,7 @@ public sealed class SharedAudioTests
             Assert.Skip("Named shared memory is Windows-only.");
         }
 
-        var name = "mnvt-test-" + Guid.NewGuid().ToString("N");
+        var name = "brls-test-" + Guid.NewGuid().ToString("N");
         using var host = SharedAudio.Create(name, 2, 1000, seconds: 1.024f); // 1024 frames
         using var game = SharedAudio.Open(name)!;
         Assert.Equal((2, 1000, 1024), (game.Channels, game.SampleRate, game.CapacityFrames));
@@ -221,14 +221,14 @@ public sealed class ProtocolTests
     [Fact]
     public async Task Messages_RoundTripThroughAPipe()
     {
-        var name = "mnvt-test-" + Guid.NewGuid().ToString("N");
+        var name = "brls-test-" + Guid.NewGuid().ToString("N");
         await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, BrowserProtocol.PipeBufferBytes, BrowserProtocol.PipeBufferBytes);
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         var accepted = server.WaitForConnectionAsync(TestContext.Current.CancellationToken);
         client.Connect(5000);
         await accepted;
         var message = BrowserProtocol.New(BrowserProtocol.Navigate, 7);
-        message["url"] = "mnvt://game/ü.html";
+        message["url"] = "brls://game/ü.html";
         await BrowserProtocol.WriteAsync(server, message, TestContext.Current.CancellationToken);
         var read = await BrowserProtocol.ReadAsync(client, TestContext.Current.CancellationToken);
         Assert.True(JToken.DeepEquals(message, read));
@@ -240,7 +240,7 @@ public sealed class ProtocolTests
     [Fact]
     public async Task OversizedLengths_AreRejected()
     {
-        var name = "mnvt-test-" + Guid.NewGuid().ToString("N");
+        var name = "brls-test-" + Guid.NewGuid().ToString("N");
         await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, BrowserProtocol.PipeBufferBytes, BrowserProtocol.PipeBufferBytes);
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
         var accepted = server.WaitForConnectionAsync(TestContext.Current.CancellationToken);
@@ -334,13 +334,13 @@ public sealed class SurfaceMappingTests
         registry.Register<SpriteRenderer>();
         var scene = new Scene("S");
         var surface = scene.CreateGameObject("Page").AddComponent<BrowserSurface2D>();
-        surface.Url = "mnvt://game/menu.html";
+        surface.Url = "brls://game/menu.html";
         (surface.PageWidth, surface.PageHeight, surface.Transparent, surface.FrameRate) = (800, 600, true, 24);
         (surface.Profile, surface.Capabilities, surface.Muted, surface.Interactive) = (BrowserSecurityProfile.Restricted, BrowserCapabilities.Messages | BrowserCapabilities.Requests, true, false);
         surface.AllowedDomains = ["example.com"];
         var serializer = new SceneSerializer(registry);
         var loaded = serializer.Deserialize(serializer.Serialize(scene)).Scene.Find("Page")!.GetComponent<BrowserSurface2D>()!;
-        Assert.Equal("mnvt://game/menu.html", loaded.Url);
+        Assert.Equal("brls://game/menu.html", loaded.Url);
         Assert.Equal((800, 600, true, 24), (loaded.PageWidth, loaded.PageHeight, loaded.Transparent, loaded.FrameRate));
         Assert.Equal((BrowserSecurityProfile.Restricted, BrowserCapabilities.Messages | BrowserCapabilities.Requests, true, false), (loaded.Profile, loaded.Capabilities, loaded.Muted, loaded.Interactive));
         Assert.Equal(["example.com"], loaded.AllowedDomains);

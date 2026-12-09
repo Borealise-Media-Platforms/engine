@@ -9,7 +9,7 @@
 // @ts-expect-error: the .NET runtime, published next to this script in _framework/ (external to the bundle)
 import { dotnet } from './_framework/dotnet.js';
 
-const status = document.getElementById('mnvt-status')!;
+const status = document.getElementById('brls-status')!;
 const messages: Record<number, string> = {
     2: 'The game content is missing or damaged.',
     3: 'The game code failed to load.',
@@ -17,18 +17,18 @@ const messages: Record<number, string> = {
 };
 
 /** Shows `text` over the canvas, or hides the status with "" (the game calls it while loading). */
-const mnvtStatus = (text: string) => { status.textContent = text; status.style.display = text ? 'flex' : 'none'; };
-// The script's own address (mnvt.<hash>.js?built=<time>): .NET imports exactly this, so it gets this module and not
+const brlsStatus = (text: string) => { status.textContent = text; status.style.display = text ? 'flex' : 'none'; };
+// The script's own address (brls.<hash>.js?built=<time>): .NET imports exactly this, so it gets this module and not
 // a second copy of it, as another address would.
-Object.assign(globalThis, { mnvtStatus, mnvtScript: import.meta.url });
+Object.assign(globalThis, { brlsStatus, brlsScript: import.meta.url });
 
 async function run(): Promise<void> {
     try {
         const { runMain } = await dotnet.create();
         const exit: number = await runMain();
-        if (exit !== 0) mnvtStatus((messages[exit] ?? 'The game stopped (code ' + exit + ').') + '\nThe browser console has the details.');
+        if (exit !== 0) brlsStatus((messages[exit] ?? 'The game stopped (code ' + exit + ').') + '\nThe browser console has the details.');
     } catch (e) {
-        mnvtStatus('The game could not start.\n' + e);
+        brlsStatus('The game could not start.\n' + e);
         throw e;
     }
 }

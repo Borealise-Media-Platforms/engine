@@ -76,7 +76,7 @@ public static class BuiltinModules
         Components = ["Borealise.Engine.AudioSource", "Borealise.Engine.AudioListener", "Borealise.Engine.AudioMixer"],
     };
 
-    public static ModuleDefinition Scripting { get; } = new("scripting", "Scripting", "The .mnvts language, its VM and missions, and their engine bindings; sandboxed C# for untrusted scripts (a CIL interpreter).")
+    public static ModuleDefinition Scripting { get; } = new("scripting", "Scripting", "The .brlss language, its VM and missions, and their engine bindings; sandboxed C# for untrusted scripts (a CIL interpreter).")
     {
         Requires = ["core"],
         RuntimeAssemblies = ["Borealise.Engine.Scripting", "Borealise.Engine.Scripting.Missions", "Borealise.Engine.Scripting.Bindings", "Borealise.Engine.Scripting.Cil"],
@@ -198,7 +198,7 @@ public static class BuiltinModules
         Components = ["Borealise.Engine.DiscordPresence"],
     };
 
-    public static ModuleDefinition Browser { get; } = new("browser", "Embedded browser", "Chromium web pages rendered into textures, with a C# API and a JavaScript bridge. Ships MNVTBrowserHost.exe, CefSharp and CEF (about 360 MB).")
+    public static ModuleDefinition Browser { get; } = new("browser", "Embedded browser", "Chromium web pages rendered into textures, with a C# API and a JavaScript bridge. Ships BRLSBrowserHost.exe, CefSharp and CEF (about 360 MB).")
     {
         Requires = ["core", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.Browser", "Borealise.Engine.Browser.Protocol"],

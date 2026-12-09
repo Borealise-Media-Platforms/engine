@@ -12,7 +12,7 @@ internal sealed class ScriptTestHost
 {
     public ScriptTestHost(string source, ScriptLimits? limits = null, IEnumerable<NativeFunction>? natives = null, ScriptApi? api = null)
     {
-        var result = ScriptCompiler.Compile(source, "test.mnvts", new CompileOptions { Api = (api ?? new ScriptApi()).Add("log", 1, 1, "test log") });
+        var result = ScriptCompiler.Compile(source, "test.brlss", new CompileOptions { Api = (api ?? new ScriptApi()).Add("log", 1, 1, "test log") });
         Assert.True(result.Succeeded, string.Join("\n", result.Diagnostics));
         Vm = new ScriptVM(result.Script!, [new NativeFunction("log", c =>
         {
@@ -42,5 +42,5 @@ internal sealed class ScriptTestHost
     public static List<string> RunToEnd(string source, int ticks = 5) => new ScriptTestHost(source).Tick(0.1, ticks).Log;
 
     public static IReadOnlyList<Syntax.Diagnostic> Errors(string source, CompileOptions? options = null) =>
-        [.. ScriptCompiler.Compile(source, "test.mnvts", options).Errors];
+        [.. ScriptCompiler.Compile(source, "test.brlss", options).Errors];
 }

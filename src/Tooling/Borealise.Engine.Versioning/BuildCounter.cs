@@ -25,11 +25,11 @@ public sealed class BuildCounter(string stateDirectory)
 
     public string StateDirectory { get; } = Path.GetFullPath(stateDirectory);
 
-    /// <summary>The default state folder of an engine tree; <c>MNVT_BUILD_STATE_DIR</c> overrides it.</summary>
+    /// <summary>The default state folder of an engine tree; <c>BRLS_BUILD_STATE_DIR</c> overrides it.</summary>
     public static string DefaultDirectory(string engineRoot, Func<string, string?> environment)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return environment("MNVT_BUILD_STATE_DIR") is { Length: > 0 } configured ? configured : Path.Combine(engineRoot, "artifacts", "build-state");
+        return environment("BRLS_BUILD_STATE_DIR") is { Length: > 0 } configured ? configured : Path.Combine(engineRoot, "artifacts", "build-state");
     }
 
     /// <summary>The next number of <paramref name="scope"/>, recorded as a started attempt.</summary>

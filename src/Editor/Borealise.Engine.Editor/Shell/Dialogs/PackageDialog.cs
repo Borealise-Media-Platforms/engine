@@ -47,7 +47,7 @@ internal sealed class PackageDialog : ShellDialog
 
     private void ShowChoose()
     {
-        var path = new TextBox { PlaceholderText = "Package file (.mnvtbundle)" };
+        var path = new TextBox { PlaceholderText = "Package file (.brlsbundle)" };
         var open = new Button { Content = "Open" };
         open.Click += (_, _) => Load(path.Text);
         path.KeyDown += (_, e) =>

@@ -305,7 +305,7 @@ public sealed class ObfuscationEngine
             if (seed == null)
             {
                 _diag.Warning(DiagnosticCodes.WeakSeed, "Deterministic renaming with no seed uses a fixed built-in seed, so the names are the same in every project. Set renaming.seed (or seedEnvironmentVariable) to a private value.");
-                seed = "mnvtengine-obfuscation-default-seed";
+                seed = "brlsengine-obfuscation-default-seed";
             }
             return NameGenerator.SeedBytes(seed);
         }

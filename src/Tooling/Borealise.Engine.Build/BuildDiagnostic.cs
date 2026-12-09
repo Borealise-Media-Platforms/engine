@@ -15,8 +15,8 @@ public enum BuildSeverity
 }
 
 /// <summary>
-/// One problem found while validating, building or packaging a game. Codes: MNVB1xx project and profile, MNVB2xx
-/// assets and content, MNVB3xx C# scripts, MNVB4xx packaging, MNVB5xx package validation.
+/// One problem found while validating, building or packaging a game. Codes: BRLB1xx project and profile, BRLB2xx
+/// assets and content, BRLB3xx C# scripts, BRLB4xx packaging, BRLB5xx package validation.
 /// </summary>
 public sealed record BuildDiagnostic(BuildSeverity Severity, string Code, string Message, string? File = null, int Line = 0, int Column = 0)
 {

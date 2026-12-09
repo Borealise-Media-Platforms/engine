@@ -9,7 +9,7 @@ namespace Borealise.Engine.Graphics;
 /// <summary>
 /// The low-resolution stand-in of a streamed texture: drawn while a sharper level loads, and again after it was released
 /// under memory pressure. Built at export time (artifact <see cref="ArtifactName"/>) as raw RGBA8, so showing it needs
-/// no decoding: <c>"MNVTPRXY"</c>, u32 version 1, u32 full width, u32 full height, u32 proxy width, u32 proxy height,
+/// no decoding: <c>"BRLSPRXY"</c>, u32 version 1, u32 full width, u32 full height, u32 proxy width, u32 proxy height,
 /// then the proxy's pixels, little-endian. Between the proxy and the full image, builds store reduced levels (artifacts
 /// <see cref="LevelArtifactName"/>, PNG): level <c>k</c> is the image at 1/2^k of its size, for every level whose longest
 /// side is still above <c>2 * MaxSize</c>.
@@ -52,7 +52,7 @@ public static class TextureProxy
         var width = Math.Max(1, (int)Math.Round(full.Width * Math.Min(1, scale)));
         var height = Math.Max(1, (int)Math.Round(full.Height * Math.Min(1, scale)));
         var data = new byte[HeaderSize + (width * height * 4)];
-        "MNVTPRXY"u8.CopyTo(data);
+        "BRLSPRXY"u8.CopyTo(data);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(8), 1);
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(12), full.Width);
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(16), full.Height);
@@ -112,7 +112,7 @@ public static class TextureProxy
     /// <exception cref="InvalidDataException">Not a proxy, or a malformed one.</exception>
     public static (int FullWidth, int FullHeight, Image Proxy) Read(ReadOnlySpan<byte> data)
     {
-        if (data.Length < HeaderSize || !data[..8].SequenceEqual("MNVTPRXY"u8) || BinaryPrimitives.ReadUInt32LittleEndian(data[8..]) != 1)
+        if (data.Length < HeaderSize || !data[..8].SequenceEqual("BRLSPRXY"u8) || BinaryPrimitives.ReadUInt32LittleEndian(data[8..]) != 1)
         {
             throw new InvalidDataException("Not a texture proxy.");
         }

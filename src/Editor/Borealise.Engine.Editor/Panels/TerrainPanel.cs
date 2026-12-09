@@ -707,10 +707,10 @@ internal sealed class TerrainPanel(EditorContext context)
     {
         var assets = context.Session.Assets;
         var name = string.Concat(terrain.GameObject.Name.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-')).Trim();
-        var relative = $"Terrain/{(name.Length > 0 ? name : "World")}.mnvtterrain";
+        var relative = $"Terrain/{(name.Length > 0 ? name : "World")}.brlsterrain";
         for (var n = 2; File.Exists(Path.Combine(assets.AssetsDirectory, relative)); n++)
         {
-            relative = $"Terrain/{(name.Length > 0 ? name : "World")} {n}.mnvtterrain";
+            relative = $"Terrain/{(name.Length > 0 ? name : "World")} {n}.brlsterrain";
         }
 
         var full = Path.Combine(assets.AssetsDirectory, relative);

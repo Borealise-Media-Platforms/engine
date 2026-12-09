@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Shell.Properties.Tools;
 
 /// <summary>
 /// A particle system's editor under its component in Properties, as the ImGui Inspector had it: preview controls
-/// and statistics, presets, saving to and loading from a <c>.mnvtparticle</c> asset, then one expander per module
+/// and statistics, presets, saving to and loading from a <c>.brlsparticle</c> asset, then one expander per module
 /// (optional modules with a switch). Edits are recorded as they happen; a preset or a revert rebuilds the modules.
 /// </summary>
 internal sealed class ParticleSystemTool : ComponentTool

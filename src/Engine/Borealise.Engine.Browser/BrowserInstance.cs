@@ -10,10 +10,10 @@ namespace Borealise.Engine.Browser;
 /// <summary>How a browser is created. Pages get no bridge and no game files unless the profile and capabilities say so.</summary>
 public sealed record BrowserOptions
 {
-    /// <summary>The first page: <c>mnvt://game/index.html</c> (the game's <c>Assets/Web</c>), https://, or about:blank.</summary>
+    /// <summary>The first page: <c>brls://game/index.html</c> (the game's <c>Assets/Web</c>), https://, or about:blank.</summary>
     public string Url { get; init; } = "about:blank";
 
-    /// <summary>HTML to show instead of <see cref="Url"/> (trusted-local browsers serve it from <c>mnvt://inline/</c>, others as a data: URL).</summary>
+    /// <summary>HTML to show instead of <see cref="Url"/> (trusted-local browsers serve it from <c>brls://inline/</c>, others as a data: URL).</summary>
     public string? Html { get; init; }
 
     /// <summary>Page size in pixels (the texture size).</summary>
@@ -75,7 +75,7 @@ public sealed record BrowserMessage(string Name, JToken Data, string Origin)
 public sealed class BrowserScriptException(string message) : Exception(message);
 
 /// <summary>
-/// One off-screen browser. Commands go to <c>MNVTBrowserHost.exe</c> and return at once; events are raised on the game
+/// One off-screen browser. Commands go to <c>BRLSBrowserHost.exe</c> and return at once; events are raised on the game
 /// thread (by the browser system each frame). Its page is drawn into a texture under <see cref="TextureId"/>: give a
 /// sprite or material <c>asset:&lt;TextureId&gt;</c> (the surfaces do). Close it with <see cref="Dispose"/>.
 /// </summary>

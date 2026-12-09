@@ -66,7 +66,7 @@ public class MissionRunnerTests
     [Fact]
     public void ExportedGames_RunTheBuildTimeBytecode()
     {
-        var compiled = Scripting.Compiler.ScriptCompiler.Compile(Reach, "Reach.mnvts", new Scripting.Compiler.CompileOptions { Api = StandardApi.All });
+        var compiled = Scripting.Compiler.ScriptCompiler.Compile(Reach, "Reach.brlss", new Scripting.Compiler.CompileOptions { Api = StandardApi.All });
         var scene = new Scene { TextAssets = new FakePackagedAssets(Scripting.Bytecode.BytecodeSerializer.Write(compiled.Script!)), RethrowScriptExceptions = true };
         scene.CreateGameObject("Player");
         scene.CreateGameObject("Door");

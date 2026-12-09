@@ -32,7 +32,7 @@ internal sealed partial class CodeGenerator
             case VarStatement v:
                 if (f.Scopes.Peek().ContainsKey(v.Name))
                 {
-                    diagnostics.Error("MNV3002", $"'{v.Name}' is already declared in this block.", v.Location);
+                    diagnostics.Error("BRL3002", $"'{v.Name}' is already declared in this block.", v.Location);
                 }
 
                 EmitExpression(f, v.Initializer); // before declaring, so 'var x = x' reads an outer x
@@ -93,7 +93,7 @@ internal sealed partial class CodeGenerator
                 if (wait.Seconds is LiteralExpression { Value: double seconds } && seconds < 0
                     || wait.Seconds is UnaryExpression { Operator: TokenKind.Minus, Operand: LiteralExpression { Value: double magnitude } } && magnitude > 0)
                 {
-                    diagnostics.Error("MNV3022", "Wait time cannot be negative.", wait.Location);
+                    diagnostics.Error("BRL3022", "Wait time cannot be negative.", wait.Location);
                 }
 
                 EmitExpression(f, wait.Seconds);
@@ -245,7 +245,7 @@ internal sealed partial class CodeGenerator
     {
         if (f.Loops.Count == 0)
         {
-            diagnostics.Error("MNV3016", $"'{(statement is BreakStatement ? "break" : "continue")}' is only allowed inside a loop.", statement.Location);
+            diagnostics.Error("BRL3016", $"'{(statement is BreakStatement ? "break" : "continue")}' is only allowed inside a loop.", statement.Location);
             return;
         }
 
@@ -293,7 +293,7 @@ internal sealed partial class CodeGenerator
     {
         if (s.Call.Callee is not NameExpression name || ResolveFunction(f, name.Name) is not { } target)
         {
-            diagnostics.Error("MNV3017", "'spawn' needs a script function declared with 'func'.", s.Location);
+            diagnostics.Error("BRL3017", "'spawn' needs a script function declared with 'func'.", s.Location);
             return;
         }
 

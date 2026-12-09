@@ -15,7 +15,7 @@ namespace Borealise.Engine.Versioning;
 public sealed record VersionRequest(string EngineRoot)
 {
     /// <summary>
-    /// True for a pipeline build (<c>mnvt build</c>, <c>scripts/build.cmd</c>, CI): allocates a build number. False for
+    /// True for a pipeline build (<c>brls build</c>, <c>scripts/build.cmd</c>, CI): allocates a build number. False for
     /// a development build (<c>dotnet build</c>): BUILD 0, no allocation, and the identity stays the same until the source
     /// changes, so incremental builds stay incremental.
     /// </summary>
@@ -45,13 +45,13 @@ public sealed record VersionRequest(string EngineRoot)
 /// Resolves the version of one logical build from <c>eng/version.json</c>, the Git work tree, the build counter and
 /// the overrides (environment variables, see docs/architecture/versioning.md):
 /// <list type="table">
-/// <item><term>MNVT_VERSION</term><description>all four components, "1.1411.140.4" (release automation)</description></item>
-/// <item><term>MNVT_BUILD_NUMBER</term><description>authoritative BUILD from CI; the local counter is not used</description></item>
-/// <item><term>MNVT_PATCH</term><description>PATCH where Git cannot count (shallow clone, source archive)</description></item>
-/// <item><term>MNVT_BUILD_TIMESTAMP / SOURCE_DATE_EPOCH</term><description>the build time (ISO 8601 / Unix seconds); MINOR follows it</description></item>
-/// <item><term>MNVT_BUILD_ID</term><description>the build id (a GUID)</description></item>
-/// <item><term>MNVT_CHANNEL / MNVT_PRERELEASE</term><description>release channel and prerelease label</description></item>
-/// <item><term>MNVT_REPRODUCIBLE</term><description>"true": fixed inputs only; the build id is derived from the identity</description></item>
+/// <item><term>BRLS_VERSION</term><description>all four components, "1.1411.140.4" (release automation)</description></item>
+/// <item><term>BRLS_BUILD_NUMBER</term><description>authoritative BUILD from CI; the local counter is not used</description></item>
+/// <item><term>BRLS_PATCH</term><description>PATCH where Git cannot count (shallow clone, source archive)</description></item>
+/// <item><term>BRLS_BUILD_TIMESTAMP / SOURCE_DATE_EPOCH</term><description>the build time (ISO 8601 / Unix seconds); MINOR follows it</description></item>
+/// <item><term>BRLS_BUILD_ID</term><description>the build id (a GUID)</description></item>
+/// <item><term>BRLS_CHANNEL / BRLS_PRERELEASE</term><description>release channel and prerelease label</description></item>
+/// <item><term>BRLS_REPRODUCIBLE</term><description>"true": fixed inputs only; the build id is derived from the identity</description></item>
 /// </list>
 /// </summary>
 public static class VersionResolver
@@ -62,18 +62,18 @@ public static class VersionResolver
         ArgumentNullException.ThrowIfNull(request);
         var env = request.Environment;
         var config = VersionConfig.Load(request.EngineRoot);
-        var reproducible = Flag(env, "MNVT_REPRODUCIBLE");
+        var reproducible = Flag(env, "BRLS_REPRODUCIBLE");
 
         var timestamp = Timestamp(env) ?? (reproducible
-            ? throw new VersionConfigException("MNVT_REPRODUCIBLE needs a fixed time: set MNVT_BUILD_TIMESTAMP or SOURCE_DATE_EPOCH.")
+            ? throw new VersionConfigException("BRLS_REPRODUCIBLE needs a fixed time: set BRLS_BUILD_TIMESTAMP or SOURCE_DATE_EPOCH.")
             : request.Now ?? DateTimeOffset.UtcNow);
         timestamp = new DateTimeOffset(timestamp.UtcTicks - (timestamp.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
 
         var source = GitSource.Read(request.EngineRoot, config.PatchStrategy == "GitFirstParentCount", env);
-        var patchOverride = Number(env, "MNVT_PATCH");
+        var patchOverride = Number(env, "BRLS_PATCH");
         if (source.CommitCount is null && patchOverride is null && config.MissingGit == "Error")
         {
-            throw new VersionConfigException($"PATCH needs the Git commit count: {source.Problem} Set MNVT_PATCH, or \"missingGit\": \"Fallback\" in {VersionConfig.RelativePath}.");
+            throw new VersionConfigException($"PATCH needs the Git commit count: {source.Problem} Set BRLS_PATCH, or \"missingGit\": \"Fallback\" in {VersionConfig.RelativePath}.");
         }
 
         var major = config.Major;
@@ -84,21 +84,21 @@ public static class VersionResolver
             throw new VersionConfigException($"PATCH {patch} exceeds {VersionConfig.MaxComponent}; raise MAJOR or use GitFirstParentCount.");
         }
 
-        var channel = env("MNVT_CHANNEL") is { Length: > 0 } c ? c : request.Allocate ? config.Channel : "development";
+        var channel = env("BRLS_CHANNEL") is { Length: > 0 } c ? c : request.Allocate ? config.Channel : "development";
         if (!VersionConfig.Channels.Contains(channel, StringComparer.Ordinal))
         {
-            throw new VersionConfigException($"MNVT_CHANNEL must be one of {string.Join(", ", VersionConfig.Channels)}, not \"{channel}\".");
+            throw new VersionConfigException($"BRLS_CHANNEL must be one of {string.Join(", ", VersionConfig.Channels)}, not \"{channel}\".");
         }
 
-        var prerelease = env("MNVT_PRERELEASE") is { Length: > 0 } p ? p : config.Prerelease ?? VersionConfig.ChannelLabel(channel);
+        var prerelease = env("BRLS_PRERELEASE") is { Length: > 0 } p ? p : config.Prerelease ?? VersionConfig.ChannelLabel(channel);
         if (prerelease is not null && !VersionConfig.IsValidLabel(prerelease))
         {
             throw new VersionConfigException($"Prerelease label \"{prerelease}\" is not dot-separated letters, digits and hyphens.");
         }
 
-        int? build = Number(env, "MNVT_BUILD_NUMBER");
+        int? build = Number(env, "BRLS_BUILD_NUMBER");
         var numberSource = build is null ? request.Allocate ? "counter" : "development" : "ci";
-        if (env("MNVT_VERSION") is { Length: > 0 } fixedVersion)
+        if (env("BRLS_VERSION") is { Length: > 0 } fixedVersion)
         {
             (major, minor, patch, build) = ParseVersion(fixedVersion);
             numberSource = "override";
@@ -106,7 +106,7 @@ public static class VersionResolver
 
         if (reproducible && build is null && request.Allocate)
         {
-            throw new VersionConfigException("MNVT_REPRODUCIBLE needs a fixed build number: set MNVT_BUILD_NUMBER or MNVT_VERSION.");
+            throw new VersionConfigException("BRLS_REPRODUCIBLE needs a fixed build number: set BRLS_BUILD_NUMBER or BRLS_VERSION.");
         }
 
         var info = new EngineBuildInfo
@@ -122,7 +122,7 @@ public static class VersionResolver
             BuildNumberSource = numberSource,
             Kind = request.Kind,
             Reproducible = reproducible,
-            Source = patchOverride is not null && source.CommitCount is null ? source with { Problem = source.Problem + " PATCH from MNVT_PATCH." } : source,
+            Source = patchOverride is not null && source.CommitCount is null ? source with { Problem = source.Problem + " PATCH from BRLS_PATCH." } : source,
             Host = Host(request),
             Ci = Ci(env),
             Context = request.Context,
@@ -130,8 +130,8 @@ public static class VersionResolver
 
         // Build id: given; derived from the identity (reproducible builds, and development builds, whose identity is
         // their source state); or a new one per pipeline build.
-        var buildId = env("MNVT_BUILD_ID") is { Length: > 0 } id
-            ? Guid.TryParse(id, out var parsed) ? parsed : throw new VersionConfigException($"MNVT_BUILD_ID \"{id}\" is not a GUID.")
+        var buildId = env("BRLS_BUILD_ID") is { Length: > 0 } id
+            ? Guid.TryParse(id, out var parsed) ? parsed : throw new VersionConfigException($"BRLS_BUILD_ID \"{id}\" is not a GUID.")
             : reproducible || !request.Allocate ? Derived(info) : Guid.NewGuid();
         info = info with { BuildId = buildId };
 
@@ -159,13 +159,13 @@ public static class VersionResolver
         var parts = text.Split('.');
         if (parts.Length != 4 || !parts.All(p => p.Length is > 0 and <= 5 && p.All(char.IsAsciiDigit)))
         {
-            throw new VersionConfigException($"MNVT_VERSION \"{text}\" is not MAJOR.DDMM.PATCH.BUILD.");
+            throw new VersionConfigException($"BRLS_VERSION \"{text}\" is not MAJOR.DDMM.PATCH.BUILD.");
         }
 
         var numbers = parts.Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
         if (numbers.Any(n => n > VersionConfig.MaxComponent) || numbers[3] == 0)
         {
-            throw new VersionConfigException($"MNVT_VERSION \"{text}\": components go up to {VersionConfig.MaxComponent}, and BUILD starts at 1.");
+            throw new VersionConfigException($"BRLS_VERSION \"{text}\": components go up to {VersionConfig.MaxComponent}, and BUILD starts at 1.");
         }
 
         try
@@ -174,7 +174,7 @@ public static class VersionResolver
         }
         catch (FormatException ex)
         {
-            throw new VersionConfigException($"MNVT_VERSION \"{text}\": {ex.Message}");
+            throw new VersionConfigException($"BRLS_VERSION \"{text}\": {ex.Message}");
         }
     }
 
@@ -189,10 +189,10 @@ public static class VersionResolver
 
     private static DateTimeOffset? Timestamp(Func<string, string?> env)
     {
-        if (env("MNVT_BUILD_TIMESTAMP") is { Length: > 0 } text)
+        if (env("BRLS_BUILD_TIMESTAMP") is { Length: > 0 } text)
         {
             return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
-                ? time : throw new VersionConfigException($"MNVT_BUILD_TIMESTAMP \"{text}\" is not an ISO 8601 time.");
+                ? time : throw new VersionConfigException($"BRLS_BUILD_TIMESTAMP \"{text}\" is not an ISO 8601 time.");
         }
 
         if (env("SOURCE_DATE_EPOCH") is { Length: > 0 } epoch)
@@ -220,9 +220,9 @@ public static class VersionResolver
     /// <summary>The CI that runs the build, from the variables each CI documents; only its name and run id are kept.</summary>
     private static CiInfo? Ci(Func<string, string?> env)
     {
-        if (env("MNVT_CI_PROVIDER") is { Length: > 0 } provider)
+        if (env("BRLS_CI_PROVIDER") is { Length: > 0 } provider)
         {
-            return new CiInfo(provider, env("MNVT_CI_RUN_ID"));
+            return new CiInfo(provider, env("BRLS_CI_RUN_ID"));
         }
 
         if (Flag(env, "GITHUB_ACTIONS"))

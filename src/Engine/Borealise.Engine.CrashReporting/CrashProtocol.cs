@@ -7,23 +7,23 @@ using System.Runtime.Versioning;
 namespace Borealise.Engine.CrashReporting;
 
 /// <summary>
-/// What a game and its crash handler (<c>MNVTCrashHandler.exe</c>) agree on: the handler's file name and command line,
+/// What a game and its crash handler (<c>BRLSCrashHandler.exe</c>) agree on: the handler's file name and command line,
 /// the environment the handler starts the game with, the files the game leaves in the staging folder when it
 /// crashes, and the named events between them.
 /// </summary>
 public static class CrashProtocol
 {
     /// <summary>The handler executable, next to the game's executable.</summary>
-    public const string HandlerFileName = "MNVTCrashHandler.exe";
+    public const string HandlerFileName = "BRLSCrashHandler.exe";
 
-    public const string WindowVariable = "MNVT_CRASH_UI";
-    public const string ScreenshotVariable = "MNVT_CRASH_UI_SCREENSHOT";
-    public const string DisableVariable = "MNVT_CRASH_REPORTER";
+    public const string WindowVariable = "BRLS_CRASH_UI";
+    public const string ScreenshotVariable = "BRLS_CRASH_UI_SCREENSHOT";
+    public const string DisableVariable = "BRLS_CRASH_REPORTER";
 
     /// <summary>Set by the handler on the game it starts: this process is the game, watched by a handler.</summary>
-    public const string GameVariable = "MNVT_CRASH_GAME";
-    public const string TokenVariable = "MNVT_CRASH_TOKEN";
-    public const string StagingVariable = "MNVT_CRASH_STAGING";
+    public const string GameVariable = "BRLS_CRASH_GAME";
+    public const string TokenVariable = "BRLS_CRASH_TOKEN";
+    public const string StagingVariable = "BRLS_CRASH_STAGING";
 
     /// <summary>
     /// The handler's arguments: <c>--reports dir --product name --engine version --keep n [--log file] [--quiet] -- game

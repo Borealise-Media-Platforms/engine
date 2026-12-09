@@ -24,7 +24,7 @@ using Borealise.Engine.Graphics.Vulkan.ShaderCompilation;
 namespace Borealise.Engine.Editor;
 
 /// <param name="FocusWindow">Panel brought to the front on start (e.g. "Profiler"), for automated screenshots.</param>
-/// <param name="Breakpoints">Script breakpoints set on start, as "path/relative/to/Assets.mnvts:line".</param>
+/// <param name="Breakpoints">Script breakpoints set on start, as "path/relative/to/Assets.brlss:line".</param>
 /// <param name="EditFile">File opened in the Script Editor on start (absolute, or relative to the project folder).</param>
 /// <param name="BuildProfile">Builds the game with this profile once the editor has started (automation, as Build > Build does).</param>
 internal sealed record EditorOptions(int? ExitAfterFrames, string? ScreenshotPath, bool PlayOnStart, string? SelectOnStart = null, string? FocusWindow = null, IReadOnlyList<string>? Breakpoints = null, string? EditFile = null, string? BuildProfile = null);
@@ -74,7 +74,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     private bool _openUnsavedPrompt;
     private bool _openSaveAs;
     private bool _openScenePicker;
-    private string _saveAsPath = "Scenes/New.mnvt";
+    private string _saveAsPath = "Scenes/New.brls";
     private int _frames;
     private double _lastTick;
     private double _lastAssetRefresh;
@@ -169,7 +169,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
             else
             {
-                EditorLog.Warning(_logger, $"Ignoring --break '{breakpoint}': expected an existing script asset and a line, e.g. Missions/Intro.mnvts:12.");
+                EditorLog.Warning(_logger, $"Ignoring --break '{breakpoint}': expected an existing script asset and a line, e.g. Missions/Intro.brlss:12.");
             }
         }
         Core.Diagnostics.Profiler.Current = _profiler;
@@ -200,7 +200,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             {
                 _context.OpenAnimatorRequest = full;
             }
-            else if (full.EndsWith(".mnvtterrain", StringComparison.OrdinalIgnoreCase)
+            else if (full.EndsWith(".brlsterrain", StringComparison.OrdinalIgnoreCase)
                 && _context.Session.Assets.TryGetGuid(Path.GetRelativePath(_context.Session.Assets.AssetsDirectory, full).Replace('\\', '/'), out var terrain))
             {
                 _context.OpenTerrainRequest = terrain;
@@ -533,7 +533,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             EditorLog.Imported(_logger, _context.Session.Assets.Get(guid)?.Path);
         }
 
-        _context.PlayMode.ReloadMissionScripts(result.Reimported); // live .mnvts edits while playing
+        _context.PlayMode.ReloadMissionScripts(result.Reimported); // live .brlss edits while playing
 
         LogAssetDiagnostics();
     }
@@ -750,7 +750,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         if (_openSaveAs)
         {
-            _saveAsPath = _context.Session.ScenePath ?? $"Scenes/{_context.Session.Scene.Name}.mnvt";
+            _saveAsPath = _context.Session.ScenePath ?? $"Scenes/{_context.Session.Scene.Name}.brls";
             ImGui.OpenPopup("Save scene as");
             _openSaveAs = false;
         }
@@ -800,7 +800,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             ImGui.InputText("##path", ref _saveAsPath, 260);
             if (ImGui.Button("Save", new SysVector2(110f, 0f)))
             {
-                var path = _saveAsPath.EndsWith(".mnvt", StringComparison.OrdinalIgnoreCase) ? _saveAsPath : _saveAsPath + ".mnvt";
+                var path = _saveAsPath.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) ? _saveAsPath : _saveAsPath + ".brls";
                 if (Save(path))
                 {
                     ImGui.CloseCurrentPopup();
@@ -819,7 +819,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         open = true;
         if (ImGui.BeginPopupModal("Open scene", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
-            var scenes = Directory.EnumerateFiles(project.AssetsDirectory, "*.mnvt", SearchOption.AllDirectories)
+            var scenes = Directory.EnumerateFiles(project.AssetsDirectory, "*.brls", SearchOption.AllDirectories)
                 .Select(f => Path.GetRelativePath(project.AssetsDirectory, f).Replace('\\', '/'))
                 .Order(StringComparer.OrdinalIgnoreCase);
             foreach (var scene in scenes)

@@ -12,14 +12,14 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class EditorServicesTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-editor-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-editor-").FullName;
     private readonly EditorSession _session;
 
     public EditorServicesTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 1, "name": "Main", "gameObjects": [] }""");
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt" }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 1, "name": "Main", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls" }""");
         _session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault().Register<Mover>().Register<Spawner>().Register<Holder>());
     }
 
@@ -44,27 +44,27 @@ public sealed class EditorServicesTests : IDisposable
         _session.MarkDirty();
         Assert.EndsWith("*", _session.DisplayName, StringComparison.Ordinal);
 
-        _session.SaveScene("Scenes/Saved.mnvt");
+        _session.SaveScene("Scenes/Saved.brls");
         Assert.False(_session.IsDirty);
-        Assert.False(File.Exists(Path.Combine(_root, "Assets", "Scenes", "Saved.mnvt.tmp")));
+        Assert.False(File.Exists(Path.Combine(_root, "Assets", "Scenes", "Saved.brls.tmp")));
 
         var replaced = 0;
         _session.SceneReplaced += () => replaced++;
-        _session.OpenScene("Scenes/Saved.mnvt");
+        _session.OpenScene("Scenes/Saved.brls");
         Assert.Equal(1, replaced);
         Assert.Equal(new Vector2(3f, 4f), _session.Scene.Find("Player")!.Transform.Position);
-        Assert.Equal("Scenes/Saved.mnvt", _session.ScenePath);
+        Assert.Equal("Scenes/Saved.brls", _session.ScenePath);
     }
 
     [Fact]
     public void Save_RejectsPathsOutsideAssets() =>
-        Assert.Throws<ArgumentException>(() => _session.SaveScene("../evil.mnvt"));
+        Assert.Throws<ArgumentException>(() => _session.SaveScene("../evil.brls"));
 
     [Fact]
     public void Open_UnreadableFileThrowsAndKeepsCurrentScene()
     {
         var before = _session.Scene;
-        Assert.Throws<Serialization.SerializationException>(() => _session.OpenScene("Scenes/Nope.mnvt"));
+        Assert.Throws<Serialization.SerializationException>(() => _session.OpenScene("Scenes/Nope.brls"));
         Assert.Same(before, _session.Scene);
     }
 
@@ -144,32 +144,32 @@ public sealed class EditorServicesTests : IDisposable
     [Fact]
     public void PlayMode_SceneSwitchOnlyAffectsTheCopy()
     {
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.mnvt"), """{ "schemaVersion": 1, "name": "Other", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.brls"), """{ "schemaVersion": 1, "name": "Other", "gameObjects": [] }""");
         var play = NewPlayMode();
         play.Play();
         Assert.True(play.TakeFreshScene()); // the scene Play started has not run a frame: the Game view draws black once
         play.Tick(0.1);
         Assert.False(play.TakeFreshScene());
-        play.RequestLoad("Scenes/Other.mnvt");
+        play.RequestLoad("Scenes/Other.brls");
         play.Tick(0.1);
         Assert.Equal("Other", play.PlayScene!.Name);
         Assert.True(play.TakeFreshScene()); // switched at the end of the tick: not drawn before it runs
         Assert.False(play.TakeFreshScene());
         Assert.Equal("Untitled", _session.Scene.Name);
-        Assert.Throws<ArgumentException>(() => play.RequestLoad("../x.mnvt"));
+        Assert.Throws<ArgumentException>(() => play.RequestLoad("../x.brls"));
     }
 
     [Fact]
     public void PlayMode_DontDestroyOnLoad_CarriesObjectsIntoTheLoadedScene()
     {
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.mnvt"), """{ "schemaVersion": 1, "name": "Other", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.brls"), """{ "schemaVersion": 1, "name": "Other", "gameObjects": [] }""");
         _session.Scene.CreateGameObject("Score");
         _session.Scene.CreateGameObject("Level");
         var play = NewPlayMode();
         play.Play();
         var score = play.PlayScene!.Find("Score")!;
         score.DontDestroyOnLoad();
-        play.RequestLoad("Scenes/Other.mnvt");
+        play.RequestLoad("Scenes/Other.brls");
         play.Tick(0.1);
 
         Assert.Equal("Other", play.PlayScene!.Name);
@@ -188,7 +188,7 @@ public sealed class EditorServicesTests : IDisposable
         Assert.Equal(MemberKind.AssetPath, members["Icon"].Kind);
         Assert.Equal(MemberKind.Int, members["Hidden Count"].Kind);
         Assert.True(members["Icon"].AcceptsAsset("Textures/a.PNG"));
-        Assert.False(members["Icon"].AcceptsAsset("Scenes/a.mnvt"));
+        Assert.False(members["Icon"].AcceptsAsset("Scenes/a.brls"));
 
         var camera = MemberInspector.GetMembers(typeof(Camera)).Single(m => m.DisplayName == "Orthographic Size");
         var component = _session.Scene.MainCamera!;

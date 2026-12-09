@@ -11,7 +11,7 @@ using Borealise.Engine.UI.Widgets;
 namespace Borealise.Engine.Editor.Services;
 
 /// <summary>
-/// A UI layout (<c>.mnvtui</c>) open in the UI Editor: the element tree, selection, structural edits, property edits,
+/// A UI layout (<c>.brlsui</c>) open in the UI Editor: the element tree, selection, structural edits, property edits,
 /// undo/redo by snapshots and saving. UI-free and testable; the editor panel draws it.
 /// </summary>
 public sealed class UILayoutDocument

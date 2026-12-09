@@ -57,10 +57,10 @@ internal static unsafe class CrashWindow
     }
 
     /// <summary>
-    /// A window only for people: not on CI, not with <c>MNVT_CRASH_UI=0</c>, not when both stdout and stderr go to pipes or
-    /// files (a test runner or a script). <c>MNVT_CRASH_UI=1</c> forces it.
+    /// A window only for people: not on CI, not with <c>BRLS_CRASH_UI=0</c>, not when both stdout and stderr go to pipes or
+    /// files (a test runner or a script). <c>BRLS_CRASH_UI=1</c> forces it.
     /// </summary>
-    /// <param name="quiet">The game was run by a tool (redirected output): no window unless MNVT_CRASH_UI=1 asks for one.</param>
+    /// <param name="quiet">The game was run by a tool (redirected output): no window unless BRLS_CRASH_UI=1 asks for one.</param>
     public static bool ShouldShow(bool quiet = false)
     {
         if (!OperatingSystem.IsWindows())
@@ -343,7 +343,7 @@ internal static unsafe class CrashWindow
         return (dc, bitmap, image.Width, image.Height);
     }
 
-    /// <summary>Saves the whole window (title bar included) as a PNG: <c>MNVT_CRASH_UI_SCREENSHOT</c>, for tests and docs.</summary>
+    /// <summary>Saves the whole window (title bar included) as a PNG: <c>BRLS_CRASH_UI_SCREENSHOT</c>, for tests and docs.</summary>
     private static void Capture(nint window, string path)
     {
         Native.Rect bounds;

@@ -15,7 +15,7 @@ namespace Borealise.Engine.CrashReporting;
 public sealed record SentryTarget(string Dsn, string Release, string Environment)
 {
     /// <summary>Set to "0" to send nothing (a tester's machine, a CI run of the game).</summary>
-    public const string DisableVariable = "MNVT_SENTRY";
+    public const string DisableVariable = "BRLS_SENTRY";
 
     /// <summary>
     /// Sentry's minidump endpoint for <see cref="Dsn"/>: <c>https://host/api/&lt;id&gt;/minidump/?sentry_key=&lt;key&gt;</c>.

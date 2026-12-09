@@ -99,7 +99,7 @@ public sealed class UIDocumentTests
         }
 
         Frame();
-        ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Next.mnvt")); // needs the scene's context
+        ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Next.brls")); // needs the scene's context
         var play = document.Root!.Find<Button>("Play")!;
         play.Clicked += () => throw new InvalidOperationException("game bug");
         input.SetMousePosition(play.Bounds.Center);
@@ -109,7 +109,7 @@ public sealed class UIDocumentTests
         input.SetMouseButton(MouseButton.Left, false);
         Frame(); // the click: the action loads a scene, then the Clicked handler throws
 
-        Assert.Equal(["Scenes/Next.mnvt"], loader.Requests);
+        Assert.Equal(["Scenes/Next.brls"], loader.Requests);
         Assert.Equal(1, scene.ScriptExceptionCount);
         Assert.Equal(("Button", "Clicked", "Play"), (scene.RecentScriptErrors.Single().Component, scene.RecentScriptErrors.Single().Callback, scene.RecentScriptErrors.Single().GameObject));
     }
@@ -127,10 +127,10 @@ public sealed class UIDocumentTests
         var input = new InputState();
         system.Update(input, new Vector2(800, 600), 1f, 0.016f);
 
-        document.Root!.After(0.01f, () => SceneManager.LoadScene("Scenes/Next.mnvt")); // a fade out, then leave
+        document.Root!.After(0.01f, () => SceneManager.LoadScene("Scenes/Next.brls")); // a fade out, then leave
         system.Update(input, new Vector2(800, 600), 1f, 0.016f);
 
-        Assert.Equal(["Scenes/Next.mnvt"], loader.Requests);
+        Assert.Equal(["Scenes/Next.brls"], loader.Requests);
         Assert.Equal(0, scene.ScriptExceptionCount);
     }
 

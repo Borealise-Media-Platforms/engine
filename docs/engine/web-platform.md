@@ -1,7 +1,7 @@
 # Web platform
 
 `Borealise.Engine.Platform.Web` runs the game loop on a web page. `WebWindow` implements `IGameWindow` on a `<canvas>`,
-and the `web` namespace of the host's one script, `mnvt.js` (`web/src/platform`, see
+and the `web` namespace of the host's one script, `brls.js` (`web/src/platform`, see
 [web export](../build-system/web-export.md#the-script)), is its browser side. It pairs with the [WebGL2 backend](../graphics/webgl.md).
 
 ```csharp

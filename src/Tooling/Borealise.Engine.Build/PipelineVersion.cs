@@ -7,9 +7,9 @@ using Borealise.Engine.Versioning;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// The engine version of one pipeline build (<c>mnvt build</c>, <c>mnvt package build</c>, <c>mnvt package dlc</c>):
+/// The engine version of one pipeline build (<c>brls build</c>, <c>brls package build</c>, <c>brls package dlc</c>):
 /// allocated once when the build starts and shared by everything it produces: the engine assemblies it publishes
-/// (<c>-p:MnvtVersionSession</c>), the packages, the manifest and the build report. See docs/architecture/versioning.md.
+/// (<c>-p:BrlsVersionSession</c>), the packages, the manifest and the build report. See docs/architecture/versioning.md.
 /// </summary>
 public sealed class PipelineVersion
 {
@@ -42,8 +42,8 @@ public sealed class PipelineVersion
     /// </summary>
     public string SourceIdentity => $"{Info.Major}|{Info.Source.Commit ?? "unknown"}|{(Info.Source.Dirty ? "dirty" : "clean")}";
 
-    /// <summary>Resolves and allocates the version; null (with error MNVB120) when the configuration or overrides are invalid.</summary>
-    /// <param name="overrides">Version variables (MNVT_BUILD_NUMBER, ...) that take precedence over the process environment.</param>
+    /// <summary>Resolves and allocates the version; null (with error BRLB120) when the configuration or overrides are invalid.</summary>
+    /// <param name="overrides">Version variables (BRLS_BUILD_NUMBER, ...) that take precedence over the process environment.</param>
     public static PipelineVersion? Begin(string engineRoot, string kind, BuildContext context, string sessionDirectory, IReadOnlyDictionary<string, string>? overrides, List<BuildDiagnostic> diagnostics)
     {
         ArgumentNullException.ThrowIfNull(diagnostics);
@@ -56,7 +56,7 @@ public sealed class PipelineVersion
                 : VersionResolver.Resolve(new VersionRequest(engineRoot) { Allocate = true, Kind = kind, Context = context, Environment = Environment });
             if (info.Source.Problem is { } problem)
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB121", $"Engine version {info.Version}: {problem}"));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB121", $"Engine version {info.Version}: {problem}"));
             }
 
             DeleteDirectory(sessionDirectory);
@@ -65,7 +65,7 @@ public sealed class PipelineVersion
         }
         catch (Exception ex) when (ex is VersionConfigException or IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB120", $"The engine version could not be resolved: {ex.Message}", VersionConfig.PathIn(engineRoot)));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB120", $"The engine version could not be resolved: {ex.Message}", VersionConfig.PathIn(engineRoot)));
             return null;
         }
     }

@@ -320,7 +320,7 @@ public sealed class MemoryPanel() : DebugPanel("Memory")
     }
 }
 
-/// <summary>Loaded game assemblies, C# script components, .mnvts VMs (coroutines, missions) and recent script exceptions.</summary>
+/// <summary>Loaded game assemblies, C# script components, .brlss VMs (coroutines, missions) and recent script exceptions.</summary>
 public sealed class ScriptingPanel() : DebugPanel("Scripting")
 {
     protected override SysVector2 DefaultSize => new(560, 480);
@@ -372,7 +372,7 @@ public sealed class ScriptingPanel() : DebugPanel("Scripting")
             }
         }
 
-        if (ImGui.CollapsingHeader(".mnvts VMs", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader(".brlss VMs", ImGuiTreeNodeFlags.DefaultOpen))
         {
             foreach (var runner in scene.FindObjectsOfType<MissionRunner>())
             {

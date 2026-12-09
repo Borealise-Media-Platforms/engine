@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The `mnvt` command: project creation, validation, development runs and standalone builds. Independent of the editor. -->
+  <!-- The `brls` command: project creation, validation, development runs and standalone builds. Independent of the editor. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>mnvt</AssemblyName>
+    <AssemblyName>brls</AssemblyName>
     <RootNamespace>Borealise.Engine.CLI</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

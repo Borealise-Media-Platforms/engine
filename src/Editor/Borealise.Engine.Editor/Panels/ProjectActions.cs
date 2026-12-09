@@ -68,22 +68,22 @@ internal sealed class ProjectActions(EditorContext context)
 
     public void CreateMaterial(string folder)
     {
-        var path = FreePath(folder, "New Material", ".mnvtmat");
+        var path = FreePath(folder, "New Material", ".brlsmat");
         Try($"Create material {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, Services.MaterialDocument.NewStandardMaterialJson())));
     }
 
     /// <summary>A new animator controller with one state, opened in the Animator.</summary>
     public void CreateAnimatorController(string folder) =>
-        CreateDocument(FreePath(folder, "New Animator", ".mnvtanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
+        CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
 
     /// <summary>A new full-screen layout, opened in the UI Editor.</summary>
     public void CreateUILayout(string folder) =>
-        CreateDocument(FreePath(folder, "New UI", ".mnvtui"), "UI layout", Services.UILayoutDocument.CreateNew, full => context.OpenUILayoutRequest = full);
+        CreateDocument(FreePath(folder, "New UI", ".brlsui"), "UI layout", Services.UILayoutDocument.CreateNew, full => context.OpenUILayoutRequest = full);
 
     public void CreatePrefab(GameObject gameObject, string folder)
     {
         ArgumentNullException.ThrowIfNull(gameObject);
-        var path = FreePath(folder, string.Concat(gameObject.Name.Split(Path.GetInvalidFileNameChars())), ".mnvtprefab");
+        var path = FreePath(folder, string.Concat(gameObject.Name.Split(Path.GetInvalidFileNameChars())), ".brlsprefab");
         Try($"Create prefab {path}", () =>
         {
             context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path));

@@ -29,12 +29,12 @@ public sealed class ProjectProfileTests
     [Fact]
     public void OnlyTwoDContent_InfersTwoD_AndOnlyThreeDContent_InfersThreeD()
     {
-        var twoD = ProfileInference.FromComponents([new("Borealise.Engine.Camera", "a.mnvt"), new("Borealise.Engine.SpriteRenderer", "a.mnvt"), new("Game.Player", "a.mnvt")]);
+        var twoD = ProfileInference.FromComponents([new("Borealise.Engine.Camera", "a.brls"), new("Borealise.Engine.SpriteRenderer", "a.brls"), new("Game.Player", "a.brls")]);
         Assert.Equal(ProjectProfile.TwoD, twoD.Profile);
         Assert.False(twoD.IsDefault);
-        Assert.Contains("SpriteRenderer in a.mnvt", twoD.Describe(), StringComparison.Ordinal);
+        Assert.Contains("SpriteRenderer in a.brls", twoD.Describe(), StringComparison.Ordinal);
 
-        var threeD = ProfileInference.FromComponents([new("Borealise.Engine.MeshRenderer", "b.mnvt"), new("Borealise.Engine.WorldTerrain", "b.mnvt"), new("Borealise.Engine.UIDocument", "b.mnvt")]);
+        var threeD = ProfileInference.FromComponents([new("Borealise.Engine.MeshRenderer", "b.brls"), new("Borealise.Engine.WorldTerrain", "b.brls"), new("Borealise.Engine.UIDocument", "b.brls")]);
         Assert.Equal(ProjectProfile.ThreeD, threeD.Profile);
         Assert.Equal(2, threeD.ThreeDEvidence.Count);
     }
@@ -42,17 +42,17 @@ public sealed class ProjectProfileTests
     [Fact]
     public void MixedContent_IsAConflict_NeverAGuess()
     {
-        var mixed = ProfileInference.FromComponents([new("Borealise.Engine.Tilemap", "Level.mnvt"), new("Borealise.Engine.Rigidbody", "Props/Crate.mnvtprefab")]);
+        var mixed = ProfileInference.FromComponents([new("Borealise.Engine.Tilemap", "Level.brls"), new("Borealise.Engine.Rigidbody", "Props/Crate.brlsprefab")]);
         Assert.True(mixed.IsConflict);
         Assert.Null(mixed.Profile);
-        Assert.Contains("Tilemap in Level.mnvt", mixed.Describe(), StringComparison.Ordinal);
-        Assert.Contains("Rigidbody in Props/Crate.mnvtprefab", mixed.Describe(), StringComparison.Ordinal);
+        Assert.Contains("Tilemap in Level.brls", mixed.Describe(), StringComparison.Ordinal);
+        Assert.Contains("Rigidbody in Props/Crate.brlsprefab", mixed.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void SharedContentOnly_FallsBackToTwoD_AndSaysSo()
     {
-        var shared = ProfileInference.FromComponents([new("Borealise.Engine.Camera", "a.mnvt"), new("Borealise.Engine.AudioSource", "a.mnvt")]);
+        var shared = ProfileInference.FromComponents([new("Borealise.Engine.Camera", "a.brls"), new("Borealise.Engine.AudioSource", "a.brls")]);
         Assert.Equal(ProjectProfile.TwoD, shared.Profile);
         Assert.True(shared.IsDefault);
         Assert.Contains("default", shared.Describe(), StringComparison.Ordinal);

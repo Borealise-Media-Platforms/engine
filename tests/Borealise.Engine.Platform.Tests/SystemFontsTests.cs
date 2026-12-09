@@ -20,7 +20,7 @@ public sealed class SystemFontsTests
 
     [Fact]
     public void AFontNoSystemHasIsNull() =>
-        Assert.Null(SystemFonts.Find("no-such-font-mnvt.ttf", ["no-such-font-mnvt.ttf"]));
+        Assert.Null(SystemFonts.Find("no-such-font-brls.ttf", ["no-such-font-brls.ttf"]));
 
     [Fact]
     public void WindowsUsesSegoeUiWhenInstalled()

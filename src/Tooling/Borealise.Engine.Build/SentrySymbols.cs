@@ -61,7 +61,7 @@ public static class SentrySymbols
 
         if (Environment.GetEnvironmentVariable(TokenVariable) is not { Length: > 0 } token)
         {
-            return BuildDiagnostic.Warning("MNVB411", $"Symbols not uploaded to Sentry: set {TokenVariable}. They are in {symbolsDirectory}.");
+            return BuildDiagnostic.Warning("BRLB411", $"Symbols not uploaded to Sentry: set {TokenVariable}. They are in {symbolsDirectory}.");
         }
 
         using var zip = new MemoryStream();
@@ -78,11 +78,11 @@ public static class SentrySymbols
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             return response.IsSuccessStatusCode
                 ? null
-                : BuildDiagnostic.Warning("MNVB412", $"Symbols not uploaded to Sentry: {(int)response.StatusCode} {response.ReasonPhrase}. They are in {symbolsDirectory}.");
+                : BuildDiagnostic.Warning("BRLB412", $"Symbols not uploaded to Sentry: {(int)response.StatusCode} {response.ReasonPhrase}. They are in {symbolsDirectory}.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return BuildDiagnostic.Warning("MNVB412", $"Symbols not uploaded to Sentry: {ex.Message}. They are in {symbolsDirectory}.");
+            return BuildDiagnostic.Warning("BRLB412", $"Symbols not uploaded to Sentry: {ex.Message}. They are in {symbolsDirectory}.");
         }
     }
 
@@ -103,7 +103,7 @@ public static class SentrySymbols
 
         if (Environment.GetEnvironmentVariable(TokenVariable) is not { Length: > 0 } token)
         {
-            return BuildDiagnostic.Warning("MNVB411", $"Obfuscation map not uploaded to Sentry: set {TokenVariable}. It is {mapPath}.");
+            return BuildDiagnostic.Warning("BRLB411", $"Obfuscation map not uploaded to Sentry: set {TokenVariable}. It is {mapPath}.");
         }
 
         using var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
@@ -115,7 +115,7 @@ public static class SentrySymbols
             using var made = await client.PostAsync(releases, JsonContent.Create(new { version = release, projects = new[] { settings.SentryProject } }), cancellationToken).ConfigureAwait(false);
             if (!made.IsSuccessStatusCode)
             {
-                return BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: release {(int)made.StatusCode} {made.ReasonPhrase}. It is {mapPath}.");
+                return BuildDiagnostic.Warning("BRLB412", $"Obfuscation map not uploaded to Sentry: release {(int)made.StatusCode} {made.ReasonPhrase}. It is {mapPath}.");
             }
 
             var file = new ByteArrayContent(await File.ReadAllBytesAsync(mapPath, cancellationToken).ConfigureAwait(false));
@@ -124,11 +124,11 @@ public static class SentrySymbols
             using var sent = await client.PostAsync(new Uri(releases, $"{Uri.EscapeDataString(release)}/files/"), form, cancellationToken).ConfigureAwait(false);
             return sent.IsSuccessStatusCode || sent.StatusCode == System.Net.HttpStatusCode.Conflict // the same build, uploaded before
                 ? null
-                : BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: {(int)sent.StatusCode} {sent.ReasonPhrase}. It is {mapPath}.");
+                : BuildDiagnostic.Warning("BRLB412", $"Obfuscation map not uploaded to Sentry: {(int)sent.StatusCode} {sent.ReasonPhrase}. It is {mapPath}.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return BuildDiagnostic.Warning("MNVB412", $"Obfuscation map not uploaded to Sentry: {ex.Message}. It is {mapPath}.");
+            return BuildDiagnostic.Warning("BRLB412", $"Obfuscation map not uploaded to Sentry: {ex.Message}. It is {mapPath}.");
         }
     }
 
@@ -136,7 +136,7 @@ public static class SentrySymbols
     public static IEnumerable<string> HostProperties(CrashReporting.SentryTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return [$"-p:MnvtSentryDsn={target.Dsn}", $"-p:MnvtSentryRelease={target.Release}", $"-p:MnvtSentryEnvironment={target.Environment}"];
+        return [$"-p:BrlsSentryDsn={target.Dsn}", $"-p:BrlsSentryRelease={target.Release}", $"-p:BrlsSentryEnvironment={target.Environment}"];
     }
 
     /// <summary>Sentry's debug information file endpoint of the project.</summary>

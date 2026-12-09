@@ -16,7 +16,7 @@ namespace Borealise.Engine.Runtime.Tests;
 /// <summary>Imported models at runtime: instantiation, references that survive serialization, and drawing from the artifact.</summary>
 public sealed class ModelRuntimeTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-model-runtime-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-model-runtime-").FullName;
 
     public ModelRuntimeTests() => Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
 
@@ -119,9 +119,9 @@ public sealed class ModelRuntimeTests : IDisposable
         (view.Projection, view.FieldOfView, view.BackgroundColor) = (CameraProjection.Perspective, 60f, new Mathematics.Color(0f, 0f, 0f, 1f));
         ModelInstantiation.Instantiate(scene, guid, model, "Crate");
         var meshCount = model.Nodes.Count(n => n.Mesh >= 0);
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
-        File.WriteAllText(Path.Combine(_root, "Test.mnvtproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.mnvt", "loadingScreen": { "enabled": false } }""");
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
+        File.WriteAllText(Path.Combine(_root, "Test.brlsproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.brls", "loadingScreen": { "enabled": false } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
 
         var screenshot = Path.Combine(_root, "crate.png");
         using var logs = new InMemoryLoggerProvider(minimumLevel: LogLevel.Debug);
@@ -196,9 +196,9 @@ public sealed class ModelRuntimeTests : IDisposable
             var renderer = scene.FindObjectsOfType<MeshRenderer>().Single();
             renderer.SetBlendShapeWeight(0, weight);
             renderer.SetBlendShapeWeight(1, 0f);
-            File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
-            File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt.meta"), """{ "schemaVersion": 1, "guid": "e9000000-0000-4000-8000-000000000001", "settings": {} }""");
-            File.WriteAllText(Path.Combine(_root, "Test.mnvtproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.mnvt", "loadingScreen": { "enabled": false } }""");
+            File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
+            File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls.meta"), """{ "schemaVersion": 1, "guid": "e9000000-0000-4000-8000-000000000001", "settings": {} }""");
+            File.WriteAllText(Path.Combine(_root, "Test.brlsproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.brls", "loadingScreen": { "enabled": false } }""");
             var screenshot = Path.Combine(_root, $"morph{weight}.png");
             using var factory = LoggerFactory.Create(_ => { });
             Assert.Equal(0, RunHidden(GameProject.Load(_root), factory, screenshot).ExitCode); // the deformed mesh is released
@@ -236,9 +236,9 @@ public sealed class ModelRuntimeTests : IDisposable
         var view = camera.AddComponent<Camera>();
         (view.Projection, view.BackgroundColor) = (CameraProjection.Perspective, new Mathematics.Color(0f, 0f, 0f, 1f));
         ModelInstantiation.Instantiate(scene, guid, model, "Cesium Man").GetComponent<ModelAnimator>()!.Speed = 0f; // the walk's first pose, the same in every run
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.mnvt.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
-        File.WriteAllText(Path.Combine(_root, "Test.mnvtproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.mnvt", "loadingScreen": { "enabled": false } }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), new SceneSerializer(Build.EngineModuleSet.CreateRegistry()).Serialize(scene));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Guid.NewGuid()}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(_root, "Test.brlsproj"), """{ "schemaVersion": 1, "name": "Test", "startupScene": "Scenes/First.brls", "loadingScreen": { "enabled": false } }""");
 
         using var logs = new InMemoryLoggerProvider(minimumLevel: LogLevel.Debug);
         using var factory = LoggerFactory.Create(b => b.AddProvider(logs));
@@ -268,8 +268,8 @@ public sealed class ModelRuntimeTests : IDisposable
         var missing = Guid.Parse("e6000000-0000-4000-8000-000000000002");
         var materials = Path.Combine(_root, "Assets", "Materials");
         Directory.CreateDirectory(materials);
-        File.WriteAllText(Path.Combine(materials, "Red.mnvtmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
-        File.WriteAllText(Path.Combine(materials, "Red.mnvtmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{red}}", "settings": {} }""");
+        File.WriteAllText(Path.Combine(materials, "Red.brlsmat"), """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "_BaseColor": [1, 0, 0, 1] } }""");
+        File.WriteAllText(Path.Combine(materials, "Red.brlsmat.meta"), $$"""{ "schemaVersion": 1, "guid": "{{red}}", "settings": {} }""");
         var meta = Path.Combine(_root, "Assets", "Models", "BoxAnimated.glb.meta");
         var json = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(meta));
         json["settings"]!["materials"] = new Newtonsoft.Json.Linq.JObject { [model.Materials[0].Name] = $"asset:{red}", [model.Materials[1].Name] = $"asset:{missing}" };

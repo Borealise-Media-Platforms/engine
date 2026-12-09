@@ -180,7 +180,7 @@ internal sealed class AssetInspector(EditorContext context) : IDisposable
         ImGui.BeginDisabled(!_settingsDirty);
         if (ImGui.Button($"{Icons.Check}  Apply"))
         {
-            var problems = context.Session.Assets.UpdateSettings(guid, JObject.FromObject(_settings, MnvtJson.CreateSerializer()));
+            var problems = context.Session.Assets.UpdateSettings(guid, JObject.FromObject(_settings, BrlsJson.CreateSerializer()));
             foreach (var problem in problems)
             {
                 EditorLog.Warning(context.Logger, $"{record.Path}: {problem}");

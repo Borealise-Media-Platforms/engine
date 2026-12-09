@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- A standalone dedicated game server, written outside the engine: a plain .NET console app that references only
        the networking layer (Borealise.Engine.Galaxy and Borealise.Engine.Galaxy.Server). Copy this to start your own server.
-       For a server that runs your game's actual scene instead, use `mnvt server <project>`. -->
+       For a server that runs your game's actual scene instead, use `brls server <project>`. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>GalaxyServerSample</RootNamespace>

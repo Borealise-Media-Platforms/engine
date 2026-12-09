@@ -134,7 +134,7 @@ public class SelectionAndReflectionTests
     [Fact]
     public void Compiler_CachesSpirvOnDisk_AndRejectsCorruptEntries()
     {
-        var directory = Directory.CreateTempSubdirectory("mnvt-spv-").FullName;
+        var directory = Directory.CreateTempSubdirectory("brls-spv-").FullName;
         try
         {
             uint[] first;

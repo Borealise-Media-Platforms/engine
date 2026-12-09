@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Embedded browser (module "browser"): the C# API (BrowserService, BrowserInstance), the connection to
-    MNVTBrowserHost.exe, the JavaScript bridge, browser textures and pointer and keyboard forwarding. Knows nothing of
+    BRLSBrowserHost.exe, the JavaScript bridge, browser textures and pointer and keyboard forwarding. Knows nothing of
     CEF or CefSharp; see docs/architecture/embedded-browser.md. BrowserSurface2D and BrowserSurface3D live in
     Borealise.Engine.Browser.World2D and Borealise.Engine.Browser.World3D.
   -->

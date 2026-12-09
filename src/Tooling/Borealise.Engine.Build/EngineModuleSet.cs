@@ -7,7 +7,7 @@ using Borealise.Engine.Scenes;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// Every engine module's implementation, for development hosts (editor, Player, <c>mnvt run</c>, build tooling) that
+/// Every engine module's implementation, for development hosts (editor, Player, <c>brls run</c>, build tooling) that
 /// open any project. Exported games do not use this: their generated bootstrap lists only their own modules.
 /// Modules are created by id, on request: a module's assembly loads only when that module is created, so a host that
 /// asks for one profile's modules never loads the other profile's assemblies.

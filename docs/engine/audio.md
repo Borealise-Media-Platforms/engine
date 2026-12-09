@@ -9,7 +9,7 @@ Two projects split the audio system the same way graphics is split:
 
 The host chooses the backend:
 
-- The game host, the Player, `mnvt run` and the editor's Play Mode pass `OpenALAudioDevice.Create`.
+- The game host, the Player, `brls run` and the editor's Play Mode pass `OpenALAudioDevice.Create`.
 - Runtime and Scenes never reference OpenAL. This is enforced by the architecture tests.
 - If no output device exists, the host logs a warning and the game runs silently on `NullAudioDevice`.
 - Sound starts on the system's default output. `IAudioDevice.Outputs` lists the backend's playback devices (OpenAL
@@ -54,7 +54,7 @@ public sealed class Jumper : Component
 }
 ```
 
-In `.mnvts`: `audio.play("ObjectName")` and `audio.stop("ObjectName")` control the `AudioSource` on a named object.
+In `.brlss`: `audio.play("ObjectName")` and `audio.stop("ObjectName")` control the `AudioSource` on a named object.
 
 ## Mixer
 
@@ -70,7 +70,7 @@ Add one `AudioMixer` component to a scene (or to a prefab used in every scene).
   for the level, now with effects in between.
 - **Changes apply in the same frame,** also to sounds that are already playing; fader moves are ramped over a block
   (about 5 ms), so they do not click.
-- **From code:** `mixer.SetVolume("Music", 0.5f)`, `mixer.SetMuted("Effects", true)`, and `mixer.EffectiveVolume("Footsteps")`. From `.mnvts`: `audio.set_volume("Music", 0.5)` and `audio.mute("Effects", true)`.
+- **From code:** `mixer.SetVolume("Music", 0.5f)`, `mixer.SetMuted("Effects", true)`, and `mixer.EffectiveVolume("Footsteps")`. From `.brlss`: `audio.set_volume("Music", 0.5)` and `audio.mute("Effects", true)`.
 
 A settings menu typically calls `SetVolume` on Music and Effects from sliders. The Platformer sample routes its jump and coin sounds through `Effects`.
 

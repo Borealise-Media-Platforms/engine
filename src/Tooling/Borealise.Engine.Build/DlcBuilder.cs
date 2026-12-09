@@ -22,7 +22,7 @@ namespace Borealise.Engine.Build;
 public sealed record DlcResult(string? PackageFile, string? KeyFile, int Assets, IReadOnlyList<BuildDiagnostic> Diagnostics);
 
 /// <summary>
-/// Builds a DLC package (<c>mnvt package dlc</c>) from the assets in one folder of the project (e.g. <c>Assets/DLC/Forest</c>):
+/// Builds a DLC package (<c>brls package dlc</c>) from the assets in one folder of the project (e.g. <c>Assets/DLC/Forest</c>):
 /// models as their artifacts, scripts with their bytecode, textures with their streaming proxy, and an asset index
 /// (<c>Index/&lt;name&gt;.json</c>) the game merges over its own. Signed with the game's signing key, so games accept it;
 /// encrypted with the project key, or with a key of its own whose file goes to the game's server
@@ -58,7 +58,7 @@ public static class DlcBuilder
         var diagnostics = new List<BuildDiagnostic>();
         if (!GamePackage.IsValidExecutableName(name))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB115", $"'{name}' is not a valid DLC name (letters, digits, '_', '-', '.'; starting with a letter)."));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB115", $"'{name}' is not a valid DLC name (letters, digits, '_', '-', '.'; starting with a letter)."));
             return new DlcResult(null, null, 0, diagnostics);
         }
 
@@ -69,7 +69,7 @@ public static class DlcBuilder
         }
         catch (ArgumentException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB115", ex.Message, folder));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB115", ex.Message, folder));
             return new DlcResult(null, null, 0, diagnostics);
         }
 
@@ -79,7 +79,7 @@ public static class DlcBuilder
         var records = assets.Assets.Where(r => VirtualPath.IsUnder(r.Path, root)).OrderBy(r => r.Path, StringComparer.Ordinal).ToList();
         if (records.Count == 0)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB115", $"No assets in Assets/{root}.", root));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB115", $"No assets in Assets/{root}.", root));
             return new DlcResult(null, null, 0, diagnostics);
         }
 
@@ -105,7 +105,7 @@ public static class DlcBuilder
         }
         catch (DirectoryNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB106", ex.Message));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB106", ex.Message));
             return new DlcResult(null, null, 0, diagnostics);
         }
 
@@ -207,7 +207,7 @@ public static class DlcBuilder
         {
             keyFile = Path.Combine(directory, name + ".key");
             File.WriteAllText(keyFile, key.ToHex() + "\n");
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB116", $"The DLC has its own key in {Path.GetFileName(keyFile)}: give it to your server, which hands it to games that may play the DLC (DownloadableContent.Mount). Never ship it.", keyFile));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB116", $"The DLC has its own key in {Path.GetFileName(keyFile)}: give it to your server, which hands it to games that may play the DLC (DownloadableContent.Mount). Never ship it.", keyFile));
         }
 
         return new DlcResult(file, keyFile, records.Count, diagnostics);
@@ -238,7 +238,7 @@ public static class DlcBuilder
         }
         catch (FileNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB117", ex.Message));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB117", ex.Message));
             return DlcCode.None;
         }
 
@@ -249,7 +249,7 @@ public static class DlcBuilder
 
         if (game is null || string.Equals(code.AssemblyName, game.AssemblyName, StringComparison.OrdinalIgnoreCase))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB117", game is null
+            diagnostics.Add(BuildDiagnostic.Error("BRLB117", game is null
                 ? "DLC code builds on the game's scripts project, and this project has none."
                 : $"The DLC's code project has the game's assembly name '{game.AssemblyName}'; give it its own."));
             return DlcCode.None;
@@ -302,7 +302,7 @@ public static class DlcBuilder
         }
         catch (Exception ex) when (ex is IOException or BadImageFormatException or InvalidOperationException)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB118", $"Could not inspect the DLC's components for obfuscation ({ex.Message}); its serialized field names are kept."));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB118", $"Could not inspect the DLC's components for obfuscation ({ex.Message}); its serialized field names are kept."));
         }
 
         var work = Path.Combine(project.RootDirectory, "Library", "Build", "dlc-" + name);
@@ -332,12 +332,12 @@ public static class DlcBuilder
 
         foreach (var warning in outcome.Warnings)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB561", warning));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB561", warning));
         }
 
         if (!outcome.Success)
         {
-            diagnostics.AddRange(outcome.Errors.Select(e => BuildDiagnostic.Error("MNVB560", e)));
+            diagnostics.AddRange(outcome.Errors.Select(e => BuildDiagnostic.Error("BRLB560", e)));
             return DlcCode.None;
         }
 

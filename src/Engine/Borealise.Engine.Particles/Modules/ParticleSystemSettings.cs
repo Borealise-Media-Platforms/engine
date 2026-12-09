@@ -6,7 +6,7 @@ namespace Borealise.Engine.Particles;
 
 /// <summary>
 /// Everything that defines a particle system, as stored in a scene (inline on a <see cref="ParticleSystem"/>) or in a
-/// <c>.mnvtparticle</c> asset (<see cref="ParticleSystemAsset"/>). Disabled modules cost nothing per particle.
+/// <c>.brlsparticle</c> asset (<see cref="ParticleSystemAsset"/>). Disabled modules cost nothing per particle.
 /// </summary>
 public sealed class ParticleSystemSettings
 {

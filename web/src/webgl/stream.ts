@@ -68,7 +68,7 @@ export function flush(view: MemoryView): void {
                 textures.delete(id);
                 break;
             }
-            default: throw new Error('mnvt-webgl: unknown op at word ' + (s.at - 1));
+            default: throw new Error('brls-webgl: unknown op at word ' + (s.at - 1));
         }
     }
 }

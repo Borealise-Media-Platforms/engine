@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Particle systems (module particles), shared by 2D and 3D: simulation, emission, shapes, lifetime modules, curves,
-       gradients, the ParticleSystem component and the .mnvtparticle format. No rendering: particles.2d and particles.3d draw. -->
+       gradients, the ParticleSystem component and the .brlsparticle format. No rendering: particles.2d and particles.3d draw. -->
   <PropertyGroup>
     <RootNamespace>Borealise.Engine</RootNamespace>
   </PropertyGroup>

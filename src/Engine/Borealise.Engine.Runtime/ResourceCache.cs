@@ -139,7 +139,7 @@ public sealed partial class ResourceCache : IDisposable
         _assets.TryGetGuid(relativePath, out var guid) ? GetTexture(new AssetRef(guid)) : MissingTexture;
 
     /// <summary>
-    /// The material of a <c>.mnvtmat</c> asset, created on first use; null for none or (logged once) when the asset is
+    /// The material of a <c>.brlsmat</c> asset, created on first use; null for none or (logged once) when the asset is
     /// invalid or its shader does not compile, so the caller draws with the default material. Reloaded when the asset,
     /// its shaders or its textures change.
     /// </summary>

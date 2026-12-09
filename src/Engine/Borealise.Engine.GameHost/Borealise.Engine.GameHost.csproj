@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Executable of exported games. `mnvt build` publishes it per game, renamed to the game (MnvtGameName). It only runs
+    Executable of exported games. `brls build` publishes it per game, renamed to the game (BrlsGameName). It only runs
     packaged content: no compiler, no SDK, no editor.
 
     Layout: the apphost is framework-dependent but searches for .NET only in Dependencies/Runtime (AppRelative), where
@@ -14,91 +14,91 @@
     <!-- Exported games ship no documentation: keep the referenced engine assemblies' .xml out of the output
          (default copies .pdb and .xml next to each reference; an .xml in Dependencies/Managed fails an AOT build). -->
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
-    <OutputType Condition="'$(MnvtConsole)' == 'false'">WinExe</OutputType>
-    <OutputType Condition="'$(MnvtConsole)' != 'false'">Exe</OutputType>
-    <AssemblyName Condition="'$(MnvtGameName)' != ''">$(MnvtGameName)</AssemblyName>
-    <ApplicationIcon Condition="'$(MnvtIcon)' != ''">$(MnvtIcon)</ApplicationIcon>
+    <OutputType Condition="'$(BrlsConsole)' == 'false'">WinExe</OutputType>
+    <OutputType Condition="'$(BrlsConsole)' != 'false'">Exe</OutputType>
+    <AssemblyName Condition="'$(BrlsGameName)' != ''">$(BrlsGameName)</AssemblyName>
+    <ApplicationIcon Condition="'$(BrlsIcon)' != ''">$(BrlsIcon)</ApplicationIcon>
     <RootNamespace>Borealise.Engine.GameHost</RootNamespace>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <SelfContained>false</SelfContained>
     <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
     <AppHostRelativeDotNet>Dependencies/Runtime</AppHostRelativeDotNet>
-    <!-- In-game debug UI: on for Debug, off for Release unless the build passes MnvtDevTools=true (diagnostics.includeInRelease). -->
-    <MnvtDevTools Condition="'$(MnvtDevTools)' == '' and '$(Configuration)' != 'Release'">true</MnvtDevTools>
-    <DefineConstants Condition="'$(MnvtDevTools)' == 'true'">$(DefineConstants);MNVT_DEVTOOLS</DefineConstants>
+    <!-- In-game debug UI: on for Debug, off for Release unless the build passes BrlsDevTools=true (diagnostics.includeInRelease). -->
+    <BrlsDevTools Condition="'$(BrlsDevTools)' == '' and '$(Configuration)' != 'Release'">true</BrlsDevTools>
+    <DefineConstants Condition="'$(BrlsDevTools)' == 'true'">$(DefineConstants);BRLS_DEVTOOLS</DefineConstants>
     <!-- Game settings only concern this executable; engine libraries build the same for every game. -->
-    <MnvtGameProperties>MnvtGameName;MnvtIcon;MnvtConsole;MnvtPackageKey;MnvtVerificationKey;MnvtDevTools;MnvtBootstrap</MnvtGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsIcon;BrlsConsole;BrlsPackageKey;BrlsVerificationKey;BrlsDevTools;BrlsBootstrap</BrlsGameProperties>
   </PropertyGroup>
-  <!-- mnvt build passes the game's generated module bootstrap (ModuleBootstrap.g.props): references to the modules the
+  <!-- brls build passes the game's generated module bootstrap (ModuleBootstrap.g.props): references to the modules the
        game uses and the code that creates them. Without it (development builds, tests) the host has every module. -->
-  <Import Project="$(MnvtBootstrap)" Condition="'$(MnvtBootstrap)' != ''" />
+  <Import Project="$(BrlsBootstrap)" Condition="'$(BrlsBootstrap)' != ''" />
   <ItemGroup>
     <!-- The package key (masked, see EmbeddedPackageKey) and the public key that packages and the manifest must be signed with. -->
-    <AssemblyMetadata Include="Borealise.Engine.PackageKey" Value="$(MnvtPackageKey)" Condition="'$(MnvtPackageKey)' != ''" />
-    <AssemblyMetadata Include="Borealise.Engine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.PackageKey" Value="$(BrlsPackageKey)" Condition="'$(BrlsPackageKey)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.PackageVerificationKey" Value="$(BrlsVerificationKey)" Condition="'$(BrlsVerificationKey)' != ''" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
-  <!-- An installed engine (a release without sources, docs/build-system/building.md) sets MnvtEnginePackages in its
+  <!-- An installed engine (a release without sources, docs/build-system/building.md) sets BrlsEnginePackages in its
        Directory.Build.props: the host then references the engine's packages from its local feed instead. -->
-  <ItemGroup Condition="'$(MnvtEnginePackages)' == 'true'">
+  <ItemGroup Condition="'$(BrlsEnginePackages)' == 'true'">
     <PackageReference Include="Borealise.Engine.CrashReporting" />
     <PackageReference Include="Borealise.Engine.GameAssemblies" />
     <PackageReference Include="Borealise.Engine.Graphics.Vulkan" />
     <PackageReference Include="Borealise.Engine.Runtime" />
-    <PackageReference Include="Borealise.Engine.DebugUI" Condition="'$(MnvtDevTools)' == 'true'" />
+    <PackageReference Include="Borealise.Engine.DebugUI" Condition="'$(BrlsDevTools)' == 'true'" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MnvtEnginePackages)' != 'true'">
-    <ProjectReference Include="..\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.DebugUI\Borealise.Engine.DebugUI.csproj" Condition="'$(MnvtDevTools)' == 'true'" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  <ItemGroup Condition="'$(BrlsEnginePackages)' != 'true'">
+    <ProjectReference Include="..\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.DebugUI\Borealise.Engine.DebugUI.csproj" Condition="'$(BrlsDevTools)' == 'true'" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
   <!-- Every module, for development builds; keep in step with ModuleBootstrap (Borealise.Engine.Build), which a test checks. -->
-  <ItemGroup Condition="'$(MnvtBootstrap)' == '' and '$(MnvtEnginePackages)' != 'true'">
-    <ProjectReference Include="..\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Audio.Voice\Borealise.Engine.Audio.Voice.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Browser\Borealise.Engine.Browser.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Browser.Audio\Borealise.Engine.Browser.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Browser.World2D\Borealise.Engine.Browser.World2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Browser.World3D\Borealise.Engine.Browser.World3D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Discord\Borealise.Engine.Discord.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Http\Borealise.Engine.Http.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Particles3D\Borealise.Engine.Particles3D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Physics3D\Borealise.Engine.Physics3D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Scripting.Cil\Borealise.Engine.Scripting.Cil.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.Terrain.Components\Borealise.Engine.Terrain.Components.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
-    <ProjectReference Include="..\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  <ItemGroup Condition="'$(BrlsBootstrap)' == '' and '$(BrlsEnginePackages)' != 'true'">
+    <ProjectReference Include="..\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Audio.Voice\Borealise.Engine.Audio.Voice.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Browser\Borealise.Engine.Browser.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Browser.Audio\Borealise.Engine.Browser.Audio.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Browser.World2D\Borealise.Engine.Browser.World2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Browser.World3D\Borealise.Engine.Browser.World3D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Discord\Borealise.Engine.Discord.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Http\Borealise.Engine.Http.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles3D\Borealise.Engine.Particles3D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Physics3D\Borealise.Engine.Physics3D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Scripting.Cil\Borealise.Engine.Scripting.Cil.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Terrain.Components\Borealise.Engine.Terrain.Components.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
 
   <!-- Private runtime in the layout of a .NET install (host/fxr + shared/Microsoft.NETCore.App), as hostfxr requires.
        The SDK restores the runtime pack for every RuntimeIdentifiers entry. -->
-  <Target Name="MnvtPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishAot)' != 'true'">
+  <Target Name="BrlsPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishAot)' != 'true'">
     <PropertyGroup>
-      <MnvtRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</MnvtRuntimePack>
-      <MnvtRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</MnvtRuntimeRoot>
-      <MnvtHostFxr Condition="$(RuntimeIdentifier.StartsWith('win'))">hostfxr.dll</MnvtHostFxr>
-      <MnvtHostFxr Condition="!$(RuntimeIdentifier.StartsWith('win'))">libhostfxr.so</MnvtHostFxr>
+      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
+      <BrlsRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</BrlsRuntimeRoot>
+      <BrlsHostFxr Condition="$(RuntimeIdentifier.StartsWith('win'))">hostfxr.dll</BrlsHostFxr>
+      <BrlsHostFxr Condition="!$(RuntimeIdentifier.StartsWith('win'))">libhostfxr.so</BrlsHostFxr>
     </PropertyGroup>
-    <Error Condition="!Exists('$(MnvtRuntimePack)')" Text="Runtime pack not found: $(MnvtRuntimePack)" />
+    <Error Condition="!Exists('$(BrlsRuntimePack)')" Text="Runtime pack not found: $(BrlsRuntimePack)" />
     <ItemGroup>
-      <MnvtFrameworkFile Include="$(MnvtRuntimePack)lib/$(TargetFramework)/*;$(MnvtRuntimePack)native/*" Exclude="$(MnvtRuntimePack)native/$(MnvtHostFxr)" />
+      <BrlsFrameworkFile Include="$(BrlsRuntimePack)lib/$(TargetFramework)/*;$(BrlsRuntimePack)native/*" Exclude="$(BrlsRuntimePack)native/$(BrlsHostFxr)" />
     </ItemGroup>
-    <Copy SourceFiles="@(MnvtFrameworkFile)" DestinationFolder="$(MnvtRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(MnvtRuntimePack)native/$(MnvtHostFxr)" DestinationFolder="$(MnvtRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(BrlsRuntimePack)native/$(BrlsHostFxr)" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
   </Target>
   <Import Project="Sentry.props" />
 </Project>

@@ -6,16 +6,16 @@
 
 namespace Borealise.Engine.Build.Tests;
 
-/// <summary>Build numbers of the test builds come from a temporary build state, never the engine tree's (MNVT_BUILD_STATE_DIR).</summary>
+/// <summary>Build numbers of the test builds come from a temporary build state, never the engine tree's (BRLS_BUILD_STATE_DIR).</summary>
 public sealed class TestBuildState : IDisposable
 {
-    public TestBuildState() => Environment.SetEnvironmentVariable("MNVT_BUILD_STATE_DIR", Directory);
+    public TestBuildState() => Environment.SetEnvironmentVariable("BRLS_BUILD_STATE_DIR", Directory);
 
-    public string Directory { get; } = System.IO.Directory.CreateTempSubdirectory("mnvt-build-state-").FullName;
+    public string Directory { get; } = System.IO.Directory.CreateTempSubdirectory("brls-build-state-").FullName;
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("MNVT_BUILD_STATE_DIR", null);
+        Environment.SetEnvironmentVariable("BRLS_BUILD_STATE_DIR", null);
         System.IO.Directory.Delete(Directory, recursive: true);
     }
 }
@@ -34,13 +34,13 @@ public sealed class GameExports : ICollectionFixture<ExportSigningKeys>
 /// <summary>Points the development signing key (SigningKeys.DevelopmentKeyDirectory) at a temporary folder for the export tests.</summary>
 public sealed class ExportSigningKeys : IDisposable
 {
-    private readonly string _directory = Directory.CreateTempSubdirectory("mnvt-keys-").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("brls-keys-").FullName;
 
-    public ExportSigningKeys() => Environment.SetEnvironmentVariable("MNVT_KEYS_DIRECTORY", _directory);
+    public ExportSigningKeys() => Environment.SetEnvironmentVariable("BRLS_KEYS_DIRECTORY", _directory);
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("MNVT_KEYS_DIRECTORY", null);
+        Environment.SetEnvironmentVariable("BRLS_KEYS_DIRECTORY", null);
         Directory.Delete(_directory, recursive: true);
     }
 }

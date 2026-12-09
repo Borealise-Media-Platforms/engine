@@ -54,7 +54,7 @@ internal sealed partial class CodeGenerator
             case MemberExpression member:
                 if (member.Target is NameExpression module && IsModuleName(f, module.Name))
                 {
-                    diagnostics.Error("MNV3018", $"'{module.Name}.{member.Member}' is a function; call it with parentheses.", member.Location);
+                    diagnostics.Error("BRL3018", $"'{module.Name}.{member.Member}' is a function; call it with parentheses.", member.Location);
                     return;
                 }
 
@@ -72,7 +72,7 @@ internal sealed partial class CodeGenerator
             case UnaryExpression unary:
                 if (unary.Operator == TokenKind.Minus && unary.Operand is LiteralExpression { Value: not double })
                 {
-                    diagnostics.Error("MNV3020", "Only numbers can be negated.", unary.Location);
+                    diagnostics.Error("BRL3020", "Only numbers can be negated.", unary.Location);
                 }
 
                 EmitExpression(f, unary.Operand);
@@ -129,7 +129,7 @@ internal sealed partial class CodeGenerator
 
         if (!valid)
         {
-            diagnostics.Error("MNV3020", $"Operator cannot be applied to {TypeName(left.Value)} and {TypeName(right.Value)}.", binary.Location);
+            diagnostics.Error("BRL3020", $"Operator cannot be applied to {TypeName(left.Value)} and {TypeName(right.Value)}.", binary.Location);
         }
 
         static string TypeName(object? value) => value switch
@@ -160,7 +160,7 @@ internal sealed partial class CodeGenerator
                 f.Op(OpCode.Call, function, call.Arguments.Count);
                 return;
             case NameExpression name when IsVariable(f, name.Name):
-                diagnostics.Error("MNV3012", $"'{name.Name}' is a variable, not a function.", name.Location);
+                diagnostics.Error("BRL3012", $"'{name.Name}' is a variable, not a function.", name.Location);
                 return;
             case NameExpression name:
                 nativeName = name.Name;
@@ -169,7 +169,7 @@ internal sealed partial class CodeGenerator
                 nativeName = $"{module.Name}.{member.Member}";
                 break;
             default:
-                diagnostics.Error("MNV3013", "Only named functions can be called (e.g. f(x) or module.f(x)).", call.Location);
+                diagnostics.Error("BRL3013", "Only named functions can be called (e.g. f(x) or module.f(x)).", call.Location);
                 return;
         }
 
@@ -178,17 +178,17 @@ internal sealed partial class CodeGenerator
             if (call.Arguments.Count < signature.MinArgs || call.Arguments.Count > signature.MaxArgs)
             {
                 var expected = signature.MinArgs == signature.MaxArgs ? $"{signature.MinArgs}" : $"{signature.MinArgs} to {signature.MaxArgs}";
-                diagnostics.Error("MNV3019", $"'{nativeName}' takes {expected} argument(s), got {call.Arguments.Count}.", call.Location);
+                diagnostics.Error("BRL3019", $"'{nativeName}' takes {expected} argument(s), got {call.Arguments.Count}.", call.Location);
                 return;
             }
         }
         else if (allowUnknownFunctions && nativeName.Contains('.', StringComparison.Ordinal))
         {
-            diagnostics.Warning("MNV3015", $"'{nativeName}' is not a known API function; the game must provide it at runtime.", call.Location);
+            diagnostics.Warning("BRL3015", $"'{nativeName}' is not a known API function; the game must provide it at runtime.", call.Location);
         }
         else
         {
-            diagnostics.Error("MNV3014", $"Unknown function '{nativeName}'.", call.Location);
+            diagnostics.Error("BRL3014", $"Unknown function '{nativeName}'.", call.Location);
             return;
         }
 
@@ -208,7 +208,7 @@ internal sealed partial class CodeGenerator
             return true;
         }
 
-        diagnostics.Error("MNV3019", $"'{target.Name}' takes {target.ParameterCount} argument(s), got {call.Arguments.Count}.", call.Location);
+        diagnostics.Error("BRL3019", $"'{target.Name}' takes {target.ParameterCount} argument(s), got {call.Arguments.Count}.", call.Location);
         return false;
     }
 
@@ -252,13 +252,13 @@ internal sealed partial class CodeGenerator
                 : ResolveFunction(f, name.Name) is not null
                     ? $"'{name.Name}' is a function; call it, or start it with 'spawn'."
                     : IsModuleName(f, name.Name) ? $"'{name.Name}' is an API module; call one of its functions, e.g. {name.Name}.something()." : $"Undefined name '{name.Name}'.";
-            diagnostics.Error(f.EnclosingLocals.Contains(name.Name) ? "MNV3010" : "MNV3011", message, name.Location);
+            diagnostics.Error(f.EnclosingLocals.Contains(name.Name) ? "BRL3010" : "BRL3011", message, name.Location);
             return resolved;
         }
 
         if (forWrite && isConst)
         {
-            diagnostics.Error("MNV3004", $"Cannot assign to constant '{name.Name}'.", name.Location);
+            diagnostics.Error("BRL3004", $"Cannot assign to constant '{name.Name}'.", name.Location);
             resolved.Slot = -1;
         }
 

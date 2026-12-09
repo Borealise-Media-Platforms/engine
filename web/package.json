@@ -1,5 +1,5 @@
 {
-  "name": "mnvtengine-web",
+  "name": "brlsengine-web",
   "private": true,
   "description": "TypeScript sources of the engine's browser scripts and the bundler that writes them into the wwwroot folders",
   "type": "module",

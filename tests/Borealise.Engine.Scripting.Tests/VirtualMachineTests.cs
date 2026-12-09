@@ -192,7 +192,7 @@ public class VirtualMachineTests
             }
             on start { log("top") }
             """;
-        var compiled = ScriptCompiler.Compile(source, "rt.mnvts", new CompileOptions { Api = new ScriptApi().Add("log", 1, 1, "") }).Script!;
+        var compiled = ScriptCompiler.Compile(source, "rt.brlss", new CompileOptions { Api = new ScriptApi().Add("log", 1, 1, "") }).Script!;
         var bytes = BytecodeSerializer.Write(compiled);
         var restored = BytecodeSerializer.Read(bytes);
 
@@ -213,7 +213,7 @@ public class VirtualMachineTests
     [Fact]
     public void Bytecode_VerifierRejectsCorruptData()
     {
-        var compiled = ScriptCompiler.Compile("func f() { return 1 }", "c.mnvts").Script!;
+        var compiled = ScriptCompiler.Compile("func f() { return 1 }", "c.brlss").Script!;
         var bytes = BytecodeSerializer.Write(compiled);
         Assert.Throws<InvalidDataException>(() => BytecodeSerializer.Read(bytes[..^5]));
         Assert.Throws<InvalidDataException>(() => BytecodeSerializer.Read([.. "XXXX"u8, .. bytes[4..]]));

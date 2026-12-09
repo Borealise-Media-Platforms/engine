@@ -64,9 +64,9 @@ internal static class GameStartup
             // The manifest must carry a valid signature by the key compiled into this executable, and every package
             // must be signed by it and be exactly the one the manifest lists.
             var signer = Metadata(host, GamePackage.VerificationKeyMetadata) is { } spki ? PackageVerificationKey.FromSubjectPublicKeyInfo(Convert.FromHexString(spki))
-                : throw new InvalidDataException("The executable has no package verification key; rebuild the game with mnvt build.");
+                : throw new InvalidDataException("The executable has no package verification key; rebuild the game with brls build.");
             var key = Metadata(host, GamePackage.PackageKeyMetadata) is { } embedded ? EmbeddedPackageKey.Decode(embedded)
-                : throw new InvalidDataException("The executable has no package key; rebuild the game with mnvt build.");
+                : throw new InvalidDataException("The executable has no package key; rebuild the game with brls build.");
             package = GamePackage.Load(data, signer);
             content = package.OpenContent(data, new PackageOpenOptions(new PackageKeyRing(key), [signer], RequireSignature: true));
         }
@@ -101,7 +101,7 @@ internal static class GameStartup
 
     private static bool LoadScripts(GamePackage package, GameContent content, ComponentRegistry registry, ILogger logger)
     {
-#if MNVT_AOT
+#if BRLS_AOT
         // Ahead-of-time build: the game's C# (and the code of the DLC the project lists) is compiled into this
         // executable; components are registered from the lists the build generated (GameComponents.g.cs), with no
         // assembly loading and no type scanning. A DLC's components are registered once its package is mounted.
@@ -175,7 +175,7 @@ internal static class GameStartup
         }
 
         content.ExtraContentMounted += LoadDlc;
-#if MNVT_AOT
+#if BRLS_AOT
         return true;
 #else
         return ok;

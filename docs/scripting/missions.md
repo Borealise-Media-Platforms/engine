@@ -5,7 +5,7 @@ and similar. It has no RPG concepts and no dependency on scenes or rendering.
 
 ## Declaring a mission
 
-```mnvts
+```brlss
 mission "escort" {
     name = "Escort"
     description = "Bring the guide home."
@@ -73,7 +73,7 @@ Scene functions address objects by name and return plain values (`{x, y}` maps, 
 
 ## Using missions in a scene
 
-Add a `MissionRunner` component and set `Script` (a `.mnvts` asset). `StartMission` and `PlayerObject` are optional.
+Add a `MissionRunner` component and set `Script` (a `.brlss` asset). `StartMission` and `PlayerObject` are optional.
 C# game code can interact with the script:
 
 ```csharp
@@ -85,7 +85,7 @@ var state = runner.Missions!.Missions["escort"].State;
 
 ## Live reload in Play Mode
 
-Saving a `.mnvts` file while the game runs in the editor swaps the new script into every `MissionRunner` that uses it. Saving from the Script Editor applies it on the next frame; saving from another program applies it within 2 seconds.
+Saving a `.brlss` file while the game runs in the editor swaps the new script into every `MissionRunner` that uses it. Saving from the Script Editor applies it on the next frame; saving from another program applies it within 2 seconds.
 
 - **Kept:** variable values and mission and objective states (through the same mechanism as save games, see below).
 - **New code:** new variables start at their initializer. Active objective bodies restart with the new code. `on start` does not run again.

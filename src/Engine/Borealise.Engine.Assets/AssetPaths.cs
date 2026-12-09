@@ -38,7 +38,7 @@ public static class AssetPaths
     /// <exception cref="ArgumentException">Empty, rooted, or escaping path.</exception>
     public static string Canonical(string relativePath) => Normalize(VirtualRoot, relativePath);
 
-    private static readonly string VirtualRoot = Path.Combine(Path.GetTempPath(), "mnvt-virtual-root");
+    private static readonly string VirtualRoot = Path.Combine(Path.GetTempPath(), "brls-virtual-root");
 
     /// <summary>Converts a full path under <paramref name="assetsDirectory"/> to the canonical relative form.</summary>
     public static string ToRelative(string assetsDirectory, string fullPath) =>

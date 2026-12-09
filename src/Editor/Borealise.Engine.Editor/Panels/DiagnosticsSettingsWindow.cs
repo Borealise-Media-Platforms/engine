@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
 /// Project diagnostics: debug UI toggles, HUD appearance, budgets and thresholds. Edits change this editor session
-/// (used from the next Play); "Save to project" writes them into the .mnvtproj so builds use them too.
+/// (used from the next Play); "Save to project" writes them into the .brlsproj so builds use them too.
 /// </summary>
 internal sealed class DiagnosticsSettingsWindow(EditorContext context)
 {

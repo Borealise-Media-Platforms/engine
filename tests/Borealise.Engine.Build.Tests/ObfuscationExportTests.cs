@@ -13,7 +13,7 @@ namespace Borealise.Engine.Build.Tests;
 [Collection(GameExports.Name)]
 public sealed class ObfuscationExportTests(TestBuildState state) : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-obf-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-obf-").FullName;
 
     public void Dispose()
     {

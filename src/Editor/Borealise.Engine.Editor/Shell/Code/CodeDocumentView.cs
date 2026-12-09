@@ -88,7 +88,7 @@ internal sealed class CodeDocumentView : DockPanel
 
     /// <summary>The highlighting for a file, by its extension; mission scripts read close enough to JavaScript.</summary>
     public static IHighlightingDefinition? Highlighting(string path) =>
-        Path.GetExtension(path).Equals(".mnvts", StringComparison.OrdinalIgnoreCase)
+        Path.GetExtension(path).Equals(".brlss", StringComparison.OrdinalIgnoreCase)
             ? HighlightingManager.Instance.GetDefinition("JavaScript")
             : HighlightingManager.Instance.GetDefinitionByExtension(Path.GetExtension(path));
 

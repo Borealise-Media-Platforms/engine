@@ -53,7 +53,7 @@ stb_truetype skips GPOS kerning inside extension lookups (type 9), which current
 | 4 | UI renderer: cached geometry, CPU clipping, statistics | done |
 | 5 | Window: title, icon, sizes, fullscreen modes, VSync, DPI, project settings, runtime API | done |
 | 6 | Splash and loading screens, staged scene loading with real progress | done |
-| 7 | Editor integration (Play Mode), UI layouts (`.mnvtui`), diagnostics | done |
+| 7 | Editor integration (Play Mode), UI layouts (`.brlsui`), diagnostics | done |
 | 8 | Samples and documentation | done (`samples/UIShowcase`) |
 
 Text came first because every widget depends on it.
@@ -86,7 +86,7 @@ var ui = UI.CreateContext();
 var menu = ui.Root.AddChild(new Panel { Width = UIUnit.Percent(40), Layout = LayoutMode.Column, Gap = 8,
     Anchor = new Vector2(0.5f, 0.5f), Pivot = new Vector2(0.5f, 0.5f), StyleClass = "panel" });
 menu.AddChild(new Button { Text = "Play", Action = "play" });
-ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.mnvt"));
+ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
 ```
 
 - **`UISystem`.** One per scene, attached by the runtime (and by the editor in Play Mode). It owns the contexts. Each frame, before gameplay, it updates them from top to bottom by `SortOrder` and takes the keyboard and mouse they use away from gameplay (`InputState.CaptureForUI`). A key press the UI used (a handled key, Escape that let go of focus, Enter or Space on a focused button) stays hidden from gameplay until released (`InputState.TakeForUI`), so one Escape never closes a dialog and the menu behind it ([input](../engine/input.md)). The debug overlay still comes first.
@@ -127,7 +127,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.mnvt"));
   - Each context keeps its mesh cached. It is rebuilt only when something visible changed, the atlas was cleared, or the scale changed.
   - Text and shapes share the glyph atlas. Clipping is done on the CPU, so a typical UI is one draw call.
   - The UI draws after the scene and before the debug overlay.
-- **Layouts (`.mnvtui`).**
+- **Layouts (`.brlsui`).**
   - `UILayoutSerializer` saves and loads trees as JSON (schema 1). It writes only values that differ from the defaults.
   - Widget types come from an explicit registry: `UILayoutSerializer.Register<MyWidget>()`.
   - Properties are public settable values of supported types. Fonts and images are `asset:<guid>` references.
@@ -139,7 +139,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.mnvt"));
 
 Layouts are made in the editor's [UI Editor](../editor/editor.md#ui-editor). A `UIDocument` component shows one in a scene:
 
-- **Settings.** `Layout` (a `.mnvtui` asset), `SortOrder` and `Scale`.
+- **Settings.** `Layout` (a `.brlsui` asset), `SortOrder` and `Scale`.
 - **Lifecycle.** It loads in `Awake`, into its own context. Disabling the component hides the context; destroying it removes the context. A broken layout is logged and leaves an empty context.
 - **Binding behaviour.** Game code binds actions in `Start`:
 
@@ -153,8 +153,8 @@ ui.OnAction("resume", _ => ui.Visible = false);
 
 Examples:
 
-- `samples/UIShowcase/Assets/UI/PauseMenu.mnvtui`, shown by the "Pause Menu" object and bound in `Scripts/PauseMenu.cs`. Press P in the game to open it.
-- `samples/Platformer/Assets/UI/Hud.mnvtui` and `Pause.mnvtui`, bound in `Scripts/GameUI.cs`:
+- `samples/UIShowcase/Assets/UI/PauseMenu.brlsui`, shown by the "Pause Menu" object and bound in `Scripts/PauseMenu.cs`. Press P in the game to open it.
+- `samples/Platformer/Assets/UI/Hud.brlsui` and `Pause.brlsui`, bound in `Scripts/GameUI.cs`:
   - The HUD shows collected coins and the mission's current objective, and a "Level complete" card with **Play again** and **Quit**.
   - Escape opens the pause menu (**Resume**, **Restart level**, **Quit**) and pauses the game with `Time.TimeScale = 0`.
 

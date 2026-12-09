@@ -11,7 +11,7 @@ namespace Borealise.Engine.Build.Tests;
 [Collection(GameExports.Name)]
 public sealed class AotBuildTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-aot-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-aot-").FullName;
 
     public void Dispose()
     {
@@ -44,8 +44,8 @@ public sealed class AotBuildTests : IDisposable
 
         // No IL host, no .NET runtime, no managed assemblies: the engine and the game's C# are in the executable.
         Assert.True(File.Exists(Path.Combine(output, "AotTest.exe")));
-        Assert.True(File.Exists(Path.Combine(output, "MNVTCrashHandler.exe"))); // compiled ahead of time too: no runtime to run on
-        Assert.False(File.Exists(Path.Combine(output, "MNVTCrashHandler.dll")));
+        Assert.True(File.Exists(Path.Combine(output, "BRLSCrashHandler.exe"))); // compiled ahead of time too: no runtime to run on
+        Assert.False(File.Exists(Path.Combine(output, "BRLSCrashHandler.dll")));
         Assert.False(File.Exists(Path.Combine(output, "AotTest.dll")));
         Assert.False(Directory.Exists(Path.Combine(output, "Dependencies", "Runtime")));
         Assert.Empty(Directory.Exists(Path.Combine(output, "Dependencies", "Managed")) ? Directory.GetFiles(Path.Combine(output, "Dependencies", "Managed")) : []);
@@ -62,7 +62,7 @@ public sealed class AotBuildTests : IDisposable
 
         // The native executables carry the engine build too, and the game logs it (EngineVersion is compiled in).
         Assert.Equal(package.Engine!.FileVersion, System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(output, "AotTest.exe")).FileVersion);
-        Assert.Equal(package.Engine.FileVersion, System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(output, "MNVTCrashHandler.exe")).FileVersion);
+        Assert.Equal(package.Engine.FileVersion, System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(output, "BRLSCrashHandler.exe")).FileVersion);
         Assert.Contains($"build {package.Engine.BuildId:D}", log, StringComparison.Ordinal);
         Assert.Equal("aot", (string?)report["engine"]!["context"]!["scriptingBackend"]);
     }
@@ -71,7 +71,7 @@ public sealed class AotBuildTests : IDisposable
     public async Task Il2cpp_IsRefused_WithTheReason()
     {
         var result = await new GameBuilder(NullLogger.Instance).BuildAsync(NewProject(), new BuildOptions { ScriptingBackend = "il2cpp" }, TestContext.Current.CancellationToken);
-        var error = Assert.Single(result.Diagnostics, d => d.Code == "MNVB111");
+        var error = Assert.Single(result.Diagnostics, d => d.Code == "BRLB111");
         Assert.Contains("no il2cpp backend", error.Message, StringComparison.Ordinal);
         Assert.False(result.Succeeded);
     }

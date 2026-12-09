@@ -16,7 +16,7 @@ public sealed class BundleBuilderTests : IDisposable
     private const string Sheet = "8c1d0000-0000-4000-8000-000000000002";
     private const string SdkTiles = "8c1d0000-0000-4000-8000-000000000003";
     private const string Clip = "8c1d0000-0000-4000-8000-000000000004";
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-bundle-build-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-bundle-build-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -39,25 +39,25 @@ public sealed class BundleBuilderTests : IDisposable
 
     private GameProject Project(string prefab)
     {
-        Write("Game.mnvtproj", """{ "schemaVersion": 2, "name": "Game", "profile": "2d", "startupScene": "Main.mnvt" }""");
-        Write("Assets/Main.mnvt", """{ "schemaVersion": 3, "name": "Main", "gameObjects": [] }""", "8c1d0000-0000-4000-8000-0000000000ff");
-        Write("Assets/Lounge.mnvtprefab", prefab, Prefab);
+        Write("Game.brlsproj", """{ "schemaVersion": 2, "name": "Game", "profile": "2d", "startupScene": "Main.brls" }""");
+        Write("Assets/Main.brls", """{ "schemaVersion": 3, "name": "Main", "gameObjects": [] }""", "8c1d0000-0000-4000-8000-0000000000ff");
+        Write("Assets/Lounge.brlsprefab", prefab, Prefab);
         Write("Assets/Art/Sheet.png", "not decoded by the builder", Sheet);
         Write("Assets/Sdk/Tiles.png", "shipped by the game", SdkTiles);
-        Write("Assets/Art/Walk.mnvtanim", $$"""{ "texture": "asset:{{Sheet}}" }""", Clip);
-        Write("Assets/Logic.mnvts", "mission Logic {}", "8c1d0000-0000-4000-8000-000000000005");
-        return GameProject.Load(Path.Combine(_root, "Game.mnvtproj"));
+        Write("Assets/Art/Walk.brlsanim", $$"""{ "texture": "asset:{{Sheet}}" }""", Clip);
+        Write("Assets/Logic.brlss", "mission Logic {}", "8c1d0000-0000-4000-8000-000000000005");
+        return GameProject.Load(Path.Combine(_root, "Game.brlsproj"));
     }
 
     [Fact]
     public void ABundle_HoldsWhatThePrefabReaches_ThroughDocuments_ButNotProvidedFolders()
     {
         var project = Project(PrefabReferencing(Clip, SdkTiles));
-        var result = BundleBuilder.Build(project, new BundleRequest("Assets/Lounge.mnvtprefab", "game.world", "Lounge", Path.Combine(_root, "out"), ["Sdk"]));
+        var result = BundleBuilder.Build(project, new BundleRequest("Assets/Lounge.brlsprefab", "game.world", "Lounge", Path.Combine(_root, "out"), ["Sdk"]));
 
         Assert.NotNull(result.File);
         using var bundle = ContentBundleFile.Open(result.File, new ContentBundlePolicy { Kind = "game.world" });
-        Assert.Equal(["Art/Sheet.png", "Art/Walk.mnvtanim", "Lounge.mnvtprefab"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
+        Assert.Equal(["Art/Sheet.png", "Art/Walk.brlsanim", "Lounge.brlsprefab"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
         Assert.Equal(Guid.Parse(Prefab), bundle.Manifest.Root);
     }
 
@@ -65,10 +65,10 @@ public sealed class BundleBuilderTests : IDisposable
     public void AReferencedScript_FailsTheBuild_AndWritesNothing()
     {
         var project = Project(PrefabReferencing("8c1d0000-0000-4000-8000-000000000005"));
-        var result = BundleBuilder.Build(project, new BundleRequest("Lounge.mnvtprefab", "game.world", "Lounge", Path.Combine(_root, "out")));
+        var result = BundleBuilder.Build(project, new BundleRequest("Lounge.brlsprefab", "game.world", "Lounge", Path.Combine(_root, "out")));
 
         Assert.Null(result.File);
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB123");
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB123");
         Assert.False(Directory.Exists(Path.Combine(_root, "out")) && Directory.EnumerateFiles(Path.Combine(_root, "out")).Any());
     }
 
@@ -78,7 +78,7 @@ public sealed class BundleBuilderTests : IDisposable
         const string Code = "8c1d0000-0000-4000-8000-000000000006";
         Project(PrefabReferencing(Code));
         Write("Assets/Scripts/Lamp.cilasm", "checked by the game, not the builder", Code);
-        string[] bundle = ["package", "bundle", _root, "--root", "Lounge.mnvtprefab", "--kind", "game.world", "--name", "Lounge", "--output", Path.Combine(_root, "out")];
+        string[] bundle = ["package", "bundle", _root, "--root", "Lounge.brlsprefab", "--kind", "game.world", "--name", "Lounge", "--output", Path.Combine(_root, "out")];
         var ct = TestContext.Current.CancellationToken;
 
         Assert.Equal(CLI.Cli.Failed, await CLI.Cli.RunAsync(bundle, TextWriter.Null, NullLoggerFactory.Instance, ct));

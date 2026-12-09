@@ -13,7 +13,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine;
 
 /// <summary>
-/// Runs a <c>.mnvts</c> script in the scene: compiles it when the scene starts (the asset importer already reported its
+/// Runs a <c>.brlss</c> script in the scene: compiles it when the scene starts (the asset importer already reported its
 /// errors when it was saved), then advances the VM once per frame. Game code talks to scripts through
 /// <see cref="RaiseEvent"/> and <see cref="EventEmitted"/>.
 /// </summary>

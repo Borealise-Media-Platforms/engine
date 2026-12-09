@@ -24,7 +24,7 @@ public sealed class PackageEncryptionKey
         Id = ComputeId(material);
     }
 
-    /// <summary>Public identifier: the first 8 bytes of SHA-256("MNVTPACK key id v1" || key).</summary>
+    /// <summary>Public identifier: the first 8 bytes of SHA-256("BRLSPACK key id v1" || key).</summary>
     public ulong Id { get; }
 
     /// <summary><see cref="Id"/> as 16 hex digits.</summary>
@@ -45,11 +45,11 @@ public sealed class PackageEncryptionKey
 
     public static string FormatId(ulong id) => id.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The data key of one package: HKDF-SHA256(master, salt, "MNVTPACK v1 data key" || package GUID).</summary>
+    /// <summary>The data key of one package: HKDF-SHA256(master, salt, "BRLSPACK v1 data key" || package GUID).</summary>
     internal byte[] DeriveDataKey(ReadOnlySpan<byte> salt, Guid package)
     {
         var info = new byte[20 + 16];
-        "MNVTPACK v1 data key"u8.CopyTo(info);
+        "BRLSPACK v1 data key"u8.CopyTo(info);
         PackageFormat.WriteGuid(info, 20, package);
         return HKDF.DeriveKey(HashAlgorithmName.SHA256, _material, Size, salt.ToArray(), info);
     }
@@ -66,7 +66,7 @@ public sealed class PackageEncryptionKey
 
     private static ulong ComputeId(byte[] material)
     {
-        var hash = SHA256.HashData([.. "MNVTPACK key id v1"u8, .. material]);
+        var hash = SHA256.HashData([.. "BRLSPACK key id v1"u8, .. material]);
         return BitConverter.ToUInt64(hash, 0);
     }
 }

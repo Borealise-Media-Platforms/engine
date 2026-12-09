@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.CLI;
 
-/// <summary><c>mnvt version</c>: this engine build's version and metadata, and with --verbose the next build's inputs.</summary>
+/// <summary><c>brls version</c>: this engine build's version and metadata, and with --verbose the next build's inputs.</summary>
 public static class VersionCommand
 {
     public static int Run(CommandLine command, TextWriter output)

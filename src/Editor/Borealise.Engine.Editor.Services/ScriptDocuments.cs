@@ -13,7 +13,7 @@ namespace Borealise.Engine.Editor.Services;
 
 public enum ScriptKind
 {
-    /// <summary>.mnvts gameplay script: checked live while typing.</summary>
+    /// <summary>.brlss gameplay script: checked live while typing.</summary>
     Mission,
 
     /// <summary>C# game code: compiled by the script reload controller when saved.</summary>
@@ -36,7 +36,7 @@ public sealed class ScriptDocument
         _diskTime = File.GetLastWriteTimeUtc(path);
         Kind = Path.GetExtension(path).ToUpperInvariant() switch
         {
-            ".MNVTS" => ScriptKind.Mission,
+            ".BRLSS" => ScriptKind.Mission,
             ".CS" => ScriptKind.CSharp,
             _ => ScriptKind.Text,
         };
@@ -58,7 +58,7 @@ public sealed class ScriptDocument
     /// <exception cref="IOException">The file cannot be read.</exception>
     public static ScriptDocument Open(string path) => new(Path.GetFullPath(path), File.ReadAllText(path).ReplaceLineEndings("\n"));
 
-    /// <summary>Writes the text; the editor's watchers then reimport (.mnvts) or recompile and hot-reload (.cs).</summary>
+    /// <summary>Writes the text; the editor's watchers then reimport (.brlss) or recompile and hot-reload (.cs).</summary>
     /// <exception cref="IOException">The file cannot be written.</exception>
     public void Save()
     {
@@ -95,7 +95,7 @@ public sealed class ScriptDocument
         return false;
     }
 
-    /// <summary>Compiles a .mnvts text the way the importer does (unknown API functions are warnings). Empty for other kinds.</summary>
+    /// <summary>Compiles a .brlss text the way the importer does (unknown API functions are warnings). Empty for other kinds.</summary>
     public IReadOnlyList<Diagnostic> Check() => Kind == ScriptKind.Mission
         ? ScriptCompiler.Compile(Text, Name, new CompileOptions { Api = StandardApi.All, AllowUnknownFunctions = true }).Diagnostics
         : [];
@@ -146,7 +146,7 @@ public static partial class ScriptTemplates
             """);
     }
 
-    /// <summary>Writes <c>Assets/&lt;folder&gt;/&lt;name&gt;.mnvts</c> with a one-objective mission.</summary>
+    /// <summary>Writes <c>Assets/&lt;folder&gt;/&lt;name&gt;.brlss</c> with a one-objective mission.</summary>
     /// <exception cref="ArgumentException">Invalid name.</exception>
     /// <exception cref="IOException">The file already exists.</exception>
     public static string CreateMission(GameProject project, string name, string folder = "Missions")
@@ -158,7 +158,7 @@ public static partial class ScriptTemplates
         }
 
         var id = string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
-        return Write(project.ResolveAsset(Path.Combine(folder, name + ".mnvts")), $$"""
+        return Write(project.ResolveAsset(Path.Combine(folder, name + ".brlss")), $$"""
             // Run with a MissionRunner component: Script = this file, Start Mission = "{{id}}".
             mission "{{id}}" {
                 name = "{{name}}"

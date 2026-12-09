@@ -53,7 +53,7 @@ public sealed class MainMenu : Component
         var reset = buttons.AddChild(new Button { Text = "Start timer", Width = 140, Height = 40 });
         var design = buttons.AddChild(new Button { Text = "Design system", Width = 140, Height = 40, Tooltip = "Screens built with the V builder (F1 comes back)" });
         var quit = buttons.AddChild(new Button { Text = "Quit", Width = 100, Height = 40 });
-        design.Clicked += () => SceneManager.LoadScene("Scenes/Design.mnvt");
+        design.Clicked += () => SceneManager.LoadScene("Scenes/Design.brls");
         quit.Clicked += Application.Quit;
         play.Clicked += () =>
         {

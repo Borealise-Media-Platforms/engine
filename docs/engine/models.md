@@ -39,7 +39,7 @@ Stored in the model's `.meta` under `settings`; invalid values are reported and 
 | `generateTangents` | true | Tangents for meshes with normals and UVs (needed by normal maps). |
 | `optimizeMeshes` | true | FBX: merge identical vertices, reorder for the vertex cache. |
 | `importMaterials`, `importSkins`, `importAnimations`, `importLights`, `importCameras` | true | Skip that part of the file. |
-| `materials` | `{}` | Source material name to `"asset:<guid>"` of a `.mnvtmat` used instead (Extract Materials, Remap). |
+| `materials` | `{}` | Source material name to `"asset:<guid>"` of a `.brlsmat` used instead (Extract Materials, Remap). |
 | `textures` | `{}` | Model texture name to `"asset:<guid>"` of a project texture used instead (Extract Textures). |
 | `meshAliases` | `{}` | Old mesh name to a current mesh name, so references to the old name keep drawing (Relink). |
 | `lods` | `[]` | Levels of detail for static meshes: `[{ "ratio": 0.5, "screenSize": 0.3 }, { "ratio": 0.15, "screenSize": 0.1 }]` (see [levels of detail](#levels-of-detail)). |
@@ -81,7 +81,7 @@ them to PNG and remap them in the `textures` table; remapped maps are combined t
 **UV sets.** Each map samples the UV set its source chooses: glTF `texCoord`, FBX through Assimp's UV source. The
 Standard shader has a property per map (`_BaseColorUVSet`, `_MetallicRoughnessUVSet`, `_NormalUVSet`,
 `_OcclusionUVSet`, `_EmissiveUVSet`): 0 (the default) samples the first UV set, 1 the second. The Unlit shader has
-`_BaseColorUVSet`. Imported materials, extracted `.mnvtmat` files and the shadows of cutout materials keep the sets.
+`_BaseColorUVSet`. Imported materials, extracted `.brlsmat` files and the shadows of cutout materials keep the sets.
 A map on set 1 of a mesh without a second UV set is reported; a set above 1 is reported and sampled with set 0.
 
 ## Model inspector
@@ -92,8 +92,8 @@ Select a model in the Project panel. The inspector shows its import messages and
 - **Preview:** the model with its current materials; drag to orbit.
 - **Import settings** with **Apply** (writes the meta and reimports) and **Revert**.
 - **Materials:** each source material shows whether it is imported, extracted or remapped.
-  - Click it to remap it to any `.mnvtmat` (or back to *Imported*), or drop a material on it.
-  - **Extract Materials** writes `<Model>_<Material>.mnvtmat` (Standard shader, the imported values and textures) into a `Materials` folder next to the model. Embedded textures are extracted first, because a material file can only reference project textures. Existing files are reused and never overwritten, so extracting again creates no duplicates and keeps your edits.
+  - Click it to remap it to any `.brlsmat` (or back to *Imported*), or drop a material on it.
+  - **Extract Materials** writes `<Model>_<Material>.brlsmat` (Standard shader, the imported values and textures) into a `Materials` folder next to the model. Embedded textures are extracted first, because a material file can only reference project textures. Existing files are reused and never overwritten, so extracting again creates no duplicates and keeps your edits.
   - **Reset remaps** draws the imported materials again; extracted files stay.
 - **Textures:** project, embedded or missing. **Extract Textures** writes embedded images, and images found outside `Assets/`, as `<Model>_<Texture>.<ext>` into a `Textures` folder next to the model. Identical images are written once. A different file already at that path gets a content-hash suffix. EXR and other formats the engine cannot read are skipped and reported.
 - **Meshes, skins, animations, lights and cameras,** with vertex, triangle, joint and channel counts.
@@ -116,7 +116,7 @@ An alias whose old name is a mesh of the model again, or whose target is not a m
 
 ## Artifacts
 
-- An import that succeeds writes `Library/Artifacts/<guid>/model`, a versioned binary (`ModelArtifact`, magic `MNVTMODL`, version 5). It is validated completely when read; streamed full-detail geometry (`mesh<N>`, see [levels of detail](#levels-of-detail)) is validated when it is loaded.
+- An import that succeeds writes `Library/Artifacts/<guid>/model`, a versioned binary (`ModelArtifact`, magic `BRLSMODL`, version 5). It is validated completely when read; streamed full-detail geometry (`mesh<N>`, see [levels of detail](#levels-of-detail)) is validated when it is loaded.
 - Each artifact file is written next to its target and moved over it.
 - An import that fails keeps the **last good artifact**. Scenes keep drawing it while the error shows in the asset inspector.
 - Deleting the model deletes its artifacts. `.gltf` buffers (`.bin`) are dependencies too.
@@ -126,7 +126,7 @@ Who imports:
 
 - **The editor** imports models in the background when files change (see [background imports](assets.md)): the inspector shows *Importing in the background...* and scenes keep the last good artifact until the import finishes. Settings changes from the model inspector import right away.
 - **The Player** imports them before it runs (`ContentCompiler.ImportModels`).
-- **The build** imports them too: `ImportModels` reports import errors as `MNVB220` and warnings as `MNVB221`; a model without an artifact fails the build with `MNVB222`.
+- **The build** imports them too: `ImportModels` reports import errors as `BRLB220` and warnings as `BRLB221`; a model without an artifact fails the build with `BRLB222`.
 - **Exported games** ship only the artifact, not the source file. They never contain Assimp or SharpGLTF; an architecture test enforces this.
 - **Read-only databases** (the runtime) give model files the Model type without importing them.
 
@@ -142,7 +142,7 @@ Who imports:
 - **Selection.** Each frame the mesh pass picks a level per renderer from its screen size: the diameter of its world
   bounds over the view's height at its distance (the whole height for orthographic views). A level applies below its
   `screenSize`; above the first one the full mesh is drawn. Shadows use the same level.
-- **Streaming.** Meshes with levels keep their full-detail geometry in its own artifact (`mesh<N>`, magic `MNVTMESH`),
+- **Streaming.** Meshes with levels keep their full-detail geometry in its own artifact (`mesh<N>`, magic `BRLSMESH`),
   shipped next to the model in exported games. The model artifact holds the levels, the bounds and the counts, so a
   model in the distance never reads its full geometry. When a mesh first needs full detail, it is read and validated
   on a worker while its first level stands in; full detail that no view drew for 5 seconds
@@ -160,7 +160,7 @@ Who imports:
 - **Code:** `ModelInstantiation.Instantiate(scene, guid, modelData, name, parent)` does the same.
 - **`MeshRenderer.Mesh`.** It takes precedence over `Primitive`.
   - A reference to a whole model (no `#mesh/...`) draws the model's mesh if it has exactly one.
-  - With `Material` empty, each submesh uses the model's material: the remapped `.mnvtmat` if there is one, else the imported material on the Standard shader. `Material` set draws every submesh with it.
+  - With `Material` empty, each submesh uses the model's material: the remapped `.brlsmat` if there is one, else the imported material on the Standard shader. `Material` set draws every submesh with it.
   - A missing model or mesh logs one warning and draws nothing.
 - **At runtime.** `ResourceCache.GetModel`, `GetModelMesh` and `GetModelMaterial` read the artifact on first use. Reimports evict the model, its materials, its embedded textures and its GPU meshes.
 
@@ -231,7 +231,7 @@ squash and stretch.
 
 ## Animator controllers
 
-A `.mnvtanimator` asset is a state machine of a model's clips, like Unity's Animator Controller. Put a
+A `.brlsanimator` asset is a state machine of a model's clips, like Unity's Animator Controller. Put a
 `ModelAnimatorController` next to the `ModelAnimator`, set its `Controller`, and drive it from game code:
 
 ```json

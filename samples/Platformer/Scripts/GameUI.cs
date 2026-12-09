@@ -11,7 +11,7 @@ using Borealise.Engine.UI.Widgets;
 namespace Platformer;
 
 /// <summary>
-/// The HUD made in the UI Editor (<c>Assets/UI/Hud.mnvtui</c>, shown by the <see cref="UIDocument"/> on this object):
+/// The HUD made in the UI Editor (<c>Assets/UI/Hud.brlsui</c>, shown by the <see cref="UIDocument"/> on this object):
 /// collected coins, the mission's current objective, and a "Level complete" card that stops the game. Its buttons raise
 /// the actions "restart" and "quit". The look is edited in the UI Editor; behaviour stays here.
 /// </summary>
@@ -90,7 +90,7 @@ public sealed class Hud : Component
 }
 
 /// <summary>
-/// The pause menu made in the UI Editor (<c>Assets/UI/Pause.mnvtui</c>, shown by the <see cref="UIDocument"/> on this
+/// The pause menu made in the UI Editor (<c>Assets/UI/Pause.brlsui</c>, shown by the <see cref="UIDocument"/> on this
 /// object). Escape opens and closes it; while open, <see cref="Time.TimeScale"/> is 0 so the game and its physics stop.
 /// </summary>
 public sealed class PauseMenu : Component

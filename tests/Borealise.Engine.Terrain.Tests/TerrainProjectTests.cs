@@ -159,11 +159,11 @@ public sealed class TerrainProjectTests
     }
 
     [Theory]
-    [InlineData("World/Island.mnvtterrain", "Textures/grass.png", "World/Textures/grass.png|Textures/grass.png")]
-    [InlineData("Island.mnvtterrain", "./grass.png", "grass.png|grass.png")]
-    [InlineData("World/Island.mnvtterrain", "../Shared/rock.png", "Shared/rock.png")]
-    [InlineData("World/Island.mnvtterrain", "../../outside.png", "")]
-    [InlineData("World/Island.mnvtterrain", "asset:7e5a0000-0000-4000-8000-000000000001", "")]
+    [InlineData("World/Island.brlsterrain", "Textures/grass.png", "World/Textures/grass.png|Textures/grass.png")]
+    [InlineData("Island.brlsterrain", "./grass.png", "grass.png|grass.png")]
+    [InlineData("World/Island.brlsterrain", "../Shared/rock.png", "Shared/rock.png")]
+    [InlineData("World/Island.brlsterrain", "../../outside.png", "")]
+    [InlineData("World/Island.brlsterrain", "asset:7e5a0000-0000-4000-8000-000000000001", "")]
     public void ResolvesReferencesNextToTheFileThenFromTheAssetsRoot(string terrain, string reference, string expected) =>
         Assert.Equal(expected, string.Join('|', TerrainProject.ResolveCandidates(terrain, reference)));
 

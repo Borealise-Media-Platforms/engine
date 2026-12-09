@@ -16,7 +16,7 @@ namespace Borealise.Engine.GameHost;
 /// fatal errors the engine caught itself (logged as critical, as the browser host's game loop does), with frames Sentry
 /// resolves from the uploaded symbols, and the log before them as breadcrumbs. On the desktop native crashes go from
 /// the crash handler with their minidump (<see cref="Target"/>); on Android, Sentry's Android SDK takes them. Nothing
-/// is sent without a DSN, or with <c>MNVT_SENTRY=0</c>.
+/// is sent without a DSN, or with <c>BRLS_SENTRY=0</c>.
 /// </summary>
 internal static class SentryReporting
 {

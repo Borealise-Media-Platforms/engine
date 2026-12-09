@@ -12,15 +12,15 @@ public sealed class ShellDebuggerTests
     public void OutsidePlayModeTheBreakpointsAreListed()
     {
         Assert.Equal("Enter Play Mode to debug scripts.", DebuggerReport.Status(null, playing: false, s => s));
-        var section = Assert.Single(DebuggerReport.Sections(null, playing: false, ["Missions/Intro.mnvts:12"], [], s => s));
+        var section = Assert.Single(DebuggerReport.Sections(null, playing: false, ["Missions/Intro.brlss:12"], [], s => s));
         Assert.Equal("Breakpoints", section.Title);
-        Assert.Equal(["Missions/Intro.mnvts:12"], section.Lines);
+        Assert.Equal(["Missions/Intro.brlss:12"], section.Lines);
     }
 
     [Fact]
     public void WhileRunningWithoutRunnersThereIsNothingToList()
     {
         Assert.StartsWith("Running.", DebuggerReport.Status(null, playing: true, s => s));
-        Assert.Empty(DebuggerReport.Sections(null, playing: true, ["Missions/Intro.mnvts:12"], [], s => s));
+        Assert.Empty(DebuggerReport.Sections(null, playing: true, ["Missions/Intro.brlss:12"], [], s => s));
     }
 }

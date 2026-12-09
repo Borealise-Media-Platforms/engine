@@ -14,7 +14,7 @@ using Newtonsoft.Json.Linq;
 namespace Borealise.Engine.UI;
 
 /// <summary>
-/// Reads and writes UI layouts (<c>.mnvtui</c>, JSON, schema version 1):
+/// Reads and writes UI layouts (<c>.brlsui</c>, JSON, schema version 1):
 /// <code>
 /// { "schemaVersion": 1, "root": { "type": "Panel", "name": "Menu", "properties": { "width": "50%", "layout": "column" },
 ///   "style": { "background": { "r": 0, "g": 0, "b": 0, "a": 0.8 } }, "states": { "hover": { ... } }, "children": [ ... ] } }
@@ -35,7 +35,7 @@ namespace Borealise.Engine.UI;
 /// </summary>
 public static class UILayoutSerializer
 {
-    public const string Extension = ".mnvtui";
+    public const string Extension = ".brlsui";
     public const int SchemaVersion = 1;
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", "Text", "Placeholder" };

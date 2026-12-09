@@ -18,7 +18,7 @@ public sealed class MaterialLoadingTests : IDisposable
     private static readonly Guid Texture = Guid.Parse("e5000000-0000-4000-8000-000000000001");
     private static readonly Guid Glass = Guid.Parse("e5000000-0000-4000-8000-000000000002");
     private static readonly Guid Cutout = Guid.Parse("e5000000-0000-4000-8000-000000000003");
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-materials-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-materials-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -45,8 +45,8 @@ public sealed class MaterialLoadingTests : IDisposable
     {
         Png("Textures/base.png", 200, 100, 50);
         File.WriteAllText(Path.Combine(Assets, "Textures", "base.png.meta"), $$"""{ "schemaVersion": 1, "guid": "{{Texture}}", "settings": {} }""");
-        Write("Materials/Glass.mnvtmat", $$"""{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Alpha", "properties": { "_BaseColor": [1, 1, 1, 0.5], "_BaseColorMap": "asset:{{Texture}}", "_Roughness": 0.1 } }""", Glass);
-        Write("Materials/Leaves.mnvtmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "cull": "None", "properties": { "_AlphaCutoff": 0.5 } }""", Cutout);
+        Write("Materials/Glass.brlsmat", $$"""{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Alpha", "properties": { "_BaseColor": [1, 1, 1, 0.5], "_BaseColorMap": "asset:{{Texture}}", "_Roughness": 0.1 } }""", Glass);
+        Write("Materials/Leaves.brlsmat", """{ "schemaVersion": 2, "shader": "builtin:standard", "cull": "None", "properties": { "_AlphaCutoff": 0.5 } }""", Cutout);
 
         VulkanGraphicsDevice device;
         try

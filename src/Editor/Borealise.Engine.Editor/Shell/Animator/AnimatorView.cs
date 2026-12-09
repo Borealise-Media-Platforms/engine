@@ -15,7 +15,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine.Editor.Shell.Animator;
 
 /// <summary>
-/// The Animator tab, in place of the ImGui window: edits an animator controller (<c>.mnvtanimator</c>) as a graph,
+/// The Animator tab, in place of the ImGui window: edits an animator controller (<c>.brlsanimator</c>) as a graph,
 /// parameters on the left and the selection's inspector on the right. A controller opened from the Project panel or
 /// Properties brings the tab to the front. Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo; each finished edit is one
 /// undo step.
@@ -67,7 +67,7 @@ internal sealed class AnimatorView : ShellPanel
         _body.Children.AddRange([parameters, _graph, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .mnvtanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
+        _message.Text = "Double-click a .brlsanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
         _body.IsVisible = false;
         Children.AddRange([toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);

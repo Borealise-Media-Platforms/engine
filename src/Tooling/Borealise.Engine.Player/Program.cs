@@ -14,7 +14,7 @@ if (Borealise.Engine.CrashReporting.CrashReporter.Run(args, new(
     "Borealise.Engine Player",
     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Borealise.Engine", "Crashes", "Player"))) is { } crashHandlerExit)
 {
-    return crashHandlerExit; // MNVTCrashHandler.exe runs the Player from here on
+    return crashHandlerExit; // BRLSCrashHandler.exe runs the Player from here on
 }
 
 var debugLogs = new Borealise.Engine.Core.Logging.InMemoryLoggerProvider(capacity: 5000);

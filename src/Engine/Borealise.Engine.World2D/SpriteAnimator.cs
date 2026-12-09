@@ -8,7 +8,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine;
 
 /// <summary>
-/// Plays <c>.mnvtanim</c> clips on the <see cref="SpriteRenderer"/> of its GameObject by switching its texture and
+/// Plays <c>.brlsanim</c> clips on the <see cref="SpriteRenderer"/> of its GameObject by switching its texture and
 /// source rectangle. Game code switches clips with <see cref="Play(AssetRef, bool)"/>; calling it every frame with the
 /// clip that is already playing does nothing, so state logic can simply say what should be shown.
 /// </summary>

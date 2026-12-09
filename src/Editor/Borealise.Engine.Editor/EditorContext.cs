@@ -68,7 +68,7 @@ internal sealed class EditorContext
 
     public GameObject? Selected => Session.Selection.Resolve(ActiveScene);
 
-    /// <summary>Breakpoints and stops of <c>.mnvts</c> scripts in Play Mode.</summary>
+    /// <summary>Breakpoints and stops of <c>.brlss</c> scripts in Play Mode.</summary>
     public ScriptDebugSession ScriptDebugger { get; } = new();
 
     /// <summary>Terrain world editing shared by the Inspector's terrain tools and the Scene view.</summary>
@@ -122,10 +122,10 @@ internal sealed class EditorContext
     /// <summary>A UI layout (full path) to open in the UI Editor this frame.</summary>
     public string? OpenUILayoutRequest { get; set; }
 
-    /// <summary>A terrain world (<c>.mnvtterrain</c>) to edit next frame, through the WorldTerrain that uses it in the open scene.</summary>
+    /// <summary>A terrain world (<c>.brlsterrain</c>) to edit next frame, through the WorldTerrain that uses it in the open scene.</summary>
     public Guid? OpenTerrainRequest { get; set; }
 
-    /// <summary>An animator controller (<c>.mnvtanimator</c>) to open in the Animator window next frame.</summary>
+    /// <summary>An animator controller (<c>.brlsanimator</c>) to open in the Animator window next frame.</summary>
     public string? OpenAnimatorRequest { get; set; }
 
     public GameObject CreateGameObject(string name, Transform? parent = null)

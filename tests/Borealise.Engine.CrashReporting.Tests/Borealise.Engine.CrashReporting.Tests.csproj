@@ -7,6 +7,6 @@
     <ProjectReference Include="..\Borealise.Engine.CrashReporting.TestApp\Borealise.Engine.CrashReporting.TestApp.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\docs\images\mnvtengine-logo.svg" Link="mnvtengine-logo.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\images\brlsengine-logo.svg" Link="brlsengine-logo.svg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@ namespace Borealise.Engine.Build.Tests;
 /// <summary>Fast checks of profiles, templates, content compilation and the CLI; nothing here runs dotnet publish.</summary>
 public sealed class BuildPipelineTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-pipeline-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-pipeline-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -67,7 +67,7 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Null(GameBuilder.ResolveProfile(project, new BuildOptions { Profile = "ship" }, diagnostics));
         Assert.Null(GameBuilder.ResolveProfile(project, new BuildOptions { Configuration = "fast" }, diagnostics));
         Assert.Null(GameBuilder.ResolveProfile(project, new BuildOptions { Target = "linux-arm" }, diagnostics));
-        Assert.Equal(["MNVB101", "MNVB102", "MNVB103"], diagnostics.Select(d => d.Code));
+        Assert.Equal(["BRLB101", "BRLB102", "BRLB103"], diagnostics.Select(d => d.Code));
 
         static (string, string, string) Describe(BuildProfile? p) => (p!.Name, p.Configuration, p.Target);
     }
@@ -77,7 +77,7 @@ public sealed class BuildPipelineTests : IDisposable
     {
         var project = NewProject();
         File.WriteAllText(project.ProjectFile, """
-            { "schemaVersion": 1, "name": "G", "startupScene": "Scenes/Main.mnvt",
+            { "schemaVersion": 1, "name": "G", "startupScene": "Scenes/Main.brls",
               "buildProfiles": [ { "name": "a", "configuration": "Fast" }, { "name": "a", "target": "ps5" }, { "name": "b", "outputDirectory": "../../out" } ] }
             """);
         var ex = Assert.Throws<SerializationException>(() => GameProject.Load(project.ProjectFile));
@@ -100,9 +100,9 @@ public sealed class BuildPipelineTests : IDisposable
         var project = NewProject();
         var missions = Path.Combine(project.AssetsDirectory, "Missions");
         Directory.CreateDirectory(missions);
-        File.WriteAllText(Path.Combine(missions, "Bad.mnvts"), "on start {\n    player.teleport(1)\n}\n");
-        File.WriteAllText(Path.Combine(missions, "Bad.mnvts.meta"), """{ "schemaVersion": 1, "guid": "11111111-1111-4111-8111-111111111111", "settings": {} }""");
-        var scene = Path.Combine(project.AssetsDirectory, "Scenes", "Main.mnvt");
+        File.WriteAllText(Path.Combine(missions, "Bad.brlss"), "on start {\n    player.teleport(1)\n}\n");
+        File.WriteAllText(Path.Combine(missions, "Bad.brlss.meta"), """{ "schemaVersion": 1, "guid": "11111111-1111-4111-8111-111111111111", "settings": {} }""");
+        var scene = Path.Combine(project.AssetsDirectory, "Scenes", "Main.brls");
         File.WriteAllText(scene, File.ReadAllText(scene).Replace(
             "\"components\": [",
             "\"components\": [ { \"type\": \"Borealise.Engine.SpriteRenderer\", \"id\": \"b0000000-0000-0000-0000-0000000000ff\", \"enabled\": true, \"data\": { \"texture\": \"asset:22222222-2222-4222-8222-222222222222\" } },",
@@ -112,9 +112,9 @@ public sealed class BuildPipelineTests : IDisposable
 
         var result = ContentCompiler.Compile(project, Registry, output: null);
 
-        var script = Assert.Single(result.Diagnostics, d => d.Code == "MNV3014"); // the editor only warns (MNV3015); a build must not link-fail at run time
-        Assert.Equal((BuildSeverity.Error, "Missions/Bad.mnvts", 2), (script.Severity, script.File, script.Line));
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB206" && d.File == "Scenes/Main.mnvt" && d.Message.Contains("22222222", StringComparison.Ordinal));
+        var script = Assert.Single(result.Diagnostics, d => d.Code == "BRL3014"); // the editor only warns (BRL3015); a build must not link-fail at run time
+        Assert.Equal((BuildSeverity.Error, "Missions/Bad.brlss", 2), (script.Severity, script.File, script.Line));
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB206" && d.File == "Scenes/Main.brls" && d.Message.Contains("22222222", StringComparison.Ordinal));
         Assert.Contains(result.Diagnostics, d => d.Severity == BuildSeverity.Warning && d.File == "notes.txt");
         Assert.Equal(before, Directory.GetFiles(project.RootDirectory, "*", SearchOption.AllDirectories).Order());
     }
@@ -123,17 +123,17 @@ public sealed class BuildPipelineTests : IDisposable
     public void ContentCompiler_WritesIndexAssetsBytecodeAndARuntimeConfigWithoutDevelopmentSettings_IntoThePackages()
     {
         var project = NewProject();
-        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Hello.mnvts"), "on start { log(\"hi\") }");
-        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Hello.mnvts.meta"), """{ "schemaVersion": 1, "guid": "33333333-3333-4333-8333-333333333333", "settings": {}, "alwaysInclude": true }""");
+        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Hello.brlss"), "on start { log(\"hi\") }");
+        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Hello.brlss.meta"), """{ "schemaVersion": 1, "guid": "33333333-3333-4333-8333-333333333333", "settings": {}, "alwaysInclude": true }""");
         var (result, archives, open) = CompileInto(project);
 
         Assert.False(result.Diagnostics.HasErrors(), string.Join("\n", result.Diagnostics));
         using var archive = GameContent.Open(_root, archives.Select(a => a.File), open);
         Assert.DoesNotContain(archive.Entries, e => e.EndsWith(".meta", StringComparison.Ordinal)); // GUIDs travel in the index
         var assets = Assets.AssetDatabase.OpenPackaged(archive.Files);
-        Assert.Equal("Scenes/Main.mnvt", assets.Get(Guid.Parse("7e000000-0000-4000-8000-000000000001"))!.Path);
+        Assert.Equal("Scenes/Main.brls", assets.Get(Guid.Parse("7e000000-0000-4000-8000-000000000001"))!.Path);
         var compiled = Scripting.Bytecode.BytecodeSerializer.Read(assets.ReadCompiled(Guid.Parse("33333333-3333-4333-8333-333333333333"))!);
-        Assert.Equal("Hello.mnvts", compiled.SourceName); // runtime errors point at the asset path
+        Assert.Equal("Hello.brlss", compiled.SourceName); // runtime errors point at the asset path
         Assert.Contains("log", compiled.NativeNames);
         var config = System.Text.Encoding.UTF8.GetString(archive.Read(GameProject.RuntimeConfigEntry));
         Assert.DoesNotContain("buildProfiles", config, StringComparison.Ordinal);
@@ -148,8 +148,8 @@ public sealed class BuildPipelineTests : IDisposable
         var project = NewProject();
         var folder = Path.Combine(project.AssetsDirectory, "DLC", "Forest");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "Intro.mnvts"), "on start { log(\"forest\") }");
-        File.WriteAllText(Path.Combine(folder, "Intro.mnvts.meta"), """{ "schemaVersion": 1, "guid": "d1000000-0000-4000-8000-000000000001", "settings": {} }""");
+        File.WriteAllText(Path.Combine(folder, "Intro.brlss"), "on start { log(\"forest\") }");
+        File.WriteAllText(Path.Combine(folder, "Intro.brlss.meta"), """{ "schemaVersion": 1, "guid": "d1000000-0000-4000-8000-000000000001", "settings": {} }""");
         var signingKey = Path.Combine(_root, "keys", "release.pem");
         SigningKeys.Create(signingKey);
         using var signer = IO.Packages.PackageSigningKey.FromPem(File.ReadAllText(signingKey));
@@ -157,16 +157,16 @@ public sealed class BuildPipelineTests : IDisposable
         var result = await DlcBuilder.BuildAsync(project, project.EffectiveBuildProfiles[1], "Assets/DLC/Forest", "Forest", Path.Combine(_root, "dlc"), signingKey, separateKey: true, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(result.Diagnostics.HasErrors(), string.Join("\n", result.Diagnostics));
         Assert.Equal(1, result.Assets);
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB116"); // the key file is for the server
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB116"); // the key file is for the server
         var key = IO.Packages.PackageEncryptionKey.FromHex(File.ReadAllText(result.KeyFile!));
         Assert.NotEqual(ContentKeys.LoadOrCreate(project, [])!.Id, key.Id);
 
-        using var package = IO.Packages.MnvtPackage.Open(result.PackageFile!, new IO.Packages.PackageOpenOptions(new IO.Packages.PackageKeyRing(key), [signer.PublicKey], RequireSignature: true));
+        using var package = IO.Packages.BrlsPackage.Open(result.PackageFile!, new IO.Packages.PackageOpenOptions(new IO.Packages.PackageKeyRing(key), [signer.PublicKey], RequireSignature: true));
         Assert.True(package.Contains("Index/Forest.json"));
-        Assert.True(package.Contains("Assets/DLC/Forest/Intro.mnvts"));
+        Assert.True(package.Contains("Assets/DLC/Forest/Intro.brlss"));
         Assert.True(package.Contains(Assets.AssetDatabase.CompiledEntry(Guid.Parse("d1000000-0000-4000-8000-000000000001"))));
-        Assert.Equal(Guid.Parse("d1000000-0000-4000-8000-000000000001"), package.Entries.Single(e => e.Path.EndsWith(".mnvts", StringComparison.Ordinal)).AssetGuid);
-        Assert.Contains((await DlcBuilder.BuildAsync(project, project.EffectiveBuildProfiles[1], "Assets/Nothing", "Empty", null, signingKey, false, cancellationToken: TestContext.Current.CancellationToken)).Diagnostics, d => d.Code == "MNVB115");
+        Assert.Equal(Guid.Parse("d1000000-0000-4000-8000-000000000001"), package.Entries.Single(e => e.Path.EndsWith(".brlss", StringComparison.Ordinal)).AssetGuid);
+        Assert.Contains((await DlcBuilder.BuildAsync(project, project.EffectiveBuildProfiles[1], "Assets/Nothing", "Empty", null, signingKey, false, cancellationToken: TestContext.Current.CancellationToken)).Diagnostics, d => d.Code == "BRLB115");
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class BuildPipelineTests : IDisposable
         File.WriteAllText(notes, "added with the file explorer");
 
         var created = Assert.Single(ContentCompiler.CreateMissingMetas(project));
-        Assert.Equal(("MNVB209", "Docs/notes.txt"), (created.Code, created.File));
+        Assert.Equal(("BRLB209", "Docs/notes.txt"), (created.Code, created.File));
         var meta = File.ReadAllText(notes + ".meta");
         Assert.Empty(ContentCompiler.CreateMissingMetas(project));
         Assert.Equal(meta, File.ReadAllText(notes + ".meta")); // the GUID stays
@@ -191,7 +191,7 @@ public sealed class BuildPipelineTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "C"));
         File.WriteAllText(Path.Combine(_root, "C", GamePackage.ManifestFile), """{ "schemaVersion": 2, "scriptsAssembly": "../../evil.dll" }""");
         Assert.Throws<SerializationException>(() => GamePackage.Load(Path.Combine(_root, "C")));
-        File.WriteAllText(Path.Combine(_root, "C", GamePackage.ManifestFile), """{ "schemaVersion": 2, "packages": [ { "file": "../x.mnvtpack", "kind": "globals" } ] }""");
+        File.WriteAllText(Path.Combine(_root, "C", GamePackage.ManifestFile), """{ "schemaVersion": 2, "packages": [ { "file": "../x.brlspack", "kind": "globals" } ] }""");
         Assert.Throws<SerializationException>(() => GamePackage.Load(Path.Combine(_root, "C")));
         File.WriteAllText(Path.Combine(_root, "C", GamePackage.ManifestFile), """{ "schemaVersion": 1 }"""); // a build from before packages
         Assert.Throws<SerializationException>(() => GamePackage.Load(Path.Combine(_root, "C")));
@@ -214,7 +214,7 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal(Cli.Ok, await Cli.RunAsync(["validate", Path.Combine(_root, "Fresh")], output, NullLoggerFactory.Instance, ct));
         Assert.Equal(Cli.Failed, await Cli.RunAsync(["new", "Fresh", "--profile", "2d", "--path", _root], output, NullLoggerFactory.Instance, ct)); // folder not empty
         Assert.Equal(Cli.Failed, await Cli.RunAsync(["validate", Path.Combine(_root, "Missing")], output, NullLoggerFactory.Instance, ct));
-        Assert.Contains("MNVB100", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("BRLB100", output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -249,11 +249,11 @@ public sealed class BuildPipelineTests : IDisposable
         Asset("Textures/shared.png", png, Shared);
         Asset("Textures/second.png", png, OnlySecond);
         Asset("Shaders/Tint.frag", "#version 450 core\nin vec2 vTexCoord;\nin vec4 vColor;\nlayout(binding = 0) uniform sampler2D uTexture;\nuniform vec4 uTint;\nout vec4 fragColor;\nvoid main() { fragColor = texture(uTexture, vTexCoord) * vColor * uTint; }\n"u8.ToArray(), Shader);
-        Asset("Materials/Tint.mnvtmat", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 1, "shader": "asset:{{Shader}}", "blend": "Alpha", "uniforms": { "uTint": [1, 0, 0, 1] } }"""), Material);
-        Asset("Missions/Unused.mnvts", "on start { log(\"spawned by code\") }"u8.ToArray(), "a1000000-0000-4000-8000-000000000005", alwaysInclude: true);
+        Asset("Materials/Tint.brlsmat", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 1, "shader": "asset:{{Shader}}", "blend": "Alpha", "uniforms": { "uTint": [1, 0, 0, 1] } }"""), Material);
+        Asset("Missions/Unused.brlss", "on start { log(\"spawned by code\") }"u8.ToArray(), "a1000000-0000-4000-8000-000000000005", alwaysInclude: true);
         Asset("Textures/stray.png", png, "a1000000-0000-4000-8000-000000000007"); // nothing uses it: not shipped
 
-        var main = Path.Combine(assets, "Scenes", "Main.mnvt");
+        var main = Path.Combine(assets, "Scenes", "Main.brls");
         var template = File.ReadAllText(main);
         string WithSprite(string texture, string? material) => template.Replace(
             "\"components\": [",
@@ -262,7 +262,7 @@ public sealed class BuildPipelineTests : IDisposable
             """,
             StringComparison.Ordinal);
         File.WriteAllText(main, WithSprite(Shared, Material));
-        Asset("Scenes/Second.mnvt", System.Text.Encoding.UTF8.GetBytes(WithSprite(Shared, null).Replace(
+        Asset("Scenes/Second.brls", System.Text.Encoding.UTF8.GetBytes(WithSprite(Shared, null).Replace(
             "\"gameObjects\": [",
             $"\"gameObjects\": [ {{ \"id\": \"c0000000-0000-4000-8000-000000000001\", \"name\": \"Prop\", \"parent\": null, \"components\": [ {{ \"type\": \"Borealise.Engine.SpriteRenderer\", \"id\": \"b0000000-0000-0000-0000-0000000000fe\", \"enabled\": true, \"data\": {{ \"texture\": \"asset:{OnlySecond}\" }} }} ] }},",
             StringComparison.Ordinal)), "a1000000-0000-4000-8000-000000000006", alwaysInclude: true);
@@ -270,18 +270,18 @@ public sealed class BuildPipelineTests : IDisposable
         var (result, archives, open) = CompileInto(project);
         Assert.False(result.Diagnostics.HasErrors(), string.Join("\n", result.Diagnostics));
         Assert.Equal(
-            [("globals.mnvtpack", "globals", null), ("defaultresources.mnvtpack", "defaultResources", null), ("level0.mnvtpack", "level", "Scenes/Main.mnvt"),
-             ("level1.mnvtpack", "level", "Scenes/Second.mnvt"), ("sharedassets.mnvtpack", "sharedAssets", null), ("resources.mnvtpack", "resources", null)],
+            [("globals.brlspack", "globals", null), ("defaultresources.brlspack", "defaultResources", null), ("level0.brlspack", "level", "Scenes/Main.brls"),
+             ("level1.brlspack", "level", "Scenes/Second.brls"), ("sharedassets.brlspack", "sharedAssets", null), ("resources.brlspack", "resources", null)],
             archives.Select(a => (a.File, a.Kind, a.Scene)));
 
         using var content = GameContent.Open(_root, archives.Select(a => a.File), open);
-        Assert.Equal("level0.mnvtpack", content.PackageOf("Assets/Materials/Tint.mnvtmat"));   // only Main uses the material
-        Assert.Equal("level0.mnvtpack", content.PackageOf("Assets/Shaders/Tint.frag"));        // ...and, through it, the shader
-        Assert.Equal("level1.mnvtpack", content.PackageOf("Assets/Textures/second.png"));
-        Assert.Equal("sharedassets.mnvtpack", content.PackageOf("Assets/Textures/shared.png"));
-        Assert.Equal("resources.mnvtpack", content.PackageOf("Assets/Missions/Unused.mnvts"));
-        Assert.Equal("resources.mnvtpack", content.PackageOf(Assets.AssetDatabase.CompiledEntry(Guid.Parse("a1000000-0000-4000-8000-000000000005")))); // bytecode follows its script
-        Assert.Equal("globals.mnvtpack", content.PackageOf(GameProject.RuntimeConfigEntry));
+        Assert.Equal("level0.brlspack", content.PackageOf("Assets/Materials/Tint.brlsmat"));   // only Main uses the material
+        Assert.Equal("level0.brlspack", content.PackageOf("Assets/Shaders/Tint.frag"));        // ...and, through it, the shader
+        Assert.Equal("level1.brlspack", content.PackageOf("Assets/Textures/second.png"));
+        Assert.Equal("sharedassets.brlspack", content.PackageOf("Assets/Textures/shared.png"));
+        Assert.Equal("resources.brlspack", content.PackageOf("Assets/Missions/Unused.brlss"));
+        Assert.Equal("resources.brlspack", content.PackageOf(Assets.AssetDatabase.CompiledEntry(Guid.Parse("a1000000-0000-4000-8000-000000000005")))); // bytecode follows its script
+        Assert.Equal("globals.brlspack", content.PackageOf(GameProject.RuntimeConfigEntry));
 
         // A 2D project: sprite vertex + fragment, the 2D post-process fragment (it shares the sprite vertex stage) and the
         // custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
@@ -291,14 +291,14 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal(archives.Sum(a => a.Entries), content.Entries.Count());
 
         var index = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(content.Read(Assets.AssetDatabase.IndexEntry)));
-        Assert.Equal("level1.mnvtpack", index["assets"]!.Single(a => (string?)a["guid"] == OnlySecond)["package"]!.ToString());
+        Assert.Equal("level1.brlspack", index["assets"]!.Single(a => (string?)a["guid"] == OnlySecond)["package"]!.ToString());
 
         // Stripping: the unreferenced texture is reported and neither in a package nor in the index.
         Assert.DoesNotContain(content.Entries, e => e.EndsWith("stray.png", StringComparison.Ordinal));
         Assert.DoesNotContain(index["assets"]!, a => (string?)a["path"] == "Textures/stray.png");
         Assert.Equal("Textures/stray.png", Assert.Single(result.Usage!.Stripped).Path);
-        Assert.Equal("always include (.meta)", result.Usage.Included.Single(a => a.Path == "Scenes/Second.mnvt").Reason);
-        Assert.Equal("referenced by Materials/Tint.mnvtmat", result.Usage.Included.Single(a => a.Path == "Shaders/Tint.frag").Reason);
+        Assert.Equal("always include (.meta)", result.Usage.Included.Single(a => a.Path == "Scenes/Second.brls").Reason);
+        Assert.Equal("referenced by Materials/Tint.brlsmat", result.Usage.Included.Single(a => a.Path == "Shaders/Tint.frag").Reason);
     }
 
     [Fact]
@@ -307,11 +307,11 @@ public sealed class BuildPipelineTests : IDisposable
         var project = NewProject();
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.frag"), "#version 450 core\nout vec4 c;\nvoid main() { c = undefined; }\n");
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.frag.meta"), """{ "schemaVersion": 1, "guid": "a2000000-0000-4000-8000-000000000001", "settings": {} }""");
-        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.mnvtmat"), """{ "schemaVersion": 1, "shader": "asset:a2000000-0000-4000-8000-000000000001", "blend": "Alpha", "uniforms": {} }""");
-        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.mnvtmat.meta"), """{ "schemaVersion": 1, "guid": "a2000000-0000-4000-8000-000000000002", "settings": {}, "alwaysInclude": true }""");
+        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.brlsmat"), """{ "schemaVersion": 1, "shader": "asset:a2000000-0000-4000-8000-000000000001", "blend": "Alpha", "uniforms": {} }""");
+        File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.brlsmat.meta"), """{ "schemaVersion": 1, "guid": "a2000000-0000-4000-8000-000000000002", "settings": {}, "alwaysInclude": true }""");
 
-        var error = Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "MNVB210");
-        Assert.Equal(("Broken.mnvtmat", BuildSeverity.Error), (error.File, error.Severity));
+        var error = Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "BRLB210");
+        Assert.Equal(("Broken.brlsmat", BuildSeverity.Error), (error.File, error.Severity));
         Assert.Contains("undefined", error.Message, StringComparison.Ordinal);
     }
 
@@ -323,7 +323,7 @@ public sealed class BuildPipelineTests : IDisposable
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Box.glb.meta"), """{ "schemaVersion": 1, "guid": "44444444-4444-4444-8444-444444444444", "settings": {}, "alwaysInclude": true }""");
         var guid = Guid.Parse("44444444-4444-4444-8444-444444444444");
 
-        Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "MNVB222");
+        Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "BRLB222");
 
         Assert.False(ContentCompiler.ImportModels(project).HasErrors());
         var (result, archives, open) = CompileInto(project);
@@ -356,19 +356,19 @@ public sealed class BuildPipelineTests : IDisposable
     {
         var project = NewProject();
         var assets = project.AssetsDirectory;
-        File.WriteAllText(Path.Combine(assets, "Intro.mnvts"), "on start { scene.load(\"Scenes/Level2\") }");
-        File.WriteAllText(Path.Combine(assets, "Intro.mnvts.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000001", "settings": {}, "alwaysInclude": true }""");
-        File.Copy(Path.Combine(assets, "Scenes", "Main.mnvt"), Path.Combine(assets, "Scenes", "Level2.mnvt"));
-        File.WriteAllText(Path.Combine(assets, "Scenes", "Level2.mnvt.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000002", "settings": {} }""");
-        File.Copy(Path.Combine(assets, "Scenes", "Main.mnvt"), Path.Combine(assets, "Scenes", "Unloaded.mnvt"));
-        File.WriteAllText(Path.Combine(assets, "Scenes", "Unloaded.mnvt.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000003", "settings": {} }""");
+        File.WriteAllText(Path.Combine(assets, "Intro.brlss"), "on start { scene.load(\"Scenes/Level2\") }");
+        File.WriteAllText(Path.Combine(assets, "Intro.brlss.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000001", "settings": {}, "alwaysInclude": true }""");
+        File.Copy(Path.Combine(assets, "Scenes", "Main.brls"), Path.Combine(assets, "Scenes", "Level2.brls"));
+        File.WriteAllText(Path.Combine(assets, "Scenes", "Level2.brls.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000002", "settings": {} }""");
+        File.Copy(Path.Combine(assets, "Scenes", "Main.brls"), Path.Combine(assets, "Scenes", "Unloaded.brls"));
+        File.WriteAllText(Path.Combine(assets, "Scenes", "Unloaded.brls.meta"), """{ "schemaVersion": 1, "guid": "a3000000-0000-4000-8000-000000000003", "settings": {} }""");
 
         var (result, archives, open) = CompileInto(project);
         Assert.False(result.Diagnostics.HasErrors(), string.Join("\n", result.Diagnostics));
-        Assert.Equal("named in Intro.mnvts", result.Usage!.Included.Single(a => a.Path == "Scenes/Level2.mnvt").Reason);
-        Assert.Contains(result.Usage.Stripped, a => a.Path == "Scenes/Unloaded.mnvt");
-        Assert.Contains(result.Diagnostics, d => d.Code == "MNVB223" && d.Message.Contains("Scenes/Unloaded.mnvt", StringComparison.Ordinal)); // reported, not silently dropped
-        Assert.Contains("used: Script asset Intro.mnvts", result.Modules!.Reasons["scripting"], StringComparison.Ordinal);
+        Assert.Equal("named in Intro.brlss", result.Usage!.Included.Single(a => a.Path == "Scenes/Level2.brls").Reason);
+        Assert.Contains(result.Usage.Stripped, a => a.Path == "Scenes/Unloaded.brls");
+        Assert.Contains(result.Diagnostics, d => d.Code == "BRLB223" && d.Message.Contains("Scenes/Unloaded.brls", StringComparison.Ordinal)); // reported, not silently dropped
+        Assert.Contains("used: Script asset Intro.brlss", result.Modules!.Reasons["scripting"], StringComparison.Ordinal);
 
         using var archive = GameContent.Open(_root, archives.Select(a => a.File), open);
         var packaged = GameProject.LoadPackaged(archive);

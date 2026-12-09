@@ -26,7 +26,7 @@ public interface IContentBundleHost
 }
 
 /// <summary>
-/// A loaded content bundle (<c>.mnvtbundle</c>, see docs/architecture/content-bundles.md). Its assets load by GUID like
+/// A loaded content bundle (<c>.brlsbundle</c>, see docs/architecture/content-bundles.md). Its assets load by GUID like
 /// the game's until it is disposed; destroy its instances first, or they keep only what was already loaded.
 /// </summary>
 public sealed class ContentBundle(ContentBundleManifest manifest, Func<Scene, Transform?, ContentInstance> instantiate, Action unload) : IDisposable
@@ -61,7 +61,7 @@ public sealed class ContentBundle(ContentBundleManifest manifest, Func<Scene, Tr
 
 /// <summary>
 /// Content bundles for gameplay code: worlds, avatars and other content made by players or creators, packaged with
-/// <c>mnvt package bundle</c> and loaded at run time from a file the game downloaded. Bundles are untrusted: they carry
+/// <c>brls package bundle</c> and loaded at run time from a file the game downloaded. Bundles are untrusted: they carry
 /// no code, cannot replace the game's assets, and their prefabs create only the components the game allows.
 /// </summary>
 public static class ContentBundles

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mnvtengine-logo.svg">
-    <img src="docs/images/mnvtengine-logo-dark.svg" alt="Borealise.Engine" width="380">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/brlsengine-logo.svg">
+    <img src="docs/images/brlsengine-logo-dark.svg" alt="Borealise.Engine" width="380">
   </picture>
 </p>
 
@@ -26,10 +26,10 @@
   uses, and the export contains only those modules.
 - **C# all the way down.** Engine, editor, tooling and gameplay share one language. Game code hot-reloads into a
   collectible `AssemblyLoadContext` while the editor keeps running.
-- **A scripting language of its own.** `.mnvts` compiles to bytecode for the engine's VM. It comes with missions and
+- **A scripting language of its own.** `.brlss` compiles to bytecode for the engine's VM. It comes with missions and
   objectives, persistence and a debugger, for designers who should not need a C# toolchain.
 - **Exports that don't ship your project folder.** Games read content through a virtual file system. The content
-  lives in compressed, encrypted and signed `.mnvtpack` packages. C# runs JIT-compiled, or ahead of time as one native
+  lives in compressed, encrypted and signed `.brlspack` packages. C# runs JIT-compiled, or ahead of time as one native
   executable with NativeAOT.
 - **Rules enforced by tests.** Module boundaries (Vulkan stays inside the backend, gameplay never sees backend types)
   are checked from the project graph by the test suite.
@@ -48,7 +48,7 @@
 | UI | Game UI, text and fonts, splash and loading screens, and an embedded Chromium browser that renders pages onto sprites and meshes |
 | Editor | ImGui editor with Play Mode, gizmos, inspectors, undo and redo, hot reload, script debugging |
 | Diagnostics | In-game HUD, profiler with GPU timings, console, budgets, debug drawing, crash handler with dumps and reports |
-| Shipping | `mnvt` CLI, build profiles, build validator, signed packages, DLC packages (including DLC code), content bundles for user-made content, build reports |
+| Shipping | `brls` CLI, build profiles, build validator, signed packages, DLC packages (including DLC code), content bundles for user-made content, build reports |
 
 ## Quick start
 
@@ -58,9 +58,9 @@ You need the .NET 11 SDK (pinned in `global.json`), Windows x64, and a GPU and d
 ```bash
 git clone https://github.com/Borealise-Media-Platforms/engine.git
 cd engine
-scripts\mnvt.cmd new MyGame --profile 2d           # or --profile 3d, or --template basic-2d
-scripts\mnvt.cmd editor MyGame                     # edit; change Scripts/*.cs and watch it reload
-scripts\mnvt.cmd build MyGame --configuration release --run
+scripts\brls.cmd new MyGame --profile 2d           # or --profile 3d, or --template basic-2d
+scripts\brls.cmd editor MyGame                     # edit; change Scripts/*.cs and watch it reload
+scripts\brls.cmd build MyGame --configuration release --run
 ```
 
 The exported game lands in `MyGame\Builds\release\`. Next steps: [getting started](docs/getting-started.md) and
@@ -69,8 +69,8 @@ The exported game lands in `MyGame\Builds\release\`. Next steps: [getting starte
 ## Samples
 
 ```bash
-scripts\mnvt.cmd run samples/Platformer
-scripts\mnvt.cmd editor samples/Showcase3D
+scripts\brls.cmd run samples/Platformer
+scripts\brls.cmd editor samples/Showcase3D
 ```
 
 | Sample | Shows |
@@ -92,7 +92,7 @@ dotnet test --solution Borealise.Engine.sln  # the whole test suite
 scripts\build.cmd Release              # pipeline build with a build number
 scripts\Publish-Editor.ps1             # editor in a clean layout: the exe on top, libraries in Dependencies/Managed
 scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux (run with dotnet Borealise.Engine.Editor.dll)
-scripts\Package-Release.ps1 -Zip       # release without sources (after build.cmd Release): editor, mnvt, engine packages
+scripts\Package-Release.ps1 -Zip       # release without sources (after build.cmd Release): editor, brls, engine packages
 ```
 
 GPU tests need a Vulkan 1.3 device and skip without one. Every push builds and tests on GitHub Actions. Releases are
@@ -104,8 +104,8 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 |---|---|
 | `src/Engine` | Runtime modules and `GameHost`, the executable of exported games |
 | `src/Editor` | UI-free editor services and the ImGui editor |
-| `src/Tooling` | `mnvt` CLI, build and packaging pipeline, development player, version generator |
-| `samples`, `templates` | Sample games and `mnvt new` templates |
+| `src/Tooling` | `brls` CLI, build and packaging pipeline, development player, version generator |
+| `samples`, `templates` | Sample games and `brls new` templates |
 | `tests` | One xUnit v3 project per module, plus architecture rules |
 | `docs` | Architecture and subsystem documentation |
 
@@ -153,7 +153,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 <details>
 <summary><strong>Scripting</strong></summary>
 
-- [`.mnvts` language reference](docs/scripting/language.md)
+- [`.brlss` language reference](docs/scripting/language.md)
 - [Missions: lifecycle, script API, persistence](docs/scripting/missions.md)
 - [Sandboxed C#: untrusted scripts in a CIL interpreter](docs/scripting/sandboxed-csharp.md)
 
@@ -162,9 +162,9 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 <details>
 <summary><strong>Shipping and operations</strong></summary>
 
-- [Virtual file system and `.mnvtpack` packages](docs/architecture/virtual-filesystem.md)
-- [Content bundles (`.mnvtbundle`): untrusted content loaded at run time](docs/architecture/content-bundles.md)
-- [Code obfuscation (`mnvt build --obfuscate`)](docs/architecture/obfuscation.md)
+- [Virtual file system and `.brlspack` packages](docs/architecture/virtual-filesystem.md)
+- [Content bundles (`.brlsbundle`): untrusted content loaded at run time](docs/architecture/content-bundles.md)
+- [Code obfuscation (`brls build --obfuscate`)](docs/architecture/obfuscation.md)
 - [Ahead-of-time compilation (NativeAOT backend)](docs/architecture/il2cpp-aot-pipeline.md)
 - [Engine composition audit](docs/architecture/engine-composition-audit.md)
 - [Engine versioning and CI](docs/architecture/versioning.md)

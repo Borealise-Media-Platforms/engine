@@ -23,7 +23,7 @@ public class MathConverterTests
 
     private static string Compact(object value)
     {
-        var settings = MnvtJson.CreateSettings();
+        var settings = BrlsJson.CreateSettings();
         settings.Formatting = Formatting.None;
         return JsonConvert.SerializeObject(value, settings);
     }
@@ -43,7 +43,7 @@ public class MathConverterTests
             Matrix = Matrix4x4.TRS(new Vector3(1f, 2f, 3f), Quaternion.Euler(0f, 0f, 45f), Vector3.One),
         };
 
-        var restored = MnvtJson.Deserialize<Sample>(MnvtJson.Serialize(original));
+        var restored = BrlsJson.Deserialize<Sample>(BrlsJson.Serialize(original));
 
         // Exact equality: float -> JSON -> float must be lossless.
         Assert.Equal(original.Position, restored.Position);
@@ -72,7 +72,7 @@ public class MathConverterTests
 
     [Fact]
     public void PropertyOrder_DoesNotMatter() =>
-        Assert.Equal(new Vector3(1f, 2f, 3f), MnvtJson.Deserialize<Vector3>("""{"z":3,"x":1,"y":2}"""));
+        Assert.Equal(new Vector3(1f, 2f, 3f), BrlsJson.Deserialize<Vector3>("""{"z":3,"x":1,"y":2}"""));
 
     [Theory]
     [InlineData("""{"x":1}""", "missing required properties: y")]
@@ -83,7 +83,7 @@ public class MathConverterTests
     [InlineData("""{"x":1e999,"y":2}""", "Non-finite")]
     public void Vector2_MalformedInputFailsWithDiagnostic(string json, string expectedMessage)
     {
-        var ex = Assert.ThrowsAny<JsonException>(() => MnvtJson.Deserialize<Vector2>(json));
+        var ex = Assert.ThrowsAny<JsonException>(() => BrlsJson.Deserialize<Vector2>(json));
         Assert.Contains(expectedMessage, ex.Message, StringComparison.Ordinal);
     }
 
@@ -91,7 +91,7 @@ public class MathConverterTests
     public void Diagnostic_IncludesPathAndLine()
     {
         const string json = "{\n  \"position\": {\"x\": 1}\n}";
-        var ex = Assert.Throws<JsonSerializationException>(() => MnvtJson.Deserialize<Sample>(json));
+        var ex = Assert.Throws<JsonSerializationException>(() => BrlsJson.Deserialize<Sample>(json));
         Assert.Contains("position", ex.Message, StringComparison.Ordinal);
         Assert.Equal(2, ex.LineNumber);
     }
@@ -100,9 +100,9 @@ public class MathConverterTests
     [InlineData("[1,2,3]")]
     [InlineData("[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]")]
     public void Matrix_WrongElementCountFails(string json) =>
-        Assert.ThrowsAny<JsonException>(() => MnvtJson.Deserialize<Matrix4x4>(json));
+        Assert.ThrowsAny<JsonException>(() => BrlsJson.Deserialize<Matrix4x4>(json));
 
     [Fact]
     public void Null_IsRejectedForValueTypes() =>
-        Assert.ThrowsAny<JsonException>(() => MnvtJson.Deserialize<Vector2>("null"));
+        Assert.ThrowsAny<JsonException>(() => BrlsJson.Deserialize<Vector2>("null"));
 }

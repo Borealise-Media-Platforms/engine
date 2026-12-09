@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    MNVTBrowserHost.exe: the browser process of games with the "browser" module. Runs Chromium (CEF) through
+    BRLSBrowserHost.exe: the browser process of games with the "browser" module. Runs Chromium (CEF) through
     CefSharp.OffScreen, renders pages off screen into shared memory and answers the game over a named pipe
     (Borealise.Engine.Browser.Protocol). It is also CEF's subprocess executable (renderer, GPU, utility). CefSharp is C++/CLI:
     this process always runs on CoreCLR, also next to NativeAOT games. See docs/architecture/embedded-browser.md.
@@ -10,7 +10,7 @@
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
-    <AssemblyName>MNVTBrowserHost</AssemblyName>
+    <AssemblyName>BRLSBrowserHost</AssemblyName>
     <RootNamespace>Borealise.Engine.BrowserHosting.Host</RootNamespace>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
@@ -40,19 +40,19 @@
   </ItemGroup>
   <!--
     The private runtime layout (host/fxr + shared/Microsoft.NETCore.App) for AOT games, which have none of their own:
-    published with -p:MnvtPrivateRuntime=true (see GamePackager.PublishBrowserHostAsync). As in Borealise.Engine.GameHost.
+    published with -p:BrlsPrivateRuntime=true (see GamePackager.PublishBrowserHostAsync). As in Borealise.Engine.GameHost.
   -->
-  <Target Name="MnvtPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(MnvtPrivateRuntime)' == 'true'">
+  <Target Name="BrlsPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(BrlsPrivateRuntime)' == 'true'">
     <PropertyGroup>
-      <MnvtRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</MnvtRuntimePack>
-      <MnvtRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</MnvtRuntimeRoot>
-      <MnvtFrameworkFolder>net$(TargetFrameworkVersion.TrimStart('v'))</MnvtFrameworkFolder>
+      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
+      <BrlsRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</BrlsRuntimeRoot>
+      <BrlsFrameworkFolder>net$(TargetFrameworkVersion.TrimStart('v'))</BrlsFrameworkFolder>
     </PropertyGroup>
-    <Error Condition="!Exists('$(MnvtRuntimePack)')" Text="Runtime pack not found: $(MnvtRuntimePack)" />
+    <Error Condition="!Exists('$(BrlsRuntimePack)')" Text="Runtime pack not found: $(BrlsRuntimePack)" />
     <ItemGroup>
-      <MnvtFrameworkFile Include="$(MnvtRuntimePack)lib/$(MnvtFrameworkFolder)/*;$(MnvtRuntimePack)native/*" Exclude="$(MnvtRuntimePack)native/hostfxr.dll" />
+      <BrlsFrameworkFile Include="$(BrlsRuntimePack)lib/$(BrlsFrameworkFolder)/*;$(BrlsRuntimePack)native/*" Exclude="$(BrlsRuntimePack)native/hostfxr.dll" />
     </ItemGroup>
-    <Copy SourceFiles="@(MnvtFrameworkFile)" DestinationFolder="$(MnvtRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(MnvtRuntimePack)native/hostfxr.dll" DestinationFolder="$(MnvtRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(BrlsRuntimePack)native/hostfxr.dll" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

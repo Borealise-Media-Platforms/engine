@@ -13,14 +13,14 @@ namespace Borealise.Engine.Build;
 
 /// <summary>
 /// Measures reading a game's content from its packages against the same files as plain files on disk (the development
-/// path), and repacks the content with every compression profile (<c>mnvt package benchmark</c>). Both sides are read
+/// path), and repacks the content with every compression profile (<c>brls package benchmark</c>). Both sides are read
 /// through the virtual file system after a warm-up pass, so the OS file cache is warm for both: the difference is the
 /// cost of the package format itself (lookup, hashing, decryption, decompression). Decoding images or audio is the
 /// same on both paths and not included.
 /// </summary>
 public static class PackageBenchmark
 {
-    /// <param name="dataDirectory">An exported game's data folder (or a <c>mnvt package build</c> output).</param>
+    /// <param name="dataDirectory">An exported game's data folder (or a <c>brls package build</c> output).</param>
     /// <param name="options">Keys and trust to open the packages.</param>
     /// <param name="repack">Also repack the content with each compression profile (slow: Small compresses at a few MB/s).</param>
     public static string Run(string dataDirectory, PackageOpenOptions options, bool repack = true)
@@ -28,7 +28,7 @@ public static class PackageBenchmark
         ArgumentNullException.ThrowIfNull(options);
         var text = new StringBuilder();
         var manifest = GamePackage.Load(dataDirectory);
-        var scratch = Directory.CreateTempSubdirectory("mnvt-bench-").FullName;
+        var scratch = Directory.CreateTempSubdirectory("brls-bench-").FullName;
         try
         {
             // Open (startup cost) — best of 5.
@@ -90,7 +90,7 @@ public static class PackageBenchmark
                 var content = files.ToDictionary(f => f, packaged.Read, StringComparer.Ordinal);
                 foreach (var profile in Enum.GetValues<PackageCompression>())
                 {
-                    var file = Path.Combine(scratch, $"{profile}.mnvtpack");
+                    var file = Path.Combine(scratch, $"{profile}.brlspack");
                     var write = Stopwatch.StartNew();
                     using (var writer = new PackageWriter(file, new PackageWriterOptions(Guid.NewGuid(), Guid.NewGuid(), profile)))
                     {
@@ -104,7 +104,7 @@ public static class PackageBenchmark
 
                     write.Stop();
                     using var vfs = new VirtualFileSystem();
-                    vfs.Mount(new IO.Packages.PackageFileSystemProvider(MnvtPackage.Open(file)));
+                    vfs.Mount(new IO.Packages.PackageFileSystemProvider(BrlsPackage.Open(file)));
                     Line($"{profile,-22} {Mb(new FileInfo(file).Length),12} {(double)new FileInfo(file).Length / total,7:P0} {Ms(write.Elapsed),10} {Ms(Best(3, () => ReadAll(vfs, files))),10}");
                 }
 
@@ -153,13 +153,13 @@ public static class PackageBenchmark
     {
         _ when path.StartsWith("Shaders/", StringComparison.Ordinal) => "shaders (SPIR-V)",
         _ when path.StartsWith("Scripts/", StringComparison.Ordinal) => "C# code",
-        _ when path.StartsWith("Bytecode/", StringComparison.Ordinal) => ".mnvts bytecode",
+        _ when path.StartsWith("Bytecode/", StringComparison.Ordinal) => ".brlss bytecode",
         _ when path.StartsWith("Artifacts/", StringComparison.Ordinal) => "models (artifacts)",
         _ => Path.GetExtension(path).ToUpperInvariant() switch
         {
             ".PNG" or ".JPG" or ".JPEG" or ".SVG" => "textures",
             ".WAV" or ".OGG" or ".MP3" => "audio",
-            ".MNVT" or ".MNVTPREFAB" => "scenes and prefabs",
+            ".BRLS" or ".BRLSPREFAB" => "scenes and prefabs",
             ".TTF" or ".OTF" => "fonts",
             ".HTML" or ".CSS" or ".JS" => "web pages",
             _ => "other",

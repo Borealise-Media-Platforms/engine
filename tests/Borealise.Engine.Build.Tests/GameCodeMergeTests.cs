@@ -10,7 +10,7 @@ namespace Borealise.Engine.Build.Tests;
 
 public sealed class GameCodeMergeTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-merge-tests-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-merge-tests-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

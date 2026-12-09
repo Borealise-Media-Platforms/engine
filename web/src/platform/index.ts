@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine.
 //
-// The browser side of WebWindow (C#: [JSImport("web.…", "mnvt-web")]): DOM events queue here and WebWindow drains them
+// The browser side of WebWindow (C#: [JSImport("web.…", "brls-web")]): DOM events queue here and WebWindow drains them
 // once per frame (WebEvents.cs lists the layout); requestAnimationFrame drives the frame loop, and a worker timer while
 // the tab is hidden.
 

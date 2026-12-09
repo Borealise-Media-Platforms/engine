@@ -16,7 +16,7 @@ namespace Borealise.Engine.Serialization;
 /// <see cref="MetadataPropertyHandling.Ignore"/> means a "$type" property is treated as an
 /// unknown member and rejected. Polymorphism goes through explicit registries instead.
 /// </summary>
-public static class MnvtJson
+public static class BrlsJson
 {
     public static JsonSerializerSettings CreateSettings()
     {

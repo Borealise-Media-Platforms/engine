@@ -17,7 +17,7 @@ namespace Borealise.Engine.Runtime.Tests;
 public sealed class SceneLoadingTests : IDisposable
 {
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-load-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-load-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -63,14 +63,14 @@ public sealed class SceneLoadingTests : IDisposable
 
         Asset("Textures/broken.png", [1, 2, 3], "c1000000-0000-4000-8000-000000000009");
         var references = string.Join(", ", guids.Append("c1000000-0000-4000-8000-000000000009").Select(g => $"\"asset:{g}\""));
-        Asset("Scenes/Level.mnvt", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 2, "name": "Level", "gameObjects": [], "unused": [{{references}}] }"""), "c1000000-0000-4000-8000-0000000000aa");
+        Asset("Scenes/Level.brls", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 2, "name": "Level", "gameObjects": [], "unused": [{{references}}] }"""), "c1000000-0000-4000-8000-0000000000aa");
 
         WithDevice(device =>
         {
             var assets = AssetDatabase.OpenReadOnly(_root);
             using var resources = new ResourceCache(device, assets, NullLogger.Instance);
             var built = 0;
-            using var op = new SceneLoadOperation("Scenes/Level.mnvt", assets, resources, (json, path) =>
+            using var op = new SceneLoadOperation("Scenes/Level.brls", assets, resources, (json, path) =>
             {
                 built++;
                 return new Scene("Level");
@@ -179,12 +179,12 @@ public sealed class SceneLoadingTests : IDisposable
     [Fact]
     public void MissingScene_Fails_AndCancelledLoads_ProduceNothing()
     {
-        Asset("Scenes/Ok.mnvt", """{ "schemaVersion": 2, "name": "Ok", "gameObjects": [] }"""u8.ToArray(), "c2000000-0000-4000-8000-000000000001");
+        Asset("Scenes/Ok.brls", """{ "schemaVersion": 2, "name": "Ok", "gameObjects": [] }"""u8.ToArray(), "c2000000-0000-4000-8000-000000000001");
         WithDevice(device =>
         {
             var assets = AssetDatabase.OpenReadOnly(_root);
             using var resources = new ResourceCache(device, assets, NullLogger.Instance);
-            using var missing = new SceneLoadOperation("Scenes/Nope.mnvt", assets, resources, (_, _) => new Scene("x"));
+            using var missing = new SceneLoadOperation("Scenes/Nope.brls", assets, resources, (_, _) => new Scene("x"));
             for (var i = 0; i < 500 && !missing.IsDone; i++)
             {
                 missing.Step(TimeSpan.FromMilliseconds(1));
@@ -194,7 +194,7 @@ public sealed class SceneLoadingTests : IDisposable
             Assert.IsType<SerializationException>(missing.Error);
             Assert.Null(missing.Result);
 
-            using var cancelled = new SceneLoadOperation("Scenes/Ok.mnvt", assets, resources, (_, _) => new Scene("Ok"));
+            using var cancelled = new SceneLoadOperation("Scenes/Ok.brls", assets, resources, (_, _) => new Scene("Ok"));
             cancelled.Cancel();
             cancelled.Step(TimeSpan.FromMilliseconds(5));
             Assert.True(cancelled.IsDone);

@@ -7,13 +7,13 @@ using System.Diagnostics;
 namespace Borealise.Engine.CrashReporting.Tests;
 
 /// <summary>
-/// Runs the test app under the crash reporter (its first process starts MNVTCrashHandler.exe, which runs the app again
+/// Runs the test app under the crash reporter (its first process starts BRLSCrashHandler.exe, which runs the app again
 /// as the game) and checks the reports crashes leave. The tests read stdout and stderr, so the first process waits for
 /// the handler and forwards the game's exit code, as for any tool.
 /// </summary>
 public sealed class CrashReporterTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-crash-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-crash-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -29,7 +29,7 @@ public sealed class CrashReporterTests : IDisposable
             start.ArgumentList.Add(arg);
         }
 
-        start.Environment["MNVT_CRASH_UI"] = "0";
+        start.Environment["BRLS_CRASH_UI"] = "0";
         foreach (var (key, value) in environment ?? [])
         {
             start.Environment[key] = value;
@@ -108,7 +108,7 @@ public sealed class CrashReporterTests : IDisposable
 
         // Off: the program runs in the first process, so a crash is just a crash.
         var before = Directory.GetDirectories(Reports).Length;
-        var (exitCode, _) = Run("ok", new() { ["MNVT_CRASH_REPORTER"] = "0" });
+        var (exitCode, _) = Run("ok", new() { ["BRLS_CRASH_REPORTER"] = "0" });
         Assert.Equal(7, exitCode);
         Assert.Equal(before, Directory.GetDirectories(Reports).Length);
     }
@@ -118,11 +118,11 @@ public sealed class CrashReporterTests : IDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The crash window is Win32.");
         var shot = Path.Combine(_root, "window.png");
-        Run("managed", new() { ["MNVT_CRASH_UI"] = "1", ["MNVT_CRASH_UI_SCREENSHOT"] = shot });
+        Run("managed", new() { ["BRLS_CRASH_UI"] = "1", ["BRLS_CRASH_UI_SCREENSHOT"] = shot });
 
         Assert.True(new FileInfo(Path.Combine(_root, "window-progress.png")).Length > 1000, "the progress state was captured");
         Assert.True(new FileInfo(shot).Length > 1000, "the result state was captured (the window then closed itself)");
-        var copy = Environment.GetEnvironmentVariable("MNVT_CRASH_TEST_SHOTS"); // to look at them: set a folder
+        var copy = Environment.GetEnvironmentVariable("BRLS_CRASH_TEST_SHOTS"); // to look at them: set a folder
         if (copy is not null)
         {
             File.Copy(shot, Path.Combine(copy, "crash-window.png"), overwrite: true);

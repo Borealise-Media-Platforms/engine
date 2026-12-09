@@ -75,7 +75,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
             case HandlerDeclaration { Hook: "start" } h:
                 if (_startFunction >= 0)
                 {
-                    diagnostics.Error("MNV3001", "Only one top-level 'on start' handler is allowed.", h.Location);
+                    diagnostics.Error("BRL3001", "Only one top-level 'on start' handler is allowed.", h.Location);
                 }
 
                 _startFunction = NewFunction("on start", [], null, h.Body);
@@ -84,7 +84,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
                 _handlers.Add(new EventHandlerInfo(h.EventName!, NewFunction($"on event \"{h.EventName}\"", h.Parameter is null ? [] : [h.Parameter], null, h.Body), null));
                 break;
             case HandlerDeclaration h:
-                diagnostics.Error("MNV3005", $"'on {h.Hook}' is only valid inside a mission.", h.Location);
+                diagnostics.Error("BRL3005", $"'on {h.Hook}' is only valid inside a mission.", h.Location);
                 break;
             case MissionDeclaration m:
                 DeclareMission(m);
@@ -96,7 +96,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
     {
         if (scope.ContainsKey(v.Name))
         {
-            diagnostics.Error("MNV3002", $"'{displayName}' is already declared.", v.Location);
+            diagnostics.Error("BRL3002", $"'{displayName}' is already declared.", v.Location);
             return;
         }
 
@@ -113,13 +113,13 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
     {
         if (scope.ContainsKey(f.Name))
         {
-            diagnostics.Error("MNV3002", $"Function '{displayName}' is already declared.", f.Location);
+            diagnostics.Error("BRL3002", $"Function '{displayName}' is already declared.", f.Location);
             return;
         }
 
         if (f.Parameters.Distinct(StringComparer.Ordinal).Count() != f.Parameters.Count)
         {
-            diagnostics.Error("MNV3003", $"Function '{displayName}' has duplicate parameter names.", f.Location);
+            diagnostics.Error("BRL3003", $"Function '{displayName}' has duplicate parameter names.", f.Location);
         }
 
         scope[f.Name] = NewFunction(mission is null ? f.Name : $"{mission}.{f.Name}", f.Parameters, mission, f.Body);
@@ -129,7 +129,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
     {
         if (_missions.Any(x => x.Id == m.Id) || _missionGlobals.ContainsKey(m.Id))
         {
-            diagnostics.Error("MNV3006", $"Mission '{m.Id}' is declared twice.", m.Location);
+            diagnostics.Error("BRL3006", $"Mission '{m.Id}' is declared twice.", m.Location);
             return;
         }
 
@@ -155,13 +155,13 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
                     _handlers.Add(new EventHandlerInfo(h.EventName!, NewFunction($"{m.Id}: on event \"{h.EventName}\"", h.Parameter is null ? [] : [h.Parameter], m.Id, h.Body), m.Id));
                     break;
                 case HandlerDeclaration h when hooks.ContainsKey(h.Hook):
-                    diagnostics.Error("MNV3001", $"Mission '{m.Id}' has more than one 'on {h.Hook}'.", h.Location);
+                    diagnostics.Error("BRL3001", $"Mission '{m.Id}' has more than one 'on {h.Hook}'.", h.Location);
                     break;
                 case HandlerDeclaration h:
                     hooks[h.Hook] = NewFunction($"{m.Id}: on {h.Hook}", [], m.Id, h.Body);
                     break;
                 case ObjectiveDeclaration o when objectiveNodes.Any(x => x.Id == o.Id):
-                    diagnostics.Error("MNV3007", $"Objective '{o.Id}' is declared twice in mission '{m.Id}'.", o.Location);
+                    diagnostics.Error("BRL3007", $"Objective '{o.Id}' is declared twice in mission '{m.Id}'.", o.Location);
                     break;
                 case ObjectiveDeclaration o:
                     objectiveNodes.Add(o);
@@ -194,7 +194,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
         {
             foreach (var required in objective.Requires.Where(r => !ids.Contains(r)))
             {
-                diagnostics.Error("MNV3008", $"Objective '{objective.Id}' requires unknown objective '{required}'.", objective.Location);
+                diagnostics.Error("BRL3008", $"Objective '{objective.Id}' requires unknown objective '{required}'.", objective.Location);
             }
         }
 
@@ -223,7 +223,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
         {
             if (state.GetValueOrDefault(objective.Id) == 0 && Visit(objective.Id))
             {
-                diagnostics.Error("MNV3009", $"Objectives in mission '{mission.Id}' have a circular 'requires' dependency involving '{objective.Id}'.", objective.Location);
+                diagnostics.Error("BRL3009", $"Objectives in mission '{mission.Id}' have a circular 'requires' dependency involving '{objective.Id}'.", objective.Location);
                 break;
             }
         }
@@ -241,7 +241,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
             return text;
         }
 
-        diagnostics.Error("MNV3021", $"'{key}' must be a string literal.", expression.Location);
+        diagnostics.Error("BRL3021", $"'{key}' must be a string literal.", expression.Location);
         return fallback;
     }
 
@@ -257,7 +257,7 @@ internal sealed partial class CodeGenerator(string sourceName, ScriptApi api, bo
             return value;
         }
 
-        diagnostics.Error("MNV3021", $"'{key}' must be true or false.", expression.Location);
+        diagnostics.Error("BRL3021", $"'{key}' must be true or false.", expression.Location);
         return false;
     }
 

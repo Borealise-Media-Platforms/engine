@@ -57,7 +57,7 @@ public static class GitSource
         string? problem = null;
         if (shallow)
         {
-            problem = "Shallow clone: the commit count is incomplete (fetch the full history, or set MNVT_PATCH).";
+            problem = "Shallow clone: the commit count is incomplete (fetch the full history, or set BRLS_PATCH).";
         }
         else
         {

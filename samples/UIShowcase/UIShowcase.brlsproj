@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "name": "UIShowcase",
   "profile": "2d",
-  "startupScene": "Scenes/Main.mnvt",
+  "startupScene": "Scenes/Main.brls",
   "window": {
     "title": "UIShowcase",
     "width": 1280,

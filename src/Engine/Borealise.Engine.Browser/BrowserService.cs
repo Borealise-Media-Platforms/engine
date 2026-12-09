@@ -16,7 +16,7 @@ namespace Borealise.Engine.Browser;
 /// <summary>Settings of the browser host process (all browsers of a game share it).</summary>
 public sealed record BrowserServiceOptions
 {
-    /// <summary>MNVTBrowserHost.exe; null finds it (see <see cref="BrowserService.FindHost"/>).</summary>
+    /// <summary>BRLSBrowserHost.exe; null finds it (see <see cref="BrowserService.FindHost"/>).</summary>
     public string? HostPath { get; init; }
 
     /// <summary>A folder for cookies, local storage and the HTTP cache; null keeps them in memory (a temporary folder deleted at exit).</summary>
@@ -48,13 +48,13 @@ public enum BrowserHostState
 }
 
 /// <summary>
-/// Every embedded browser of the game, and the connection to <c>MNVTBrowserHost.exe</c>, which starts with the first
+/// Every embedded browser of the game, and the connection to <c>BRLSBrowserHost.exe</c>, which starts with the first
 /// browser. A scene service: <c>scene.GetService&lt;BrowserService&gt;()</c>. <see cref="Update"/> runs once a frame on
 /// the game thread (the browser module's system) and raises the browsers' events.
 /// </summary>
 public sealed partial class BrowserService : IDisposable
 {
-    /// <summary>Largest file <c>mnvt://game/</c> serves (base64 must fit a protocol message).</summary>
+    /// <summary>Largest file <c>brls://game/</c> serves (base64 must fit a protocol message).</summary>
     public const int MaxResourceBytes = 12 * 1024 * 1024;
 
     private readonly ILogger _logger;
@@ -87,7 +87,7 @@ public sealed partial class BrowserService : IDisposable
 
     public IReadOnlyCollection<BrowserInstance> Browsers => _browsers.Values;
 
-    /// <summary>Reads a file of the game's assets by path relative to Assets (<c>Web/index.html</c>) for <c>mnvt://game/</c>; null when missing.</summary>
+    /// <summary>Reads a file of the game's assets by path relative to Assets (<c>Web/index.html</c>) for <c>brls://game/</c>; null when missing.</summary>
     public Func<string, byte[]?>? ResourceReader { get; set; }
 
     /// <summary>Upload statistics of the last frame (set by the texture pass).</summary>
@@ -146,7 +146,7 @@ public sealed partial class BrowserService : IDisposable
 
     /// <summary>
     /// The host executable: next to the game's executable (exports, which ship it there, so the environment cannot
-    /// swap it), then <c>MNVT_BROWSER_HOST</c>, then the engine's build output (development: the editor, the Player, tests).
+    /// swap it), then <c>BRLS_BROWSER_HOST</c>, then the engine's build output (development: the editor, the Player, tests).
     /// </summary>
     public static string? FindHost()
     {
@@ -155,13 +155,13 @@ public sealed partial class BrowserService : IDisposable
             return exported;
         }
 
-        if (Environment.GetEnvironmentVariable("MNVT_BROWSER_HOST") is { Length: > 0 } configured)
+        if (Environment.GetEnvironmentVariable("BRLS_BROWSER_HOST") is { Length: > 0 } configured)
         {
             return File.Exists(configured) ? configured : null;
         }
 
         var roots = new List<string>();
-        if (Environment.GetEnvironmentVariable("MNVT_ENGINE_ROOT") is { Length: > 0 } engineRoot)
+        if (Environment.GetEnvironmentVariable("BRLS_ENGINE_ROOT") is { Length: > 0 } engineRoot)
         {
             roots.Add(engineRoot);
         }
@@ -267,12 +267,12 @@ public sealed partial class BrowserService : IDisposable
         var hostPath = _options.HostPath ?? FindHost();
         if (hostPath is null || !File.Exists(hostPath))
         {
-            Fail($"{BrowserProtocol.HostFileName} was not found (looked next to the game and in the engine's build output). Build src/Engine/Borealise.Engine.Browser.Host, or set MNVT_BROWSER_HOST.");
+            Fail($"{BrowserProtocol.HostFileName} was not found (looked next to the game and in the engine's build output). Build src/Engine/Borealise.Engine.Browser.Host, or set BRLS_BROWSER_HOST.");
             return;
         }
 
         var session = Guid.NewGuid().ToString("N")[..12];
-        var pipeName = $"mnvt-browser-{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}-{session}";
+        var pipeName = $"brls-browser-{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}-{session}";
         _pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, BrowserProtocol.PipeBufferBytes, BrowserProtocol.PipeBufferBytes);
         _outgoing = Channel.CreateUnbounded<JObject>(new UnboundedChannelOptions { SingleReader = true });
         _connection = new CancellationTokenSource();
@@ -537,13 +537,13 @@ public sealed partial class BrowserService : IDisposable
     [LoggerMessage(EventId = 2605, Level = LogLevel.Debug, Message = "Browser {Browser} console [{Level}]: {Message}")]
     private static partial void LogConsole(ILogger logger, int browser, string level, string message);
 
-    [LoggerMessage(EventId = 2606, Level = LogLevel.Warning, Message = "mnvt://game/ could not read {Path}")]
+    [LoggerMessage(EventId = 2606, Level = LogLevel.Warning, Message = "brls://game/ could not read {Path}")]
     private static partial void LogResourceFailed(ILogger logger, Exception exception, string path);
 
-    [LoggerMessage(EventId = 2607, Level = LogLevel.Warning, Message = "mnvt://game/ file {Path} is {Bytes} bytes, more than the 12 MB a page file may have")]
+    [LoggerMessage(EventId = 2607, Level = LogLevel.Warning, Message = "brls://game/ file {Path} is {Bytes} bytes, more than the 12 MB a page file may have")]
     private static partial void LogResourceTooLarge(ILogger logger, string path, int bytes);
 
-    [LoggerMessage(EventId = 2608, Level = LogLevel.Warning, Message = "mnvt://game/ has no file {Path} (a page asked for it; game files live in Assets/Web)")]
+    [LoggerMessage(EventId = 2608, Level = LogLevel.Warning, Message = "brls://game/ has no file {Path} (a page asked for it; game files live in Assets/Web)")]
     private static partial void LogResourceMissing(ILogger logger, string path);
 
     [LoggerMessage(EventId = 2609, Level = LogLevel.Error, Message = "Browser {Browser}: request handler '{Request}' failed")]

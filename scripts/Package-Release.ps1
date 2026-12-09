@@ -4,13 +4,13 @@
 # Assembles an installed engine: a release without sources (docs/build-system/building.md, "Installed engine").
 #
 #   Editor/              the editor in its clean layout (scripts/Publish-Editor.ps1), with the browser host
-#   CLI/                 mnvt
+#   CLI/                 brls
 #   Engine/version.json  the version this engine was built as; marks the folder as an installed engine
 #   Engine/Packages/     the engine's libraries and Borealise.Engine.Sdk as NuGet packages (game hosts and game scripts)
 #   Engine/GameHost/     the game host's startup project, built per game from those packages (name, keys, modules)
-#   Engine/CrashHandler/ MNVTCrashHandler, published: jit/ (framework-dependent) and aot/ (native)
-#   Engine/BrowserHost/  MNVTBrowserHost with CEF, published with a private runtime (used by AOT games)
-#   templates/           project templates (mnvt new, the Project Hub)
+#   Engine/CrashHandler/ BRLSCrashHandler, published: jit/ (framework-dependent) and aot/ (native)
+#   Engine/BrowserHost/  BRLSBrowserHost with CEF, published with a private runtime (used by AOT games)
+#   templates/           project templates (brls new, the Project Hub)
 #
 # Run after a pipeline build (scripts\build.cmd Release): everything is the build's output, stamped with its version.
 #
@@ -34,7 +34,7 @@ $name = "Borealise.Engine-$($info.version)-win-x64"
 $stage = Join-Path $out $name
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-$work = Join-Path ([IO.Path]::GetTempPath()) "mnvt-release-$([Guid]::NewGuid().ToString('N'))"
+$work = Join-Path ([IO.Path]::GetTempPath()) "brls-release-$([Guid]::NewGuid().ToString('N'))"
 
 function Invoke-Dotnet {
     & dotnet @args -nologo -v:q
@@ -55,11 +55,11 @@ Copy-Item (Join-Path $session "version.json") (Join-Path $engine "version.json")
 $executables = @("Borealise.Engine.GameHost", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host")
 $libraries = Get-ChildItem -Path (Join-Path $root "src/Engine") -Directory | Where-Object { $executables -notcontains $_.Name }
 foreach ($library in $libraries) {
-    Invoke-Dotnet pack (Join-Path $library.FullName "$($library.Name).csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:MnvtVersionSession=$session"
+    Invoke-Dotnet pack (Join-Path $library.FullName "$($library.Name).csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:BrlsVersionSession=$session"
 }
-Invoke-Dotnet pack (Join-Path $root "src/Sdk/Borealise.Engine.Sdk/Borealise.Engine.Sdk.csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:MnvtVersionSession=$session"
+Invoke-Dotnet pack (Join-Path $root "src/Sdk/Borealise.Engine.Sdk/Borealise.Engine.Sdk.csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:BrlsVersionSession=$session"
 
-# The game host's startup project, built per game from the packages (MnvtEnginePackages; see its csproj).
+# The game host's startup project, built per game from the packages (BrlsEnginePackages; see its csproj).
 $gameHost = Join-Path $engine "GameHost"
 New-Item -ItemType Directory -Force -Path $gameHost | Out-Null
 Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj" } | Copy-Item -Destination $gameHost
@@ -71,7 +71,7 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Va
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <MnvtEnginePackages>true</MnvtEnginePackages>
+    <BrlsEnginePackages>true</BrlsEnginePackages>
     <Version>$version</Version>
   </PropertyGroup>
 </Project>
@@ -92,10 +92,10 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "NuGet.config") -Value @"
 
 # Executables that games ship as they are (GamePackager copies them into each game).
 $crashHandler = Join-Path $root "src/Engine/Borealise.Engine.CrashHandler/Borealise.Engine.CrashHandler.csproj"
-$common = @("-c", $configuration, "-r", "win-x64", "--self-contained", "false", "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:MnvtVersionSession=$session")
+$common = @("-c", $configuration, "-r", "win-x64", "--self-contained", "false", "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:BrlsVersionSession=$session")
 Invoke-Dotnet publish $crashHandler @common -o (Join-Path $engine "CrashHandler/jit") --artifacts-path (Join-Path $work "crash-jit")
 Invoke-Dotnet publish $crashHandler @common -o (Join-Path $engine "CrashHandler/aot") --artifacts-path (Join-Path $work "crash-aot") "-p:PublishAot=true" "-p:TreatWarningsAsErrors=false"
-Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:MnvtPrivateRuntime=true"
+Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:BrlsPrivateRuntime=true"
 Get-ChildItem -Path (Join-Path $engine "CrashHandler"), (Join-Path $engine "BrowserHost") -Recurse -Filter *.pdb | Remove-Item -Force
 
 Copy-Item -Recurse (Join-Path $root "templates") (Join-Path $stage "templates")
@@ -104,7 +104,7 @@ Set-Content -Encoding utf8 -Path (Join-Path $stage "README.md") -Value @"
 # Borealise.Engine $($info.version)
 
 - ``Editor\Borealise.Engine.Editor.exe``: the editor (Project Hub without a project).
-- ``CLI\mnvt.exe``: the command line (``mnvt new``, ``mnvt build``, ``mnvt run``); add ``CLI`` to PATH to use it anywhere.
+- ``CLI\brls.exe``: the command line (``brls new``, ``brls build``, ``brls run``); add ``CLI`` to PATH to use it anywhere.
 
 Needs the .NET 11 SDK: game scripts and the game executable are compiled when you play and export. The engine itself
 ships prebuilt in ``Engine`` (no sources).

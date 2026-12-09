@@ -11,7 +11,7 @@ namespace Borealise.Engine.IO;
 /// </summary>
 public interface IFileSystemProvider : IDisposable
 {
-    /// <summary>Short display name ("GameData.mnvtpack", "Assets folder").</summary>
+    /// <summary>Short display name ("GameData.brlspack", "Assets folder").</summary>
     string Name { get; }
 
     /// <summary>"package", "folder" or "memory": for diagnostics.</summary>

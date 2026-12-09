@@ -39,7 +39,7 @@ public sealed record BuildOptions
     public ObfuscationSettings? Obfuscation { get; init; }
 
     /// <summary>
-    /// Engine version variables (MNVT_BUILD_NUMBER, MNVT_BUILD_TIMESTAMP, MNVT_REPRODUCIBLE, ...) that take precedence
+    /// Engine version variables (BRLS_BUILD_NUMBER, BRLS_BUILD_TIMESTAMP, BRLS_REPRODUCIBLE, ...) that take precedence
     /// over the process environment; see docs/architecture/versioning.md.
     /// </summary>
     public IReadOnlyDictionary<string, string>? VersionVariables { get; init; }
@@ -48,8 +48,8 @@ public sealed record BuildOptions
 public sealed record BuildResult(bool Succeeded, BuildProfile? Profile, string? OutputDirectory, string? Executable, IReadOnlyList<BuildDiagnostic> Diagnostics, TimeSpan Duration);
 
 /// <summary>
-/// Build orchestration for <c>mnvt build</c> and <c>mnvt validate</c>: resolves the profile, compiles C# and
-/// <c>.mnvts</c> scripts, compiles content, publishes the host, validates the package in a staging folder and only then
+/// Build orchestration for <c>brls build</c> and <c>brls validate</c>: resolves the profile, compiles C# and
+/// <c>.brlss</c> scripts, compiles content, publishes the host, validates the package in a staging folder and only then
 /// replaces the output folder, so a failed build never leaves a half-written game behind.
 /// </summary>
 public sealed partial class GameBuilder(ILogger logger)
@@ -115,12 +115,12 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (FileNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB301", ex.Message, project.ProjectFile));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB301", ex.Message, project.ProjectFile));
         }
 
         if (scripts is not null && string.Equals(scripts.AssemblyName, executableName, StringComparison.OrdinalIgnoreCase))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB105", $"The executable and the C# scripts assembly are both named '{executableName}'; set executableName in the build profile.", project.ProjectFile));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB105", $"The executable and the C# scripts assembly are both named '{executableName}'; set executableName in the build profile.", project.ProjectFile));
         }
 
         string engineRoot = "";
@@ -130,7 +130,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (DirectoryNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB106", ex.Message));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB106", ex.Message));
         }
 
         var key = ContentKeys.LoadOrCreate(project, diagnostics);
@@ -183,7 +183,7 @@ public sealed partial class GameBuilder(ILogger logger)
         {
             if (code is null)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB117", "DLC code builds on the game's scripts project, and this project has none."));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB117", "DLC code builds on the game's scripts project, and this project has none."));
                 return Fail(profile);
             }
 
@@ -196,7 +196,7 @@ public sealed partial class GameBuilder(ILogger logger)
                 }
                 catch (FileNotFoundException ex)
                 {
-                    diagnostics.Add(BuildDiagnostic.Error("MNVB117", ex.Message));
+                    diagnostics.Add(BuildDiagnostic.Error("BRLB117", ex.Message));
                     return Fail(profile);
                 }
 
@@ -259,7 +259,7 @@ public sealed partial class GameBuilder(ILogger logger)
 
             if (!outcome.Success)
             {
-                diagnostics.AddRange(outcome.Errors.Select(e => BuildDiagnostic.Error("MNVB560", e)));
+                diagnostics.AddRange(outcome.Errors.Select(e => BuildDiagnostic.Error("BRLB560", e)));
                 return Fail(profile);
             }
 
@@ -499,7 +499,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB409", $"Could not replace the previous build (is the game running, or a window or terminal open in that folder?): {ex.Message}", output));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB409", $"Could not replace the previous build (is the game running, or a window or terminal open in that folder?): {ex.Message}", output));
             return Fail(profile);
         }
 
@@ -512,11 +512,11 @@ public sealed partial class GameBuilder(ILogger logger)
 
         if (options.TestRunFrames is not null && android)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB130", "Android builds are not test-run; install the APK on a device or emulator (adb install)."));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB130", "Android builds are not test-run; install the APK on a device or emulator (adb install)."));
         }
         else if (options.TestRunFrames is not null && web)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("MNVB126", "Browser builds are not test-run; serve the output folder over http and open index.html."));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB126", "Browser builds are not test-run; serve the output folder over http and open index.html."));
         }
         else if (options.TestRunFrames is { } frames)
         {
@@ -527,7 +527,7 @@ public sealed partial class GameBuilder(ILogger logger)
             }
             else
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB521", $"Test run skipped: a {profile.Target} game does not run on this system."));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB521", $"Test run skipped: a {profile.Target} game does not run on this system."));
             }
         }
 
@@ -535,7 +535,7 @@ public sealed partial class GameBuilder(ILogger logger)
     }
 
     /// <summary>
-    /// Builds only the content packages of <paramref name="options"/>' profile (<c>mnvt package build</c>): C# scripts and
+    /// Builds only the content packages of <paramref name="options"/>' profile (<c>brls package build</c>): C# scripts and
     /// content compiled exactly as <see cref="BuildAsync"/> does, written as signed (and encrypted) packages with a signed
     /// manifest into <see cref="BuildOptions.OutputDirectory"/> (default <c>Builds/&lt;profile&gt;-packages</c>), without
     /// the game host. For inspecting what a build ships and for content-only workflows.
@@ -588,7 +588,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (DirectoryNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB106", ex.Message));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB106", ex.Message));
             return (null, [], diagnostics);
         }
 
@@ -707,7 +707,7 @@ public sealed partial class GameBuilder(ILogger logger)
 
     /// <summary>
     /// What a build of <paramref name="options"/>' profile would contain and why, without packaging: C# scripts compiled,
-    /// content analysed and modules resolved exactly as <see cref="BuildAsync"/> does (<c>mnvt build analyze</c>).
+    /// content analysed and modules resolved exactly as <see cref="BuildAsync"/> does (<c>brls build analyze</c>).
     /// </summary>
     /// <returns>The report (see <see cref="BuildReport"/>; no sizes), or null when the project does not get that far.</returns>
     public async Task<(Newtonsoft.Json.Linq.JObject? Report, IReadOnlyList<BuildDiagnostic> Diagnostics)> AnalyzeAsync(string projectPath, BuildOptions options, CancellationToken cancellationToken = default)
@@ -717,7 +717,7 @@ public sealed partial class GameBuilder(ILogger logger)
             : (BuildReport.Create(new BuildReportInput(project!, profile!, content, content.Modules.IsEnabled("devtools"), diagnostics) { ScriptingBackend = profile!.ScriptingBackend }), diagnostics);
     }
 
-    /// <summary>The content a build of the profile would compile, without writing anything (<c>mnvt build analyze</c>, <c>mnvt package analyze</c>).</summary>
+    /// <summary>The content a build of the profile would compile, without writing anything (<c>brls build analyze</c>, <c>brls package analyze</c>).</summary>
     public async Task<(GameProject? Project, BuildProfile? Profile, ContentResult? Content, List<BuildDiagnostic> Diagnostics)> AnalyzeContentAsync(string projectPath, BuildOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -761,7 +761,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
     }
 
-    /// <summary>Everything a build checks, without producing output: project, profiles, C# scripts, assets, .mnvts scripts, scenes.</summary>
+    /// <summary>Everything a build checks, without producing output: project, profiles, C# scripts, assets, .brlss scripts, scenes.</summary>
     public async Task<IReadOnlyList<BuildDiagnostic>> ValidateProjectAsync(string projectPath, CancellationToken cancellationToken = default)
     {
         var diagnostics = new List<BuildDiagnostic>();
@@ -811,7 +811,7 @@ public sealed partial class GameBuilder(ILogger logger)
             configuration = BuildProfile.Configurations.FirstOrDefault(c => c.Equals(requested, StringComparison.OrdinalIgnoreCase));
             if (configuration is null)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB102", $"Unknown configuration '{requested}'; use {string.Join(" or ", BuildProfile.Configurations)}."));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB102", $"Unknown configuration '{requested}'; use {string.Join(" or ", BuildProfile.Configurations)}."));
                 return null;
             }
         }
@@ -822,7 +822,7 @@ public sealed partial class GameBuilder(ILogger logger)
             profile = profiles.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (profile is null)
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB101", $"No build profile '{name}'; the project has: {string.Join(", ", profiles.Select(p => p.Name))}.", project.ProjectFile));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB101", $"No build profile '{name}'; the project has: {string.Join(", ", profiles.Select(p => p.Name))}.", project.ProjectFile));
                 return null;
             }
         }
@@ -846,7 +846,7 @@ public sealed partial class GameBuilder(ILogger logger)
 
         if (!BuildProfile.ScriptingBackends.Contains(profile.ScriptingBackend))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB111", profile.ScriptingBackend == "il2cpp"
+            diagnostics.Add(BuildDiagnostic.Error("BRLB111", profile.ScriptingBackend == "il2cpp"
                 ? "There is no il2cpp backend: Borealise.Engine does not translate IL to C++ (Unity's IL2CPP is part of the Unity editor and cannot be reused). Use \"aot\" for a native executable; see docs/architecture/il2cpp-aot-pipeline.md."
                 : $"Unknown scripting backend '{profile.ScriptingBackend}'; use {string.Join(" or ", BuildProfile.ScriptingBackends)}."));
             return null;
@@ -857,7 +857,7 @@ public sealed partial class GameBuilder(ILogger logger)
             var target = requestedTarget.Equals("web", StringComparison.OrdinalIgnoreCase) ? WebExport.Target : requestedTarget;
             if (!BuildProfile.SupportedTargets.Contains(target))
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB103", $"Target '{target}' is not supported; supported: {string.Join(", ", BuildProfile.SupportedTargets)}."));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB103", $"Target '{target}' is not supported; supported: {string.Join(", ", BuildProfile.SupportedTargets)}."));
                 return null;
             }
 
@@ -875,24 +875,24 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (SerializationException ex)
         {
-            diagnostics.AddRange(ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => BuildDiagnostic.FromSerialization("MNVB100", d, ex.SourceName)));
+            diagnostics.AddRange(ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => BuildDiagnostic.FromSerialization("BRLB100", d, ex.SourceName)));
             if (!diagnostics.HasErrors())
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB100", ex.Message, ex.SourceName));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB100", ex.Message, ex.SourceName));
             }
         }
         catch (FileNotFoundException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB100", ex.Message, projectPath));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB100", ex.Message, projectPath));
         }
 
         return null;
     }
 
     /// <summary>
-    /// A project from before profiles builds with its inferred profile (MNVB110, without changing the project file);
-    /// mixed 2D and 3D content stops the build (MNVB109) until the profile is chosen. Then the project's modules are
-    /// resolved; any module error (MNVB6xx) stops the build.
+    /// A project from before profiles builds with its inferred profile (BRLB110, without changing the project file);
+    /// mixed 2D and 3D content stops the build (BRLB109) until the profile is chosen. Then the project's modules are
+    /// resolved; any module error (BRLB6xx) stops the build.
     /// </summary>
     private static GameProject? WithProfile(GameProject project, List<BuildDiagnostic> diagnostics)
     {
@@ -901,11 +901,11 @@ public sealed partial class GameBuilder(ILogger logger)
             var resolution = ProjectProfileMigration.Resolve(project);
             if (resolution.Inference is { } inference)
             {
-                diagnostics.Add(BuildDiagnostic.Warning("MNVB110", $"The project has no profile; building as {resolution.Profile.DisplayName()}. {inference.Describe()} Save it with `mnvt migrate`.", project.ProjectFile));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB110", $"The project has no profile; building as {resolution.Profile.DisplayName()}. {inference.Describe()} Save it with `brls migrate`.", project.ProjectFile));
                 project.Profile = resolution.Profile;
             }
 
-            // Module problems (MNVB6xx): unknown, incompatible or required-but-disabled modules, and content of modules the project does not have.
+            // Module problems (BRLB6xx): unknown, incompatible or required-but-disabled modules, and content of modules the project does not have.
             var errors = ProjectModules.Validate(project).Diagnostics.Where(d => d.Severity == ModuleSeverity.Error)
                 .Select(d => BuildDiagnostic.Error(d.Code, d.Message, project.ProjectFile)).ToList();
             diagnostics.AddRange(errors);
@@ -913,7 +913,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (ProfileConflictException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB109", ex.Message, project.ProjectFile));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB109", ex.Message, project.ProjectFile));
             return null;
         }
     }
@@ -934,20 +934,20 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         catch (ArgumentException ex)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB104", ex.Message));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB104", ex.Message));
             return null;
         }
 
         if (IsSameOrUnder(project.RootDirectory, output) || IsSameOrUnder(output, project.AssetsDirectory) || IsSameOrUnder(output, Path.Combine(project.RootDirectory, "Library")))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB104", $"Output folder '{output}' overlaps the project's own files; choose a folder such as Builds/<profile>."));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB104", $"Output folder '{output}' overlaps the project's own files; choose a folder such as Builds/<profile>."));
             return null;
         }
 
         if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any()
             && GamePackage.FindDataDirectory(output) is null && !IsAndroidBuild(output))
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB104", $"Output folder '{output}' is not empty and does not contain a previous build; refusing to overwrite it."));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB104", $"Output folder '{output}' is not empty and does not contain a previous build; refusing to overwrite it."));
             return null;
         }
 
@@ -1035,7 +1035,7 @@ public sealed partial class GameBuilder(ILogger logger)
     [LoggerMessage(EventId = 8001, Level = LogLevel.Information, Message = "Compiling C# scripts {Scripts} ({Configuration})")]
     private static partial void LogCompilingScripts(ILogger logger, string scripts, string configuration);
 
-    [LoggerMessage(EventId = 8002, Level = LogLevel.Information, Message = "Compiled content: {Assets} assets, {Scripts} .mnvts scripts, {Shaders} shader stages precompiled")]
+    [LoggerMessage(EventId = 8002, Level = LogLevel.Information, Message = "Compiled content: {Assets} assets, {Scripts} .brlss scripts, {Shaders} shader stages precompiled")]
     private static partial void LogContent(ILogger logger, int assets, int scripts, int shaders);
 
     [LoggerMessage(EventId = 8032, Level = LogLevel.Information, Message = "Obfuscated the game assembly: {Types} component types renamed. Rename map (keep private): {MappingPath}")]

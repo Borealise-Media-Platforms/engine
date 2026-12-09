@@ -1,11 +1,11 @@
 # C# game scripting
 
-Game components are written in C# in a class library that belongs to the project. This is separate from the `.mnvts` gameplay scripting language and its VM (Milestone 6).
+Game components are written in C# in a class library that belongs to the project. This is separate from the `.brlss` gameplay scripting language and its VM (Milestone 6).
 
 ## Project setup
 
 ```json
-// MyGame.mnvtproj
+// MyGame.brlsproj
 "scripts": { "project": "Scripts/MyGame.Scripts.csproj" }
 ```
 
@@ -81,7 +81,7 @@ dotnet run --project src/Tooling/Borealise.Engine.Player -- samples/SceneDemo
 
 - **Player:** `Borealise.Engine.Player` is the development runner. It compiles the scripts if they are out of date, loads them, and runs the project.
 - **Exit codes:** 3 if game code fails to compile or load.
-- **Exported games:** `mnvt build` compiles the scripts with the profile's configuration and stores them in the globals content package under `Scripts/` (without assemblies the host ships). The game host loads them from memory into the same collectible context, without the SDK. See [building](../build-system/building.md).
+- **Exported games:** `brls build` compiles the scripts with the profile's configuration and stores them in the globals content package under `Scripts/` (without assemblies the host ships). The game host loads them from memory into the same collectible context, without the SDK. See [building](../build-system/building.md).
 
 ## Tests
 

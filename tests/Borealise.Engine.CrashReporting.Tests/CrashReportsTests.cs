@@ -9,7 +9,7 @@ namespace Borealise.Engine.CrashReporting.Tests;
 /// <summary>Reading back the report folders the handler leaves, and marking them dealt with.</summary>
 public sealed class CrashReportsTests : IDisposable
 {
-    private readonly string _dir = Directory.CreateTempSubdirectory("mnvt-crash-reports-").FullName;
+    private readonly string _dir = Directory.CreateTempSubdirectory("brls-crash-reports-").FullName;
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 

@@ -38,7 +38,7 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 - **Refresh** rescans the folder. A file is reimported only when its size or modification time changed *and* its SHA-256, normalized settings or importer version differs. A file that was touched but is identical only updates the cache.
 - **Import cache:** `Library/AssetDatabase.json` stores each asset's type, status, messages, facts (e.g. texture width and height) and dependencies. It is derived data: if it is corrupt it is rebuilt.
 - **Editing operations:** `Move`, `Delete`, `WriteText` and `WriteFiles` (atomic per file, one refresh for the batch), `UpdateSettings` (rewrites the meta, then reimports) and `Reimport`. `AssetsChanged` fires after any change; the texture cache and prefab provider use it to evict stale entries.
-- **Dependencies:** importers collect every `"asset:<guid>"` string. `GetDependents` lists the assets that reference a given asset (the editor warns about them before a delete). `CollectDependencies` returns the transitive closure of a set of roots. `mnvt build` currently packages every asset (scripts can load scenes by path, so reachability is not provable) and fails on references to assets that do not exist.
+- **Dependencies:** importers collect every `"asset:<guid>"` string. `GetDependents` lists the assets that reference a given asset (the editor warns about them before a delete). `CollectDependencies` returns the transitive closure of a set of roots. `brls build` currently packages every asset (scripts can load scenes by path, so reachability is not provable) and fails on references to assets that do not exist.
 - **Artifacts:** an importer can produce derived files (`AssetImportContext.Artifacts`). They are written to `Library/Artifacts/<guid>/<name>` only when the import succeeds, so a failed reimport keeps the last good one; they are deleted with the asset. `ReadArtifact(guid, name)` reads them through the virtual file system, from the packages in exported games. Importers that opt in (`ReimportWhenDependenciesChange`) reimport when one of their **import inputs** (`AssetImportContext.ImportInputs`, files whose content the import read, such as a glTF's `.bin`) is added or reimported. When files are added, they also reimport if their last import reported problems. Plain dependencies (a model's textures and remapped materials) do not trigger a reimport.
 - **Background imports:** `Refresh(background: true)` runs importers that opt in (`ImportsInBackground`, the model importer) on a worker thread, one import at a time. The editor refreshes this way, so dropping a large FBX in does not freeze it.
   - The asset shows `AssetImportStatus.Importing` and keeps its last good artifacts, so scenes keep drawing the old model.
@@ -55,11 +55,11 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 | Importer | Extensions | Type | Validates and extracts |
 |---|---|---|---|
 | Texture | .png .jpg .jpeg .bmp .tga .svg | Texture | Decodes the image; width and height. Settings: filter, wrap, mipmaps, pixels per unit, `svgScale` (SVG only). See [SVG textures](#svg-textures). |
-| Scene / Prefab | .mnvt / .mnvtprefab | Scene / Prefab | Readable JSON with `gameObjects`; a prefab needs exactly one root; dependencies |
+| Scene / Prefab | .brls / .brlsprefab | Scene / Prefab | Readable JSON with `gameObjects`; a prefab needs exactly one root; dependencies |
 | Json | .json | Json | Valid JSON; dependencies |
-| AnimatorController | .mnvtanimator | AnimatorController | The state machine is valid (states, parameters, conditions, transitions); counts. See [models](models.md#animator-controllers). |
-| Shader / Script / Text | .glsl .vert .frag / .mnvts / .txt .md | Shader / Script / Text | Valid UTF-8; line count. Script compilation arrives with the `.mnvts` compiler (Milestone 6). |
-| Web | .html .htm .css .js .mjs | Web | Valid UTF-8; line count. Files under `Assets/Web` are served to [embedded browsers](browser.md) at `mnvt://game/` and always ship. |
+| AnimatorController | .brlsanimator | AnimatorController | The state machine is valid (states, parameters, conditions, transitions); counts. See [models](models.md#animator-controllers). |
+| Shader / Script / Text | .glsl .vert .frag / .brlss / .txt .md | Shader / Script / Text | Valid UTF-8; line count. Script compilation arrives with the `.brlss` compiler (Milestone 6). |
+| Web | .html .htm .css .js .mjs | Web | Valid UTF-8; line count. Files under `Assets/Web` are served to [embedded browsers](browser.md) at `brls://game/` and always ship. |
 | Audio | .wav .ogg | Audio | RIFF/WAVE or OggS signature. Decoding arrives with the audio subsystem. |
 | Font | .ttf .otf | Font | TrueType/OpenType signature |
 | CilAssembly | .cilasm | CilAssembly | A PE image: a [sandboxed C#](../scripting/sandboxed-csharp.md) assembly. Code, so bundles carry it only when the game's policy names the type and the game checks the assembly. |
@@ -96,7 +96,7 @@ A reference can name a part of an asset, a **sub-asset**: `"asset:<guid>#mesh/Bo
 
 ## Prefabs
 
-- **Format:** a `.mnvtprefab` is a scene document holding a single root object and its children.
+- **Format:** a `.brlsprefab` is a scene document holding a single root object and its children.
 - **Instantiating:** every object and component gets a fresh id. References inside the prefab (for example a turret's reference to its own barrel) are rewritten to point at the new copy, so any number of instances can coexist.
 - **In a running scene:** all data is loaded before `Awake` and `OnEnable` run.
 - **Limitation:** instances are unlinked copies. Prefab overrides and propagating prefab edits to existing instances are not implemented.

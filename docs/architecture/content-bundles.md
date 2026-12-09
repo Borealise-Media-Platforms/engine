@@ -1,21 +1,21 @@
-# Content bundles (`.mnvtbundle`)
+# Content bundles (`.brlsbundle`)
 
 A content bundle is content made outside the game (by players or creators) and loaded while the game runs: a world,
 an avatar, a decoration. It is the engine's counterpart of a Unity asset bundle, built for untrusted content: it
 carries no code, cannot replace anything the game ships, and its prefabs create only the components the game allows.
-The same file type also carries [editor packages](../editor/packages.md) (kind `mnvt.package`): kits with code that
+The same file type also carries [editor packages](../editor/packages.md) (kind `brls.package`): kits with code that
 people import into projects in the editor, never loaded by games.
 
 Code: `src/Engine/Borealise.Engine.Bundles` (`ContentBundleFile`: format, policy, checks; no rendering or scenes, so servers
 and backends can check bundles), `Borealise.Engine.IO.PrefixedFileSystemProvider`, `Borealise.Engine.Assets.AssetDatabase.MountBundle`,
 `Borealise.Engine.Scenes` (`ContentBundles`, `ContentBundle`, `ComponentRegistry.Where`), `Borealise.Engine.Runtime.ContentBundleHost`,
-`Borealise.Engine.Build.BundleBuilder`, `mnvt package bundle`, the editor's prefab menu. Tests: `Borealise.Engine.Bundles.Tests`, `Build.Tests` (`BundleBuilderTests`),
+`Borealise.Engine.Build.BundleBuilder`, `brls package bundle`, the editor's prefab menu. Tests: `Borealise.Engine.Bundles.Tests`, `Build.Tests` (`BundleBuilderTests`),
 `IO.Tests` (`PrefixedFileSystemProviderTests`), `Assets.Tests` (`AssetDatabaseBundleTests`), `Scenes.Tests`
 (`RestrictedRegistryTests`).
 
 ## Format
 
-A `.mnvtpack` package (see [virtual file system](virtual-filesystem.md)), unsigned, with exactly:
+A `.brlspack` package (see [virtual file system](virtual-filesystem.md)), unsigned, with exactly:
 
 | Entry | Contents |
 |---|---|
@@ -44,7 +44,7 @@ the game is the game's business (Borealise: a key per version, given to signed-i
 (`ContentBundleException.Problems`):
 
 - Only the entries above. Anything else (`Scripts/`, `Bytecode/`, another top folder) refuses the bundle: no C#, no
-  `.mnvts` bytecode, nothing the engine would treat as code.
+  `.brlss` bytecode, nothing the engine would treat as code.
 - Assets of the types the policy allows. The default (`ContentBundlePolicy.DataTypes`) is plain data: textures, audio,
   fonts, prefabs, JSON, text, animations, materials, animator controllers, particle systems. Scripts are refused
   whatever the policy says. Scenes, models, shaders, UI layouts, terrain and web content are not in the default set; a
@@ -87,7 +87,7 @@ in that build; see [obfuscation](obfuscation.md).
 ## Building
 
 ```bash
-mnvt package bundle <project> --root Assets/Worlds/Lounge.prefab --kind borealise.world --name Lounge --provided BorealiseSdk
+brls package bundle <project> --root Assets/Worlds/Lounge.prefab --kind borealise.world --name Lounge --provided BorealiseSdk
 ```
 
 or, in the editor, **Build content bundle...** in a prefab's menu in the Project panel (built in the background; the
@@ -95,9 +95,9 @@ result is logged). `BundleBuilder` packages the root prefab and everything it re
 `--provided` folders (relative to Assets, comma separated), which the game already ships. References are read from the
 assets themselves (`asset:` strings in prefabs, clips, materials and other JSON documents), so nothing has to be
 imported first. A referenced script or an
-asset type the policy refuses fails the build (`MNVB123`); `--allow CilAssembly` (comma separated types) builds with a
+asset type the policy refuses fails the build (`BRLB123`); `--allow CilAssembly` (comma separated types) builds with a
 policy that also accepts those, for a game whose policy does (sandboxed scripts: [sandboxed C#](../scripting/sandboxed-csharp.md)); a reference to an asset not in the project warns
-(`MNVB124`); a missing or non-prefab root, or a bad kind or name, is `MNVB122`. The file goes to `Builds/bundles/`
+(`BRLB124`); a missing or non-prefab root, or a bad kind or name, is `BRLB122`. The file goes to `Builds/bundles/`
 (or `--output`), named after the bundle. Its package identity comes from the content, so rebuilding an unchanged
 bundle gives the same file; the builder opens the written file with the policy before reporting success.
 

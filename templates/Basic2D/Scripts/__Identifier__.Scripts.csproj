@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The game's C# components. Compiled by the editor, `mnvt run` and `mnvt build`; references the engine's gameplay API only:
+  <!-- The game's C# components. Compiled by the editor, `brls run` and `brls build`; references the engine's gameplay API only:
        the engine's gameplay projects in its source tree (src/Sdk/GameplayReferences.props, as the package has them), or the Borealise.Engine.Sdk package of an installed engine (from its local feed). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

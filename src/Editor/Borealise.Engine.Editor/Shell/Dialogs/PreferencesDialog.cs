@@ -27,7 +27,7 @@ internal sealed class PreferencesDialog : ShellDialog
             Save();
             ShowDetails();
         };
-        var external = new CheckBox { Content = "Double-click opens scripts (C#, .mnvts) in the external editor", IsChecked = preferences.OpenScriptsExternally };
+        var external = new CheckBox { Content = "Double-click opens scripts (C#, .brlss) in the external editor", IsChecked = preferences.OpenScriptsExternally };
         external.IsCheckedChanged += (_, _) =>
         {
             preferences.OpenScriptsExternally = external.IsChecked == true;

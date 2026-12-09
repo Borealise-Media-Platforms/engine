@@ -15,7 +15,7 @@ namespace Borealise.Engine.DebugUI.ImGuiBackend;
 /// <summary>Small helpers between engine types and ImGui.NET (which uses System.Numerics).</summary>
 public static class Gui
 {
-    public const string GameObjectPayload = "MNVT_GAMEOBJECT";
+    public const string GameObjectPayload = "BRLS_GAMEOBJECT";
 
     /// <summary>
     /// Pushes a style color for the lifetime of the returned scope (<c>using (Gui.StyleColor(...)) { ... }</c>).
@@ -38,7 +38,7 @@ public static class Gui
         ImGui.PushStyleVar(variable, value);
         return default;
     }
-    public const string AssetPayload = "MNVT_ASSET";
+    public const string AssetPayload = "BRLS_ASSET";
 
     public static SysVector2 ToSys(this Vector2 v) => new(v.X, v.Y);
 

@@ -12,7 +12,7 @@ public sealed class ContentBundleFileTests : IDisposable
 {
     private static readonly Guid Prefab = Guid.Parse("6f0c1a52-6b1e-4f3e-9d61-0a8f3b1c2d01");
     private static readonly Guid Tiles = Guid.Parse("6f0c1a52-6b1e-4f3e-9d61-0a8f3b1c2d02");
-    private readonly string _folder = Directory.CreateTempSubdirectory("mnvt-bundles-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("brls-bundles-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
@@ -76,9 +76,9 @@ public sealed class ContentBundleFileTests : IDisposable
         using (var writer = new PackageWriter(file, new PackageWriterOptions(Guid.NewGuid(), Guid.NewGuid())))
         {
             writer.Add(ContentBundleFile.ManifestEntry, ContentBundleFile.WriteManifest(Manifest()));
-            writer.Add(ContentBundleFile.IndexEntry, ContentBundleFile.WriteIndex([Asset(Prefab, "Lounge.prefab", AssetTypes.Prefab).Item1, Asset(Tiles, "Mission.mnvts", AssetTypes.Script).Item1]));
+            writer.Add(ContentBundleFile.IndexEntry, ContentBundleFile.WriteIndex([Asset(Prefab, "Lounge.prefab", AssetTypes.Prefab).Item1, Asset(Tiles, "Mission.brlss", AssetTypes.Script).Item1]));
             writer.Add("Assets/Lounge.prefab", "{}"u8.ToArray(), Prefab);
-            writer.Add("Assets/Mission.mnvts", "x"u8.ToArray(), Tiles);
+            writer.Add("Assets/Mission.brlss", "x"u8.ToArray(), Tiles);
             writer.Add("Scripts/Game.dll", [1, 2, 3]);
             writer.Add($"Artifacts/{Guid.NewGuid():D}/model", [1]);
             writer.Complete();

@@ -8,7 +8,7 @@ using Borealise.Engine.UI;
 namespace UIShowcase;
 
 /// <summary>
-/// Binds the pause menu made in the editor's UI Editor (<c>Assets/UI/PauseMenu.mnvtui</c>), which the
+/// Binds the pause menu made in the editor's UI Editor (<c>Assets/UI/PauseMenu.brlsui</c>), which the
 /// <see cref="UIDocument"/> on the same object shows. P opens and closes it (Escape brings back the main menu); its
 /// buttons raise the actions "resume" and "quit". Edit the layout in the UI Editor (double-click it in the Project
 /// panel); behaviour stays here.

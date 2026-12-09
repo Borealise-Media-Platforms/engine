@@ -14,7 +14,7 @@ namespace Borealise.Engine.Build.Tests;
 [Collection(GameExports.Name)]
 public sealed class EngineVersionExportTests(TestBuildState state) : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-version-export-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-version-export-").FullName;
 
     public void Dispose()
     {
@@ -72,7 +72,7 @@ public sealed class EngineVersionExportTests(TestBuildState state) : IDisposable
         var template = ProjectTemplates.List(EngineLocation.TemplatesDirectory(engine)).Single(t => t.Id == "empty-2d");
         var directory = Path.Combine(_root, "Broken");
         ProjectTemplates.Create(template, "Broken", directory, engine);
-        File.WriteAllText(Path.Combine(directory, "Assets", "Scenes", "Main.mnvt"), "{ not a scene");
+        File.WriteAllText(Path.Combine(directory, "Assets", "Scenes", "Main.brls"), "{ not a scene");
 
         var result = await new GameBuilder(NullLogger.Instance).BuildAsync(directory, new BuildOptions(), TestContext.Current.CancellationToken);
         Assert.False(result.Succeeded);

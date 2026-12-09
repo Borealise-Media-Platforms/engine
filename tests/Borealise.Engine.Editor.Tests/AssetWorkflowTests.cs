@@ -12,14 +12,14 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class AssetWorkflowTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-editor-assets-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-editor-assets-").FullName;
     private readonly EditorSession _session;
 
     public AssetWorkflowTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
-        File.WriteAllText(Path.Combine(_root, "Game.mnvtproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.mnvt" }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "name": "Main", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls" }""");
         _session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault().Register<Holder>());
     }
 
@@ -28,20 +28,20 @@ public sealed class AssetWorkflowTests : IDisposable
     [Fact]
     public void Session_IndexesProjectAssets()
     {
-        Assert.True(_session.Assets.TryGetGuid("Scenes/Main.mnvt", out var guid));
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Main.brls", out var guid));
         Assert.Equal(AssetTypes.Scene, _session.Assets.GetAssetType(guid));
-        Assert.True(File.Exists(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt.meta")));
+        Assert.True(File.Exists(Path.Combine(_root, "Assets", "Scenes", "Main.brls.meta")));
         Assert.True(File.Exists(Path.Combine(_root, "Library", "AssetDatabase.json")));
     }
 
     [Fact]
     public void SavedScenes_BecomeAssetsWithStableGuid()
     {
-        _session.SaveScene("Scenes/Level.mnvt");
-        Assert.True(_session.Assets.TryGetGuid("Scenes/Level.mnvt", out var first));
+        _session.SaveScene("Scenes/Level.brls");
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Level.brls", out var first));
         _session.MarkDirty();
         _session.SaveScene();
-        Assert.True(_session.Assets.TryGetGuid("Scenes/Level.mnvt", out var second));
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Level.brls", out var second));
         Assert.Equal(first, second);
     }
 
@@ -52,7 +52,7 @@ public sealed class AssetWorkflowTests : IDisposable
         root.AddComponent<Holder>().Speed = 7f;
         _session.Scene.CreateGameObject("Weapon", root.Transform);
 
-        var prefab = _session.CreatePrefab(root, "Prefabs/Enemy.mnvtprefab");
+        var prefab = _session.CreatePrefab(root, "Prefabs/Enemy.brlsprefab");
         Assert.Equal(AssetTypes.Prefab, _session.Assets.GetAssetType(prefab));
 
         var copy = _session.Scene.Instantiate(new AssetRef(prefab));
@@ -70,7 +70,7 @@ public sealed class AssetWorkflowTests : IDisposable
     [Fact]
     public void Instantiate_RejectsNonPrefabAssets()
     {
-        Assert.True(_session.Assets.TryGetGuid("Scenes/Main.mnvt", out var scene));
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Main.brls", out var scene));
         Assert.Throws<InvalidOperationException>(() => _session.Scene.Instantiate(new AssetRef(scene)));
     }
 
@@ -122,9 +122,9 @@ public sealed class AssetWorkflowTests : IDisposable
     [Fact]
     public void PlayMode_LoadSceneByAssetRef()
     {
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.mnvt"), """{ "schemaVersion": 2, "name": "Other", "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Other.brls"), """{ "schemaVersion": 2, "name": "Other", "gameObjects": [] }""");
         _session.Assets.Refresh();
-        Assert.True(_session.Assets.TryGetGuid("Scenes/Other.mnvt", out var other));
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Other.brls", out var other));
 
         var play = new PlayModeController(_session, NullLoggerFactory.Instance);
         play.Play();

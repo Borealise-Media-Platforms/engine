@@ -111,7 +111,7 @@ public sealed class BudgetSettings
 }
 
 /// <summary>
-/// The <c>"diagnostics"</c> section of the .mnvtproj: runtime debug UI, debug drawing, profiler and budgets. Session
+/// The <c>"diagnostics"</c> section of the .brlsproj: runtime debug UI, debug drawing, profiler and budgets. Session
 /// overrides (editor, console) change a copy and never the project file unless saved explicitly.
 /// </summary>
 public sealed class DiagnosticsSettings

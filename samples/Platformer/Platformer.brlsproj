@@ -1,16 +1,19 @@
 {
   "schemaVersion": 2,
-  "name": "TerrainDemo",
-  "profile": "3d",
-  "startupScene": "Scenes/Main.mnvt",
+  "name": "Platformer",
+  "profile": "2d",
+  "startupScene": "Scenes/Level1.brls",
   "window": {
-    "title": "Borealise.Engine - TerrainDemo",
+    "title": "Borealise.Engine - Platformer",
     "width": 1280,
     "height": 720,
     "vSync": true,
     "resizable": true
   },
   "fixedTimestep": 0.016666668,
+  "scripts": {
+    "project": "Scripts/Platformer.Scripts.csproj"
+  },
   "buildProfiles": [
     {
       "name": "debug",

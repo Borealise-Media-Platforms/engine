@@ -3,7 +3,7 @@
 A running game can be inspected from inside its own window: a HUD with live metrics, a profiler, a developer console, performance budgets, and inspection windows. The same interface appears in three places:
 
 - the editor's Game view during Play Mode;
-- the Player (`mnvt run`);
+- the Player (`brls run`);
 - Debug exports.
 
 **Release exports contain none of it.** The debug UI assemblies and Dear ImGui are left out of the build (see [Build modes](#build-modes)).
@@ -67,7 +67,7 @@ Corner, opacity, scale, theme (`dark`, `light`, `classic`) and title are set in 
 | **Renderer** | The last frame for the game and with the debug UI: draw calls, vertices, indices, triangles, lines and switches; GPU resources; estimated texture memory; GPU memory. |
 | **ECS** | Entity hierarchy with a filter. The selected object is marked in the game, and its components show their saved fields (read-only). Systems with their order and time. |
 | **Memory** | Heap, process and allocation graphs; GPU, texture, audio and asset memory; GC counts and pause time; memory budgets; a button to run a garbage collection. |
-| **Scripting** | Loaded game assemblies (reloadable or not); C# script components per type with time; `.mnvts` VMs with coroutines per state and mission and objective states; recent script exceptions with stack traces. |
+| **Scripting** | Loaded game assemblies (reloadable or not); C# script components per type with time; `.brlss` VMs with coroutines per state and mission and objective states; recent script exceptions with stack traces. |
 | **Physics** | Bodies, colliders, contacts, trigger overlaps and step time. **Show colliders** draws outlines: green dynamic, blue kinematic, gray static, yellow trigger. |
 | **Assets** | Loaded textures sorted by memory, audio clips, the asset database by type, and import or load failures. |
 | **Network** | Every connected Galaxy client: server, ping, packet loss (the last 5 s and in all), packets and traffic both ways, resends; then each `NetworkClient` in the scene with its state, objects, messages and connect/disconnect. |
@@ -229,7 +229,7 @@ GPU memory comes from `VK_EXT_memory_budget`: total is the size of the device-lo
 
 ## Configuration
 
-The `diagnostics` section of the `.mnvtproj`. Every value is optional; the defaults are shown:
+The `diagnostics` section of the `.brlsproj`. Every value is optional; the defaults are shown:
 
 ```json
 "diagnostics": {
@@ -267,9 +267,9 @@ The `diagnostics` section of the `.mnvtproj`. Every value is optional; the defau
 | Release with `"modules": { "devtools": true }` | yes (opt-in) | yes | yes |
 | Debug with `"modules": { "devtools": false }` | no | off | no-ops |
 
-- **Mechanism:** dev tools are the `devtools` [module](modules.md): the project's switch decides, and without one Debug builds have it and Release builds do not. The build resolves it with the other modules and passes the result to the game host as `MnvtDevTools`, which references `Borealise.Engine.DebugUI` and defines `MNVT_DEVTOOLS`.
+- **Mechanism:** dev tools are the `devtools` [module](modules.md): the project's switch decides, and without one Debug builds have it and Release builds do not. The build resolves it with the other modules and passes the result to the game host as `BrlsDevTools`, which references `Borealise.Engine.DebugUI` and defines `BRLS_DEVTOOLS`.
 - **The manifest** records `devTools`.
-- **The build validator** rejects DebugUI and ImGui files in a game without dev tools (MNVB508), and requires `cimgui.dll` in one that has them.
+- **The build validator** rejects DebugUI and ImGui files in a game without dev tools (BRLB508), and requires `cimgui.dll` in one that has them.
 - **The architecture tests** check that only the editor, the Player and (conditionally) the game host reference the debug UI.
 
 ## Tests
@@ -289,6 +289,6 @@ The `diagnostics` section of the `.mnvtproj`. Every value is optional; the defau
 - **Text formatting:** ImGui.NET's `TextColored`, `BulletText`, `SetTooltip` and `TextWrapped` treat their text as a printf format. Engine and editor code uses the `Gui.TextColored`/`Bullet`/`Tooltip`/`TextWrapped` helpers, which draw text verbatim. Custom panels should do the same.
 - **Number fields:** `ImGui.InputDouble` hung inside Dear ImGui in a large view. The UI uses `Gui.InputNumber`, a text field parsed as a number.
 - **High-DPI:** fonts are rasterized for the display scale at startup. Moving the window to a monitor with another scale does not re-rasterize them.
-- **Per-script timing** times callbacks per component type, not per instance. `.mnvts` execution time is the `Scripts.Missions` sample (all VMs together).
+- **Per-script timing** times callbacks per component type, not per instance. `.brlss` execution time is the `Scripts.Missions` sample (all VMs together).
 - **Asset memory** counts GPU textures and decoded audio, not managed copies of scene data.
 - **Editor GPU time** in Play Mode spans the editor's whole frame from the game's update on, including the Scene view.

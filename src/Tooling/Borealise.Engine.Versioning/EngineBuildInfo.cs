@@ -62,7 +62,7 @@ public sealed record EngineBuildInfo
 
     public required DateTimeOffset TimestampUtc { get; init; }
 
-    /// <summary>"counter", "ci" (MNVT_BUILD_NUMBER), "override" (MNVT_VERSION) or "development".</summary>
+    /// <summary>"counter", "ci" (BRLS_BUILD_NUMBER), "override" (BRLS_VERSION) or "development".</summary>
     public required string BuildNumberSource { get; init; }
 
     /// <summary>"engine" or "game:&lt;name&gt;", "packages:&lt;name&gt;", "dlc:&lt;game&gt;/&lt;name&gt;".</summary>
@@ -110,7 +110,7 @@ public sealed record EngineBuildInfo
         NullValueHandling = NullValueHandling.Include,
     });
 
-    /// <summary>The complete metadata (computed versions included), as <c>version.json</c> and <c>mnvt version --json</c> show it.</summary>
+    /// <summary>The complete metadata (computed versions included), as <c>version.json</c> and <c>brls version --json</c> show it.</summary>
     public JObject ToJson() => new()
     {
         ["schemaVersion"] = SchemaVersion,

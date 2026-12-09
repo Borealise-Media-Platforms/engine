@@ -67,7 +67,7 @@ half of a rotated mesh (the GPU mesh test covers this case). Every engine render
 - **Per-draw data.** `DrawCommand.World` reaches shaders as `uModel`, and its inverse transpose as `uNormalMatrix`; both are names reserved for the renderer. Pipelines feed only the vertex attributes a shader reads.
 - **GPU instancing.** `Renderer3D.InstancedVariant` turns on instanced draws. Opaque items that share a mesh, submesh, material and culling, and are not GPU-skinned, are drawn together with one instanced draw per 64 copies. The draw goes where the nearest of them is in the draw order.
   - `DrawCommand.Instances` reach shaders as `mat4 uInstances[64]`, indexed by `gl_InstanceIndex`. The instanced Standard and Unlit variants use it in place of `uModel`, with normals by its inverse transpose.
-  - The 3D pass instances built-in Standard and Unlit materials (`SceneRenderer.GpuInstancing`, `GameRuntimeOptions.GpuInstancing`). Renderers of a shared `.mnvtmat` or of a model's materials qualify. Primitives with their own color each have their own built-in material, and so do renderers with material overrides; they draw one by one.
+  - The 3D pass instances built-in Standard and Unlit materials (`SceneRenderer.GpuInstancing`, `GameRuntimeOptions.GpuInstancing`). Renderers of a shared `.brlsmat` or of a model's materials qualify. Primitives with their own color each have their own built-in material, and so do renderers with material overrides; they draw one by one.
   - Shadow maps still draw casters one by one.
   - `Render3DStatistics.DrawCalls` and `InstancedItems` count draws and instanced items.
 - **GPU skinning.** `GpuMesh.UploadSkinned` adds four joints and weights per vertex (`SkinnedMeshVertex`, 104 bytes, locations 6 and 7). `DrawCommand.Joints` (and `MeshDrawItem.Joints`) reach shaders as the `mat4 uJoints[128]` array, which shader reflection reads with its length and stride. Per-stage uniform blocks hold up to 16 KB.
@@ -84,7 +84,7 @@ half of a rotated mesh (the GPU mesh test covers this case). Every engine render
 
 - **Mesh.** `Mesh` is a mesh of an imported model (`"asset:<guid>#mesh/<name>"`, see [models](../engine/models.md)); it draws one item per submesh, with the model's material of each submesh. Otherwise `Primitive` is one of cube, sphere, capsule, cylinder, cone, plane or quad.
 - **Built-in material.** `Color` and an optional `Texture` use the unlit material; a color with alpha below 1 is drawn as transparent.
-- **Custom material.** `Material` (`.mnvtmat`) takes a custom shader instead. The shader must read the mesh layout and `uViewProjection`/`uModel`; its blend mode decides transparency.
+- **Custom material.** `Material` (`.brlsmat`) takes a custom shader instead. The shader must read the mesh layout and `uViewProjection`/`uModel`; its blend mode decides transparency.
 - **`DoubleSided`.** Turns culling off.
 - **Sharing.** Primitive meshes are generated once and uploaded once per renderer. Model meshes are uploaded on first use and released when the model is reimported.
 - **Statistics.** The runtime's `--frames` exit log reports meshes drawn and culled; profiler counters are "Meshes drawn" and "Meshes culled".

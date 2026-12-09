@@ -17,7 +17,7 @@ namespace Borealise.Engine.Editor.Services;
 /// <item><b>Extract Textures</b> writes embedded textures, and textures found outside <c>Assets/</c>, as project files
 /// with deterministic names (<c>&lt;Model&gt;_&lt;Texture&gt;.png</c>, identical content written once) and remaps the
 /// model to them.</item>
-/// <item><b>Extract Materials</b> writes a <c>.mnvtmat</c> per material (<c>&lt;Model&gt;_&lt;Material&gt;.mnvtmat</c>, extracting
+/// <item><b>Extract Materials</b> writes a <c>.brlsmat</c> per material (<c>&lt;Model&gt;_&lt;Material&gt;.brlsmat</c>, extracting
 /// the textures it needs) and remaps the model to it. Existing files are reused, never overwritten, so extracting
 /// again creates no duplicates and keeps edits.</item>
 /// <item><b>Remap</b> points a source material at any project material; <b>Reset</b> clears the material remaps.</item>
@@ -194,7 +194,7 @@ public sealed class ModelWorkflow
     }
 
     /// <summary>
-    /// Writes a <c>.mnvtmat</c> per material that has no remap yet (extracting the textures they need first), reusing
+    /// Writes a <c>.brlsmat</c> per material that has no remap yet (extracting the textures they need first), reusing
     /// existing files, and remaps the model to them.
     /// </summary>
     /// <returns>A line per material: extracted, reused, or already remapped.</returns>

@@ -57,14 +57,14 @@ public sealed record ContentBundlePolicy
 }
 
 /// <summary>
-/// An opened <c>.mnvtbundle</c>: a <c>.mnvtpack</c> package with <c>bundle.json</c>, an asset index (<c>bundle-index.json</c>),
+/// An opened <c>.brlsbundle</c>: a <c>.brlspack</c> package with <c>bundle.json</c>, an asset index (<c>bundle-index.json</c>),
 /// the assets under <c>Assets/</c> and their imported forms under <c>Artifacts/&lt;guid&gt;/</c>, and nothing else.
 /// <see cref="Open"/> checks it against a <see cref="ContentBundlePolicy"/> and reports every problem at once; a bundle
 /// that opens has no code, stays within the limits, and every asset it lists is present. Owns the package.
 /// </summary>
 public sealed class ContentBundleFile : IDisposable
 {
-    public const string Extension = ".mnvtbundle";
+    public const string Extension = ".brlsbundle";
     public const string ManifestEntry = "bundle.json";
     public const string IndexEntry = "bundle-index.json";
     public const string AssetsFolder = "Assets";
@@ -76,14 +76,14 @@ public sealed class ContentBundleFile : IDisposable
 
     private readonly Dictionary<Guid, ContentBundleAsset> _assets;
 
-    private ContentBundleFile(MnvtPackage package, ContentBundleManifest manifest, Dictionary<Guid, ContentBundleAsset> assets)
+    private ContentBundleFile(BrlsPackage package, ContentBundleManifest manifest, Dictionary<Guid, ContentBundleAsset> assets)
     {
         Package = package;
         Manifest = manifest;
         _assets = assets;
     }
 
-    public MnvtPackage Package { get; }
+    public BrlsPackage Package { get; }
 
     public ContentBundleManifest Manifest { get; }
 
@@ -105,11 +105,11 @@ public sealed class ContentBundleFile : IDisposable
     {
         ArgumentNullException.ThrowIfNull(file);
         policy ??= new ContentBundlePolicy();
-        MnvtPackage package;
+        BrlsPackage package;
         try
         {
             // any signature is only informational: games trust a bundle through the server that delivered it
-            package = MnvtPackage.Open(file, key is null ? null : new PackageOpenOptions(new PackageKeyRing(key)));
+            package = BrlsPackage.Open(file, key is null ? null : new PackageOpenOptions(new PackageKeyRing(key)));
         }
         catch (PackageException ex)
         {
@@ -195,7 +195,7 @@ public sealed class ContentBundleFile : IDisposable
 
     public void Dispose() => Package.Dispose();
 
-    private static (ContentBundleManifest? Manifest, Dictionary<Guid, ContentBundleAsset> Assets) Check(MnvtPackage package, ContentBundlePolicy policy, List<string> problems)
+    private static (ContentBundleManifest? Manifest, Dictionary<Guid, ContentBundleAsset> Assets) Check(BrlsPackage package, ContentBundlePolicy policy, List<string> problems)
     {
         var assets = new Dictionary<Guid, ContentBundleAsset>();
         long bytes = 0;
@@ -310,7 +310,7 @@ public sealed class ContentBundleFile : IDisposable
         return problems.Count == before ? new ContentBundleManifest(kind!, name!, root, properties) : null;
     }
 
-    private static ContentBundleAsset? ReadAsset(JObject? item, string where, ContentBundlePolicy policy, MnvtPackage package, List<string> problems)
+    private static ContentBundleAsset? ReadAsset(JObject? item, string where, ContentBundlePolicy policy, BrlsPackage package, List<string> problems)
     {
         if (item is null || !Guid.TryParseExact(item.Value<string>("guid"), "D", out var guid) || guid == Guid.Empty)
         {
@@ -340,7 +340,7 @@ public sealed class ContentBundleFile : IDisposable
         return new ContentBundleAsset(guid, path, type, item.Value<string>("importer"), item["settings"] as JObject ?? []);
     }
 
-    private static JObject? ReadJson(MnvtPackage package, string entry, List<string> problems)
+    private static JObject? ReadJson(BrlsPackage package, string entry, List<string> problems)
     {
         if (!package.TryGetEntry(entry, out var info))
         {
@@ -371,7 +371,7 @@ public sealed class ContentBundleFile : IDisposable
         }
     }
 
-    private static byte[] Read(MnvtPackage package, string path)
+    private static byte[] Read(BrlsPackage package, string path)
     {
         using var stream = package.OpenRead(path);
         var data = new byte[stream.Length];

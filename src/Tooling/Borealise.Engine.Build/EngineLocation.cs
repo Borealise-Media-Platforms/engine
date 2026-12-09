@@ -7,7 +7,7 @@ using Borealise.Engine.Versioning;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// Finds the engine that tooling builds games with: <c>MNVT_ENGINE_ROOT</c>, or the first parent of the running tool
+/// Finds the engine that tooling builds games with: <c>BRLS_ENGINE_ROOT</c>, or the first parent of the running tool
 /// that is either the engine's source tree (<c>Borealise.Engine.sln</c>) or an installed engine, a release without sources
 /// (<c>Engine/version.json</c>; see <c>scripts/Package-Release.ps1</c> and docs/build-system/building.md). An installed
 /// engine builds games from prebuilt parts: the engine as NuGet packages (<c>Engine/Packages</c>), the game host's
@@ -15,7 +15,7 @@ namespace Borealise.Engine.Build;
 /// </summary>
 public static class EngineLocation
 {
-    public const string EnvironmentVariable = "MNVT_ENGINE_ROOT";
+    public const string EnvironmentVariable = "BRLS_ENGINE_ROOT";
     private const string SourceMarker = "Borealise.Engine.sln";
     private const string InstalledFolder = "Engine";
 

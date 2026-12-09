@@ -10,7 +10,7 @@ namespace Borealise.Engine.IO.Tests;
 
 public sealed class PackageTests : IDisposable
 {
-    private readonly string _directory = Directory.CreateTempSubdirectory("mnvt-pack-").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("brls-pack-").FullName;
     private static readonly Guid Build = Guid.Parse("5b3a3f6c-6a3e-4d0b-9a59-0d8f0b0d1c11");
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
@@ -31,11 +31,11 @@ public sealed class PackageTests : IDisposable
 
         return new Dictionary<string, (byte[], Guid)>
         {
-            ["Assets/Scenes/Main.mnvt"] = (Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("{\"entity\": \"Player\", \"x\": 1.5}\n", 2000))), Guid.NewGuid()),
+            ["Assets/Scenes/Main.brls"] = (Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("{\"entity\": \"Player\", \"x\": 1.5}\n", 2000))), Guid.NewGuid()),
             ["Assets/Textures/noise.png"] = (noise, Guid.NewGuid()),
             ["Assets/Models/big.bin"] = (large, Guid.NewGuid()),
             ["Assets/empty.txt"] = ([], Guid.NewGuid()),
-            ["Bytecode/x.mnvtb"] = ("bytecode"u8.ToArray(), Guid.Empty),
+            ["Bytecode/x.brlsb"] = ("bytecode"u8.ToArray(), Guid.Empty),
         };
     }
 
@@ -63,14 +63,14 @@ public sealed class PackageTests : IDisposable
         var files = SampleFiles();
         var key = encrypt ? PackageEncryptionKey.Create() : null;
         using var signer = sign ? PackageSigningKey.Create() : null;
-        var result = Write(File("a.mnvtpack"), files, Options(compression, key, signer));
+        var result = Write(File("a.brlspack"), files, Options(compression, key, signer));
         Assert.Equal(files.Count, result.Files);
         if (compression != PackageCompression.None)
         {
             Assert.True(result.StoredBytes < result.OriginalBytes);
         }
 
-        using var package = MnvtPackage.Open(File("a.mnvtpack"), new PackageOpenOptions(key is null ? null : new PackageKeyRing(key), signer is null ? null : [signer.PublicKey], RequireSignature: sign));
+        using var package = BrlsPackage.Open(File("a.brlspack"), new PackageOpenOptions(key is null ? null : new PackageKeyRing(key), signer is null ? null : [signer.PublicKey], RequireSignature: sign));
         Assert.Equal(sign ? PackageSignatureStatus.Trusted : PackageSignatureStatus.Unsigned, package.Signature);
         Assert.Equal(encrypt, package.Info.IsEncrypted);
         Assert.Equal("GameData", package.Info.Properties["name"]);
@@ -95,8 +95,8 @@ public sealed class PackageTests : IDisposable
     {
         var files = SampleFiles();
         var large = files["Assets/Models/big.bin"].Data;
-        Write(File("a.mnvtpack"), files, Options(key: PackageEncryptionKey.Create()) with { EncryptionKey = null });
-        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+        Write(File("a.brlspack"), files, Options(key: PackageEncryptionKey.Create()) with { EncryptionKey = null });
+        using var package = BrlsPackage.Open(File("a.brlspack"));
         using var stream = package.OpenRead("Assets/Models/big.bin");
         var random = new Random(7);
         for (var i = 0; i < 200; i++)
@@ -119,9 +119,9 @@ public sealed class PackageTests : IDisposable
     {
         var files = SampleFiles();
         var key = PackageEncryptionKey.Create();
-        Write(File("GameData.mnvtpack"), files, Options(key: key));
+        Write(File("GameData.brlspack"), files, Options(key: key));
         using var vfs = new VirtualFileSystem();
-        var handle = vfs.MountPackage(File("GameData.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key)));
+        var handle = vfs.MountPackage(File("GameData.brlspack"), new PackageOpenOptions(new PackageKeyRing(key)));
         var (data, guid) = files["Assets/Models/big.bin"];
 
         Assert.Equal(data, await vfs.ReadAllBytesAsync("Assets/Models/big.bin", TestContext.Current.CancellationToken));
@@ -138,15 +138,15 @@ public sealed class PackageTests : IDisposable
         // Unmount and remount.
         Assert.True(vfs.Unmount(handle));
         Assert.False(vfs.FileExists("Assets/Models/big.bin"));
-        vfs.MountPackage(File("GameData.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key)));
-        Assert.Equal(files["Assets/Scenes/Main.mnvt"].Data, vfs.ReadAllBytes("Assets/Scenes/Main.mnvt"));
+        vfs.MountPackage(File("GameData.brlspack"), new PackageOpenOptions(new PackageKeyRing(key)));
+        Assert.Equal(files["Assets/Scenes/Main.brls"].Data, vfs.ReadAllBytes("Assets/Scenes/Main.brls"));
     }
 
     [Fact]
     public async Task AsyncRead_HonoursCancellation()
     {
-        Write(File("a.mnvtpack"), SampleFiles(), Options());
-        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+        Write(File("a.brlspack"), SampleFiles(), Options());
+        using var package = BrlsPackage.Open(File("a.brlspack"));
         await using var stream = package.OpenRead("Assets/Models/big.bin");
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
@@ -157,8 +157,8 @@ public sealed class PackageTests : IDisposable
     public void UnmountWhileReading_KeepsTheOpenStreamWorking()
     {
         var files = SampleFiles();
-        Write(File("a.mnvtpack"), files, Options());
-        var package = MnvtPackage.Open(File("a.mnvtpack"));
+        Write(File("a.brlspack"), files, Options());
+        var package = BrlsPackage.Open(File("a.brlspack"));
         var stream = package.OpenRead("Assets/Models/big.bin");
         package.Dispose();
         Assert.Throws<ObjectDisposedException>(() => package.OpenRead("Assets/empty.txt"));
@@ -170,10 +170,10 @@ public sealed class PackageTests : IDisposable
     public void AnOpenPackage_CanBeDeleted_AndKeepsReading()
     {
         var files = SampleFiles();
-        Write(File("a.mnvtpack"), files, Options());
-        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+        Write(File("a.brlspack"), files, Options());
+        using var package = BrlsPackage.Open(File("a.brlspack"));
 
-        System.IO.File.Delete(File("a.mnvtpack")); // a cache being cleared while the game still uses the package
+        System.IO.File.Delete(File("a.brlspack")); // a cache being cleared while the game still uses the package
 
         Assert.Equal(files["Assets/Models/big.bin"].Data, ReadAll(package.OpenRead("Assets/Models/big.bin")));
     }
@@ -185,18 +185,18 @@ public sealed class PackageTests : IDisposable
         files["Assets/Copy/big-copy.bin"] = (files["Assets/Models/big.bin"].Data, Guid.NewGuid());
         var key = PackageEncryptionKey.Create();
         using var signer = PackageSigningKey.Create();
-        var first = Write(File("1.mnvtpack"), files, Options(key: key, signer: signer));
-        var second = Write(File("2.mnvtpack"), files, Options(key: key, signer: signer));
+        var first = Write(File("1.brlspack"), files, Options(key: key, signer: signer));
+        var second = Write(File("2.brlspack"), files, Options(key: key, signer: signer));
 
         Assert.Equal(1, first.DuplicateFiles);
         Assert.Equal(first.HeaderSha256, second.HeaderSha256);
         // ECDSA signatures are randomized; everything before the signature is byte-identical.
-        var a = System.IO.File.ReadAllBytes(File("1.mnvtpack"));
-        var b = System.IO.File.ReadAllBytes(File("2.mnvtpack"));
+        var a = System.IO.File.ReadAllBytes(File("1.brlspack"));
+        var b = System.IO.File.ReadAllBytes(File("2.brlspack"));
         Assert.Equal(a.Length, b.Length);
         Assert.True(a.AsSpan(PackageFormat.HeaderSize, a.Length - PackageFormat.HeaderSize - 100).SequenceEqual(b.AsSpan(PackageFormat.HeaderSize, b.Length - PackageFormat.HeaderSize - 100)));
 
-        using var package = MnvtPackage.Open(File("1.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key)));
+        using var package = BrlsPackage.Open(File("1.brlspack"), new PackageOpenOptions(new PackageKeyRing(key)));
         Assert.True(package.TryGetEntry("Assets/Copy/big-copy.bin", out var copy) && copy.SharesChunks);
         Assert.Equal(files["Assets/Models/big.bin"].Data, ReadAll(package.OpenRead("Assets/Copy/big-copy.bin")));
     }
@@ -204,8 +204,8 @@ public sealed class PackageTests : IDisposable
     [Fact]
     public void PrecompressedFiles_AreStoredAsIs()
     {
-        Write(File("a.mnvtpack"), SampleFiles(), Options());
-        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+        Write(File("a.brlspack"), SampleFiles(), Options());
+        using var package = BrlsPackage.Open(File("a.brlspack"));
         Assert.True(package.TryGetEntry("Assets/Textures/noise.png", out var png));
         Assert.Equal(png.Length, png.StoredLength);
     }
@@ -213,7 +213,7 @@ public sealed class PackageTests : IDisposable
     [Fact]
     public void Writer_RefusesDuplicatePathsGuidsAndEscapingPaths()
     {
-        using var writer = new PackageWriter(File("a.mnvtpack"), Options());
+        using var writer = new PackageWriter(File("a.brlspack"), Options());
         var guid = Guid.NewGuid();
         writer.Add("Assets/a.txt", [1], guid);
         Assert.Throws<ArgumentException>(() => writer.Add("assets/A.TXT", [2]));
@@ -224,12 +224,12 @@ public sealed class PackageTests : IDisposable
     [Fact]
     public void IncompletePackage_IsRejected()
     {
-        using (var writer = new PackageWriter(File("a.mnvtpack"), Options()))
+        using (var writer = new PackageWriter(File("a.brlspack"), Options()))
         {
             writer.Add("a.txt", [1, 2, 3]);
         }
 
-        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"))).Error);
+        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"))).Error);
     }
 
     // ---- Keys -------------------------------------------------------------------------------------------------
@@ -238,19 +238,19 @@ public sealed class PackageTests : IDisposable
     public void EncryptedPackage_NeedsItsKey()
     {
         var key = PackageEncryptionKey.Create();
-        Write(File("a.mnvtpack"), SampleFiles(), Options(key: key));
+        Write(File("a.brlspack"), SampleFiles(), Options(key: key));
 
         Assert.Equal(PackageError.MissingKey, Open().Error);
         Assert.Equal(PackageError.MissingKey, Open(new PackageKeyRing(PackageEncryptionKey.Create())).Error);
-        var info = MnvtPackage.ReadInfo(File("a.mnvtpack")); // public part needs no key
+        var info = BrlsPackage.ReadInfo(File("a.brlspack")); // public part needs no key
         Assert.True(info.IsEncrypted);
         Assert.Equal(key.Id, info.KeyId);
         Assert.Equal("win-x64", info.Properties["target"]);
 
         // The index is not readable in the file: no path appears in plain text.
-        Assert.DoesNotContain("Assets/Models", Encoding.UTF8.GetString(System.IO.File.ReadAllBytes(File("a.mnvtpack"))), StringComparison.Ordinal);
+        Assert.DoesNotContain("Assets/Models", Encoding.UTF8.GetString(System.IO.File.ReadAllBytes(File("a.brlspack"))), StringComparison.Ordinal);
 
-        PackageException Open(PackageKeyRing? keys = null) => Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"), new PackageOpenOptions(keys)));
+        PackageException Open(PackageKeyRing? keys = null) => Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"), new PackageOpenOptions(keys)));
     }
 
     [Fact]
@@ -258,11 +258,11 @@ public sealed class PackageTests : IDisposable
     {
         var old = PackageEncryptionKey.Create();
         var current = PackageEncryptionKey.Create();
-        Write(File("old.mnvtpack"), SampleFiles(), Options(key: old));
-        Write(File("new.mnvtpack"), SampleFiles(), Options(key: current) with { PackageGuid = Guid.NewGuid() });
+        Write(File("old.brlspack"), SampleFiles(), Options(key: old));
+        Write(File("new.brlspack"), SampleFiles(), Options(key: current) with { PackageGuid = Guid.NewGuid() });
         var ring = new PackageKeyRing(current, old);
-        using var a = MnvtPackage.Open(File("old.mnvtpack"), new PackageOpenOptions(ring));
-        using var b = MnvtPackage.Open(File("new.mnvtpack"), new PackageOpenOptions(ring));
+        using var a = BrlsPackage.Open(File("old.brlspack"), new PackageOpenOptions(ring));
+        using var b = BrlsPackage.Open(File("new.brlspack"), new PackageOpenOptions(ring));
         Assert.Equal(old.Id, a.Info.KeyId);
         Assert.Equal(current.Id, b.Info.KeyId);
     }
@@ -272,10 +272,10 @@ public sealed class PackageTests : IDisposable
     {
         var key = PackageEncryptionKey.Create();
         var files = new Dictionary<string, (byte[], Guid)> { ["a.txt"] = (new byte[10_000], Guid.Empty) };
-        Write(File("1.mnvtpack"), files, Options(PackageCompression.None, key));
-        Write(File("2.mnvtpack"), files, Options(PackageCompression.None, key) with { PackageGuid = Guid.NewGuid() });
-        var a = System.IO.File.ReadAllBytes(File("1.mnvtpack")).AsSpan(PackageFormat.HeaderSize, 10_000).ToArray();
-        var b = System.IO.File.ReadAllBytes(File("2.mnvtpack")).AsSpan(PackageFormat.HeaderSize, 10_000).ToArray();
+        Write(File("1.brlspack"), files, Options(PackageCompression.None, key));
+        Write(File("2.brlspack"), files, Options(PackageCompression.None, key) with { PackageGuid = Guid.NewGuid() });
+        var a = System.IO.File.ReadAllBytes(File("1.brlspack")).AsSpan(PackageFormat.HeaderSize, 10_000).ToArray();
+        var b = System.IO.File.ReadAllBytes(File("2.brlspack")).AsSpan(PackageFormat.HeaderSize, 10_000).ToArray();
         Assert.NotEqual(a, b); // same plaintext, same master key, different packages: different ciphertext
         Assert.NotEqual(new byte[10_000], a);
     }
@@ -286,9 +286,9 @@ public sealed class PackageTests : IDisposable
     public void CorruptedChunk_IsDetected_OnReadAndByVerify()
     {
         var files = SampleFiles();
-        Write(File("a.mnvtpack"), files, Options());
+        Write(File("a.brlspack"), files, Options());
         FlipByte(PackageFormat.HeaderSize + 10);
-        using var package = MnvtPackage.Open(File("a.mnvtpack"));
+        using var package = BrlsPackage.Open(File("a.brlspack"));
         var first = package.Entries.First(e => e.Chunks > 0).Path;
         var error = Assert.Throws<PackageException>(() => ReadAll(package.OpenRead(first)));
         Assert.Equal(PackageError.IntegrityFailure, error.Error);
@@ -301,57 +301,57 @@ public sealed class PackageTests : IDisposable
     public void ModifiedEncryptedChunk_FailsAuthentication_EvenWithAMatchingHash()
     {
         var key = PackageEncryptionKey.Create();
-        Write(File("a.mnvtpack"), SampleFiles(), Options(key: key));
-        using (var package = MnvtPackage.Open(File("a.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key))))
+        Write(File("a.brlspack"), SampleFiles(), Options(key: key));
+        using (var package = BrlsPackage.Open(File("a.brlspack"), new PackageOpenOptions(new PackageKeyRing(key))))
         {
             Assert.True(package.Verify().Succeeded);
         }
 
         // Swap two ciphertext chunks: the attacker cannot recompute hashes inside the encrypted index, so even a
         // perfectly placed swap of valid ciphertext fails.
-        var bytes = System.IO.File.ReadAllBytes(File("a.mnvtpack"));
+        var bytes = System.IO.File.ReadAllBytes(File("a.brlspack"));
         var first = bytes.AsSpan(PackageFormat.HeaderSize, 100).ToArray();
         bytes.AsSpan(PackageFormat.HeaderSize + 100, 100).CopyTo(bytes.AsSpan(PackageFormat.HeaderSize));
         first.CopyTo(bytes, PackageFormat.HeaderSize + 100);
-        System.IO.File.WriteAllBytes(File("a.mnvtpack"), bytes);
-        using var tampered = MnvtPackage.Open(File("a.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key)));
+        System.IO.File.WriteAllBytes(File("a.brlspack"), bytes);
+        using var tampered = BrlsPackage.Open(File("a.brlspack"), new PackageOpenOptions(new PackageKeyRing(key)));
         Assert.False(tampered.Verify().Succeeded);
     }
 
     [Fact]
     public void CorruptedHeader_IsDetected()
     {
-        Write(File("a.mnvtpack"), SampleFiles(), Options());
+        Write(File("a.brlspack"), SampleFiles(), Options());
         FlipByte(PackageFormat.OffPackageGuid);
-        Assert.Equal(PackageError.IntegrityFailure, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"))).Error);
+        Assert.Equal(PackageError.IntegrityFailure, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"))).Error);
     }
 
     [Fact]
     public void NotAPackage_AndUnsupportedVersions_AreRefused()
     {
-        System.IO.File.WriteAllText(File("x.mnvtpack"), "PK\u0003\u0004 this is a zip");
-        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("x.mnvtpack"))).Error);
+        System.IO.File.WriteAllText(File("x.brlspack"), "PK\u0003\u0004 this is a zip");
+        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("x.brlspack"))).Error);
 
-        Write(File("a.mnvtpack"), SampleFiles(), Options());
+        Write(File("a.brlspack"), SampleFiles(), Options());
         Patch(PackageFormat.OffMajor, [2, 0], rehashHeader: true);
-        Assert.Equal(PackageError.UnsupportedVersion, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"))).Error);
+        Assert.Equal(PackageError.UnsupportedVersion, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"))).Error);
     }
 
     [Fact]
     public void InvalidOffsets_AreRefused()
     {
-        Write(File("a.mnvtpack"), SampleFiles(), Options());
+        Write(File("a.brlspack"), SampleFiles(), Options());
         Patch(PackageFormat.OffIndexOffset, BitConverter.GetBytes(long.MaxValue - 5), rehashHeader: true);
-        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"))).Error);
+        Assert.Equal(PackageError.Malformed, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"))).Error);
     }
 
     [Fact]
     public void ModifiedIndexAuthenticationTag_IsRejected()
     {
         var key = PackageEncryptionKey.Create();
-        Write(File("a.mnvtpack"), SampleFiles(), Options(key: key));
+        Write(File("a.brlspack"), SampleFiles(), Options(key: key));
         Patch(PackageFormat.OffIndexTag, [0xAA], rehashHeader: true);
-        Assert.Equal(PackageError.WrongKey, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"), new PackageOpenOptions(new PackageKeyRing(key)))).Error);
+        Assert.Equal(PackageError.WrongKey, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"), new PackageOpenOptions(new PackageKeyRing(key)))).Error);
     }
 
     // ---- Signatures -----------------------------------------------------------------------------------------
@@ -361,19 +361,19 @@ public sealed class PackageTests : IDisposable
     {
         using var signer = PackageSigningKey.Create();
         using var stranger = PackageSigningKey.Create();
-        Write(File("signed.mnvtpack"), SampleFiles(), Options(signer: signer));
-        Write(File("unsigned.mnvtpack"), SampleFiles(), Options());
+        Write(File("signed.brlspack"), SampleFiles(), Options(signer: signer));
+        Write(File("unsigned.brlspack"), SampleFiles(), Options());
         var policy = new PackageOpenOptions(TrustedSigners: [signer.PublicKey], RequireSignature: true);
 
-        using (var ok = MnvtPackage.Open(File("signed.mnvtpack"), policy))
+        using (var ok = BrlsPackage.Open(File("signed.brlspack"), policy))
         {
             Assert.Equal(PackageSignatureStatus.Trusted, ok.Signature);
             Assert.Equal(signer.PublicKey.Id, ok.Info.SignerId);
         }
 
-        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("unsigned.mnvtpack"), policy)).Error);
-        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("signed.mnvtpack"), policy with { TrustedSigners = [stranger.PublicKey] })).Error);
-        using var lenient = MnvtPackage.Open(File("signed.mnvtpack"), new PackageOpenOptions(TrustedSigners: [stranger.PublicKey]));
+        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("unsigned.brlspack"), policy)).Error);
+        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("signed.brlspack"), policy with { TrustedSigners = [stranger.PublicKey] })).Error);
+        using var lenient = BrlsPackage.Open(File("signed.brlspack"), new PackageOpenOptions(TrustedSigners: [stranger.PublicKey]));
         Assert.Equal(PackageSignatureStatus.UnknownSigner, lenient.Signature);
     }
 
@@ -381,18 +381,18 @@ public sealed class PackageTests : IDisposable
     public void ModifiedSignedPackage_FailsItsSignature_EvenWithRecomputedHashes()
     {
         using var signer = PackageSigningKey.Create();
-        Write(File("a.mnvtpack"), SampleFiles(), Options(signer: signer));
+        Write(File("a.brlspack"), SampleFiles(), Options(signer: signer));
 
         // Change the build id and fix up the header hash, as an attacker without the private key can.
         Patch(PackageFormat.OffBuildId, [0x42], rehashHeader: true);
         var policy = new PackageOpenOptions(TrustedSigners: [signer.PublicKey], RequireSignature: true);
-        Assert.Equal(PackageError.InvalidSignature, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"), policy)).Error);
+        Assert.Equal(PackageError.InvalidSignature, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"), policy)).Error);
 
         // Stripping the signature does not help either.
-        Write(File("a.mnvtpack"), SampleFiles(), Options(signer: signer));
+        Write(File("a.brlspack"), SampleFiles(), Options(signer: signer));
         Patch(PackageFormat.OffFlags, BitConverter.GetBytes(0u), rehashHeader: false);
         Patch(PackageFormat.OffSignatureOffset, new byte[12], rehashHeader: true);
-        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => MnvtPackage.Open(File("a.mnvtpack"), policy)).Error);
+        Assert.Equal(PackageError.UntrustedSignature, Assert.Throws<PackageException>(() => BrlsPackage.Open(File("a.brlspack"), policy)).Error);
     }
 
     [Fact]
@@ -415,8 +415,8 @@ public sealed class PackageTests : IDisposable
     {
         var files = SampleFiles();
         files.Remove("Assets/Models/big.bin");
-        Write(File("good.mnvtpack"), files, Options(PackageCompression.Fast));
-        var good = System.IO.File.ReadAllBytes(File("good.mnvtpack"));
+        Write(File("good.brlspack"), files, Options(PackageCompression.Fast));
+        var good = System.IO.File.ReadAllBytes(File("good.brlspack"));
         var indexOffset = (int)BitConverter.ToInt64(good, PackageFormat.OffIndexOffset);
         var indexLength = BitConverter.ToInt32(good, PackageFormat.OffIndexStoredLength);
         var random = new Random(1234);
@@ -432,10 +432,10 @@ public sealed class PackageTests : IDisposable
             // Fix up the hashes so the parser, not the hash check, sees the damage.
             SHA256.HashData(bytes.AsSpan(indexOffset, indexLength)).CopyTo(bytes, PackageFormat.OffIndexHash);
             SHA256.HashData(bytes.AsSpan(0, PackageFormat.SignedHeaderSize)).CopyTo(bytes, PackageFormat.OffHeaderHash);
-            System.IO.File.WriteAllBytes(File("fuzz.mnvtpack"), bytes);
+            System.IO.File.WriteAllBytes(File("fuzz.brlspack"), bytes);
             try
             {
-                using var package = MnvtPackage.Open(File("fuzz.mnvtpack"));
+                using var package = BrlsPackage.Open(File("fuzz.brlspack"));
                 opened++;
                 foreach (var entry in package.Entries)
                 {
@@ -466,17 +466,17 @@ public sealed class PackageTests : IDisposable
         }
     }
 
-    private void FlipByte(long offset) => Patch(offset, [(byte)(System.IO.File.ReadAllBytes(File("a.mnvtpack"))[offset] ^ 0xFF)], rehashHeader: false);
+    private void FlipByte(long offset) => Patch(offset, [(byte)(System.IO.File.ReadAllBytes(File("a.brlspack"))[offset] ^ 0xFF)], rehashHeader: false);
 
     private void Patch(long offset, byte[] data, bool rehashHeader)
     {
-        var bytes = System.IO.File.ReadAllBytes(File("a.mnvtpack"));
+        var bytes = System.IO.File.ReadAllBytes(File("a.brlspack"));
         data.CopyTo(bytes, offset);
         if (rehashHeader)
         {
             SHA256.HashData(bytes.AsSpan(0, PackageFormat.SignedHeaderSize)).CopyTo(bytes, PackageFormat.OffHeaderHash);
         }
 
-        System.IO.File.WriteAllBytes(File("a.mnvtpack"), bytes);
+        System.IO.File.WriteAllBytes(File("a.brlspack"), bytes);
     }
 }

@@ -43,10 +43,10 @@ public static class WebExport
 
     public static bool IsWeb(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;
 
-    /// <summary>MNVB125: modules of the game that a browser cannot run.</summary>
+    /// <summary>BRLB125: modules of the game that a browser cannot run.</summary>
     public static IEnumerable<BuildDiagnostic> CheckModules(ModuleResolution resolution) =>
         (resolution ?? throw new ArgumentNullException(nameof(resolution))).Modules.Where(m => UnsupportedModules.ContainsKey(m.Id))
-            .Select(m => BuildDiagnostic.Error("MNVB125", $"Module '{m.Id}' is not available in browser builds: {UnsupportedModules[m.Id]}. Turn it off in the project's modules, or build for win-x64."));
+            .Select(m => BuildDiagnostic.Error("BRLB125", $"Module '{m.Id}' is not available in browser builds: {UnsupportedModules[m.Id]}. Turn it off in the project's modules, or build for win-x64."));
 
     /// <summary>Publishes the browser host (with the game's bootstrap) and copies its site into <paramref name="packageDirectory"/>.</summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishHostAsync(string engineRoot, BuildProfile profile, string executableName, PackageVerificationKey verificationKey,
@@ -57,7 +57,7 @@ public static class WebExport
         var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.WebHost", "Borealise.Engine.WebHost.csproj");
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("MNVB401", $"Browser host project not found (browser builds need the engine's sources): {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found (browser builds need the engine's sources): {hostProject}")];
         }
 
         var publish = Path.Combine(workDirectory, "WebHost");
@@ -71,9 +71,9 @@ public static class WebExport
             "publish", hostProject, "-c", profile.Configuration, "-o", publish,
             "--artifacts-path", Path.Combine(workDirectory, "artifacts-web"),
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
-            $"-p:MnvtGameName={executableName}",
-            $"-p:MnvtVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
-            $"-p:MnvtBootstrap={bootstrap}",
+            $"-p:BrlsGameName={executableName}",
+            $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
+            $"-p:BrlsBootstrap={bootstrap}",
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
         if (profile.Configuration == "Release")
@@ -94,13 +94,13 @@ public static class WebExport
         var result = await DotnetCli.RunAsync(arguments, engineRoot, TimeSpan.FromMinutes(20), cancellationToken).ConfigureAwait(false);
         if (result.StartError is { } error)
         {
-            return [BuildDiagnostic.Error("MNVB402", error)];
+            return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
         }
 
         if (!diagnostics.HasErrors())
@@ -119,7 +119,7 @@ public static class WebExport
 
     /// <summary>
     /// Copies the game's own site files, <c>Web/</c> in the project (a 404.html, robots.txt, icons), to the site's root
-    /// beside the host's. MNVB523: one would replace a file of the host's (index.html, the script, <c>_framework/</c>).
+    /// beside the host's. BRLB523: one would replace a file of the host's (index.html, the script, <c>_framework/</c>).
     /// </summary>
     public static void CopyGameSite(string projectDirectory, string packageDirectory, List<BuildDiagnostic> diagnostics)
     {
@@ -136,7 +136,7 @@ public static class WebExport
             var target = Path.Combine(packageDirectory, relative);
             if (File.Exists(target))
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB523", $"Web/{relative.Replace('\\', '/')} would replace the browser host's own file; rename it.", file));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB523", $"Web/{relative.Replace('\\', '/')} would replace the browser host's own file; rename it.", file));
                 continue;
             }
 
@@ -145,7 +145,7 @@ public static class WebExport
         }
     }
 
-    /// <summary>MNVB521: the site is incomplete; MNVB522: it carries desktop-only or native engine code.</summary>
+    /// <summary>BRLB521: the site is incomplete; BRLB522: it carries desktop-only or native engine code.</summary>
     public static void ValidateSite(string gameDirectory, List<BuildDiagnostic> diagnostics)
     {
         ArgumentNullException.ThrowIfNull(diagnostics);
@@ -153,13 +153,13 @@ public static class WebExport
         {
             if (!File.Exists(Path.Combine(gameDirectory, required)))
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB521", $"The browser build has no {required}.", gameDirectory));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB521", $"The browser build has no {required}.", gameDirectory));
             }
         }
 
-        if (!Directory.Exists(gameDirectory) || Directory.GetFiles(gameDirectory, "mnvt.*.js").Length != 1)
+        if (!Directory.Exists(gameDirectory) || Directory.GetFiles(gameDirectory, "brls.*.js").Length != 1)
         {
-            diagnostics.Add(BuildDiagnostic.Error("MNVB521", "The browser build needs exactly one mnvt.<hash>.js, the page's script.", gameDirectory));
+            diagnostics.Add(BuildDiagnostic.Error("BRLB521", "The browser build needs exactly one brls.<hash>.js, the page's script.", gameDirectory));
         }
 
         var framework = Path.Combine(gameDirectory, "_framework");
@@ -168,7 +168,7 @@ public static class WebExport
             var name = Path.GetFileName(file);
             if (ForbiddenAssemblies.Any(a => name.StartsWith(a + ".", StringComparison.OrdinalIgnoreCase)))
             {
-                diagnostics.Add(BuildDiagnostic.Error("MNVB522", $"A browser build cannot use {name}: it is desktop-only or native code.", Path.GetRelativePath(gameDirectory, file)));
+                diagnostics.Add(BuildDiagnostic.Error("BRLB522", $"A browser build cannot use {name}: it is desktop-only or native code.", Path.GetRelativePath(gameDirectory, file)));
             }
         }
     }

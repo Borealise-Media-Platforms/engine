@@ -329,7 +329,7 @@
           "id": "b0000000-0000-0000-0000-000000000008",
           "enabled": true,
           "data": {
-            "url": "mnvt://game/index.html",
+            "url": "brls://game/index.html",
             "pageWidth": 1280,
             "pageHeight": 720,
             "frameRate": 60,
@@ -383,7 +383,7 @@
           "id": "b0000000-0000-0000-0000-000000000011",
           "enabled": true,
           "data": {
-            "url": "mnvt://game/index.html",
+            "url": "brls://game/index.html",
             "pageWidth": 512,
             "pageHeight": 512,
             "frameRate": 30,

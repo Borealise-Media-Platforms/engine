@@ -10,7 +10,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// State of <c>.mnvts</c> scripts in Play Mode: where execution stopped (with call stack and locals), globals, mission
+/// State of <c>.brlss</c> scripts in Play Mode: where execution stopped (with call stack and locals), globals, mission
 /// and objective states, and live coroutines. F5 continues, F10 steps. Breakpoints are set by clicking lines in a script
 /// asset's inspector.
 /// </summary>

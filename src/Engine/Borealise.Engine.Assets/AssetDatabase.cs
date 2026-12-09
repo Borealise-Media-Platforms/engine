@@ -21,7 +21,7 @@ namespace Borealise.Engine.Assets;
 /// results in <c>Library/AssetDatabase.json</c>. Read-only mode never writes and only reads metas. Packaged mode
 /// (exported games) reads the index and the asset data from the game's packages.
 /// <para>
-/// Asset data is always read through a virtual file system (<see cref="Content"/>): the game's mounted <c>.mnvtpack</c>
+/// Asset data is always read through a virtual file system (<see cref="Content"/>): the game's mounted <c>.brlspack</c>
 /// packages in exported games; in development, the project's Assets folder mounted at <c>Assets/</c> and its imported
 /// artifacts at <c>Artifacts/</c>. Importing, metas and the cache are editing work and use the project folder directly.
 /// </para>
@@ -151,7 +151,7 @@ public sealed class AssetDatabase : IAssetLookup
         return _content.FileExists(entry) ? ReadContent(entry) : null;
     }
 
-    /// <summary>Packaged mode: the asset index and data come from <paramref name="content"/>, the game's mounted packages (written by <c>mnvt build</c>).</summary>
+    /// <summary>Packaged mode: the asset index and data come from <paramref name="content"/>, the game's mounted packages (written by <c>brls build</c>).</summary>
     /// <exception cref="InvalidDataException">The index is missing, damaged or from a newer engine.</exception>
     public static AssetDatabase OpenPackaged(IVirtualFileSystem content)
     {
@@ -302,7 +302,7 @@ public sealed class AssetDatabase : IAssetLookup
     }
 
     /// <summary>Package entry with the build-time compiled form of an asset (e.g. script bytecode).</summary>
-    public static string CompiledEntry(Guid guid) => $"Bytecode/{guid:D}.mnvtb";
+    public static string CompiledEntry(Guid guid) => $"Bytecode/{guid:D}.brlsb";
 
     /// <summary>The asset's build-time compiled form in exported games; null in development (compile the source).</summary>
     /// <exception cref="FileNotFoundException">Packaged game without a compiled form of this asset.</exception>
@@ -1105,7 +1105,7 @@ public sealed class AssetDatabase : IAssetLookup
             var cache = JObject.Parse(File.ReadAllText(_cachePath));
             if (cache.Value<int?>("schemaVersion") == CacheSchemaVersion && cache["assets"] is JArray assets)
             {
-                _records = assets.ToObject<List<AssetRecord>>(MnvtJson.CreateSerializer())!.ToDictionary(r => r.Guid);
+                _records = assets.ToObject<List<AssetRecord>>(BrlsJson.CreateSerializer())!.ToDictionary(r => r.Guid);
             }
         }
         catch (Exception ex) when (ex is JsonException or IOException or ArgumentException)
@@ -1127,7 +1127,7 @@ public sealed class AssetDatabase : IAssetLookup
         var cache = new JObject
         {
             ["schemaVersion"] = CacheSchemaVersion,
-            ["assets"] = JArray.FromObject(_records.Values.OrderBy(r => r.Path, StringComparer.Ordinal), MnvtJson.CreateSerializer()),
+            ["assets"] = JArray.FromObject(_records.Values.OrderBy(r => r.Path, StringComparer.Ordinal), BrlsJson.CreateSerializer()),
         };
         File.WriteAllText(_cachePath, cache.ToString(Formatting.Indented));
     }

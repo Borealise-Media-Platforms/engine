@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class ScriptDocumentTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-docs-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-docs-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -20,16 +20,16 @@ public sealed class ScriptDocumentTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
-        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.mnvt"), """{ "schemaVersion": 2, "gameObjects": [] }""");
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"), """{ "schemaVersion": 2, "gameObjects": [] }""");
         File.WriteAllText(Path.Combine(_root, "Scripts", "Game.Scripts.csproj"), "<Project />");
-        File.WriteAllText(Path.Combine(_root, "My Game.mnvtproj"), """{ "schemaVersion": 1, "name": "My Game", "startupScene": "Scenes/Main.mnvt", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
+        File.WriteAllText(Path.Combine(_root, "My Game.brlsproj"), """{ "schemaVersion": 1, "name": "My Game", "startupScene": "Scenes/Main.brls", "scripts": { "project": "Scripts/Game.Scripts.csproj" } }""");
         return GameProject.Load(_root);
     }
 
     [Fact]
     public void Editing_TracksUnsavedChanges_AndSavingWritesTheFile()
     {
-        var path = Path.Combine(_root, "a.mnvts");
+        var path = Path.Combine(_root, "a.brlss");
         File.WriteAllText(path, "on start {\r\n    log(\"hi\")\r\n}\r\n");
         var document = ScriptDocument.Open(path);
         Assert.Equal(ScriptKind.Mission, document.Kind);
@@ -66,7 +66,7 @@ public sealed class ScriptDocumentTests : IDisposable
     [Fact]
     public void MissionDocuments_AreCheckedLive()
     {
-        var path = Path.Combine(_root, "c.mnvts");
+        var path = Path.Combine(_root, "c.brlss");
         File.WriteAllText(path, "on start { log(\"ok\") }");
         var document = ScriptDocument.Open(path);
         Assert.Empty(document.Check());
@@ -92,7 +92,7 @@ public sealed class ScriptDocumentTests : IDisposable
         var mission = ScriptTemplates.CreateMission(project, "FindTheKey");
         var source = File.ReadAllText(mission);
         Assert.Contains("mission \"find_the_key\"", source, StringComparison.Ordinal);
-        Assert.True(ScriptCompiler.Compile(source, "FindTheKey.mnvts", new CompileOptions { Api = StandardApi.All }).Succeeded);
+        Assert.True(ScriptCompiler.Compile(source, "FindTheKey.brlss", new CompileOptions { Api = StandardApi.All }).Succeeded);
 
         Assert.Throws<IOException>(() => ScriptTemplates.CreateComponent(project, "Enemy"));
         Assert.Throws<ArgumentException>(() => ScriptTemplates.CreateComponent(project, "2Bad"));
@@ -104,8 +104,8 @@ public sealed class ScriptDocumentTests : IDisposable
     {
         var project = NewProject();
         var session = new EditorSession(project, Build.EngineModuleSet.CreateRegistry());
-        session.OpenScene("Scenes/Main.mnvt");
-        var script = session.Assets.WriteText("Logic.mnvts", "var level = 1; var seen = 0; on start { seen = level }");
+        session.OpenScene("Scenes/Main.brls");
+        var script = session.Assets.WriteText("Logic.brlss", "var level = 1; var seen = 0; on start { seen = level }");
         session.Scene.CreateGameObject("Logic").AddComponent<MissionRunner>().Script = new AssetRef(script);
         var play = new PlayModeController(session, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
         play.Play();

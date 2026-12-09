@@ -51,9 +51,9 @@ public sealed class SyntaxHighlighterTests
     }
 
     [Fact]
-    public void Mnvts_UsesItsOwnKeywords_AndColoursNamespacesAsTypes()
+    public void Brlss_UsesItsOwnKeywords_AndColoursNamespacesAsTypes()
     {
-        var code = SyntaxHighlighter.Highlight("mission intro {\n  on start { wait 2; audio.play(\"Door\") } // go\n}", ScriptLanguage.Mnvts);
+        var code = SyntaxHighlighter.Highlight("mission intro {\n  on start { wait 2; audio.play(\"Door\") } // go\n}", ScriptLanguage.Brlss);
         Assert.Equal([("mission", TokenClass.Keyword), ("intro", TokenClass.Variable)], Tokens(code, 0));
         Assert.Equal(
             [("on", TokenClass.Keyword), ("start", TokenClass.Variable), ("wait", TokenClass.Control), ("2", TokenClass.Number), ("audio", TokenClass.Type), ("play", TokenClass.Function), ("\"Door\"", TokenClass.String), ("// go", TokenClass.Comment)],
@@ -72,7 +72,7 @@ public sealed class SyntaxHighlighterTests
         }
 
         Assert.Equal("int a = 1; // x", code.Line(0)); // \r is not part of the line
-        Assert.Equal(ScriptLanguage.Mnvts, SyntaxHighlighter.LanguageOf("Missions/intro.MNVTS"));
+        Assert.Equal(ScriptLanguage.Brlss, SyntaxHighlighter.LanguageOf("Missions/intro.BRLSS"));
         Assert.Null(SyntaxHighlighter.LanguageOf("readme.txt"));
     }
 }
@@ -82,7 +82,7 @@ public sealed class ExternalEditorTests
     [Fact]
     public void VisualStudioCode_OpensTheProjectFolder_AtTheFileAndLine()
     {
-        var code = Path.Combine(Path.GetTempPath(), "mnvt-test-code-" + Guid.NewGuid().ToString("N") + ".exe");
+        var code = Path.Combine(Path.GetTempPath(), "brls-test-code-" + Guid.NewGuid().ToString("N") + ".exe");
         File.WriteAllBytes(code, []);
         try
         {
@@ -103,9 +103,9 @@ public sealed class ExternalEditorTests
     public void CustomEditors_GetTheirArgumentTemplateFilledIn()
     {
         var preferences = new EditorPreferences { ExternalEditor = ExternalEditorKind.Custom, CustomEditorPath = @"C:\Tools\npp.exe", CustomEditorArguments = "\"{file}\" -n{line} -c{column} -project \"{project}\"" };
-        var start = ExternalEditor.Command(preferences, @"C:\Game\Missions\a.mnvts", 3, 0, @"C:\Game");
+        var start = ExternalEditor.Command(preferences, @"C:\Game\Missions\a.brlss", 3, 0, @"C:\Game");
         Assert.Equal(@"C:\Tools\npp.exe", start.FileName);
-        Assert.Equal("\"C:\\Game\\Missions\\a.mnvts\" -n3 -c1 -project \"C:\\Game\"", start.Arguments); // columns below 1 become 1
+        Assert.Equal("\"C:\\Game\\Missions\\a.brlss\" -n3 -c1 -project \"C:\\Game\"", start.Arguments); // columns below 1 become 1
         Assert.Throws<InvalidOperationException>(() => ExternalEditor.Command(new EditorPreferences { ExternalEditor = ExternalEditorKind.Custom }, "a.cs", 1, 1, "C:\\Game"));
         Assert.True(ExternalEditor.Command(new EditorPreferences(), "a.cs", 1, 1, "C:\\Game").UseShellExecute); // the system default
     }
@@ -113,7 +113,7 @@ public sealed class ExternalEditorTests
     [Fact]
     public void Preferences_RoundTrip_AndADamagedFileGivesDefaults()
     {
-        var file = Path.Combine(Path.GetTempPath(), "mnvt-test-prefs-" + Guid.NewGuid().ToString("N"), "editor-preferences.json");
+        var file = Path.Combine(Path.GetTempPath(), "brls-test-prefs-" + Guid.NewGuid().ToString("N"), "editor-preferences.json");
         try
         {
             new EditorPreferences { ExternalEditor = ExternalEditorKind.VisualStudioCode, OpenScriptsExternally = true, VisualStudioCodePath = @"D:\Code\Code.exe" }.Save(file);

@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Build;
 
-/// <summary>What a build report is made from. <see cref="PackageDirectory"/> is null for <c>mnvt build analyze</c>.</summary>
+/// <summary>What a build report is made from. <see cref="PackageDirectory"/> is null for <c>brls build analyze</c>.</summary>
 public sealed record BuildReportInput(GameProject Project, BuildProfile Profile, ContentResult Content, bool DevTools, IReadOnlyList<BuildDiagnostic> Diagnostics)
 {
     /// <summary>The staged or exported game; null when nothing was packaged (analysis).</summary>
@@ -33,7 +33,7 @@ public sealed record BuildReportInput(GameProject Project, BuildProfile Profile,
 /// <c>build-report.json</c>: what a game contains and why. Modules with their reasons and evidence, assemblies, native
 /// libraries, shaders and assets with sizes and owning modules, what was left out and why, the dynamic dependencies the
 /// analysis could not see, sizes per part, and the build's diagnostics. Written next to the package
-/// (<c>&lt;output&gt;.build-report.json</c>, outside the game folder) and printed by <c>mnvt build analyze</c>.
+/// (<c>&lt;output&gt;.build-report.json</c>, outside the game folder) and printed by <c>brls build analyze</c>.
 /// </summary>
 public static class BuildReport
 {
@@ -82,7 +82,7 @@ public static class BuildReport
             ["browser"] = resolution.Modules.Any(m => m.Id == "browser")
                 ? new JObject
                 {
-                    ["host"] = "MNVTBrowserHost.exe",
+                    ["host"] = "BRLSBrowserHost.exe",
                     ["chromium"] = GamePackager.ChromiumFolder,
                     ["engine"] = "Chromium via CEF and CefSharp.OffScreen (out of process; the host runs on CoreCLR from Dependencies/Runtime, also in AOT games)",
                     ["rendering"] = "CPU off-screen rendering: dirty rectangles through shared memory into textures; no GPU zero-copy",

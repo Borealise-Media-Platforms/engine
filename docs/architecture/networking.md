@@ -182,7 +182,7 @@ rate) measures every tick, network pump included; it is a snapshot safe to read 
 
 Two ways to run a server as its own process, outside the editor:
 
-- **Run the game's own scene headlessly:** `mnvt server <project> [--port N] [--tick-rate N]` loads the project's
+- **Run the game's own scene headlessly:** `brls server <project> [--port N] [--tick-rate N]` loads the project's
   content and C# code, simulates its startup scene — physics, scripts, everything — with no window, graphics device or
   audio, and hosts a `NetworkServer` (adding one if the scene has none). This is the dedicated server for a game built
   on the engine ([`DedicatedServerHost`](../../src/Tooling/Borealise.Engine.Build/DedicatedServerHost.cs)).

@@ -110,12 +110,12 @@ public sealed class VersionResolverTests
         var info = VersionResolver.Resolve(archive.Request());
         Assert.Equal(0, info.Patch);
         Assert.EndsWith("+source.unknown", info.InformationalVersion, StringComparison.Ordinal); // never presented as a revision
-        Assert.Equal(17, VersionResolver.Resolve(archive.Request(false, ("MNVT_PATCH", "17"))).Patch);
+        Assert.Equal(17, VersionResolver.Resolve(archive.Request(false, ("BRLS_PATCH", "17"))).Patch);
 
         File.WriteAllText(Path.Combine(archive.Root, "eng", "version.json"), """{ "major": 1, "missingGit": "Error" }""");
         var ex = Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(archive.Request()));
-        Assert.Contains("MNVT_PATCH", ex.Message, StringComparison.Ordinal);
-        Assert.Equal(17, VersionResolver.Resolve(archive.Request(false, ("MNVT_PATCH", "17"))).Patch);
+        Assert.Contains("BRLS_PATCH", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(17, VersionResolver.Resolve(archive.Request(false, ("BRLS_PATCH", "17"))).Patch);
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class VersionResolverTests
                 start.ArgumentList.Add(a);
             }
 
-            start.Environment["MNVT_BUILD_STATE_DIR"] = repo.State;
+            start.Environment["BRLS_BUILD_STATE_DIR"] = repo.State;
             using var process = System.Diagnostics.Process.Start(start)!;
             var error = process.StandardError.ReadToEnd();
             process.StandardOutput.ReadToEnd();
@@ -210,37 +210,37 @@ public sealed class VersionResolverTests
     public void CiOverrides_ReplaceTheCounter_AndAreValidated()
     {
         using var repo = new TestRepository(commits: 3);
-        var ci = VersionResolver.Resolve(repo.Request(true, ("MNVT_BUILD_NUMBER", "812"), ("GITHUB_ACTIONS", "true"), ("GITHUB_RUN_ID", "99"), ("MNVT_CHANNEL", "nightly"), ("GITHUB_TOKEN", "secret")));
+        var ci = VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_NUMBER", "812"), ("GITHUB_ACTIONS", "true"), ("GITHUB_RUN_ID", "99"), ("BRLS_CHANNEL", "nightly"), ("GITHUB_TOKEN", "secret")));
         Assert.Equal(("1.1411.3.812-nightly", "ci"), (ci.Version, ci.BuildNumberSource));
         Assert.Equal(new CiInfo("github-actions", "99.1"), ci.Ci);
         Assert.DoesNotContain("secret", ci.ToJson().ToString(), StringComparison.Ordinal); // only the provider and run id are recorded
         Assert.False(File.Exists(Path.Combine(repo.State, BuildCounter.StateFile)));
 
-        var release = VersionResolver.Resolve(repo.Request(true, ("MNVT_VERSION", "1.0301.140.4"), ("MNVT_CHANNEL", "release")));
+        var release = VersionResolver.Resolve(repo.Request(true, ("BRLS_VERSION", "1.0301.140.4"), ("BRLS_CHANNEL", "release")));
         Assert.Equal(("1.0301.140.4", "1.301.140.4", "override"), (release.Version, release.FileVersion, release.BuildNumberSource));
-        Assert.Equal("1.0301.140.4-beta.1", VersionResolver.Resolve(repo.Request(true, ("MNVT_VERSION", "1.301.140.4"), ("MNVT_PRERELEASE", "beta.1"))).Version);
+        Assert.Equal("1.0301.140.4-beta.1", VersionResolver.Resolve(repo.Request(true, ("BRLS_VERSION", "1.301.140.4"), ("BRLS_PRERELEASE", "beta.1"))).Version);
 
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_BUILD_NUMBER", "0"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_BUILD_NUMBER", "70000"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_VERSION", "1.3102.1.1"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_VERSION", "1.1411.1"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_CHANNEL", "alpha"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_BUILD_ID", "not-a-guid"))));
-        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_BUILD_TIMESTAMP", "yesterday"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_NUMBER", "0"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_NUMBER", "70000"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_VERSION", "1.3102.1.1"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_VERSION", "1.1411.1"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_CHANNEL", "alpha"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_ID", "not-a-guid"))));
+        Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_TIMESTAMP", "yesterday"))));
     }
 
     [Fact]
     public void ReproducibleBuilds_NeedFixedInputs_AndGiveTheSameIdentity()
     {
         using var repo = new TestRepository(commits: 3);
-        (string, string)[] fixedInputs = [("MNVT_REPRODUCIBLE", "true"), ("MNVT_BUILD_NUMBER", "7"), ("SOURCE_DATE_EPOCH", "1798977600")]; // 2027-01-03 12:00 UTC
+        (string, string)[] fixedInputs = [("BRLS_REPRODUCIBLE", "true"), ("BRLS_BUILD_NUMBER", "7"), ("SOURCE_DATE_EPOCH", "1798977600")]; // 2027-01-03 12:00 UTC
         var a = VersionResolver.Resolve(repo.Request(true, fixedInputs) with { Now = DateTimeOffset.UtcNow });
         var b = VersionResolver.Resolve(repo.Request(true, fixedInputs) with { Now = DateTimeOffset.UtcNow.AddHours(3) });
         Assert.Equal("1.0301.3.7-dev", a.Version); // MINOR follows the fixed time
         Assert.Equal(a.ToJson().ToString(), b.ToJson().ToString());
         Assert.True(a.Reproducible);
 
-        Assert.Contains("MNVT_BUILD_TIMESTAMP", Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_REPRODUCIBLE", "1"), ("MNVT_BUILD_NUMBER", "7")))).Message, StringComparison.Ordinal);
-        Assert.Contains("MNVT_BUILD_NUMBER", Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("MNVT_REPRODUCIBLE", "1"), ("SOURCE_DATE_EPOCH", "1798977600")))).Message, StringComparison.Ordinal);
+        Assert.Contains("BRLS_BUILD_TIMESTAMP", Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_REPRODUCIBLE", "1"), ("BRLS_BUILD_NUMBER", "7")))).Message, StringComparison.Ordinal);
+        Assert.Contains("BRLS_BUILD_NUMBER", Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_REPRODUCIBLE", "1"), ("SOURCE_DATE_EPOCH", "1798977600")))).Message, StringComparison.Ordinal);
     }
 }

@@ -63,7 +63,7 @@ public enum ChunkCodec : byte
 }
 
 /// <summary>
-/// Binary layout constants of the <c>.mnvtpack</c> format, version 1.0, little-endian throughout. The full specification
+/// Binary layout constants of the <c>.brlspack</c> format, version 1.0, little-endian throughout. The full specification
 /// is in docs/architecture/virtual-filesystem.md. Layout:
 /// <code>
 /// [header 320 B] [chunk data ...] [info block] [index block] [signature block]
@@ -71,7 +71,7 @@ public enum ChunkCodec : byte
 /// </summary>
 internal static class PackageFormat
 {
-    public static ReadOnlySpan<byte> Magic => "MNVTPACK"u8;
+    public static ReadOnlySpan<byte> Magic => "BRLSPACK"u8;
 
     public const ushort MajorVersion = 1;
     public const ushort MinorVersion = 0;

@@ -9,7 +9,7 @@ namespace Borealise.Engine.Assets.Models.Tests;
 /// <summary>Blend shapes (morph targets) from glTF and FBX, and their weight animations.</summary>
 public sealed class BlendShapeImportTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-blendshapes-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-blendshapes-").FullName;
 
     public BlendShapeImportTests() => Directory.CreateDirectory(AssetsDir);
 

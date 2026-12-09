@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine.
 //
-// Borealise.Engine.WebHost's calls (C#: [JSImport("host.…", "mnvt-host")]): what .NET in the browser cannot do itself.
+// Borealise.Engine.WebHost's calls (C#: [JSImport("host.…", "brls-host")]): what .NET in the browser cannot do itself.
 
 import { audioClose, audioOpen, audioPush } from './audio-output';
 import { captureAvailable, captureClose, captureOpen, captureRead, captureRecord } from './capture';

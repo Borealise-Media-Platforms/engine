@@ -17,7 +17,7 @@ namespace Borealise.Engine.Build.Tests;
 /// </summary>
 public sealed class ObfuscationKeepRulesTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-obf-keep-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-obf-keep-").FullName;
 
     public void Dispose()
     {

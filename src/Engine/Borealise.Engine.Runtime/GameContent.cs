@@ -36,7 +36,7 @@ public sealed record ModManifest(string Name, string? Version, string? Author, s
 
     /// <summary>The manifest of <paramref name="package"/>, or null when it has none.</summary>
     /// <exception cref="InvalidDataException">The manifest is not valid (mod content is untrusted).</exception>
-    public static ModManifest? Read(MnvtPackage package)
+    public static ModManifest? Read(BrlsPackage package)
     {
         ArgumentNullException.ThrowIfNull(package);
         if (!package.TryGetEntry(FileName, out var entry))
@@ -172,9 +172,9 @@ public sealed record ModRequirement(string Name, string? Operator, string? Versi
 /// </summary>
 public sealed class GameContent : IDisposable
 {
-    private readonly List<MnvtPackage> _packages;
+    private readonly List<BrlsPackage> _packages;
 
-    private GameContent(string directory, VirtualFileSystem files, List<MnvtPackage> packages, PackageOpenOptions options)
+    private GameContent(string directory, VirtualFileSystem files, List<BrlsPackage> packages, PackageOpenOptions options)
     {
         Directory = directory;
         Files = files;
@@ -186,7 +186,7 @@ public sealed class GameContent : IDisposable
     private readonly List<ExtraContentResult> _extraContent = [];
     private List<ExtraContentResult>? _startupContent;
 
-    /// <summary>Package property naming a DLC (written by <c>mnvt package dlc</c>).</summary>
+    /// <summary>Package property naming a DLC (written by <c>brls package dlc</c>).</summary>
     public const string DlcProperty = "dlc";
 
     /// <summary>Package property with the file name of a DLC's C# assembly in <c>Scripts/</c>.</summary>
@@ -217,8 +217,8 @@ public sealed class GameContent : IDisposable
     public const string ModLoadOrderFile = "load-order.txt";
 
     /// <summary>
-    /// Mounts extra content the configuration allows: <c>&lt;data&gt;/DLC/*.mnvtpack</c> (trusted: signed with the game's
-    /// key, encrypted with a key the game has) and <c>&lt;game&gt;/Mods/*.mnvtpack</c> (untrusted: never serves code;
+    /// Mounts extra content the configuration allows: <c>&lt;data&gt;/DLC/*.brlspack</c> (trusted: signed with the game's
+    /// key, encrypted with a key the game has) and <c>&lt;game&gt;/Mods/*.brlspack</c> (untrusted: never serves code;
     /// unencrypted). A package that cannot be mounted is skipped and reported; DLC encrypted with a key the game does not
     /// have yet waits for <see cref="MountDlc"/> (server-provided keys).
     /// </summary>
@@ -351,10 +351,10 @@ public sealed class GameContent : IDisposable
     private ExtraContentResult MountMod(string file, Dictionary<string, string?> loaded)
     {
         var name = $"{ModsFolder}/{Path.GetFileName(file)}";
-        MnvtPackage package;
+        BrlsPackage package;
         try
         {
-            package = MnvtPackage.Open(file, new PackageOpenOptions { Statistics = Files.Statistics });
+            package = BrlsPackage.Open(file, new PackageOpenOptions { Statistics = Files.Statistics });
         }
         catch (IOException ex)
         {
@@ -389,7 +389,7 @@ public sealed class GameContent : IDisposable
     {
         try
         {
-            var package = MnvtPackage.Open(file, options with { Statistics = Files.Statistics });
+            var package = BrlsPackage.Open(file, options with { Statistics = Files.Statistics });
             try
             {
                 Files.Mount(new PackageFileSystemProvider(package), mount);
@@ -419,7 +419,7 @@ public sealed class GameContent : IDisposable
     public VirtualFileSystem Files { get; }
 
     /// <summary>The official packages, in mount order.</summary>
-    public IReadOnlyList<MnvtPackage> Packages => _packages;
+    public IReadOnlyList<BrlsPackage> Packages => _packages;
 
     /// <summary>Every file of every package.</summary>
     public IEnumerable<string> Entries => Files.EnumerateFiles("");
@@ -432,7 +432,7 @@ public sealed class GameContent : IDisposable
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(options);
         var vfs = new VirtualFileSystem();
-        var packages = new List<MnvtPackage>();
+        var packages = new List<BrlsPackage>();
         var owners = new Dictionary<string, string>(VirtualPath.Comparer);
         try
         {
@@ -443,7 +443,7 @@ public sealed class GameContent : IDisposable
                     throw new PackageException(PackageError.Malformed, $"'{file}' is not a package file name.");
                 }
 
-                var package = MnvtPackage.Open(Path.Combine(directory, file), options with { Statistics = vfs.Statistics });
+                var package = BrlsPackage.Open(Path.Combine(directory, file), options with { Statistics = vfs.Statistics });
                 vfs.Mount(new PackageFileSystemProvider(package), new MountOptions(Name: file));
                 packages.Add(package);
                 foreach (var entry in package.Entries)

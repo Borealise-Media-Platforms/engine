@@ -107,7 +107,7 @@ public sealed class UISystem : GameSystem
         _pending.Add((LoadFontAsync(font), loaded, failed));
     }
 
-    /// <summary>Loads a UI layout asset (<c>.mnvtui</c>) as a new element tree; its fonts load through this system's cache.</summary>
+    /// <summary>Loads a UI layout asset (<c>.brlsui</c>) as a new element tree; its fonts load through this system's cache.</summary>
     /// <exception cref="SerializationException">The layout is invalid (with every problem and its path).</exception>
     public UIElement LoadLayout(AssetRef layout)
     {

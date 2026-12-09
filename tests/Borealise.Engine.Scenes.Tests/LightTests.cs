@@ -42,7 +42,7 @@ public sealed class LightTests
     public void MaterialFiles_CannotSetTheRenderersLightingUniforms()
     {
         var error = Assert.Throws<SerializationException>(() => MaterialDefinition.Parse(
-            """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "uLight0": [1, 2, 3, 4] } }""", "Bad.mnvtmat"));
+            """{ "schemaVersion": 2, "shader": "builtin:standard", "blend": "Opaque", "properties": { "uLight0": [1, 2, 3, 4] } }""", "Bad.brlsmat"));
         Assert.Contains("uLight0", error.Message, StringComparison.Ordinal);
     }
 

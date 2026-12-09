@@ -14,15 +14,15 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native library beside the assembly; the exported game moves it to Dependencies/Native. A referenced library
-         builds without the game's RuntimeIdentifier, so exports name their target in MnvtTarget (a global property). -->
-    <MnvtNativeTarget>$(MnvtTarget)</MnvtNativeTarget>
-    <MnvtNativeTarget Condition="'$(MnvtNativeTarget)' == ''">$(RuntimeIdentifier)</MnvtNativeTarget>
+         builds without the game's RuntimeIdentifier, so exports name their target in BrlsTarget (a global property). -->
+    <BrlsNativeTarget>$(BrlsTarget)</BrlsNativeTarget>
+    <BrlsNativeTarget Condition="'$(BrlsNativeTarget)' == ''">$(RuntimeIdentifier)</BrlsNativeTarget>
   </PropertyGroup>
   <ItemGroup>
     <None Include="Native/win-x64/discord_partner_sdk.dll" Link="discord_partner_sdk.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
-          Condition="'$(MnvtNativeTarget)' == '' or $(MnvtNativeTarget.StartsWith('win'))" />
+          Condition="'$(BrlsNativeTarget)' == '' or $(BrlsNativeTarget.StartsWith('win'))" />
     <None Include="Native/linux-x64/libdiscord_partner_sdk.so" Link="libdiscord_partner_sdk.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
-          Condition="$(MnvtNativeTarget.StartsWith('linux'))" />
+          Condition="$(BrlsNativeTarget.StartsWith('linux'))" />
     <None Include="License-Notices.txt" Link="licenses/Discord-Social-SDK-Notices.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

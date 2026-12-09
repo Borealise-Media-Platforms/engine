@@ -58,7 +58,7 @@ public sealed class AnimatorGraphTransition
 }
 
 /// <summary>
-/// An animator controller (<c>.mnvtanimator</c>) open in the Animator window: parameters, states with graph positions,
+/// An animator controller (<c>.brlsanimator</c>) open in the Animator window: parameters, states with graph positions,
 /// transitions with conditions, structural edits that keep names consistent, undo/redo by snapshots, validation with
 /// the runtime's parser, and saving. UI-free and testable; the editor panel draws it.
 /// <para>

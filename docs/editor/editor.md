@@ -6,7 +6,7 @@ dotnet run --project src/Editor/Borealise.Engine.Editor -- samples/SceneDemo   #
 
 | Argument | Meaning |
 |---|---|
-| `<project>` | Project directory or `.mnvtproj` file. Opens the startup scene. |
+| `<project>` | Project directory or `.brlsproj` file. Opens the startup scene. |
 | `--play` | Enters Play Mode on start. |
 | `--gpu-validation` | Enables the Vulkan validation layer (when installed) and logs its messages. |
 | `--select Name`, `--frames N`, `--screenshot out.png` | For automation: select an object (or an asset by path), then exit after N frames and save a screenshot. |
@@ -92,10 +92,10 @@ frame):
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
   forward; `--edit <file>` opens it there whatever the external-editor preference. The Animator (`Shell/Animator`)
-  edits a `.mnvtanimator` controller: parameters on the left, the graph (drag nodes, middle or Alt+drag pans,
+  edits a `.brlsanimator` controller: parameters on the left, the graph (drag nodes, middle or Alt+drag pans,
   right-click to add states, make transitions, set the default or delete; Delete removes a transition) and the
   selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
-  finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.mnvtui`
+  finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.brlsui`
   layout: the element tree with add, duplicate, delete and reorder, the preview at a chosen resolution (rendered by
   the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; click to select) and
   the inspector (name, text, font, properties, data bindings, style and state styles; nullable styles are typed or
@@ -187,22 +187,22 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 
 The game's debug interface runs inside the Game view during Play Mode, with its own ImGui context: the HUD (F1), profiler (F2), console (F3), debug drawing (F4), warnings (F5) and all windows (F6). The Game view must have focus for these keys. Its draw counts are the game's own; the Scene view and the editor UI are not included. The editor's Profiler panel and the game's diagnostics share one profiler.
 
-**Window â†’ Diagnostics Settings** edits the project's `diagnostics` section: debug UI toggles, keys, the HUD's look, budgets and thresholds, and which windows and metric providers exist. Changes apply from the next Play. **Save to project** writes them into the `.mnvtproj`, so exported Debug builds use them too. See [Runtime diagnostics](../engine/diagnostics.md).
+**Window â†’ Diagnostics Settings** edits the project's `diagnostics` section: debug UI toggles, keys, the HUD's look, budgets and thresholds, and which windows and metric providers exist. Changes apply from the next Play. **Save to project** writes them into the `.brlsproj`, so exported Debug builds use them too. See [Runtime diagnostics](../engine/diagnostics.md).
 
 ## Script Editor
 
 The Script Editor is docked next to the Scene and Game views.
 
-- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.mnvts`, `.json`, shaders, `.mnvtanim` and `.mnvtmat` (`.mnvtanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`.
+- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.brlss`, `.json`, shaders, `.brlsanim` and `.brlsmat` (`.brlsanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`.
 - **Content bundles:** right-click a prefab in the Project panel, **Build content bundle...**: give the bundle a name, the kind the game expects (for example `borealise.world`) and the folders whose assets the game already ships (an SDK's). It is packaged in the background with what the prefab references and written to `Builds/bundles/`; the log reports the file or the problems. See [content bundles](../architecture/content-bundles.md).
 - **The Project panel's Scripts root:** below Assets, the folder tree has **Scripts**, the C# scripts project (the folder of `scripts.project`, or `Scripts/`), with its subfolders; build output (`bin`, `obj`, `.vs`, `.vscode`) is hidden. Double-click a file to open it. Right-click a script there, or a script or text asset under Assets: **Open in Script Editor**, **Open in External Editor**, **Show in Explorer**.
-- **Colours:** C# and `.mnvts` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
+- **Colours:** C# and `.brlss` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
 - **Saving:** Ctrl+S saves the file while the Script Editor has focus (and saves the scene otherwise). Tabs mark unsaved files.
 - **Changes from outside:** a clean tab reloads when the file changes on disk; a tab with unsaved edits keeps them and shows a warning.
 - **Checking:**
-  - `.mnvts` is compiled as you type; click a diagnostic to jump to its line.
+  - `.brlss` is compiled as you type; click a diagnostic to jump to its line.
   - Saving a `.cs` file triggers the usual recompile and hot reload. Its compile errors are listed under that file.
-- **New files:** **+ C# component** creates `Scripts/<Name>.cs` with a component skeleton, and **+ Mission** creates `Assets/Missions/<Name>.mnvts`.
+- **New files:** **+ C# component** creates `Scripts/<Name>.cs` with a component skeleton, and **+ Mission** creates `Assets/Missions/<Name>.brlss`.
 - **Open externally** opens the file in the external editor at the caret's line (see below).
 - **Limitations:** there is no autocomplete, held keys follow Dear ImGui's text box, and closing a tab discards unsaved edits without asking.
 
@@ -216,17 +216,17 @@ The Script Editor is docked next to the Scene and Game views.
 | Visual Studio Code | `Code.exe <project folder> --goto <file>:<line>:<column>`: the project as the workspace, so C# gets IntelliSense from the scripts project. Code.exe is found in the user or machine install or on PATH; set it when it is elsewhere |
 | Custom program | Any program with an argument template: `{file}`, `{line}`, `{column}` and `{project}` are replaced (quote them yourself: `"{file}" -n{line}`) |
 
-**Double-click opens scripts in the external editor** sends C# and `.mnvts` files there instead of the Script Editor;
+**Double-click opens scripts in the external editor** sends C# and `.brlss` files there instead of the Script Editor;
 right-click still offers both. Hot reload works either way: saving a `.cs` file from any editor recompiles.
 
 ## UI Editor
 
-The UI Editor edits game UI layouts (`.mnvtui`, see [game UI](../ui/ui-system.md)). It is docked next to the Scene and Game views.
+The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md)). It is docked next to the Scene and Game views.
 
 - **Opening layouts:**
-  - Double-click a `.mnvtui` asset in the Project panel, or press **Edit in UI Editor** in its inspector.
+  - Double-click a `.brlsui` asset in the Project panel, or press **Edit in UI Editor** in its inspector.
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
-  - `--edit Assets/UI/Menu.mnvtui` opens one on start.
+  - `--edit Assets/UI/Menu.brlsui` opens one on start.
 - **Element tree** (left). Click to select. **Add** puts the widget chosen in the list into the selected element; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Click an element to select it; the selected one is outlined.
 - **Inspector** (right):
@@ -240,9 +240,9 @@ The UI Editor edits game UI layouts (`.mnvtui`, see [game UI](../ui/ui-system.md
 
 ## Animator
 
-The Animator window edits animator controllers (`.mnvtanimator`, see [animator controllers](../engine/models.md#animator-controllers)) as a graph, docked next to the UI Editor.
+The Animator window edits animator controllers (`.brlsanimator`, see [animator controllers](../engine/models.md#animator-controllers)) as a graph, docked next to the UI Editor.
 
-- **Open:** double-click a `.mnvtanimator` asset in the Project panel, or press **Edit in Animator** in its inspector. **Create > Animator Controller** in the Project panel makes a new one with an Idle state. `--edit <file.mnvtanimator>` opens one at startup.
+- **Open:** double-click a `.brlsanimator` asset in the Project panel, or press **Edit in Animator** in its inspector. **Create > Animator Controller** in the Project panel makes a new one with an Idle state. `--edit <file.brlsanimator>` opens one at startup.
 - **Parameters** (left): add a float, int, bool or trigger, rename it (conditions follow), set its default, delete it (its conditions go too).
 - **Graph** (middle):
   - States are nodes: the default state has an orange border. During Play Mode, a state a running `ModelAnimatorController` of this asset is in is green, with a bar showing how far it has played.
@@ -263,13 +263,13 @@ Terrain worlds are edited as in Unity: select the terrain and its tools appear i
 
 - Click anywhere on a terrain's surface in the Scene view: this selects the whole terrain GameObject.
 - Or select it in the Hierarchy.
-- Or double-click a `.mnvtterrain` asset in the Project panel: this selects the WorldTerrain of the open scene that uses it.
-- Or start the editor with `--edit <file.mnvtterrain>`.
-- A WorldTerrain without a world gets one from **Create world asset**: `Assets/Terrain/<name>.mnvtterrain`, holding a 60 Ă— 60 tile.
+- Or double-click a `.brlsterrain` asset in the Project panel: this selects the WorldTerrain of the open scene that uses it.
+- Or start the editor with `--edit <file.brlsterrain>`.
+- A WorldTerrain without a world gets one from **Create world asset**: `Assets/Terrain/<name>.brlsterrain`, holding a 60 Ă— 60 tile.
 
 **Stop editing.** Select anything else: click another object, or click empty space with the Select tool. Clicks the terrain does not use (no node or surface under the Select tool, no ground under a placing tool) select what is under the mouse, as usual. Editing also stops when Play starts or the scene changes.
 
-**Saving.** Every finished action is saved to the `.mnvtterrain` file at once and recorded in the world's own history. **Ctrl+Z/Y** undo and redo it while editing; scene undo resumes when editing stops.
+**Saving.** Every finished action is saved to the `.brlsterrain` file at once and recorded in the world's own history. **Ctrl+Z/Y** undo and redo it while editing; scene undo resumes when editing stops.
 
 **Tools.** Left drag uses the chosen tool. Alt, middle and right drag still move the camera.
 
@@ -298,7 +298,7 @@ Terrain worlds are edited as in Unity: select the terrain and its tools appear i
 
 ## Material inspector
 
-Selecting a `.mnvtmat` in the Project panel shows it in the Inspector ([format](../graphics/materials-and-lighting.md)):
+Selecting a `.brlsmat` in the Project panel shows it in the Inspector ([format](../graphics/materials-and-lighting.md)):
 
 - **Preview.** A sphere drawn with the material by the engine's 3D renderer. 2D sprite materials are previewed on sprites in the scene instead.
 - **Shader.** Standard, Unlit, Sprite (2D), or a custom shader: a fragment asset path and, for meshes, a vertex asset path; press Enter to apply.
@@ -313,17 +313,17 @@ Selecting a `.mnvtmat` in the Project panel shows it in the Inspector ([format](
 
 ## Project Hub and building
 
-- **Project Hub.** Starting the editor without a project, or **File â†’ Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.mnvtproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
+- **Project Hub.** Starting the editor without a project, or **File â†’ Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.brlsproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
 - **Build menu (`BuildController`).** Build Settings (profile, output folder), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
   - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
-- **Same pipeline.** Everything `mnvt` does is available here; the command line remains for automation and CI.
+- **Same pipeline.** Everything `brls` does is available here; the command line remains for automation and CI.
 
 ## Diagnostics panels
 
 - **Profiler:** frame time and the cost of each engine region; see [profiling](../engine/profiling.md).
 - **Mixer:** the active scene's AudioMixer as a mixing console with insert effects and live meters in Play Mode; see [audio](../engine/audio.md#meters-and-the-mixing-console).
-- **Script Debugger:** breakpoints and stepping for `.mnvts` scripts in Play Mode; see the [language reference](../scripting/language.md#debugging).
+- **Script Debugger:** breakpoints and stepping for `.brlss` scripts in Play Mode; see the [language reference](../scripting/language.md#debugging).
 - Automation flags: `--focus <panel>` brings a panel forward, and `--break <script>:<line>` sets a breakpoint at startup. Combine them with `--play --frames N --screenshot file.png`.
 
 ## Play Mode

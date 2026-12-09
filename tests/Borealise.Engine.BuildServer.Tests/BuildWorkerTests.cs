@@ -9,7 +9,7 @@ namespace Borealise.Engine.BuildServer.Tests;
 public sealed class BuildWorkerTests : IDisposable
 {
     private const string Commit = "0123456789abcdef0123456789abcdef01234567";
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-build-worker-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-build-worker-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

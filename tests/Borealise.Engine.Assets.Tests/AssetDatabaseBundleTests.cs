@@ -13,7 +13,7 @@ public sealed class AssetDatabaseBundleTests : IDisposable
 {
     private static readonly Guid Prefab = Guid.Parse("0b6f3c1e-2a44-4d8e-9a55-7c1d2e3f4a01");
     private static readonly Guid Tiles = Guid.Parse("0b6f3c1e-2a44-4d8e-9a55-7c1d2e3f4a02");
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-bundle-db-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-bundle-db-").FullName;
 
     public AssetDatabaseBundleTests() => Directory.CreateDirectory(Path.Combine(_root, "Assets"));
 

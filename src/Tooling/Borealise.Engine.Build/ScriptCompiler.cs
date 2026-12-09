@@ -17,7 +17,7 @@ public sealed record ScriptBuildResult(bool Succeeded, string? AssemblyPath, IRe
     public IEnumerable<ScriptDiagnostic> Errors => Diagnostics.Where(d => d.Severity == ScriptDiagnosticSeverity.Error);
 }
 
-/// <summary>The game's C# scripts project as configured in the .mnvtproj (<c>"scripts": { "project": ... }</c>).</summary>
+/// <summary>The game's C# scripts project as configured in the .brlsproj (<c>"scripts": { "project": ... }</c>).</summary>
 public sealed class ScriptProject
 {
     private ScriptProject(string projectFile, string outputDirectory, string? gameProjectFile = null)

@@ -12,7 +12,7 @@ using Borealise.Engine.Editor.Shell.Docking;
 namespace Borealise.Engine.Editor.Shell.Diagnostics;
 
 /// <summary>
-/// The state of <c>.mnvts</c> scripts in Play Mode, as the ImGui Script Debugger had it: where execution stopped, with
+/// The state of <c>.brlss</c> scripts in Play Mode, as the ImGui Script Debugger had it: where execution stopped, with
 /// Continue (F5) and Step (F10), its call stack and locals, and each mission runner's globals, missions and coroutines.
 /// A new stop brings the tab to the front. The lists are rebuilt only when their text changes, keeping what is open.
 /// </summary>

@@ -4,18 +4,18 @@ This walkthrough creates a game, runs it, edits it in the editor, and exports a 
 
 ## 1. Create a project
 
-Start the editor without a project (`scripts\mnvt.cmd editor`, or run `Borealise.Engine.Editor.exe`). The **Project Hub** opens. It lists recent projects, creates a new one (name, location, **2D or 3D** profile, then a template of that profile), or opens an existing folder. See [project profiles](engine/project-profiles.md). The command line does the same:
+Start the editor without a project (`scripts\brls.cmd editor`, or run `Borealise.Engine.Editor.exe`). The **Project Hub** opens. It lists recent projects, creates a new one (name, location, **2D or 3D** profile, then a template of that profile), or opens an existing folder. See [project profiles](engine/project-profiles.md). The command line does the same:
 
 ```bash
-scripts\mnvt.cmd new MyGame --template basic-2d --path C:\Games
-scripts\mnvt.cmd new My3DGame --profile 3d --path C:\Games
+scripts\brls.cmd new MyGame --template basic-2d --path C:\Games
+scripts\brls.cmd new My3DGame --profile 3d --path C:\Games
 ```
 
-`basic-2d` is a player moved by a C# component, a goal, and a `.mnvts` mission. `empty-2d` is a camera in an empty scene. `empty-3d` is a perspective camera with a directional and an ambient light. `mnvt new` needs a profile: `--profile 2d|3d`, or a template, which implies one.
+`basic-2d` is a player moved by a C# component, a goal, and a `.brlss` mission. `empty-2d` is a camera in an empty scene. `empty-3d` is a perspective camera with a directional and an ambient light. `brls new` needs a profile: `--profile 2d|3d`, or a template, which implies one.
 
 ```text
 MyGame/
-├── MyGame.mnvtproj          name, startup scene, window, build profiles
+├── MyGame.brlsproj          name, startup scene, window, build profiles
 ├── Assets/                  scenes, textures, clips, materials, scripts, sounds (each with a .meta GUID)
 ├── Scripts/                 C# game components (a class library)
 ├── Settings/content.key     encrypts exported content; commit it
@@ -26,7 +26,7 @@ MyGame/
 ## 2. Run it
 
 ```bash
-scripts\mnvt.cmd run C:\Games\MyGame
+scripts\brls.cmd run C:\Games\MyGame
 ```
 
 The first run compiles `Scripts/`. Later runs reuse the build until a `.cs` file changes.
@@ -34,7 +34,7 @@ The first run compiles `Scripts/`. Later runs reuse the build until a `.cs` file
 ## 3. Edit it
 
 ```bash
-scripts\mnvt.cmd editor C:\Games\MyGame
+scripts\brls.cmd editor C:\Games\MyGame
 ```
 
 - **Hierarchy, Scene and Inspector:** select an object, move it with the gizmos (W/E/R), and edit components. **GameObject → Add Component** adds the built-ins:
@@ -46,7 +46,7 @@ scripts\mnvt.cmd editor C:\Games\MyGame
 - **Play (Ctrl+P):** plays a copy of the scene. Edits made while playing are discarded on Stop.
 - **Undo (Ctrl+Z) and redo (Ctrl+Y):** cover every scene edit.
 - **C# hot reload:** save a `.cs` file in `Scripts/` and the editor recompiles and swaps the components while keeping scene data.
-- **Script debugging:** select a `.mnvts` asset, click a line number to set a breakpoint, then play. See the [script debugger](scripting/language.md#debugging).
+- **Script debugging:** select a `.brlss` asset, click a line number to set a breakpoint, then play. See the [script debugger](scripting/language.md#debugging).
 - **Profiling:** the **Profiler** panel shows where frame time goes. See [profiling](engine/profiling.md).
 
 ## 4. Write gameplay
@@ -67,11 +67,11 @@ public sealed class Spinner : Component
 
 No registration or ids are needed: a component is saved under its `Namespace.Class` name. After renaming a class, add `[ComponentAlias("Old.Namespace.OldName")]` so existing scenes still load.
 
-`.meta` files hold each asset's GUID. The editor creates them for new assets (so does `mnvt build`, with a reminder to commit them). Never write them by hand; keep them in version control next to their assets. C# files in `Scripts/` have none.
+`.meta` files hold each asset's GUID. The editor creates them for new assets (so does `brls build`, with a reminder to commit them). Never write them by hand; keep them in version control next to their assets. C# files in `Scripts/` have none.
 
 Lifecycle: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`. Physics callbacks come from `ICollisionHandler2D` and `ITriggerHandler2D`. Facades: `Time`, `Input`, `SceneManager`, `Physics2D`, `Prefab`.
 
-**Missions and gameplay scripts** (`.mnvts`, sandboxed, coroutine-based):
+**Missions and gameplay scripts** (`.brlss`, sandboxed, coroutine-based):
 
 ```text
 mission "tutorial" {
@@ -98,11 +98,11 @@ In the editor, use the **Build** menu:
 Or from the command line:
 
 ```bash
-scripts\mnvt.cmd build C:\Games\MyGame --configuration release --run
+scripts\brls.cmd build C:\Games\MyGame --configuration release --run
 C:\Games\MyGame\Builds\release\MyGame.exe
 ```
 
-The output folder contains `MyGame.exe`, the dependency folders (`Dependencies/Managed`, `Dependencies/Native`, `Dependencies/Runtime`) and the signed, encrypted content packages (`.mnvtpack`) in `MyGame_Data/` (`globals`, `defaultresources`, one `levelN` per scene, and `sharedassets`/`resources` when needed). It needs no .NET installation and no editor, and the build validates it before replacing the previous one. A build cannot be opened as a project. See [building](build-system/building.md) and [packages](architecture/virtual-filesystem.md).
+The output folder contains `MyGame.exe`, the dependency folders (`Dependencies/Managed`, `Dependencies/Native`, `Dependencies/Runtime`) and the signed, encrypted content packages (`.brlspack`) in `MyGame_Data/` (`globals`, `defaultresources`, one `levelN` per scene, and `sharedassets`/`resources` when needed). It needs no .NET installation and no editor, and the build validates it before replacing the previous one. A build cannot be opened as a project. See [building](build-system/building.md) and [packages](architecture/virtual-filesystem.md).
 
 ## Samples
 
@@ -113,6 +113,6 @@ The output folder contains `MyGame.exe`, the dependency folders (`Dependencies/M
 | `samples/HelloWorld` | The renderer used directly, without scenes |
 
 ```bash
-scripts\mnvt.cmd run samples\Platformer          # A/D run, Space jump
-scripts\mnvt.cmd editor samples\Platformer
+scripts\brls.cmd run samples\Platformer          # A/D run, Space jump
+scripts\brls.cmd editor samples\Platformer
 ```

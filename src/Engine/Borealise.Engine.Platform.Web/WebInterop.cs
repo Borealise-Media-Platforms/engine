@@ -7,11 +7,11 @@ using System.Runtime.Versioning;
 
 namespace Borealise.Engine.Platform.Web;
 
-/// <summary>The calls into mnvt.js (web/src/platform), imported as <see cref="Module"/>.</summary>
+/// <summary>The calls into brls.js (web/src/platform), imported as <see cref="Module"/>.</summary>
 [SupportedOSPlatform("browser")]
 internal static partial class WebInterop
 {
-    public const string Module = "mnvt-web";
+    public const string Module = "brls-web";
 
     /// <summary>Hooks the DOM events; <paramref name="keyCodes"/> are the KeyboardEvent.code of each <see cref="Key"/> by value ("" for none).</summary>
     [JSImport("web.init", Module)]

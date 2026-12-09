@@ -87,7 +87,7 @@ internal sealed class UIEditorView : ShellPanel
         _body.Children.AddRange([_tree, _preview, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .mnvtui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
+        _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
         Children.AddRange([toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
     }

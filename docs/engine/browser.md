@@ -8,7 +8,7 @@ explicit, capability-checked bridge. Windows x64 only. How it works and why: [Em
 
 | Module | Profiles | Brings | Included when |
 |---|---|---|---|
-| `browser` | 2D, 3D | `Borealise.Engine.Browser` (C# API), `MNVTBrowserHost.exe`, CefSharp and CEF (about 360 MB) | a surface below is used, or C# uses `Borealise.Engine.Browser` types |
+| `browser` | 2D, 3D | `Borealise.Engine.Browser` (C# API), `BRLSBrowserHost.exe`, CefSharp and CEF (about 360 MB) | a surface below is used, or C# uses `Borealise.Engine.Browser` types |
 | `browser.audio` | 2D, 3D | page audio into the mixer | with `browser` when the project has `audio` |
 | `browser.2d` | 2D | `BrowserSurface2D` | a scene or prefab has the component |
 | `browser.3d` | 3D | `BrowserSurface3D` | a scene or prefab has the component |
@@ -17,8 +17,8 @@ A game without browser content does not ship any of it; `build-report.json` has 
 
 ## A page on a sprite or a mesh
 
-1. Put the page's files in `Assets/Web` (`index.html`, `.css`, `.js`, images). They are served at `mnvt://game/`:
-   `Assets/Web/ui/menu.html` is `mnvt://game/ui/menu.html`. The whole folder ships with the game (pages load files by
+1. Put the page's files in `Assets/Web` (`index.html`, `.css`, `.js`, images). They are served at `brls://game/`:
+   `Assets/Web/ui/menu.html` is `brls://game/ui/menu.html`. The whole folder ships with the game (pages load files by
    URL, which the build cannot follow).
 2. 2D: add **BrowserSurface2D** to a GameObject (it adds a SpriteRenderer; set the sprite's **Size** in world units
    to the page's aspect). 3D: add **BrowserSurface3D** next to a **MeshRenderer** (a Quad, or any UV-mapped mesh).
@@ -26,7 +26,7 @@ A game without browser content does not ship any of it; `build-report.json` has 
 
 | Field | Meaning |
 |---|---|
-| Url | The first page: `mnvt://game/...`, `https://...` (profile permitting) or `about:blank` |
+| Url | The first page: `brls://game/...`, `https://...` (profile permitting) or `about:blank` |
 | Page Width, Page Height | Page and texture size in pixels (up to 8192) |
 | Transparent | The page's transparent areas stay transparent (overlays); otherwise the background is white |
 | Frame Rate | Chromium's paint rate, 1 to 120 (lower costs less) |
@@ -42,7 +42,7 @@ scripts; a click on the page gives it the keyboard until a click elsewhere or Es
 origin at the bottom left and models (glTF) at the top left: `BrowserSurface3D` uploads the page the right way up for
 either, and maps the pointer through the mesh's UVs, so curved screens and model displays work.
 
-The Inspector warns when the profile does not allow the URL or the `mnvt://` file does not exist, and in Play mode shows
+The Inspector warns when the profile does not allow the URL or the `brls://` file does not exist, and in Play mode shows
 the page's state, texture, paints and uploads, with **Reload** and **Crash renderer** (recovery test) buttons.
 
 ## C# API
@@ -57,7 +57,7 @@ public sealed class Shop : Component
     public override void Start()
     {
         _page = GetComponent<BrowserSurface2D>()!.Browser; // or open one yourself:
-        // _page = GameObject.Scene.GetService<BrowserService>()!.Create(new BrowserOptions { Url = "mnvt://game/shop.html", Width = 800, Height = 600, Profile = BrowserSecurityProfile.TrustedLocal, Capabilities = BrowserCapabilities.Messages | BrowserCapabilities.Requests });
+        // _page = GameObject.Scene.GetService<BrowserService>()!.Create(new BrowserOptions { Url = "brls://game/shop.html", Width = 800, Height = 600, Profile = BrowserSecurityProfile.TrustedLocal, Capabilities = BrowserCapabilities.Messages | BrowserCapabilities.Requests });
         _page.MessageReceived += message =>
         {
             if (message.Name == "buy")
@@ -114,13 +114,13 @@ per-browser secret only the injected bridge knows; the host and the game both ch
 
 | Profile | Loads | Bridge |
 |---|---|---|
-| `TrustedLocal` | `mnvt://` (game files, `LoadHtml`), `data:`, `about:blank`; http/https only on **Allowed Domains**. Scripts, images and requests only from those too | with **Capabilities**, for `mnvt://` pages and allowlisted hosts |
+| `TrustedLocal` | `brls://` (game files, `LoadHtml`), `data:`, `about:blank`; http/https only on **Allowed Domains**. Scripts, images and requests only from those too | with **Capabilities**, for `brls://` pages and allowlisted hosts |
 | `RemoteWeb` | http/https (any site, or only **Allowed Domains** when set), `data:` | off; `RemoteBridge` capability gives it to remote pages |
 | `Restricted` | https on **Allowed Domains** and `about:blank` only | never |
 
 Always refused: popups and new windows (reported as `Blocked("popup", url)`; navigate yourself if wanted), downloads,
 permission prompts (camera, microphone, location, notifications), `file://`, `javascript:` and other application
-protocols, `alert`/`confirm`/`prompt` dialogs (suppressed, logged as console warnings). `mnvt://game/` paths never
+protocols, `alert`/`confirm`/`prompt` dialogs (suppressed, logged as console warnings). `brls://game/` paths never
 leave `Assets/Web`: `..`, encoded dots or separators, backslashes and drive letters are rejected. The game reads those
 files through its [virtual file system](../architecture/virtual-filesystem.md#cef) (the content packages in exported
 games) and hands the bytes to the browser host; CEF never gets a file path or file-system access. Give remote content
@@ -149,7 +149,7 @@ with `browser` in projects that have the `audio` module, and is left out (pages 
 | Metric (overlay section `browser`) | |
 |---|---|
 | Browsers, paints, uploads, upload size, upload time, texture memory | measured each frame |
-| Browser host memory | working set of `MNVTBrowserHost.exe`; Chromium's renderer and GPU processes are not counted |
+| Browser host memory | working set of `BRLSBrowserHost.exe`; Chromium's renderer and GPU processes are not counted |
 | Browser GPU zero-copy | Unsupported (pages reach the GPU through CPU buffers) |
 
 Measured (RTX 2060 SUPER machine, pages animating at 60 fps, game pumping at 60 Hz, 5 s): 8 browsers of 256x144 got
@@ -159,14 +159,14 @@ processes) used 630 to 960 MB together. `Stress_EightAnimatedBrowsers_AllKeepPai
 checks that every browser keeps delivering frames.
 
 Console commands: `browsers` (host state, every browser's page, texture, paints and uploads) and
-`browser.reload <id>`. Page console messages are logged at Debug level; `mnvt://` files that do not exist as warnings.
+`browser.reload <id>`. Page console messages are logged at Debug level; `brls://` files that do not exist as warnings.
 
 ## Exports
 
 The browser follows the game's layout:
 
 ```text
-Game.exe, MNVTBrowserHost.exe (+ .dll, .runtimeconfig.json)   next to each other
+Game.exe, BRLSBrowserHost.exe (+ .dll, .runtimeconfig.json)   next to each other
 Dependencies/Managed          CefSharp.dll, CefSharp.Core.dll, CefSharp.OffScreen.dll (with the game's assemblies)
 Dependencies/Native/Chromium  libcef.dll, chrome_elf.dll, paks, icudtl.dat, v8_context_snapshot.bin, locales/en-US.pak,
                               CefSharp's C++/CLI assemblies with Ijwhost.dll, THIRD-PARTY-NOTICES.md, licenses/
@@ -179,11 +179,11 @@ serves both; an AOT game, which has no runtime, gets one in `Dependencies/Runtim
 needs CoreCLR). Framework pruning keeps what the host and CefSharp reference. Left out: CEF's translations other than
 `en-US` (51 MB), and its `vulkan-1.dll` and SwiftShader (software WebGL), so CEF's Vulkan loader never stands in for the
 system's. Measured for `samples/Browser2D` (release, win-x64): whole game 445 MB with the JIT backend, 460 MB with AOT;
-`Dependencies/Native/Chromium` 350 MB (`libcef.dll` alone 281 MB). `MNVB406` when the host cannot be published or the
+`Dependencies/Native/Chromium` 350 MB (`libcef.dll` alone 281 MB). `BRLB406` when the host cannot be published or the
 package lacks it. The editor published with `scripts/Publish-Editor.ps1` (and in releases) carries the host in the
 same layout next to `Borealise.Engine.Editor.exe`, with every CEF locale and on the installed .NET. Other development runs
 (a `dotnet build` editor, Player, tests) use the engine's build output of `src/Engine/Borealise.Engine.Browser.Host`, or
-`MNVT_BROWSER_HOST`.
+`BRLS_BROWSER_HOST`.
 
 ## Limits
 

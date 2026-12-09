@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The contract between the game (Borealise.Engine.Browser) and the browser host process (MNVTBrowserHost.exe): message
+    The contract between the game (Borealise.Engine.Browser) and the browser host process (BRLSBrowserHost.exe): message
     names, framing on the named pipe, and the shared-memory frame layout. No engine or CEF dependencies.
   -->
   <PropertyGroup>

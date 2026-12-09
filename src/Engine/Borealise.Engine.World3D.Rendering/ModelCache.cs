@@ -66,7 +66,7 @@ public sealed partial class ModelCache(ResourceCache resources) : IResourceExten
     }
 
     /// <summary>
-    /// The material of a model material: its override (an extracted or remapped <c>.mnvtmat</c>) when it has one and it
+    /// The material of a model material: its override (an extracted or remapped <c>.brlsmat</c>) when it has one and it
     /// loads, else the imported material on the Standard shader. Null for an index out of range.
     /// </summary>
     public Material? GetModelMaterial(Guid model, int index)

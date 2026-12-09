@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace Borealise.Engine.Graphics.WebGL;
 
-/// <summary>Opcodes of the command stream; mnvt.js (web/src/webgl) reads each with the words listed.</summary>
+/// <summary>Opcodes of the command stream; brls.js (web/src/webgl) reads each with the words listed.</summary>
 internal enum WebGLOp
 {
     /// <summary>id, width, height, filter, wrap, mipmaps, byte count, bytes.</summary>

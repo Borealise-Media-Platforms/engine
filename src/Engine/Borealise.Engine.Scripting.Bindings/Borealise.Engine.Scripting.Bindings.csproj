@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Runs .mnvts mission scripts inside scenes and implements the scene part of the script API. -->
+  <!-- Runs .brlss mission scripts inside scenes and implements the scene part of the script API. -->
   <PropertyGroup>
     <RootNamespace>Borealise.Engine</RootNamespace>
   </PropertyGroup>

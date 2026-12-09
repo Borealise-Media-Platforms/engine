@@ -25,7 +25,7 @@ public override void Update()
 | `FixedUpdate`, `Update`, `Render` | `GameRuntime`, once per frame phase |
 | `Scripts.FixedUpdate`, `Scripts.Start`, `Scripts.Update`, `Scripts.LateUpdate`, `Destroy` | `Scene` (all component callbacks of that phase) |
 | one region per ECS system, e.g. `PhysicsWorld2D`, `AudioSystem` | `SystemScheduler`, by type name (`GameSystem.ProfileName`) |
-| `Scripts.Missions` | `.mnvts` VM ticks (`MissionRunner`) |
+| `Scripts.Missions` | `.brlss` VM ticks (`MissionRunner`) |
 | `Render.Sprites`, `Render.Lighting` | `SceneRenderer` |
 | `PlayMode`, `Editor.SceneView`, `Editor.GameView` | Editor |
 | `Sprites drawn`, `Sprites culled`, `Draw calls`, `Lights`, `Game objects`, `Physics bodies`, `Audio voices` | counters |
@@ -48,7 +48,7 @@ its budget (default 33.3 ms). It keeps the newest 65536 frames and costs a store
   - It shows the average, p95, allocations and collections over the last second, with every region (avg ms, max ms, calls) as a tree, and the counters.
   - **Pause** freezes the view. **Save report** writes `Library/Profiles/profile-<time>.txt`.
   - It profiles the editor and the Play Mode scene it runs.
-- **Games and development runs:** `--profile report.txt` works with an exported game, `Borealise.Engine.Player` and `mnvt run`. It profiles every frame of the run, writes a text report at exit, and logs the average and p95 frame time. Combine it with `--frames N` for repeatable measurements:
+- **Games and development runs:** `--profile report.txt` works with an exported game, `Borealise.Engine.Player` and `brls run`. It profiles every frame of the run, writes a text report at exit, and logs the average and p95 frame time. Combine it with `--frames N` for repeatable measurements:
 
 ```text
 MyGame.exe --frames 600 --profile perf.txt

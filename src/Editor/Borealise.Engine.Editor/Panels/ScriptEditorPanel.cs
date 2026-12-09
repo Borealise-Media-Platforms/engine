@@ -14,7 +14,7 @@ using SysVector4 = System.Numerics.Vector4;
 namespace Borealise.Engine.Editor.Panels;
 
 /// <summary>
-/// Edits scripts and text assets inside the editor: tabs, Ctrl+S, live checking of .mnvts, C# compile errors per file
+/// Edits scripts and text assets inside the editor: tabs, Ctrl+S, live checking of .brlss, C# compile errors per file
 /// (saving a .cs file triggers the usual recompile and hot reload), clickable diagnostics that jump to their line, and
 /// templates for new components and missions. "Open externally" hands the file to the system editor.
 /// </summary>
@@ -264,7 +264,7 @@ internal sealed unsafe class ScriptEditorPanel(EditorContext context, ScriptRelo
         }
     }
 
-    /// <summary>.mnvts: compiled shortly after typing stops. C#: the last build's errors for this file.</summary>
+    /// <summary>.brlss: compiled shortly after typing stops. C#: the last build's errors for this file.</summary>
     private List<(int Line, int Column, bool IsError, string Message)> Diagnostics(ScriptDocument document)
     {
         if (document.Kind == ScriptKind.Mission)

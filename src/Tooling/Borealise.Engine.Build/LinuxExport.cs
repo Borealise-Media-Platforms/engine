@@ -16,19 +16,19 @@ public static class LinuxExport
 {
     public static bool IsLinux(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == GameTargets.Linux;
 
-    /// <summary>MNVB126 (browser module), MNVB127 (AOT built on another system).</summary>
+    /// <summary>BRLB126 (browser module), BRLB127 (AOT built on another system).</summary>
     public static IEnumerable<BuildDiagnostic> Check(BuildProfile profile, ModuleResolution resolution, bool buildingOnLinux)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(resolution);
         if (resolution.Modules.Any(m => m.Id == "browser"))
         {
-            yield return BuildDiagnostic.Error("MNVB126", "Module 'browser' is not available in Linux builds: its page host is Windows only. Turn it off in the project's modules, or build for win-x64.");
+            yield return BuildDiagnostic.Error("BRLB126", "Module 'browser' is not available in Linux builds: its page host is Windows only. Turn it off in the project's modules, or build for win-x64.");
         }
 
         if (profile.ScriptingBackend == "aot" && !buildingOnLinux)
         {
-            yield return BuildDiagnostic.Error("MNVB127", "Ahead-of-time Linux builds must be made on Linux (NativeAOT does not compile for another system). Use the jit scripting backend, or build on Linux.");
+            yield return BuildDiagnostic.Error("BRLB127", "Ahead-of-time Linux builds must be made on Linux (NativeAOT does not compile for another system). Use the jit scripting backend, or build on Linux.");
         }
     }
 }

@@ -66,13 +66,13 @@ internal sealed partial class WebAudioOutput : IAudioOutput
     }
 
     /// <summary>Creates the context; returns its sample rate (0: no Web Audio). <paramref name="fill"/> is called per block.</summary>
-    [JSImport("host.audioOpen", "mnvt-host")]
+    [JSImport("host.audioOpen", "brls-host")]
     private static partial int Open([JSMarshalAs<JSType.Function<JSType.Number>>] Action<int> fill);
 
     /// <summary>The block being filled: interleaved stereo float samples, valid for this call only.</summary>
-    [JSImport("host.audioPush", "mnvt-host")]
+    [JSImport("host.audioPush", "brls-host")]
     private static partial void Push([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
 
-    [JSImport("host.audioClose", "mnvt-host")]
+    [JSImport("host.audioClose", "brls-host")]
     private static partial void Close();
 }

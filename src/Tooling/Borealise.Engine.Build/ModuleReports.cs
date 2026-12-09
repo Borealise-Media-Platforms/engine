@@ -7,7 +7,7 @@ using Borealise.Engine.Modules;
 
 namespace Borealise.Engine.Build;
 
-/// <summary>Plain-text module reports for <c>mnvt modules list | validate | graph</c>.</summary>
+/// <summary>Plain-text module reports for <c>brls modules list | validate | graph</c>.</summary>
 public static class ModuleReports
 {
     /// <summary>Every catalog module; with a resolution, also its status in that project.</summary>

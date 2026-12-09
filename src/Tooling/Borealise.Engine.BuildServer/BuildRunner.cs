@@ -10,10 +10,10 @@ namespace Borealise.Engine.BuildServer;
 
 /// <summary>
 /// Runs one build: checks out the engine's branch and the game's commit, builds the engine's CLI once, builds each
-/// profile with its <c>mnvt build</c>, zips its output to <c>&lt;profile&gt;.zip</c> and runs its hook. The hook runs in the game's
-/// checkout with <c>MNVT_BUILD_ID</c>, <c>MNVT_BUILD_REF</c>, <c>MNVT_BUILD_COMMIT</c>, <c>MNVT_BUILD_PROFILE</c>,
-/// <c>MNVT_BUILD_OUTPUT</c> (the game as built), <c>MNVT_BUILD_PACKAGE</c> (the zip), <c>MNVT_BUILD_REPORT</c> and
-/// <c>MNVT_BUILD_VERSION</c>. Everything goes to the build's <c>log.txt</c>.
+/// profile with its <c>brls build</c>, zips its output to <c>&lt;profile&gt;.zip</c> and runs its hook. The hook runs in the game's
+/// checkout with <c>BRLS_BUILD_ID</c>, <c>BRLS_BUILD_REF</c>, <c>BRLS_BUILD_COMMIT</c>, <c>BRLS_BUILD_PROFILE</c>,
+/// <c>BRLS_BUILD_OUTPUT</c> (the game as built), <c>BRLS_BUILD_PACKAGE</c> (the zip), <c>BRLS_BUILD_REPORT</c> and
+/// <c>BRLS_BUILD_VERSION</c>. Everything goes to the build's <c>log.txt</c>.
 /// </summary>
 public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Workspace workspace, IProcessRunner runner, TimeProvider time)
 {
@@ -46,7 +46,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         // The engine's version from its commit alone (reproducible: fixed time and number, derived build id), so its
         // assemblies only change, and compile again, when the engine does: not with every build of the game.
         Dictionary<string, string> engineVersion = await workspace.CommitTimeAsync(workspace.Engine, cancellationToken).ConfigureAwait(false) is { } committed
-            ? new() { ["MNVT_REPRODUCIBLE"] = "true", ["SOURCE_DATE_EPOCH"] = committed.ToString(System.Globalization.CultureInfo.InvariantCulture), ["MNVT_BUILD_NUMBER"] = "1" }
+            ? new() { ["BRLS_REPRODUCIBLE"] = "true", ["SOURCE_DATE_EPOCH"] = committed.ToString(System.Globalization.CultureInfo.InvariantCulture), ["BRLS_BUILD_NUMBER"] = "1" }
             : [];
 
         // The engine's CLI, built once for every profile (dotnet run would check and start it again for each).
@@ -69,7 +69,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             store.Save(job);
             try
             {
-                result.State = await BuildAsync(job, profile, result, folder, Path.Combine(cli, "mnvt.dll"), engineVersion, log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
+                result.State = await BuildAsync(job, profile, result, folder, Path.Combine(cli, "brls.dll"), engineVersion, log, timeout.Token).ConfigureAwait(false) ? BuildState.Succeeded : BuildState.Failed;
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -104,7 +104,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         }
 
         // The CLI runs from <workspace>/cli, outside the engine's tree, so it is told where the engine is.
-        Dictionary<string, string> buildEnvironment = new(engineVersion) { ["MNVT_ENGINE_ROOT"] = workspace.Engine };
+        Dictionary<string, string> buildEnvironment = new(engineVersion) { ["BRLS_ENGINE_ROOT"] = workspace.Engine };
         foreach (var (name, value) in profile.Environment)
         {
             buildEnvironment[name] = value; // the profile's own settings win
@@ -131,14 +131,14 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
 
             Dictionary<string, string> environment = new(profile.Environment)
             {
-                ["MNVT_BUILD_ID"] = job.Id,
-                ["MNVT_BUILD_REF"] = job.Ref,
-                ["MNVT_BUILD_COMMIT"] = job.GameCommit!,
-                ["MNVT_BUILD_PROFILE"] = profile.Profile,
-                ["MNVT_BUILD_OUTPUT"] = output,
-                ["MNVT_BUILD_PACKAGE"] = package,
-                ["MNVT_BUILD_REPORT"] = report,
-                ["MNVT_BUILD_VERSION"] = result.Version ?? "",
+                ["BRLS_BUILD_ID"] = job.Id,
+                ["BRLS_BUILD_REF"] = job.Ref,
+                ["BRLS_BUILD_COMMIT"] = job.GameCommit!,
+                ["BRLS_BUILD_PROFILE"] = profile.Profile,
+                ["BRLS_BUILD_OUTPUT"] = output,
+                ["BRLS_BUILD_PACKAGE"] = package,
+                ["BRLS_BUILD_REPORT"] = report,
+                ["BRLS_BUILD_VERSION"] = result.Version ?? "",
             };
             var shell = OperatingSystem.IsWindows() ? new Command("cmd", ["/c", hook], workspace.Game, environment, hook) : new Command("bash", ["-c", hook], workspace.Game, environment, hook);
             if (await runner.RunAsync(shell, log, cancellationToken).ConfigureAwait(false) == 0)

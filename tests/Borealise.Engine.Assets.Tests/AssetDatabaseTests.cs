@@ -11,7 +11,7 @@ namespace Borealise.Engine.Assets.Tests;
 
 public sealed class AssetDatabaseTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-assets-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-assets-").FullName;
 
     public AssetDatabaseTests() => Directory.CreateDirectory(AssetsDir);
 
@@ -159,7 +159,7 @@ public sealed class AssetDatabaseTests : IDisposable
         Write("broken.png", "not a png");
         Write("broken.json", "{ nope");
         Write("broken.wav", "XXXXXXXXXXXX");
-        Write("prefab.mnvtprefab", """{ "schemaVersion": 2, "gameObjects": [ { "id": "1", "parent": null }, { "id": "2" } ] }""");
+        Write("prefab.brlsprefab", """{ "schemaVersion": 2, "gameObjects": [ { "id": "1", "parent": null }, { "id": "2" } ] }""");
         var db = OpenEditing();
         Assert.All(db.Assets, a => Assert.Equal(AssetImportStatus.Failed, a.Status));
         Assert.Equal(4, db.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error));
@@ -182,7 +182,7 @@ public sealed class AssetDatabaseTests : IDisposable
         var db = OpenEditing();
         var texture = MetaGuid(png);
         var missing = Guid.NewGuid();
-        var scene = Write("Scenes/Main.mnvt", $$"""
+        var scene = Write("Scenes/Main.brls", $$"""
             { "schemaVersion": 2, "name": "Main", "gameObjects": [
               { "id": "{{Guid.NewGuid()}}", "components": [ { "type": "Borealise.Engine.SpriteRenderer", "data": { "texture": "asset:{{texture}}" } },
                                                          { "type": "X", "data": { "other": "asset:{{missing}}" } } ] } ] }
@@ -241,13 +241,13 @@ public sealed class AssetDatabaseTests : IDisposable
     public void WriteText_AndDelete()
     {
         var db = OpenEditing();
-        var guid = db.WriteText("Prefabs/thing.mnvtprefab", """{ "schemaVersion": 2, "name": "T", "gameObjects": [ { "id": "1", "parent": null } ] }""");
+        var guid = db.WriteText("Prefabs/thing.brlsprefab", """{ "schemaVersion": 2, "name": "T", "gameObjects": [ { "id": "1", "parent": null } ] }""");
         Assert.Equal(AssetTypes.Prefab, db.GetAssetType(guid));
-        Assert.False(File.Exists(Path.Combine(AssetsDir, "Prefabs", "thing.mnvtprefab.tmp")));
+        Assert.False(File.Exists(Path.Combine(AssetsDir, "Prefabs", "thing.brlsprefab.tmp")));
 
         db.Delete(guid);
         Assert.Null(db.Get(guid));
-        Assert.False(File.Exists(Path.Combine(AssetsDir, "Prefabs", "thing.mnvtprefab.meta")));
+        Assert.False(File.Exists(Path.Combine(AssetsDir, "Prefabs", "thing.brlsprefab.meta")));
     }
 
     [Fact]
@@ -269,16 +269,16 @@ public sealed class AssetDatabaseTests : IDisposable
         var png = WritePng("Sheets/hero.png", 64, 16);
         db.Refresh(); // creates the sheet's meta
         var sheet = MetaGuid(png);
-        Write("Anim/walk.mnvtanim", $$"""{ "schemaVersion": 1, "texture": "asset:{{sheet}}", "frameWidth": 16, "frameHeight": 16, "columns": 4, "frames": [0, 1, 2, 3], "frameRate": 8 }""");
-        Write("Anim/broken.mnvtanim", """{ "schemaVersion": 1, "texture": "asset:nope", "frameWidth": 16, "frameHeight": 16, "frames": [] }""");
+        Write("Anim/walk.brlsanim", $$"""{ "schemaVersion": 1, "texture": "asset:{{sheet}}", "frameWidth": 16, "frameHeight": 16, "columns": 4, "frames": [0, 1, 2, 3], "frameRate": 8 }""");
+        Write("Anim/broken.brlsanim", """{ "schemaVersion": 1, "texture": "asset:nope", "frameWidth": 16, "frameHeight": 16, "frames": [] }""");
         db.Refresh();
 
-        var walk = db.Get(db.Assets.Single(a => a.Path == "Anim/walk.mnvtanim").Guid)!;
+        var walk = db.Get(db.Assets.Single(a => a.Path == "Anim/walk.brlsanim").Guid)!;
         Assert.Equal((AssetTypes.Animation, AssetImportStatus.Imported, "0.5 s"), (walk.Type, walk.Status, walk.Properties["duration"]));
         Assert.Equal([sheet], walk.Dependencies);
         Assert.Contains(walk, db.GetDependents(sheet));
 
-        var broken = db.Assets.Single(a => a.Path == "Anim/broken.mnvtanim");
+        var broken = db.Assets.Single(a => a.Path == "Anim/broken.brlsanim");
         Assert.Equal(AssetImportStatus.Failed, broken.Status);
         Assert.Contains(broken.Messages, m => m.Contains("texture", StringComparison.Ordinal));
         Assert.Contains(broken.Messages, m => m.Contains("frames", StringComparison.Ordinal));
@@ -306,13 +306,13 @@ public sealed class AssetDatabaseTests : IDisposable
     public void AnimatorControllers_AreValidated()
     {
         var db = OpenEditing();
-        Write("Anim/hero.mnvtanimator", """{ "schemaVersion": 1, "parameters": { "speed": { "type": "float" } }, "states": [ { "name": "Idle", "clip": "Idle" }, { "name": "Run", "clip": "Run" } ], "transitions": [ { "from": "Idle", "to": "Run", "conditions": [ { "parameter": "speed", "greater": 0.1 } ] } ] }""");
-        Write("Anim/broken.mnvtanimator", """{ "schemaVersion": 1, "states": [ { "name": "Idle", "clip": "Idle" } ], "transitions": [ { "from": "Idle", "to": "Fly", "exitTime": 1 } ] }""");
+        Write("Anim/hero.brlsanimator", """{ "schemaVersion": 1, "parameters": { "speed": { "type": "float" } }, "states": [ { "name": "Idle", "clip": "Idle" }, { "name": "Run", "clip": "Run" } ], "transitions": [ { "from": "Idle", "to": "Run", "conditions": [ { "parameter": "speed", "greater": 0.1 } ] } ] }""");
+        Write("Anim/broken.brlsanimator", """{ "schemaVersion": 1, "states": [ { "name": "Idle", "clip": "Idle" } ], "transitions": [ { "from": "Idle", "to": "Fly", "exitTime": 1 } ] }""");
         db.Refresh();
 
-        var hero = db.Assets.Single(a => a.Path == "Anim/hero.mnvtanimator");
+        var hero = db.Assets.Single(a => a.Path == "Anim/hero.brlsanimator");
         Assert.Equal((AssetTypes.AnimatorController, AssetImportStatus.Imported, "2", "1"), (hero.Type, hero.Status, hero.Properties["states"], hero.Properties["transitions"]));
-        var broken = db.Assets.Single(a => a.Path == "Anim/broken.mnvtanimator");
+        var broken = db.Assets.Single(a => a.Path == "Anim/broken.brlsanimator");
         Assert.Equal(AssetImportStatus.Failed, broken.Status);
         Assert.Contains(broken.Messages, m => m.Contains("'Fly' is not a state", StringComparison.Ordinal));
     }
@@ -324,22 +324,22 @@ public sealed class AssetDatabaseTests : IDisposable
         var db = AssetDatabase.OpenForEditing(AssetsDir, LibraryDir, [.. AssetImporters.CreateDefault(), new Build.TerrainImporter()]);
         Write("World/Textures/grass.png", "not decoded by this test");
         Write("Shared/rock.png", "not decoded by this test");
-        Write("World/Island.mnvtterrain", """
+        Write("World/Island.brlsterrain", """
             { "version": 1, "settings": { "skyColor": "#1e1e1e", "dayNightCycle": false, "hour": 12 }, "connections": [],
               "elements": [ { "type": "terrain", "id": 0, "nodes": [ { "x": 0, "y": 0, "z": 0 } ],
                 "textures": { "terrain": "Textures/grass.png" }, "textureRotations": {},
                 "terrainTextureLayers": [ { "texturePath": "Shared/rock.png", "tiling": 8 }, { "texturePath": "missing.png", "tiling": 8 } ] } ] }
             """);
-        Write("World/Old.mnvtterrain", """{ "version": 2, "elements": [] }""");
+        Write("World/Old.brlsterrain", """{ "version": 2, "elements": [] }""");
         db.Refresh();
 
-        var island = db.Assets.Single(a => a.Path == "World/Island.mnvtterrain");
+        var island = db.Assets.Single(a => a.Path == "World/Island.brlsterrain");
         Assert.Equal((AssetTypes.Terrain, AssetImportStatus.Imported, "1"), (island.Type, island.Status, island.Properties["elements"]));
         Assert.Equal(
             new HashSet<Guid> { db.Assets.Single(a => a.Path == "World/Textures/grass.png").Guid, db.Assets.Single(a => a.Path == "Shared/rock.png").Guid },
             island.Dependencies.ToHashSet());
         Assert.Contains(island.Messages, m => m.Contains("'missing.png' matches no asset", StringComparison.Ordinal));
-        var old = db.Assets.Single(a => a.Path == "World/Old.mnvtterrain");
+        var old = db.Assets.Single(a => a.Path == "World/Old.brlsterrain");
         Assert.Equal(AssetImportStatus.Failed, old.Status);
         Assert.Contains(old.Messages, m => m.Contains("version 2", StringComparison.Ordinal));
     }

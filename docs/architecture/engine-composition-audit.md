@@ -89,7 +89,7 @@ There are no project cycles; an architecture test enforces this. Microsoft.Exten
 | UIRenderer | UI. **GameRuntime always creates it**, and the splash and loading screens are built from UI widgets |
 | ImGui (debug UI) | DebugUI |
 
-**Asset importers** live in Assets, a runtime assembly, so they ship in every game: Texture, Scene/Prefab, Animation, AnimatorController, Material, UILayout, **Terrain**, Json, Text, **Script** (compiles `.mnvts`, the reason for Assets → Scripting.Missions), Magic, and the ModelPlaceholder importer. Only model import (FBX, glTF, Assimp) is already separated (Assets.Models, build tooling).
+**Asset importers** live in Assets, a runtime assembly, so they ship in every game: Texture, Scene/Prefab, Animation, AnimatorController, Material, UILayout, **Terrain**, Json, Text, **Script** (compiles `.brlss`, the reason for Assets → Scripting.Missions), Magic, and the ModelPlaceholder importer. Only model import (FBX, glTF, Assimp) is already separated (Assets.Models, build tooling).
 
 **Runtime loaders:**
 
@@ -102,7 +102,7 @@ There are no project cycles; an architecture test enforces this. Microsoft.Exten
 | Audio clips | read by AudioSystem through a callback from GameRuntime |
 | Mission bytecode | Assets / Scripting.Missions |
 
-**Editor-only dependencies** never ship today: ImGui.NET (in Release; Debug builds include DebugUI), Assimp, SharpGLTF, MSBuild and Roslyn (build). The validator already enforces this (MNVB507).
+**Editor-only dependencies** never ship today: ImGui.NET (in Release; Debug builds include DebugUI), Assimp, SharpGLTF, MSBuild and Roslyn (build). The validator already enforces this (BRLB507).
 
 ## 4. What forces code into every game
 
@@ -119,7 +119,7 @@ These are the couplings that make a module impossible to remove today, in order 
 4. **Assets holds importers**, including the terrain and script importers. That is why Assets references Terrain and Scripting.Missions.
 5. **Scripting.Bindings references Audio**: mission natives play sounds. So every game with missions ships audio, and the catalog says `scripting` requires `audio`.
 6. **Graphics.Vulkan always loads shaderc**, although exports run with precompiled shaders only.
-7. **GameHost references Runtime and its whole closure unconditionally.** The only existing conditional reference is DebugUI (`MnvtDevTools`).
+7. **GameHost references Runtime and its whole closure unconditionally.** The only existing conditional reference is DebugUI (`BrlsDevTools`).
 8. **Phase 2's module semantics include every profile module by default.** "Default" activation means a 3D project gets terrain whether it uses it or not. That is the opposite of usage-based composition.
 
 ## 5. Proposed architecture
@@ -130,7 +130,7 @@ These are the couplings that make a module impossible to remove today, in order 
 - **Enabled.** The project's switches: `"modules": { "audio": true, "terrain": false }`. `true` includes a module even if nothing uses it, for example when a script adds components by name. `false` forbids it, and using it becomes an error. A module with no switch is **automatic**: it is included if and only if the project uses it.
 - **Used.** What the build's usage analysis finds (5.3).
 
-The composition is (Used ∪ switched on), plus required dependencies, transitively. It must stay inside the profile and outside the switched-off set. Phase 2's `Default` activation becomes `Auto`. `Always` stays for infrastructure (core, platform, graphics, assets, runtime). `OptIn` stays for modules that are never inferred (devtools). Every included module carries the evidence that included it, and every excluded module its reason. The resolver keeps phase 2's guarantees: deterministic, no silent inclusion of incompatible modules, actionable MNVB errors.
+The composition is (Used ∪ switched on), plus required dependencies, transitively. It must stay inside the profile and outside the switched-off set. Phase 2's `Default` activation becomes `Auto`. `Always` stays for infrastructure (core, platform, graphics, assets, runtime). `OptIn` stays for modules that are never inferred (devtools). Every included module carries the evidence that included it, and every excluded module its reason. The resolver keeps phase 2's guarantees: deterministic, no silent inclusion of incompatible modules, actionable BRLB errors.
 
 ### 5.2 Module boundaries
 
@@ -165,30 +165,30 @@ That is 5 new projects, and the total grows from 33 to 38. No one-class projects
 | `ISceneIntegration` | `SceneLoaded(scene, host)`, to attach a scene system with host services (audio device, font, clipboard, asset reader) | audio, ui |
 | `IRenderIntegration` | A scene pass or a screen-space pass, with a draw order | world.2d, world.3d, terrain, ui |
 | `IDiagnosticsIntegration` | Metrics providers for the overlay and profiler | physics, audio, ui, scripting |
-| `IAssetImporterContribution` | Importers, in build and editor only | scripting (`.mnvts`), terrain (`.mnvtterrain`), models (already Assets.Models) |
+| `IAssetImporterContribution` | Importers, in build and editor only | scripting (`.brlss`), terrain (`.brlsterrain`), models (already Assets.Models) |
 | `IMissionNatives` | Script natives with their module, used for usage analysis | scripting core, audio |
 
 ### 5.3 Usage analysis (build time)
 
-The build reads the project and reports evidence per module, for example `physics.2d: Rigidbody2D in Scenes/Level1.mnvt`.
+The build reads the project and reports evidence per module, for example `physics.2d: Rigidbody2D in Scenes/Level1.brls`.
 
 | Source | Gives |
 |---|---|
 | Scenes and prefabs | Component ids, through the catalog's component ownership |
-| Packaged assets | Asset type, through the catalog's asset-type ownership: `.ogg/.wav` → audio, `.mnvts` → scripting, `.mnvtterrain` → terrain, UI layouts → ui, model artifacts and mesh materials → world.3d, sprite animations → world.2d |
+| Packaged assets | Asset type, through the catalog's asset-type ownership: `.ogg/.wav` → audio, `.brlss` → scripting, `.brlsterrain` → terrain, UI layouts → ui, model artifacts and mesh materials → world.3d, sprite animations → world.2d |
 | Materials | Built-in shader ids → the module that owns the shader |
 | C# game code | Assembly references and type references in the compiled scripts assembly (System.Reflection.Metadata) → owning engine assembly → module |
 | Mission bytecode | Called natives → the natives' module |
 | Project settings | Splash and loading screen fonts and images; devtools |
 | Switches | `true` includes, `false` forbids |
 
-**Limits.** Code that creates components only from strings, for example through reflection or `ComponentRegistry` lookups by name, cannot be seen. That is what `"module": true` is for, and `mnvt build analyze` says when a project has no evidence for a module it may need.
+**Limits.** Code that creates components only from strings, for example through reflection or `ComponentRegistry` lookups by name, cannot be seen. That is what `"module": true` is for, and `brls build analyze` says when a project has no evidence for a module it may need.
 
 ### 5.4 Generated bootstrap and conditional references
 
-The build passes `-p:MnvtModules=core;platform;graphics;world.2d;physics.2d` to the GameHost publish.
+The build passes `-p:BrlsModules=core;platform;graphics;world.2d;physics.2d` to the GameHost publish.
 
-- GameHost references each optional module's assemblies with `Condition="$(MnvtModules.Contains(';id;'))"`, the same way as `MnvtDevTools`.
+- GameHost references each optional module's assemblies with `Condition="$(BrlsModules.Contains(';id;'))"`, the same way as `BrlsDevTools`.
 - The build writes `ModuleBootstrap.g.cs` into the host's intermediate folder: an explicit list (`new Physics2DModule(), ...`) passed to `GameApplication`.
 - Runtime no longer creates modules itself (`EngineModules` moves to the hosts).
 - The editor and Player have their own explicit lists, which contain every module.
@@ -199,7 +199,7 @@ The build passes `-p:MnvtModules=core;platform;graphics;world.2d;physics.2d` to 
 - **Shaders.** Only the included modules' built-in shaders are precompiled and packaged.
 - **Framework.** Copy the static closure of the shipped managed files plus the runtime's required native files. Leave out the debugging and diagnostics natives listed in section 1 once each is verified unused by a shipped game; createdump stays if crash reporting needs it.
 - **The validator fails a package** that contains an assembly or native library of an excluded module, an editor assembly or an importer-only assembly.
-- **`build-report.json`** is written next to the package, and `mnvt build analyze <project>` prints it:
+- **`build-report.json`** is written next to the package, and `brls build analyze <project>` prints it:
   - profile, and enabled, automatic, used and excluded modules, each with its evidence or reason;
   - included and excluded managed assemblies and native libraries, and included shaders and assets, each with its size and owning module;
   - managed, native, framework and total sizes;
@@ -207,11 +207,11 @@ The build passes `-p:MnvtModules=core;platform;graphics;world.2d;physics.2d` to 
 
 ### 5.6 devtools
 
-devtools is included when the project switches it on, or by default in Debug builds unless the project switches it off. Release follows the switch, which replaces `diagnostics.includeInRelease` with a migration. `MnvtDevTools` becomes an output of the resolver, not an independent input. The report and the validator use the same resolved value.
+devtools is included when the project switches it on, or by default in Debug builds unless the project switches it off. Release follows the switch, which replaces `diagnostics.includeInRelease` with a migration. `BrlsDevTools` becomes an output of the resolver, not an independent input. The report and the validator use the same resolved value.
 
 ### 5.7 Migration
 
-Projects without switches move from "every profile module" to "what they use". Existing projects keep loading. A project whose code needs a module that analysis cannot see adds a switch. `mnvt build analyze` and the build report show every change. Scene files are unchanged: ids stay, and types keep their namespaces in the new assemblies. Game script projects reference the module assemblies they use; templates and samples are updated, and a missing reference is a compile error, not a silent change.
+Projects without switches move from "every profile module" to "what they use". Existing projects keep loading. A project whose code needs a module that analysis cannot see adds a switch. `brls build analyze` and the build report show every change. Scene files are unchanged: ids stay, and types keep their namespaces in the new assemblies. Game script projects reference the module assemblies they use; templates and samples are updated, and a missing reference is a compile error, not a silent change.
 
 ## 6. Measured removable code
 

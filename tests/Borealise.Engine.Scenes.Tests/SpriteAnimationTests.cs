@@ -34,7 +34,7 @@ public class SpriteAnimationTests
     [Fact]
     public void Clip_ComputesGridRectsAndFrames()
     {
-        var clip = SpriteAnimationClip.Parse(ClipJson("0, 1, 2, 3, 3", 10, loop: true), "walk.mnvtanim");
+        var clip = SpriteAnimationClip.Parse(ClipJson("0, 1, 2, 3, 3", 10, loop: true), "walk.brlsanim");
         Assert.Equal(Sheet, clip.Texture);
         Assert.Equal(new Rect(32, 0, 16, 8), clip.FrameRect(2));
         Assert.Equal(new Rect(0, 8, 16, 8), clip.FrameRect(3)); // sheet index 3 wraps to row 1
@@ -42,7 +42,7 @@ public class SpriteAnimationTests
         Assert.Equal(1, clip.FrameAt(0.15f));
         Assert.Equal(0, clip.FrameAt(0.5f)); // looped
 
-        var once = SpriteAnimationClip.Parse(ClipJson("0, 1", 10, loop: false), "once.mnvtanim");
+        var once = SpriteAnimationClip.Parse(ClipJson("0, 1", 10, loop: false), "once.brlsanim");
         Assert.Equal(1, once.FrameAt(5f));
     }
 
@@ -50,7 +50,7 @@ public class SpriteAnimationTests
     public void InvalidClip_ReportsEveryProblem()
     {
         var ex = Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse(
-            """{ "schemaVersion": 1, "texture": "tex.png", "frameWidth": 0, "frameHeight": 8, "frames": [1, -2], "frameRate": 0 }""", "bad.mnvtanim"));
+            """{ "schemaVersion": 1, "texture": "tex.png", "frameWidth": 0, "frameHeight": 8, "frames": [1, -2], "frameRate": 0 }""", "bad.brlsanim"));
         Assert.Equal(["texture", "frameWidth", "frameRate", "frames[1]"], ex.Diagnostics.Select(d => d.Path));
     }
 
@@ -132,17 +132,17 @@ public class SpriteAnimationTests
     public void MaterialDefinitions_ParseUniformsAndRejectMistakes()
     {
         var shader = Guid.NewGuid();
-        var material = MaterialDefinition.Parse($$"""{ "schemaVersion": 1, "shader": "asset:{{shader}}", "blend": "Additive", "uniforms": { "uTint": [1, 0.5, 0, 1], "uSpeed": 2, "uOffset": [1, 2] } }""", "glow.mnvtmat");
+        var material = MaterialDefinition.Parse($$"""{ "schemaVersion": 1, "shader": "asset:{{shader}}", "blend": "Additive", "uniforms": { "uTint": [1, 0.5, 0, 1], "uSpeed": 2, "uOffset": [1, 2] } }""", "glow.brlsmat");
         Assert.Equal((shader, "Additive"), (material.Shader!.Value, material.Blend));
         Assert.Equal([1f, 0.5f, 0f, 1f], material.Uniforms["uTint"]);
         Assert.Equal([2f], material.Uniforms["uSpeed"]);
-        Assert.Null(MaterialDefinition.Parse("""{ "schemaVersion": 1 }""", "default.mnvtmat").Shader);
-        Assert.Throws<SerializationException>(() => MaterialDefinition.Parse("{}", "unversioned.mnvtmat"));
-        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse("{}", "unversioned.mnvtanim"));
-        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse("[1, 2]", "array.mnvtanim"));
+        Assert.Null(MaterialDefinition.Parse("""{ "schemaVersion": 1 }""", "default.brlsmat").Shader);
+        Assert.Throws<SerializationException>(() => MaterialDefinition.Parse("{}", "unversioned.brlsmat"));
+        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse("{}", "unversioned.brlsanim"));
+        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse("[1, 2]", "array.brlsanim"));
 
         var ex = Assert.Throws<SerializationException>(() => MaterialDefinition.Parse(
-            """{ "schemaVersion": 1, "shader": "glow.frag", "blend": "Screen", "uniforms": { "uTime": 1, "bad name": 1, "uThree": [1, 2, 3] } }""", "bad.mnvtmat"));
+            """{ "schemaVersion": 1, "shader": "glow.frag", "blend": "Screen", "uniforms": { "uTime": 1, "bad name": 1, "uThree": [1, 2, 3] } }""", "bad.brlsmat"));
         Assert.Equal(["shader", "blend", "properties.uTime", "properties.bad name", "properties.uThree"], ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Path));
     }
 }

@@ -418,7 +418,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
 
     /// <summary>One row per group: name, parent, volume, mute; Master's settings are the members above.</summary>
     /// <summary>
-    /// A browser surface's checks (is the URL allowed by its profile, does the mnvt:// file exist) and, in Play mode,
+    /// A browser surface's checks (is the URL allowed by its profile, does the brls:// file exist) and, in Play mode,
     /// its live state: page, texture, paints and uploads, the browser host, and Reload / crash test buttons.
     /// </summary>
     private void DrawBrowserSurface(Browser.BrowserSurface surface)
@@ -435,7 +435,7 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
 
         if (surface.Browser is not { } browser)
         {
-            Gui.Muted("The page opens in Play mode (MNVTBrowserHost.exe, Chromium).");
+            Gui.Muted("The page opens in Play mode (BRLSBrowserHost.exe, Chromium).");
             return;
         }
 

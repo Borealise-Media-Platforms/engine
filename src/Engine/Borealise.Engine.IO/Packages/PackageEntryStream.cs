@@ -13,8 +13,8 @@ namespace Borealise.Engine.IO.Packages;
 /// </summary>
 internal sealed class PackageEntryStream : Stream
 {
-    private readonly MnvtPackage _package;
-    private readonly MnvtPackage.Entry _entry;
+    private readonly BrlsPackage _package;
+    private readonly BrlsPackage.Entry _entry;
     private readonly PackageCipher? _aes;
     private readonly byte[] _stored;
     private readonly byte[] _decoded;
@@ -22,7 +22,7 @@ internal sealed class PackageEntryStream : Stream
     private long _position;
     private bool _disposed;
 
-    public PackageEntryStream(MnvtPackage package, MnvtPackage.Entry entry)
+    public PackageEntryStream(BrlsPackage package, BrlsPackage.Entry entry)
     {
         _package = package;
         _entry = entry;

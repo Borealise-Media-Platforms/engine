@@ -11,7 +11,7 @@ namespace Borealise.Engine.Assets.Models.Tests;
 /// <summary>Imports the fixtures in tests/TestAssets/Models through a real asset database.</summary>
 public sealed class ModelImportTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("mnvt-models-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("brls-models-").FullName;
 
     public ModelImportTests() => Directory.CreateDirectory(AssetsDir);
 

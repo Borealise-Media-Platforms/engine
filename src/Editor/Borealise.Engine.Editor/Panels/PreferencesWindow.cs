@@ -84,7 +84,7 @@ internal sealed class PreferencesWindow(EditorContext context)
             }
 
             var external = preferences.OpenScriptsExternally;
-            if (ImGui.Checkbox("Double-click opens scripts (C#, .mnvts) in the external editor", ref external))
+            if (ImGui.Checkbox("Double-click opens scripts (C#, .brlss) in the external editor", ref external))
             {
                 preferences.OpenScriptsExternally = external;
                 changed = true;
