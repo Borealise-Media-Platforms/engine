@@ -5,9 +5,10 @@
 namespace Borealise.Engine.Graphics.Svg;
 
 /// <summary>
-/// The Borealise.Engine wordmark (docs/images/brlsengine-logo.svg, embedded in this assembly): white artwork, 711 x 172 SVG
-/// units, for splash branding, the Project Hub and the like; and the engine's square icon (the M on a dark tile,
-/// docs/images/brlsengine-icon.svg), the window and executable icon of games that set none.
+/// The Borealise.Engine logo (docs/images/brlsengine-logo.svg, embedded in this assembly): the fox on its rounded violet
+/// tile and "Borealise Engine" in white, 826 x 160 SVG units, for splash branding, the Project Hub and the like; and the
+/// tile alone (docs/images/brlsengine-icon.svg), the window and executable icon of games that set none. The rasterizer
+/// draws the tile's gradient in its first color; the PNGs beside the SVGs are the full renders, for documents.
 /// </summary>
 public static class EngineLogo
 {
@@ -28,7 +29,7 @@ public static class EngineLogo
         return copy.ToArray();
     }
 
-    /// <summary>The wordmark <paramref name="width"/> pixels wide (height by the aspect ratio), white or in <paramref name="color"/>.</summary>
+    /// <summary>The logo <paramref name="width"/> pixels wide (height by the aspect ratio), in its colors or multiplied by <paramref name="color"/>.</summary>
     public static Image Render(int width, Mathematics.Color? color = null) =>
-        SvgRasterizer.Render(Svg(), "brlsengine-logo.svg", width / 711f, color).Image;
+        SvgRasterizer.Render(Svg(), "brlsengine-logo.svg", width / 826f, color).Image;
 }

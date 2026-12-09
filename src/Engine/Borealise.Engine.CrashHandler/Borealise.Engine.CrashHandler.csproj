@@ -26,7 +26,7 @@
     <ProjectReference Include="..\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The engine wordmark (docs/images/brlsengine-logo.svg) rendered dark for the white window; see CrashLogoTests. -->
+    <!-- The engine logo with dark lettering (docs/images/brlsengine-logo-dark.svg) for the white window; see CrashLogoTests. -->
     <EmbeddedResource Include="Resources\logo-dark.png" LogicalName="Borealise.Engine.CrashReporting.logo-dark.png" />
   </ItemGroup>
 </Project>

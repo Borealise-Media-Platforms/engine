@@ -3,24 +3,22 @@
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
 using Borealise.Engine.Graphics.Svg;
-using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.CrashReporting.Tests;
 
 /// <summary>
-/// The crash window's wordmark is the engine logo (docs/images/brlsengine-logo.svg) rendered dark, embedded as a PNG
+/// The crash window's logo is the engine logo with dark lettering (docs/images/brlsengine-logo-dark.svg), embedded as a PNG
 /// because the crash handler loads no engine code. Set <c>BRLS_UPDATE_LOGO=1</c> to regenerate it after the logo changes.
 /// </summary>
 public sealed class CrashLogoTests
 {
-    public const float Scale = 0.35f;
-    public static readonly Color Ink = new(0.149f, 0.165f, 0.2f, 1f); // #262A33
+    public const float Scale = 0.3f; // about as wide as the wordmark before it (249 px)
 
     [Fact]
     public void TheEmbeddedWordmark_IsTheEngineLogo()
     {
-        var svg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "brlsengine-logo.svg"));
-        var expected = SvgRasterizer.Render(svg, "brlsengine-logo.svg", Scale, Ink).Image;
+        var svg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "brlsengine-logo-dark.svg"));
+        var expected = SvgRasterizer.Render(svg, "brlsengine-logo-dark.svg", Scale).Image;
         if (Environment.GetEnvironmentVariable("BRLS_UPDATE_LOGO") == "1")
         {
             var target = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Engine", "Borealise.Engine.CrashHandler", "Resources", "logo-dark.png"));

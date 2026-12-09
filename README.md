@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/brlsengine-logo.svg">
-    <img src="docs/images/brlsengine-logo-dark.svg" alt="Borealise.Engine" width="380">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/brlsengine-logo.png">
+    <img src="docs/images/brlsengine-logo-dark.png" alt="Borealise.Engine" width="420">
   </picture>
 </p>
 
