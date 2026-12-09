@@ -115,6 +115,24 @@ public sealed class TextTests : IDisposable
     }
 
     [Fact]
+    public void AFont_LaysOutTextOnManyThreadsAtOnce()
+    {
+        // The glyph and kerning caches fill as text is laid out; UI on several threads once broke a shared font's
+        // Dictionary (CI: "Destination array was not long enough" from GposKerning).
+        using var font = Font.LoadFile(TestFonts.Path("SourceSans3-Regular.ttf"));
+        var style = new TextStyle(font, 40f);
+        var expected = TextLayout.Measure("AV Wa To", style).X;
+        var widths = new float[64];
+        Parallel.For(0, widths.Length, i =>
+        {
+            var text = string.Concat(Enumerable.Range(0, 200).Select(j => (char)(0x41 + ((i + j) % 58)))); // fresh pairs
+            _ = TextLayout.Measure(text, style);
+            widths[i] = TextLayout.Measure("AV Wa To", style).X;
+        });
+        Assert.All(widths, w => Assert.Equal(expected, w, 3));
+    }
+
+    [Fact]
     public void Wrapping_BreaksAtSpaces_KeepsLinesWithinTheWidth_AndBreaksLongWords()
     {
         var style = new TextStyle(_ttf, 20f, Wrap: true);

@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
 using StbTrueTypeSharp;
@@ -36,7 +37,7 @@ public sealed unsafe class Font : IDisposable
     private readonly byte[] _data;
     private readonly GCHandle _pin;
     private readonly stbtt_fontinfo _info = new();
-    private readonly Dictionary<int, int> _glyphs = [];
+    private readonly ConcurrentDictionary<int, int> _glyphs = new(); // text is laid out on several threads
     private bool _disposed;
 
     private Font(byte[] data, string name)
@@ -165,7 +166,7 @@ public sealed unsafe class Font : IDisposable
         if (!_glyphs.TryGetValue(codePoint, out var glyph))
         {
             glyph = stbtt_FindGlyphIndex(_info, codePoint);
-            _glyphs[codePoint] = glyph;
+            _glyphs.TryAdd(codePoint, glyph); // stb only reads the font: two threads find the same index
         }
 
         return glyph;

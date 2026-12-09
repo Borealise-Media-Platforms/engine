@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 
 namespace Borealise.Engine.Graphics.Text;
 
@@ -16,7 +17,7 @@ internal sealed class GposKerning
 {
     private readonly byte[] _data;
     private readonly List<int> _subtables = [];
-    private readonly Dictionary<(int, int), short> _cache = [];
+    private readonly ConcurrentDictionary<(int, int), short> _cache = new(); // fonts are shared by threads laying out text
 
     private GposKerning(byte[] data) => _data = data;
 
@@ -85,7 +86,7 @@ internal sealed class GposKerning
             }
         }
 
-        _cache[(left, right)] = (short)value;
+        _cache.TryAdd((left, right), (short)value);
         return value;
     }
 
