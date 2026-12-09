@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-11-30.
+// Part of Borealise.Engine. Last modified 2026-12-09.
 
 // Generated from lucide-static 1.69.0 font/codepoints.json (ISC, see Resources/Fonts/lucide-LICENSE.txt).
 // To add an icon: find its name at https://lucide.dev/icons and its codepoint in that package's codepoints.json.
