@@ -4,6 +4,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Borealise.Engine.Editor</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The released editor carries its runtime (scripts/Publish-Editor.ps1), so it starts without .NET installed; a
+         development build has none there and uses the installed .NET. -->
+    <AppHostDotNetSearch>AppRelative;EnvironmentVariable;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>Dependencies/Runtime</AppHostRelativeDotNet>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" />

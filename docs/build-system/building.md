@@ -326,7 +326,7 @@ A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`)
 
 | Path | Contents |
 |---|---|
-| `Editor/` | The editor in its clean layout, with the browser host |
+| `Editor/` | The editor in its clean layout, with the browser host and the .NET runtime it was built with (`Dependencies/Runtime`), so it starts without .NET installed |
 | `CLI/` | `brls` |
 | `Engine/version.json` | The engine build's metadata; marks the folder as an installed engine |
 | `Engine/Packages/` | The engine's libraries and `Borealise.Engine.Sdk` as NuGet packages, a local feed |

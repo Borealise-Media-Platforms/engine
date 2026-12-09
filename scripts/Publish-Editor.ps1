@@ -3,8 +3,9 @@
 #
 # Publishes the editor as a clean, game-like layout: Borealise.Engine.Editor.exe at the top with every library tucked into
 # Dependencies/Managed and Dependencies/Native, instead of the flat pile a `dotnet build` produces. The editor resolves
-# them through DependencyLayout, as an exported game does through HostLayout. Framework-dependent: it uses the
-# installed .NET (the editor is a developer tool, not a shipped game).
+# them through DependencyLayout, as an exported game does through HostLayout. On Windows it carries the .NET runtime it
+# was built with in Dependencies/Runtime, so it starts without .NET installed (its apphost, and the browser host's and
+# crash handler's, look there first); compiling game scripts still needs the .NET SDK.
 #
 #   scripts\Publish-Editor.ps1 [-Configuration Release] [-Output artifacts\editor] [-NoBuild] [-Runtime win-x64|linux-x64]
 #
@@ -68,6 +69,18 @@ if ($Runtime -ne "win-x64") {
     Write-Host "  Run: dotnet `"$(Join-Path $out "Borealise.Engine.Editor.dll")`" <project>"
     return
 }
+
+# The private runtime: the shared framework and hostfxr of the SDK that built the editor, the version its runtime
+# config was written for. Copied from the dotnet installation: the portable publish restores no runtime pack.
+$dotnetRoot = Split-Path -Parent (Get-Command dotnet).Source
+$framework = (Get-Content (Join-Path $out "Borealise.Engine.Editor.runtimeconfig.json") -Raw | ConvertFrom-Json).runtimeOptions.framework
+$runtimeVersion = (dotnet --list-runtimes | Where-Object { $_ -like "$($framework.name) *" } | ForEach-Object { ($_ -split " ")[1] } |
+    Where-Object { $_ -like "$(([version]($framework.version -replace '-.*$', '')).ToString(2)).*" } |
+    Sort-Object { [version]($_ -replace '-.*$', '') }, { $_ -notlike "*-*" } | Select-Object -Last 1)
+if (-not $runtimeVersion) { throw "No $($framework.name) $($framework.version) runtime installed to ship with the editor." }
+$privateRuntime = Join-Path $out "Dependencies/Runtime"
+Copy-Item -Recurse (Join-Path $dotnetRoot "shared/$($framework.name)/$runtimeVersion") (New-Item -ItemType Directory -Force -Path (Join-Path $privateRuntime "shared/$($framework.name)")).FullName
+Copy-Item -Recurse (Join-Path $dotnetRoot "host/fxr/$runtimeVersion") (New-Item -ItemType Directory -Force -Path (Join-Path $privateRuntime "host/fxr")).FullName
 
 # The browser host (BRLSBrowserHost.exe, CEF) in an exported game's layout (GamePackager.PublishBrowserHostAsync):
 # the exe next to the editor's, CefSharp in Dependencies/Managed, CEF in Dependencies/Native/Chromium (a folder of its

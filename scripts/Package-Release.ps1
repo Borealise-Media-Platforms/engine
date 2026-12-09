@@ -106,7 +106,8 @@ Set-Content -Encoding utf8 -Path (Join-Path $stage "README.md") -Value @"
 - ``Editor\Borealise.Engine.Editor.exe``: the editor (Project Hub without a project).
 - ``CLI\brls.exe``: the command line (``brls new``, ``brls build``, ``brls run``); add ``CLI`` to PATH to use it anywhere.
 
-Needs the .NET 11 SDK: game scripts and the game executable are compiled when you play and export. The engine itself
+The editor starts without .NET installed (it carries its runtime), but playing and exporting need the .NET 11 SDK:
+game scripts and the game executable are compiled then. The engine itself
 ships prebuilt in ``Engine`` (no sources).
 "@
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }
