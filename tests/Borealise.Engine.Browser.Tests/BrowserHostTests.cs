@@ -23,7 +23,8 @@ public sealed class BrowserHostTestGroup
 [Collection(BrowserHostTestGroup.Name)]
 public sealed class BrowserHostTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    // CI runners start Chromium while other test assemblies run beside it: a host there can take over 30 s to answer.
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("CI") is null ? 30 : 90);
     private readonly BrowserService _service;
     private byte[] _pixels = new byte[64 * 1024];
 

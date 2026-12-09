@@ -43,20 +43,20 @@ public sealed class GameServerTests
     [Fact]
     public void Timings_MeasureEachTick_AgainstTheTickRate()
     {
-        using var server = new SlowServer(new GameServerOptions { Port = 0, MaxClients = 1, TickRate = 50 }); // 20 ms a tick
+        using var server = new SlowServer(new GameServerOptions { Port = 0, MaxClients = 1, TickRate = 10 }); // 100 ms a tick: a busy CI runner can take 20 ms on a tick that does nothing
         server.Start();
-        Assert.Equal((0L, 20.0), (server.Timings.Ticks, server.Timings.BudgetMs));
+        Assert.Equal((0L, 100.0), (server.Timings.Ticks, server.Timings.BudgetMs));
 
-        server.TickOnce(0.02f); // warm-up: the first tick compiles its code, which on a slow machine takes longer than the budget
+        server.TickOnce(0.1f); // warm-up: the first tick compiles its code, which on a slow machine takes longer than the budget
         server.ResetTimings();
-        server.TickOnce(0.02f);
-        server.SleepMs = 30;
-        server.TickOnce(0.02f);
+        server.TickOnce(0.1f);
+        server.SleepMs = 150;
+        server.TickOnce(0.1f);
 
         var timings = server.Timings;
         Assert.Equal(2, timings.Ticks);
         Assert.Equal(1, timings.OverBudget);
-        Assert.True(timings.MaxMs >= 30 && timings.LastMs == timings.MaxMs);
+        Assert.True(timings.MaxMs >= 150 && timings.LastMs == timings.MaxMs);
         Assert.InRange(timings.AverageMs, timings.MaxMs / 2, timings.MaxMs);
 
         server.ResetTimings();
