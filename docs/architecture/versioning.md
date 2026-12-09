@@ -249,13 +249,14 @@ two values are recorded: no other environment variable, no secret and no path re
 
 The repository's own CI is `.github/workflows/build.yml` (windows-latest). Every push to `main` and every pull
 request runs `scripts\build.cmd Release` with `BRLS_BUILD_NUMBER` set to the run number, then the test suite. The
-hosted runners have no Vulkan 1.4 GPU, so GPU tests and the export tests that launch the game skip there. Running
-the workflow by hand (Actions, "Build", "Run workflow") also publishes a GitHub release `v<version>` on the chosen
-channel. Its asset `Borealise.Engine-<version>-win-x64.zip` is an installed engine without sources
+hosted runners have no Vulkan 1.4 GPU, so GPU tests and the export tests that launch the game skip there. Every push
+to `main` that builds and passes its tests is published as a GitHub release `v<version>` on the `release` channel,
+its notes the commits since the previous release (header refreshes left out). Running the workflow by hand
+(Actions, "Build", "Run workflow") publishes one on a chosen channel; any but `release` is a prerelease. Its asset `Borealise.Engine-<version>-win-x64.zip` is an installed engine without sources
 (`scripts/Package-Release.ps1`, from the tested build): `Editor/`, `CLI/brls.exe`, `templates/` and `Engine/`, whose
 `version.json` is this build's metadata. Games built with it report that version and allocate no build numbers; see
 [installed engine](../build-system/building.md#installed-engine).
-Releases are made only by hand: nothing tags or publishes on its own.
+Pull requests never release.
 
 The minimal form for another pipeline:
 

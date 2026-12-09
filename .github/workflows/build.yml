@@ -1,4 +1,5 @@
-# Engine CI: builds and tests every push and pull request, and publishes a GitHub release when run by hand.
+# Engine CI: builds and tests every push and pull request. Every push to main that passes is published as a GitHub
+# release (with a changelog of the commits since the previous one); running it by hand releases on a chosen channel.
 # One workflow, so github.run_number is one counter for every build number (docs/architecture/versioning.md).
 name: Build
 
@@ -60,7 +61,7 @@ jobs:
         # Only here: tests make their own builds and must not inherit the release identity.
         env:
           BRLS_BUILD_NUMBER: ${{ github.run_number }}
-          BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'development' }}
+          BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || github.event_name == 'push' && 'release' || 'development' }}
 
       # Game script projects reference engine projects and build them in Debug. Built here once, so the test
       # processes that compile scripts in parallel find them up to date instead of compiling the same obj/Debug.
@@ -81,7 +82,7 @@ jobs:
       # The release is an installed engine without sources (scripts/Package-Release.ps1): the editor, brls, the engine
       # as NuGet packages with the game host's startup project, and the crash handler and browser host prebuilt.
       - name: Package
-        if: github.event_name == 'workflow_dispatch' && inputs.release
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
         shell: pwsh
         run: |
           ./scripts/Package-Release.ps1 -Output "$env:RUNNER_TEMP/release" -Zip
@@ -99,20 +100,46 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
     runs-on: ubuntu-latest
+    concurrency:
+      group: engine-release # one at a time, so each changelog starts where the previous release ended
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changelog walks back to the previous release's tag
+
       - uses: actions/download-artifact@v4
         with:
           name: engine
+          path: release
+
+      # The changelog: every commit since the previous release, newest first; header refreshes are left out.
+      - name: Changelog
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          previous=$(git tag --list 'v*' --sort=-creatordate | head -n 1)
+          range=${previous:+$previous..}$GITHUB_SHA
+          {
+            echo "## Changes"
+            echo
+            git log "$range" --no-merges --format='- %s (%h)' | grep -v -- '- Headers: update last-modified dates' || echo "- No changes besides header refreshes."
+            if [ -n "$previous" ]; then
+              echo
+              echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$previous...v$VERSION"
+            fi
+          } > notes.md
+          cat notes.md
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
-          PRERELEASE: ${{ inputs.channel != 'release' && '--prerelease' || '' }}
+          PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.channel != 'release' && '--prerelease' || '' }}
         run: >
-          gh release create "v$VERSION" *.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
-          --title "Borealise.Engine $VERSION" --generate-notes $PRERELEASE
+          gh release create "v$VERSION" release/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "Borealise.Engine $VERSION" --notes-file notes.md $PRERELEASE
