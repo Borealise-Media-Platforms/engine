@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-04.
+// Part of Borealise.Engine. Last modified 2026-11-04.
 
-using MNVTEngine;
-using MNVTEngine.Scripting.Missions;
-using MNVTEngine.Serialization;
-using MNVTEngine.UI;
-using MNVTEngine.UI.Widgets;
+using Borealise.Engine;
+using Borealise.Engine.Scripting.Missions;
+using Borealise.Engine.Serialization;
+using Borealise.Engine.UI;
+using Borealise.Engine.UI.Widgets;
 
 namespace Platformer;
 

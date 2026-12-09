@@ -1,6 +1,6 @@
 # Mathematics conventions
 
-Namespace: `MNVTEngine.Mathematics`. All engine-facing public APIs use these types; `System.Numerics` is only used internally (matrix inversion and determinant).
+Namespace: `Borealise.Engine.Mathematics`. All engine-facing public APIs use these types; `System.Numerics` is only used internally (matrix inversion and determinant).
 
 ## Space and units
 

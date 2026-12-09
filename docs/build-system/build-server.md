@@ -1,6 +1,6 @@
 # Build server
 
-`src/Tooling/MNVTEngine.BuildServer` (`mnvt-build-server`) builds a game on a machine of its own when its GitHub
+`src/Tooling/Borealise.Engine.BuildServer` (`mnvt-build-server`) builds a game on a machine of its own when its GitHub
 repository, or the engine's, changes. It checks out the engine and the game side by side, runs the engine's
 `mnvt build` for the profiles a trigger names, keeps each build with its log and packages, and runs the game's own
 script after each profile (deploying, publishing). Builds run one at a time; the game's `Library` build cache stays
@@ -51,7 +51,7 @@ A failed build or hook fails its profile and the build; the other profiles still
     "PublicUrl": "https://build.example.com/",
     "KeepBuilds": 30,
     "ProfileTimeout": "01:00:00",
-    "Engine": { "Url": "https://github.com/notnorelock/MNVTEngine.git", "Branch": "main", "Folder": "MNVTEngine" },
+    "Engine": { "Url": "https://github.com/Borealise-Media-Platforms/engine.git", "Branch": "main", "Folder": "engine" },
     "Game": { "Url": "https://github.com/studio/Game.git", "Branch": "master", "Folder": "Game" },
     "Project": "Client",
     "Triggers": [

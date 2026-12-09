@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mission framework on top of the scripting VM: lifecycle, objectives, events, persistence. No scene or graphics dependency. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scripting\Borealise.Engine.Scripting.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Serialization\Borealise.Engine.Serialization.csproj" />
+  </ItemGroup>
+</Project>

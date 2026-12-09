@@ -27,7 +27,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Camera",
+          "type": "Borealise.Engine.Camera",
           "id": "7e510000-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -73,7 +73,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Light",
+          "type": "Borealise.Engine.Light",
           "id": "7e510001-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -120,7 +120,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.AmbientLight",
+          "type": "Borealise.Engine.AmbientLight",
           "id": "7e510002-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -160,7 +160,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.WorldTerrain",
+          "type": "Borealise.Engine.WorldTerrain",
           "id": "7e510003-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -171,7 +171,7 @@
           }
         },
         {
-          "type": "MNVTEngine.MeshCollider",
+          "type": "Borealise.Engine.MeshCollider",
           "id": "7e510003-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -214,7 +214,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "7e510004-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -233,7 +233,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SphereCollider",
+          "type": "Borealise.Engine.SphereCollider",
           "id": "7e510004-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -250,7 +250,7 @@
           }
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "id": "7e510004-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {
@@ -290,7 +290,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "7e510005-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -309,7 +309,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SphereCollider",
+          "type": "Borealise.Engine.SphereCollider",
           "id": "7e510005-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -326,7 +326,7 @@
           }
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "id": "7e510005-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {
@@ -366,7 +366,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "7e510006-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -385,7 +385,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SphereCollider",
+          "type": "Borealise.Engine.SphereCollider",
           "id": "7e510006-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -402,7 +402,7 @@
           }
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "id": "7e510006-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {
@@ -442,7 +442,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "7e510007-0000-0000-0000-000000000000",
           "enabled": true,
           "data": {
@@ -461,7 +461,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SphereCollider",
+          "type": "Borealise.Engine.SphereCollider",
           "id": "7e510007-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -478,7 +478,7 @@
           }
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "id": "7e510007-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {

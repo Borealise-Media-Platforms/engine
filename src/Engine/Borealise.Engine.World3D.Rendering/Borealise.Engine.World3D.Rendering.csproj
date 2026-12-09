@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The 3D world's runtime side (module world.3d): the 3D renderer, meshes, skinning, lights and shadows, the mesh,
+       shadow and sky shaders, model artifacts and their cache, model instantiation and animation, and its scene pass. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.World3D\Borealise.Engine.World3D.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
+  </ItemGroup>
+</Project>

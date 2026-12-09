@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StbImageSharp" />
+    <PackageReference Include="StbTrueTypeSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Core\Borealise.Engine.Core.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built-in UI and debug font: Source Sans 3 (SIL Open Font License 1.1, see Text/Fonts/SourceSans3-LICENSE.md). -->
+    <EmbeddedResource Include="Text\Fonts\SourceSans3-Regular.ttf" LogicalName="Borealise.Engine.DefaultFont.ttf" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-logo.svg" LogicalName="Borealise.Engine.Graphics.mnvtengine-logo.svg" Link="Svg\mnvtengine-logo.svg" />
+    <EmbeddedResource Include="..\..\..\docs\images\mnvtengine-icon.svg" LogicalName="Borealise.Engine.Graphics.mnvtengine-icon.svg" Link="Svg\mnvtengine-icon.svg" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Borealise.Engine.TerrainComponentsTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Terrain.Components\Borealise.Engine.Terrain.Components.csproj" />
+  </ItemGroup>
+</Project>

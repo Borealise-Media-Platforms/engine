@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Scripting.Missions\Borealise.Engine.Scripting.Missions.csproj" />
+  </ItemGroup>
+</Project>

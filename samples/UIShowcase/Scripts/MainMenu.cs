@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of Borealise.Engine. Last modified 2026-11-25.
 
-using MNVTEngine;
-using MNVTEngine.Graphics.Text;
-using MNVTEngine.Mathematics;
-using MNVTEngine.UI;
-using MNVTEngine.UI.Widgets;
+using Borealise.Engine;
+using Borealise.Engine.Graphics.Text;
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.UI;
+using Borealise.Engine.UI.Widgets;
 
 namespace UIShowcase;
 
@@ -45,7 +45,7 @@ public sealed class MainMenu : Component
             Gap = 10,
         });
 
-        var title = _menu.AddChild(new Label { Text = "MNVTEngine UI", FontSize = 40, Alignment = TextAlign.Center });
+        var title = _menu.AddChild(new Label { Text = "Borealise.Engine UI", FontSize = 40, Alignment = TextAlign.Center });
         _menu.AddChild(new Label { Text = "Zażółć gęślą jaźń — Unicode, kerning, wrapping", Alignment = TextAlign.Center, TextColor = new Color(0.7f, 0.75f, 0.85f) });
 
         var buttons = _menu.AddChild(new Panel { Layout = LayoutMode.Row, Gap = 8, Justify = Justify.Center });

@@ -252,7 +252,7 @@ The defaults are `DesignTokens.Midnight()`, a dark violet-blue theme, and `Midni
 
 ### Fonts and icons
 
-`DesignFonts` loads the built-in faces from resources embedded in `MNVTEngine.UI`, on first use:
+`DesignFonts` loads the built-in faces from resources embedded in `Borealise.Engine.UI`, on first use:
 
 | Face | Role | Licence |
 |---|---|---|
@@ -261,8 +261,8 @@ The defaults are `DesignTokens.Midnight()`, a dark violet-blue theme, and `Midni
 | Lucide | `Icons` | ISC |
 
 - Text faces cover Latin with Polish diacritics. For anything else they fall back to the engine's default font.
-- The licence texts are embedded next to the fonts (`MNVTEngine.UI.Fonts.*-OFL.txt`, `lucide-LICENSE.txt`) and kept
-  in `src/Engine/MNVTEngine.UI/Styling/Fonts/`.
+- The licence texts are embedded next to the fonts (`Borealise.Engine.UI.Fonts.*-OFL.txt`, `lucide-LICENSE.txt`) and kept
+  in `src/Engine/Borealise.Engine.UI/Styling/Fonts/`.
 - `Icons` holds the Lucide glyphs as string constants, for example `Icons.Search`, `Icons.User` and `Icons.Music`. Use
   them as `V.Icon(Icons.Mic)` or as `Button.Glyph`.
 

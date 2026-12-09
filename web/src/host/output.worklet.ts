@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The speakers' AudioWorklet, bundled into a string: it asks the page for blocks over its port and plays them from a
 // queue on the audio thread, so a busy page delays the sound instead of cutting it.

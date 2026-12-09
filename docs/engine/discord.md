@@ -5,7 +5,7 @@ The `discord` module connects a game to Discord through the [Discord Social SDK]
 player who signs in with Discord sees their Discord friends in the game. Rich Presence and invitations go through the
 Discord app on the same machine and need no sign-in; without Discord they show nowhere and the game goes on.
 
-`MNVTEngine.Discord.Sdk` holds Discord's generated C# bindings (`Discord.g.cs`, namespace `Discord.Sdk`, from the SDK's
+`Borealise.Engine.Discord.Sdk` holds Discord's generated C# bindings (`Discord.g.cs`, namespace `Discord.Sdk`, from the SDK's
 Unity package with UnityEngine taken out) and the native library, `discord_partner_sdk.dll` (Windows x64, 10 MB) or
 `libdiscord_partner_sdk.so` (Linux x64, 14 MB). Exports take it only for games that use `DiscordPresence` (the module is
 automatic). Voice, lobbies and Krisp noise suppression are left out. The SDK is under Discord's developer terms; its

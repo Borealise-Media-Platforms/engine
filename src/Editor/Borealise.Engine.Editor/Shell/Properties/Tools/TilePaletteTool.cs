@@ -1,0 +1,112 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-01.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media.Imaging;
+using Borealise.Engine.World2D;
+
+namespace Borealise.Engine.Editor.Shell.Properties.Tools;
+
+/// <summary>
+/// A tilemap's palette: paint in the Scene view (B), the eraser, and the sheet's tiles as buttons cut from the texture
+/// file; the Scene view paints with the chosen tile.
+/// </summary>
+internal sealed class TilePaletteTool : ComponentTool
+{
+    private const int MaxTiles = 1024;
+    private readonly EditorApp _editor;
+    private readonly Tilemap _tilemap;
+    private readonly CheckBox _paint = new() { Content = "Paint in Scene view (B)", FontSize = 12, MinHeight = 0 };
+    private readonly ToggleButton _eraser = new() { Content = "Eraser", FontSize = 12, Padding = new Thickness(8, 2) };
+    private readonly TextBlock _count = Note("");
+    private readonly WrapPanel _tiles = new();
+    private readonly List<ToggleButton> _buttons = [];
+    private (AssetRef Texture, int Width, int Height, int Columns, DateTime Written) _shown;
+
+    public TilePaletteTool(EditorApp editor, Tilemap tilemap)
+    {
+        (_editor, _tilemap) = (editor, tilemap);
+        _paint.Click += (_, _) => editor.ShellContext.Tiles.Active = _paint.IsChecked == true;
+        _eraser.Click += (_, _) => editor.ShellContext.Tiles.Tile = -1;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.AddRange([_paint, _eraser]);
+        Children.AddRange([Heading("Tile palette"), row, _count, _tiles]);
+    }
+
+    public override void Refresh()
+    {
+        var brush = _editor.ShellContext.Tiles;
+        _paint.IsChecked = brush.Active;
+        _eraser.IsChecked = brush.Tile < 0;
+        _count.Text = $"{_tilemap.Count} tiles. Left drag paints, Ctrl + left drag erases.";
+        var file = SheetFile();
+        var shown = (_tilemap.Texture, _tilemap.TileWidth, _tilemap.TileHeight, _tilemap.Columns, file is null ? default : File.GetLastWriteTimeUtc(file));
+        if (shown != _shown)
+        {
+            _shown = shown;
+            Build(file);
+        }
+
+        for (var i = 0; i < _buttons.Count; i++)
+        {
+            _buttons[i].IsChecked = brush.Tile == i;
+        }
+    }
+
+    private string? SheetFile()
+    {
+        var assets = _editor.ShellContext.Session.Assets;
+        return !_tilemap.Texture.IsNone && assets.TryGetPath(_tilemap.Texture.Guid, out var path) ? Path.Combine(assets.AssetsDirectory, path) : null;
+    }
+
+    private void Build(string? file)
+    {
+        _tiles.Children.Clear();
+        _buttons.Clear();
+        if (file is null)
+        {
+            _tiles.Children.Add(Note("Assign a sheet texture to show the palette."));
+            return;
+        }
+
+        Bitmap sheet;
+        try
+        {
+            using var stream = File.OpenRead(file);
+            sheet = new Bitmap(stream);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            _tiles.Children.Add(Note($"The sheet cannot be shown here: {ex.Message}"));
+            return;
+        }
+
+        var size = sheet.PixelSize;
+        var count = Math.Min(_tilemap.RowsIn(size.Height) * _tilemap.Columns, MaxTiles);
+        for (var tile = 0; tile < count; tile++)
+        {
+            var rect = _tilemap.SourceRect(tile);
+            if (rect.X + rect.Width > size.Width || rect.Y + rect.Height > size.Height)
+            {
+                break;
+            }
+
+            var index = tile;
+            var image = new Image { Source = new CroppedBitmap(sheet, new PixelRect((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height)), Width = 32, Height = 32 };
+            Avalonia.Media.RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None); // pixel art stays crisp
+            var button = new ToggleButton { Content = image, Padding = new Thickness(2), Margin = new Thickness(1), MinWidth = 0, MinHeight = 0 };
+            ToolTip.SetTip(button, $"Tile {tile}");
+            button.Click += (_, _) =>
+            {
+                var brush = _editor.ShellContext.Tiles;
+                (brush.Tile, brush.Active) = (index, true);
+            };
+            _buttons.Add(button);
+            _tiles.Children.Add(button);
+        }
+    }
+}

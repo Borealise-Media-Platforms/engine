@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-12.
+// Part of Borealise.Engine. Last modified 2026-11-12.
 
-using MNVTEngine;
-using MNVTEngine.Browser;
+using Borealise.Engine;
+using Borealise.Engine.Browser;
 
 namespace Browser2D;
 
@@ -50,7 +50,7 @@ public sealed class BrowserDemo : Component
     private void Attach(BrowserInstance browser)
     {
         _browser = browser;
-        browser.RegisterRequestHandler("stats", _ => new { clicks = _clicks, seconds = Math.Round(_time, 1), engine = "MNVTEngine" });
+        browser.RegisterRequestHandler("stats", _ => new { clicks = _clicks, seconds = Math.Round(_time, 1), engine = "Borealise.Engine" });
         browser.MessageReceived += message =>
         {
             if (message.Name == "clicked")

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Bundles\Borealise.Engine.Bundles.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.IO\Borealise.Engine.IO.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Serialization\Borealise.Engine.Serialization.csproj" />
+  </ItemGroup>
+</Project>

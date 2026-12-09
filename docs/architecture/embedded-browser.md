@@ -17,14 +17,14 @@ feasibility research (Phase 0) and the architecture chosen; the user-facing guid
 | Off-screen rendering | `ChromiumWebBrowser.Paint` delivers a BGRA buffer (premultiplied alpha) and the dirty rectangle. CEF's documentation: the traditional OSR path does not support accelerated compositing. A shared-texture OSR path (`OnAcceleratedPaint`, D3D11 handles) exists for Chromium's GPU process, which would need D3D11/Vulkan interop (`VK_KHR_external_memory_win32`) to reach the engine |
 | Measured | 800x600 page: CEF initialized and page loaded in 0.7 s; a page updating every 50 ms gave 41 paints in 2 s (about 6 MB of dirty pixels) |
 | Size | `libcef.dll` alone is 294 MB (281 MB published); with `chrome_elf`, `icudtl.dat`, `v8_context_snapshot.bin`, paks, SwiftShader and 51 MB of locales a CEF deployment is about 410 MB. In an export (en-US only, no SwiftShader, sharing the game's runtime) CEF and CefSharp measured 350 MB ([Browser](../engine/browser.md#exports)) |
-| Licensing | CEF and CefSharp: BSD 3-clause; CEF's README requires its LICENSE.txt with binary redistributions. Chromium's third-party licenses are built in (`about:credits`). CEF builds do not include proprietary codecs (H.264, AAC). Exports ship [THIRD-PARTY-NOTICES.md](../../src/Engine/MNVTEngine.Browser.Host/THIRD-PARTY-NOTICES.md) and both licenses in `Dependencies/Native/Chromium/licenses` |
+| Licensing | CEF and CefSharp: BSD 3-clause; CEF's README requires its LICENSE.txt with binary redistributions. Chromium's third-party licenses are built in (`about:credits`). CEF builds do not include proprietary codecs (H.264, AAC). Exports ship [THIRD-PARTY-NOTICES.md](../../src/Engine/Borealise.Engine.Browser.Host/THIRD-PARTY-NOTICES.md) and both licenses in `Dependencies/Native/Chromium/licenses` |
 | Pitfalls found | `EvaluateScriptAsync` on the browser refuses to run before the main frame has a script context (use the frame's); a DevTools `Page.addScriptToEvaluateOnNewDocument` script only runs after `Page.enable`; `window.CefSharp` appears after document-start scripts; `JavascriptMessageReceived` can arrive after the sending frame was disposed; a named pipe without buffers makes every write wait for the reader |
 
 ## Architecture: a browser host process
 
-The browser runs out of the game's process, in `MNVTBrowserHost.exe` (`MNVTEngine.Browser.Host`), which hosts CEF with
+The browser runs out of the game's process, in `MNVTBrowserHost.exe` (`Borealise.Engine.Browser.Host`), which hosts CEF with
 CefSharp.OffScreen and is also CEF's subprocess executable (self-hosting). The game talks to it through
-`MNVTEngine.Browser`, which knows nothing of CEF:
+`Borealise.Engine.Browser`, which knows nothing of CEF:
 
 ```text
 game process                                         MNVTBrowserHost.exe (CoreCLR, CefSharp)
@@ -70,11 +70,11 @@ engine uses. The texture sink in the game (`BrowserFrame` to `BrowserTexture`) i
 
 | Part | Project | Depends on |
 |---|---|---|
-| Message names and framing, the shared frame, security policy and `mnvt://` path rules (used by both processes) | `MNVTEngine.Browser.Protocol` (module `browser`) | Newtonsoft.Json |
-| API (`BrowserService`, `BrowserInstance`), host process and IPC client, bridge checks, input model, texture upload pass, the event system, diagnostics, `BrowserSurface` | `MNVTEngine.Browser` (module `browser`, 2D and 3D) | Protocol, Runtime |
-| `BrowserSurface2D`: a browser on a `SpriteRenderer`, pointer mapping in 2D | `MNVTEngine.Browser.World2D` (module `browser.2d`) | Browser, World2D |
-| `BrowserSurface3D`: a browser on a `MeshRenderer` (emissive), raycast with triangle UVs | `MNVTEngine.Browser.World3D` (module `browser.3d`) | Browser, World3D |
-| CEF host | `MNVTEngine.Browser.Host` (`MNVTBrowserHost.exe`, not in a module: the build adds it with `browser`) | CefSharp.OffScreen.NETCore, Protocol |
+| Message names and framing, the shared frame, security policy and `mnvt://` path rules (used by both processes) | `Borealise.Engine.Browser.Protocol` (module `browser`) | Newtonsoft.Json |
+| API (`BrowserService`, `BrowserInstance`), host process and IPC client, bridge checks, input model, texture upload pass, the event system, diagnostics, `BrowserSurface` | `Borealise.Engine.Browser` (module `browser`, 2D and 3D) | Protocol, Runtime |
+| `BrowserSurface2D`: a browser on a `SpriteRenderer`, pointer mapping in 2D | `Borealise.Engine.Browser.World2D` (module `browser.2d`) | Browser, World2D |
+| `BrowserSurface3D`: a browser on a `MeshRenderer` (emissive), raycast with triangle UVs | `Borealise.Engine.Browser.World3D` (module `browser.3d`) | Browser, World3D |
+| CEF host | `Borealise.Engine.Browser.Host` (`MNVTBrowserHost.exe`, not in a module: the build adds it with `browser`) | CefSharp.OffScreen.NETCore, Protocol |
 
 Browser textures are ordinary `Texture2D`s registered in the `ResourceCache` under a runtime id
 (`ResourceCache.SetRuntimeTexture`), so the existing sprite and mesh renderers draw `asset:<TextureId>`: no second

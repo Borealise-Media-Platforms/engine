@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // ECDSA signature checks of game packages (Web Crypto, which needs https or localhost).
 

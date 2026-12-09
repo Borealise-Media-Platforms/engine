@@ -1,6 +1,6 @@
 # Reactivity
 
-`MNVTEngine.Reactivity` is fine-grained reactive state: signals, cached computed values and effects, in the style of
+`Borealise.Engine.Reactivity` is fine-grained reactive state: signals, cached computed values and effects, in the style of
 SolidJS (owner trees) with the push-pull "Reactively" algorithm. It is plain C#, with no reflection, no expression
 trees and no engine dependencies, so UI, gameplay code, tools and servers can share it. Nothing polls per frame.
 
@@ -74,7 +74,7 @@ leak tests.
 
 ## Tests
 
-`tests/MNVTEngine.Reactivity.Tests` covers reads and writes, equal writes and custom comparers, in-place notification,
+`tests/Borealise.Engine.Reactivity.Tests` covers reads and writes, equal writes and custom comparers, in-place notification,
 laziness and caching, conditional dependencies, nested cut-off, the diamond, effects with several dependencies, disposal
 without leaks, cleanup order, nested effects, scopes, batches, effect order, untracked reads, cached errors, reported
 errors, cycles, loop detection, settling effects, thread refusal, the dispatcher and unrelated effects not rerunning.

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/mnvtengine-logo.svg">
-    <img src="docs/images/mnvtengine-logo-dark.svg" alt="MNVTEngine" width="380">
+    <img src="docs/images/mnvtengine-logo-dark.svg" alt="Borealise.Engine" width="380">
   </picture>
 </p>
 
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/notnorelock/MNVTEngine/actions/workflows/build.yml"><img src="https://github.com/notnorelock/MNVTEngine/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/Borealise-Media-Platforms/engine/actions/workflows/build.yml"><img src="https://github.com/Borealise-Media-Platforms/engine/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4.svg" alt=".NET 11">
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
@@ -20,7 +20,7 @@
 
 ---
 
-## Why MNVTEngine
+## Why Borealise.Engine
 
 - **One engine, two worlds.** A project picks a 2D or 3D profile. The engine loads only the modules the game actually
   uses, and the export contains only those modules.
@@ -56,8 +56,8 @@ You need the .NET 11 SDK (pinned in `global.json`), Windows x64, and a GPU and d
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
-git clone https://github.com/notnorelock/MNVTEngine.git
-cd MNVTEngine
+git clone https://github.com/Borealise-Media-Platforms/engine.git
+cd engine
 scripts\mnvt.cmd new MyGame --profile 2d           # or --profile 3d, or --template basic-2d
 scripts\mnvt.cmd editor MyGame                     # edit; change Scripts/*.cs and watch it reload
 scripts\mnvt.cmd build MyGame --configuration release --run
@@ -87,11 +87,11 @@ scripts\mnvt.cmd editor samples/Showcase3D
 ## Building the engine
 
 ```bash
-dotnet build MNVTEngine.sln            # development build
-dotnet test --solution MNVTEngine.sln  # the whole test suite
+dotnet build Borealise.Engine.sln            # development build
+dotnet test --solution Borealise.Engine.sln  # the whole test suite
 scripts\build.cmd Release              # pipeline build with a build number
 scripts\Publish-Editor.ps1             # editor in a clean layout: the exe on top, libraries in Dependencies/Managed
-scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux (run with dotnet MNVTEngine.Editor.dll)
+scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux (run with dotnet Borealise.Engine.Editor.dll)
 scripts\Package-Release.ps1 -Zip       # release without sources (after build.cmd Release): editor, mnvt, engine packages
 ```
 
@@ -175,7 +175,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 
 ## License
 
-MNVTEngine is released under the [MIT License](LICENSE). Copyright (c) 2026 Norbert Podbiegły (Norelock).
+Borealise.Engine is released under the [MIT License](LICENSE). Copyright (c) 2026 Norbert Podbiegły (Norelock).
 
 Games made with the engine may use any license. A game that ships the engine's binaries must include this copyright
 and permission notice, for example in its credits or a license file.

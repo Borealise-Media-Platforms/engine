@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

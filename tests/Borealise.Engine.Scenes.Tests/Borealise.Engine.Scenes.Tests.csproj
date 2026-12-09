@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.World3D\Borealise.Engine.World3D.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.World2D\Borealise.Engine.World2D.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

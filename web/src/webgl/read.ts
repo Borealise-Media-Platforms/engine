@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // Screenshots and tests: the bound target's pixels back to C#.
 

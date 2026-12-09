@@ -20,7 +20,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b1000000-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {

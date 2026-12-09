@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Discord (module discord): Rich Presence, invitations and signing in with Discord for friends, over the Discord
+       Social SDK (Borealise.Engine.Discord.Sdk, with its native library). Nothing happens without an application id. -->
+  <PropertyGroup>
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Discord.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Discord.Sdk\Borealise.Engine.Discord.Sdk.csproj" />
+  </ItemGroup>
+</Project>

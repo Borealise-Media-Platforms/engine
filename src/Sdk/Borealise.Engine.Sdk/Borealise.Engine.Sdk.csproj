@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The gameplay SDK: a NuGet package bundling the engine's non-backend assemblies (with their XML docs) so a game
+    project can compile against the engine API and get IntelliSense without a copy of the engine source. The game
+    host ships the runtime copies, so a consumer references this package compile-only (ExcludeAssets="runtime").
+    Backend and host assemblies (Graphics.Vulkan, Platform, DebugUI, *.Rendering, Runtime, host, …) are excluded.
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Borealise.Engine.Sdk</PackageId>
+    <Title>Borealise.Engine Gameplay SDK</Title>
+    <Description>The Borealise.Engine gameplay API for game projects: compile-time references with IntelliSense docs. The game host provides these assemblies at run time, so reference this package compile-only (ExcludeAssets="runtime").</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <!-- Every build refreshes the package in the engine's local feed, which game projects restore from. -->
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../../../artifacts/nuget</PackageOutputPath>
+    <!-- Engine assemblies are bundled into lib/ (below), not emitted as package dependencies. -->
+    <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);BundleEngineAssemblies</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <!-- Public-API types the gameplay assemblies expose (e.g. JSON): a real package dependency for consumers. -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+  <!-- The gameplay engine assemblies (GameplayReferences.props). PrivateAssets=all: their outputs are bundled here
+       (see BundleEngineAssemblies), not re-exported as package dependencies. -->
+  <Import Project="../GameplayReferences.props" />
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="BundleEngineAssemblies">
+    <ItemGroup>
+      <!-- Backend/host assemblies that could appear transitively, and this façade: never shipped in the gameplay SDK. -->
+      <_SdkExclude Include="
+        $(OutputPath)Borealise.Engine.Sdk.dll;$(OutputPath)Borealise.Engine.Sdk.xml;
+        $(OutputPath)Borealise.Engine.Graphics.Vulkan.dll;$(OutputPath)Borealise.Engine.Graphics.Vulkan.xml;
+        $(OutputPath)Borealise.Engine.Graphics.Vulkan.ShaderCompiler.dll;$(OutputPath)Borealise.Engine.Graphics.Vulkan.ShaderCompiler.xml;
+        $(OutputPath)Borealise.Engine.Platform.dll;$(OutputPath)Borealise.Engine.Platform.xml;
+        $(OutputPath)Borealise.Engine.DebugUI.dll;$(OutputPath)Borealise.Engine.DebugUI.xml;
+        $(OutputPath)Borealise.Engine.World2D.Rendering.dll;$(OutputPath)Borealise.Engine.World2D.Rendering.xml;
+        $(OutputPath)Borealise.Engine.World3D.Rendering.dll;$(OutputPath)Borealise.Engine.World3D.Rendering.xml;
+        $(OutputPath)Borealise.Engine.Runtime.dll;$(OutputPath)Borealise.Engine.Runtime.xml;
+        $(OutputPath)Borealise.Engine.Audio.OpenAL.dll;$(OutputPath)Borealise.Engine.Audio.OpenAL.xml;
+        $(OutputPath)Borealise.Engine.GameAssemblies.dll;$(OutputPath)Borealise.Engine.GameAssemblies.xml" />
+      <TfmSpecificPackageFile Include="$(OutputPath)Borealise.Engine.*.dll" Exclude="@(_SdkExclude)" PackagePath="lib/$(TargetFramework)/" />
+      <TfmSpecificPackageFile Include="$(OutputPath)Borealise.Engine.*.xml" Exclude="@(_SdkExclude)" PackagePath="lib/$(TargetFramework)/" />
+    </ItemGroup>
+  </Target>
+
+</Project>

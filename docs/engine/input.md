@@ -28,7 +28,7 @@ pointer is a finger. Android sets it; a browser asks the `(pointer: coarse)` med
 So one press never acts twice. The first Escape closes the dialog or blurs the field. The next Escape reaches the game,
 which can then close its menu.
 
-## Actions (`MNVTEngine.InputActions`)
+## Actions (`Borealise.Engine.InputActions`)
 
 | Type | Role |
 |---|---|
@@ -91,7 +91,7 @@ To add a source, write a class that derives from `InputProcessor` and add the at
 At start, the host calls `SceneInputActions.Create`, which does the following once per run (or once per Play Mode
 session):
 
-1. Scans the loaded assemblies that reference `MNVTEngine.Input`. The marked types of each assembly are cached.
+1. Scans the loaded assemblies that reference `Borealise.Engine.Input`. The marked types of each assembly are cached.
 2. Orders the marked types by priority, then by full type name.
 3. Skips, and reports, types that are not concrete processors and ids that are already taken.
 4. Builds each source with the public constructor that takes the most parameters the services can all provide. With

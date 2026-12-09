@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // Web Audio output (WebAudioOutput.cs). The game mixes on the page's thread; an AudioWorklet asks it for blocks over its
 // port and plays them from a queue on the audio thread (output.worklet.ts). Without AudioWorklet (plain http, old

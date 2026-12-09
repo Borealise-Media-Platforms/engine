@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 3D physics: Rigidbody and collider components over BepuPhysics v2 (Apache-2.0, pure C#). No rendering dependencies. -->
+  <PropertyGroup>
+    <!-- The gameplay facade is Borealise.Engine.Physics; components live in Borealise.Engine like the rest of the gameplay API. -->
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepuPhysics" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- World3D for MeshRenderer and its CPU mesh data (MeshCollider); it brings Scenes. -->
+    <ProjectReference Include="..\Borealise.Engine.World3D\Borealise.Engine.World3D.csproj" />
+  </ItemGroup>
+</Project>

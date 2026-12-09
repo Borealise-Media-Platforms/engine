@@ -4,8 +4,8 @@ The `audio` module records from microphones and ships the pieces of a voice chat
 jitter buffer and voice activity detection. Sending packets is the game's (any transport: Galaxy's unreliable
 messages suit it), and so is routing them on the server.
 
-Code: `MNVTEngine.Audio` (`IAudioCaptureSource`, `IAudioCapture`), `MNVTEngine.Audio.OpenAL` (`OpenALCaptureSource`),
-`MNVTEngine.Audio.Voice` (everything else). Tests: `Audio.Tests` (`CaptureTests`, skipped without a microphone),
+Code: `Borealise.Engine.Audio` (`IAudioCaptureSource`, `IAudioCapture`), `Borealise.Engine.Audio.OpenAL` (`OpenALCaptureSource`),
+`Borealise.Engine.Audio.Voice` (everything else). Tests: `Audio.Tests` (`CaptureTests`, skipped without a microphone),
 `Audio.Voice.Tests`.
 
 ## Recording

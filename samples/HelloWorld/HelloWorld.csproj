@@ -7,9 +7,9 @@
     <PackageReference Include="StbImageWriteSharp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Graphics.Vulkan.ShaderCompiler\MNVTEngine.Graphics.Vulkan.ShaderCompiler.csproj" />
-    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Graphics.Vulkan\MNVTEngine.Graphics.Vulkan.csproj" />
-    <ProjectReference Include="..\..\src\Engine\MNVTEngine.Platform\MNVTEngine.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan.ShaderCompiler\Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Platform\Borealise.Engine.Platform.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />

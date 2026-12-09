@@ -4,9 +4,9 @@
 
 | Project | Role |
 |---|---|
-| `MNVTEngine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
-| `MNVTEngine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
-| `MNVTEngine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). Knows nothing about Graphics. |
+| `Borealise.Engine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
+| `Borealise.Engine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
+| `Borealise.Engine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). Knows nothing about Graphics. |
 
 The host (runtime, editor, samples) wires them together:
 `VulkanGraphicsDevice.Create(((GameWindow)window).VulkanSurface, width, height, logger, VulkanDeviceOptions.ForApplication(name, vsync, validation))`:
@@ -57,13 +57,13 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 - `Material` = `Shader` + `BlendMode` (Opaque, Alpha, Premultiplied, Additive, Multiply) + named uniforms.
 - Shaders are GLSL `#version 450 core` written GL-style: loose `uniform`s, and `in`/`out` without locations. shaderc compiles them to SPIR-V under Vulkan relaxed rules.
-- **Shader compilation is a tool.** shaderc lives in `MNVTEngine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (MNVB507).
+- **Shader compilation is a tool.** shaderc lives in `Borealise.Engine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (MNVB507).
   - Fragment inputs are linked to vertex outputs by name.
   - Material uniforms are matched by name through SPIR-V reflection.
   - Two names are reserved: `uViewProjection` and `uTexture` (binding 0, the only texture). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
   - Storage buffers, push constants and extra samplers are rejected.
 - Compile failures throw `ShaderCompilationException` with stage `vertex` or `fragment` and the compiler log. Linking and resource problems use stage `link`.
-- Exported games ship every shader precompiled to SPIR-V in `defaultresources.mnvtpack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\MNVTEngine\GpuCache\<application>` and are safe to delete.
+- Exported games ship every shader precompiled to SPIR-V in `defaultresources.mnvtpack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<application>` and are safe to delete.
 
 ## Scissor and dynamic buffers
 
@@ -85,8 +85,8 @@ The target needs a GPU and driver with **Vulkan 1.3**: dynamic rendering, synchr
 
 ## Tests
 
-- `MNVTEngine.Graphics.Tests` uses a fake device. It covers batching, sorting, chunking, geometry and texture coordinates, the camera, resource tracking and image decoding.
-- `MNVTEngine.Graphics.Vulkan.Tests` covers two kinds of tests:
+- `Borealise.Engine.Graphics.Tests` uses a fake device. It covers batching, sorting, chunking, geometry and texture coordinates, the camera, resource tracking and image decoding.
+- `Borealise.Engine.Graphics.Vulkan.Tests` covers two kinds of tests:
   - **Unit tests, no GPU needed:** device selection, version rules, swapchain choices, SPIR-V reflection and linking, the shader cache.
   - **Rendering on a headless device**, reading pixels back: orientation, blending, sorting, render targets, scissor, uniforms, mipmaps, frames in flight, deferred destruction, caches, statistics, GPU timing, memory, leak reporting, and a real window's swapchain.
   The rendering tests request the validation layer and fail on any validation error. They are **skipped**, not passed, without a Vulkan 1.3 device.

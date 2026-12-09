@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The version generator with real Git repositories (git must be on PATH), and the MSBuild integration of the engine. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tooling\Borealise.Engine.Versioning\Borealise.Engine.Versioning.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

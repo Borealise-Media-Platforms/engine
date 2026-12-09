@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+</Project>

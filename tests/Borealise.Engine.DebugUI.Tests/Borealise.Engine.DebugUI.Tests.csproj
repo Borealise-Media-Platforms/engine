@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration tests: need a Vulkan 1.4 GPU. Skipped (not passed) when no device can be created. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan.ShaderCompiler\Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.DebugUI\Borealise.Engine.DebugUI.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />
+  </ItemGroup>
+</Project>

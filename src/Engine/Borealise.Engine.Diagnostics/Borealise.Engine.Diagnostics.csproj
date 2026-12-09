@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Backend-independent diagnostics: metrics, budgets, the Debug draw/log API, console commands, settings. No rendering. -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Core\Borealise.Engine.Core.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+</Project>

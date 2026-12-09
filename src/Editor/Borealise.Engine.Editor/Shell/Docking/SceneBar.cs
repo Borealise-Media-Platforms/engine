@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-01.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Borealise.Engine.Editor.Panels;
+
+namespace Borealise.Engine.Editor.Shell.Docking;
+
+/// <summary>
+/// The Scene view's own bar, over the engine's surface while the Scene tab shows (the surface is a native window: the
+/// shell cannot draw on it). 2D: gizmos and the zoom. 3D: lighting, audio, effects, hidden objects, grid, gizmos, the
+/// snap increments and camera settings, and buttons for the axis views and the main camera in place of the navigation
+/// gizmo. The tools, pivot, space and snapping switch are on the main toolbar.
+/// </summary>
+internal sealed class SceneBar : Border
+{
+    private readonly EditorApp _editor;
+    private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(6, 2) };
+    private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
+    private readonly List<(ToggleButton Button, Func<bool> On)> _toggles = [];
+    private bool? _built3D;
+
+    public SceneBar(EditorApp editor)
+    {
+        _editor = editor;
+        (Background, BorderBrush, BorderThickness, Child) = (ShellTheme.Chrome, ShellTheme.Line, new Thickness(0, 0, 0, 1), _row);
+    }
+
+    private SceneViewPanel View => _editor.ShellSceneView;
+
+    public void Show()
+    {
+        var is3D = View.Is3D;
+        if (_built3D != is3D)
+        {
+            _built3D = is3D;
+            Build(is3D);
+        }
+
+        foreach (var (button, on) in _toggles)
+        {
+            button.Show(on());
+        }
+
+        _label.Text = is3D ? View.View3D.ViewLabel + "   Alt+drag orbit, middle pan, right look + WASD, F frame" : $"zoom {View.Zoom:0.##}x";
+    }
+
+    private void Build(bool is3D)
+    {
+        _row.Children.Clear();
+        _toggles.Clear();
+        if (!is3D)
+        {
+            Toggle(Icons.Eye, "Gizmos: what the project's editor code draws over the scene", () => View.ShowGizmos, () => View.ShowGizmos = !View.ShowGizmos);
+            _row.Children.Add(_label);
+            return;
+        }
+
+        var view = View.View3D;
+        var context = _editor.ShellContext;
+        Toggle(Icons.Sun, "Scene lighting (off: a light from the camera)", () => view.SceneLighting, () => view.SceneLighting = !view.SceneLighting);
+        Toggle(Icons.Volume2, "Scene audio: play looping, play-on-start sources here, heard from this camera", () => context.AudioPreview.Enabled, () => context.AudioPreview.Enabled = !context.AudioPreview.Enabled);
+        Toggle(Icons.CloudSun, "Skybox", () => view.Skybox, () => view.Skybox = !view.Skybox);
+        Toggle(Icons.Sparkles, "Animated materials", () => view.AnimatedMaterials, () => view.AnimatedMaterials = !view.AnimatedMaterials);
+        Toggle(Icons.EyeOff, "Show hidden objects (hide them with the eye in the Structure)", () => context.Visibility.ShowHidden, () => context.Visibility.ShowHidden = !context.Visibility.ShowHidden);
+        Toggle(Icons.Grid3x3, "Grid", () => view.ShowGrid, () => view.ShowGrid = !view.ShowGrid);
+        Toggle(Icons.Eye, "Gizmos: light and camera icons, selection bounds", () => view.ShowGizmos, () => view.ShowGizmos = !view.ShowGizmos);
+        _row.Children.Add(Flyout(Icons.Magnet, "Snap increments", SnapSettings(view)));
+        _row.Children.Add(Flyout(Icons.SlidersHorizontal, "Scene camera: field of view, fly speed, orthographic", CameraSettings(view)));
+        foreach (var axis in SceneView3D.AxisViews)
+        {
+            var button = new Button { Content = axis, FontSize = 11, Padding = new Thickness(6, 2), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
+            ToolTip.SetTip(button, $"Look along {axis} (again: the opposite side)");
+            button.Click += (_, _) => view.LookAlong(axis);
+            _row.Children.Add(button);
+        }
+
+        _row.Children.Add(ShellTheme.IconButton(Icons.Video, "Align the view with the main camera", () => view.AlignToMainCamera(), 26));
+        _row.Children.Add(_label);
+    }
+
+    private void Toggle(string icon, string tip, Func<bool> on, Action flip)
+    {
+        var button = ShellTheme.Toggle(icon, tip, flip, 26);
+        _toggles.Add((button, on));
+        _row.Children.Add(button);
+    }
+
+    private static Button Flyout(string icon, string tip, Control content)
+    {
+        var button = ShellTheme.IconButton(icon, tip, () => { }, 26);
+        button.Flyout = new Avalonia.Controls.Flyout { Content = content };
+        return button;
+    }
+
+    private static StackPanel SnapSettings(SceneView3D view)
+    {
+        var gizmo = view.Gizmo;
+        var panel = new StackPanel { Spacing = 4, Width = 300 };
+        panel.Children.AddRange([
+            Dialogs.SettingsRows.Number("Move", gizmo.MoveSnap, 0.01, 100, v => gizmo.MoveSnap = (float)v, 0.05),
+            Dialogs.SettingsRows.Number("Rotate (degrees)", gizmo.RotateSnap, 1, 180, v => gizmo.RotateSnap = (float)v),
+            Dialogs.SettingsRows.Number("Scale", gizmo.ScaleSnap, 0.01, 10, v => gizmo.ScaleSnap = (float)v, 0.01),
+        ]);
+        return panel;
+    }
+
+    private static StackPanel CameraSettings(SceneView3D view)
+    {
+        var camera = view.Camera;
+        var panel = new StackPanel { Spacing = 4, Width = 320 };
+        panel.Children.AddRange([
+            Dialogs.SettingsRows.Slider("Field of view", camera.FieldOfView, 10, 120, v => camera.FieldOfView = v),
+            Dialogs.SettingsRows.Slider("Fly speed", camera.FlySpeed, 0.1f, 10, v => camera.FlySpeed = v),
+            Dialogs.SettingsRows.Check("Orthographic", camera.Orthographic, v => camera.Orthographic = v),
+        ]);
+        return panel;
+    }
+}

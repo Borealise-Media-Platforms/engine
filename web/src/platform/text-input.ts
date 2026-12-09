@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The hidden text field. Phone keyboards open only for a focused input, and only from a touch's own event (Safari
 // allows focus() only there). In the accessibility tree it is named after the game's focused field (setTextEntry):

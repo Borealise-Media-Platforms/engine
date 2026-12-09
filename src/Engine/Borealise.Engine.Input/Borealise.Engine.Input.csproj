@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Device-level input types live in the root Borealise.Engine namespace next to the gameplay Input facade. -->
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+</Project>

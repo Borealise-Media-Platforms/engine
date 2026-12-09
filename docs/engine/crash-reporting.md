@@ -1,9 +1,9 @@
 # Crash Reporting
 
 Crash reporting turns a crash of an exported game, the Player or the editor into a report folder with a memory dump.
-It is two parts: `MNVTEngine.CrashReporting`, a small library in the executable, and `MNVTCrashHandler.exe`
-(`MNVTEngine.CrashHandler`), a separate executable next to it, like Unity's `UnityCrashHandler64.exe`. While the
-report is written, the handler shows a small window: the title "&lt;Game&gt; - MNVTEngine &lt;version&gt;", the engine wordmark
+It is two parts: `Borealise.Engine.CrashReporting`, a small library in the executable, and `MNVTCrashHandler.exe`
+(`Borealise.Engine.CrashHandler`), a separate executable next to it, like Unity's `UnityCrashHandler64.exe`. While the
+report is written, the handler shows a small window: the title "&lt;Game&gt; - Borealise.Engine &lt;version&gt;", the engine wordmark
 with a red "!" badge, and a progress bar. It then says where the report is, with **Open Folder** and **Close**.
 
 ## How it works
@@ -38,7 +38,7 @@ if (CrashReporter.Run(args, new CrashReporterOptions("My Tool", reportsFolder, l
 The game clears the handler's variables once it has read them, so the processes it starts (the editor's Project Hub,
 a built game run from the editor) get a handler of their own.
 
-**Where the handler comes from.** The editor, the Player and the test app reference `MNVTEngine.CrashHandler`, so the
+**Where the handler comes from.** The editor, the Player and the test app reference `Borealise.Engine.CrashHandler`, so the
 handler is built next to them. `mnvt build` publishes it next to the game:
 - **JIT builds:** a framework-dependent handler on the game's private runtime (`Dependencies/Runtime`), with its
   libraries in `Dependencies/Managed`.
@@ -60,8 +60,8 @@ Each crash gets a folder named by time (`2026-11-05_13-12-48`) in the reports fo
 | Executable | Reports folder | Log |
 |---|---|---|
 | Exported game | `Logs/Crashes` next to the executable | `Logs/game.log` |
-| Editor | `%LOCALAPPDATA%/MNVTEngine/Crashes/Editor` | `%LOCALAPPDATA%/MNVTEngine/Logs/editor.log` |
-| Player | `%LOCALAPPDATA%/MNVTEngine/Crashes/Player` | none (console only) |
+| Editor | `%LOCALAPPDATA%/Borealise.Engine/Crashes/Editor` | `%LOCALAPPDATA%/Borealise.Engine/Logs/editor.log` |
+| Player | `%LOCALAPPDATA%/Borealise.Engine/Crashes/Player` | none (console only) |
 
 NativeAOT games have no createdump (there is no .NET runtime): their native crashes, fail fasts and stack overflows are
 reported with the exit code, the log and the system facts, without a dump. Unhandled managed exceptions are dumped in
@@ -71,7 +71,7 @@ both kinds of build.
 
 - In a running game or the Player, the developer console's `crash managed` and `crash native` crash on purpose.
 - From code: `CrashReporter.ForceCrash(CrashKind.Native)`, like Unity's `Utils.ForceCrash`.
-- `tests/MNVTEngine.CrashReporting.Tests` runs a small app under the handler and checks both crash kinds with their
+- `tests/Borealise.Engine.CrashReporting.Tests` runs a small app under the handler and checks both crash kinds with their
   dumps, the forwarded exit codes, that the app ran as a process of its own, pruning and the window. `MNVT_CRASH_UI_SCREENSHOT=<file.png>` makes the window save itself twice: during
   progress (`<file>-progress.png`) and with the result. It then closes itself.
 

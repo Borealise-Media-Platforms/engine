@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Borealise.Engine.Physics2D is a type (the gameplay facade), so it cannot also be a namespace. -->
+    <RootNamespace>Borealise.Engine.PhysicsTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" />
+  </ItemGroup>
+</Project>

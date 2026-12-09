@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs .mnvts mission scripts inside scenes and implements the scene part of the script API. -->
+  <PropertyGroup>
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Scripting.Missions\Borealise.Engine.Scripting.Missions.csproj" />
+  </ItemGroup>
+</Project>

@@ -9,7 +9,7 @@ deterrent, not a lock.
 
 ## What it does
 
-The obfuscator ([`MNVTEngine.Obfuscation`](../../src/Tooling/MNVTEngine.Obfuscation), a Mono.Cecil tool vendored) rewrites the game's compiled assembly:
+The obfuscator ([`Borealise.Engine.Obfuscation`](../../src/Tooling/Borealise.Engine.Obfuscation), a Mono.Cecil tool vendored) rewrites the game's compiled assembly:
 
 - **Renames** types, namespaces, methods and non-serialized members to meaningless names.
 - **Encrypts** string literals in method bodies into one per-module blob, decoded on first use.
@@ -35,7 +35,7 @@ The engine finds parts of a game by name, so those names are never renamed:
   automatically because the engine assembly is a reference, not a renamed assembly.
 - **Reflection and serializer targets** — names passed to `Type.GetType`, `GetMethod`, `Activator.CreateInstance`
   and the members of types handed to a JSON serializer **in the game's own assembly**. A serializer called in an
-  engine assembly through a generic wrapper (e.g. `MNVTEngine.Http`'s `GetAsync<T>`/`PostAsync<T>`, which the game
+  engine assembly through a generic wrapper (e.g. `Borealise.Engine.Http`'s `GetAsync<T>`/`PostAsync<T>`, which the game
   reaches as `http.Get<T>`) is across a boundary the obfuscator cannot see, so the JSON wire contracts passed through
   it must be kept by a rule (below), or their member names are renamed and the JSON no longer matches the server's.
 - **`[ComponentId]` / `[ComponentAlias]`** — the scene id a component is saved under is an attribute string, which
@@ -51,7 +51,7 @@ when its sources are compiled into the game). Otherwise its fields silently keep
 `obfuscation.json` next to its project: the build merges its rules into the preservation rules. Each rule matches by
 `assembly`, `namespace`, `type` and `member` globs, narrows to a `kind` (`property`, `method`, …), and lists the
 `features` to keep (`rename`, `strings`, …). This is how a game keeps the property names of its JSON wire contracts
-(the response and request DTOs sent through `MNVTEngine.Http`) while its types and the rest of its code stay obfuscated:
+(the response and request DTOs sent through `Borealise.Engine.Http`) while its types and the rest of its code stay obfuscated:
 
 ```json
 { "schemaVersion": 1, "rules": [
@@ -62,14 +62,14 @@ Keep as little as the serializer needs: `kind: "property"` keeps the DTO propert
 methods and constants, so endpoint-path constants and internal API helpers in the same namespace stay obfuscated — a
 rule without a `kind` (default `any`) would keep those too and expose them in a decompiler. The rule file follows the
 obfuscator's rule schema
-([`PreservationRule`](../../src/Tooling/MNVTEngine.Obfuscation/Rules/PreservationRule.cs)).
+([`PreservationRule`](../../src/Tooling/Borealise.Engine.Obfuscation/Rules/PreservationRule.cs)).
 
 ## JIT vs. ahead-of-time
 
 | | JIT export | Ahead-of-time (NativeAOT) export |
 |---|---|---|
 | What ships | the managed assembly (IL) | one native executable, no IL |
-| Type names | **renamed**; the shipped scenes and prefabs are remapped to the new ids ([`SceneRemapper`](../../src/Tooling/MNVTEngine.Build/SceneRemapper.cs)) | **kept** (the generated AOT bootstrap names the component types), so scenes are not remapped |
+| Type names | **renamed**; the shipped scenes and prefabs are remapped to the new ids ([`SceneRemapper`](../../src/Tooling/Borealise.Engine.Build/SceneRemapper.cs)) | **kept** (the generated AOT bootstrap names the component types), so scenes are not remapped |
 | Members and strings | renamed (the serialized members of components **and the data types nested in them**; scene/prefab data keys are remapped at every depth) / encrypted | renamed (private; serialized member names kept, like type names) / encrypted — hidden in the native build's metadata and data |
 
 For AOT the obfuscator runs **before** the native compile, so ILC compiles the obfuscated IL. The build always

@@ -111,17 +111,17 @@ engine-side `ImportedModel`, so everything after parsing is shared.
 
 New projects are created only where a dependency boundary needs one:
 
-- `MNVTEngine.Mathematics` — extended.
-- `MNVTEngine.Graphics` — extended:
+- `Borealise.Engine.Mathematics` — extended.
+- `Borealise.Engine.Graphics` — extended:
   - `Meshes/`: mesh, vertex formats, primitives;
   - `Materials/`: PBR material model;
   - `Rendering3D/`: render queues, culling, lights, shadows, and the 3D renderer, which is backend-independent.
-- `MNVTEngine.Graphics.Vulkan` — extended with depth images, pipeline depth/cull state, more texture slots, 32-bit indices and static buffers.
-- `MNVTEngine.Scenes` — extended: 3D transform, `MeshRenderer`, `Light`, 3D camera settings.
-- `MNVTEngine.Assets` — extended with sub-assets, artifacts, staged/background import, and the model import settings and workflow.
-- `MNVTEngine.Assets.Models` — new. FBX (Assimp) and glTF (SharpGLTF) readers into `ImportedModel`. It is a separate project so that native and parsing dependencies stay out of games and runtime.
-- `MNVTEngine.Animation` — new in Phase 8: skeletons, clips, `Animator`, skinning.
-- `MNVTEngine.Physics3D` — new in Phase 8, after evaluation.
+- `Borealise.Engine.Graphics.Vulkan` — extended with depth images, pipeline depth/cull state, more texture slots, 32-bit indices and static buffers.
+- `Borealise.Engine.Scenes` — extended: 3D transform, `MeshRenderer`, `Light`, 3D camera settings.
+- `Borealise.Engine.Assets` — extended with sub-assets, artifacts, staged/background import, and the model import settings and workflow.
+- `Borealise.Engine.Assets.Models` — new. FBX (Assimp) and glTF (SharpGLTF) readers into `ImportedModel`. It is a separate project so that native and parsing dependencies stay out of games and runtime.
+- `Borealise.Engine.Animation` — new in Phase 8: skeletons, clips, `Animator`, skinning.
+- `Borealise.Engine.Physics3D` — new in Phase 8, after evaluation.
 
 ## 10. Phases
 
@@ -136,7 +136,7 @@ Each phase ships with tests, documentation, validation-layer runs and a commit.
 | 5 | Sub-assets, artifacts, staged imports; FBX and glTF readers; meshes, hierarchy, materials, textures; diagnostics | Real CC0/CC-BY fixtures (FBX binary + ASCII, GLB) import and render. **Done** ([models](../engine/models.md); the ASCII FBX is written by Assimp's exporter from the binary fixture in the test; skins and animations are imported, played in Phase 8). |
 | 6 | Model import inspector, extraction, remapping, reimport, model preview, drag into scene | Spec workflow end to end in the editor. **Done** ([model inspector](../engine/models.md#model-inspector)). Section 8's re-linking and background imports came later: **Relink meshes** finds references to renamed meshes in saved scenes and maps them with `meshAliases` (instead of recording names in the meta), and the editor imports models on a worker thread ([models](../engine/models.md)). |
 | 7 | Directional/point/spot lights, PBR shading, directional shadow maps (then spot and point) | Lit, shadowed scene; GPU tests. **Done** for lights, PBR and directional shadows ([3D lighting](materials-and-lighting.md#3d-lighting); `samples/Showcase3D`). Spot and point shadows, cutout casters, tone mapping and image-based lighting were added later. |
-| 8 | Skeletons, skinning, clips, `Animator`; 3D physics | Animated skinned FBX and GLB characters; physics tests. Animation **done** ([animation and skinning](../engine/models.md#animation-and-skinning)): sampling lives in Assets next to the model data, `ModelAnimator` in Scenes, CPU skinning in the 3D pass, so no `MNVTEngine.Animation` project was needed. 3D physics **done** with BepuPhysics v2 ([physics 3D](../engine/physics3d.md); `MNVTEngine.Physics3D`). |
+| 8 | Skeletons, skinning, clips, `Animator`; 3D physics | Animated skinned FBX and GLB characters; physics tests. Animation **done** ([animation and skinning](../engine/models.md#animation-and-skinning)): sampling lives in Assets next to the model data, `ModelAnimator` in Scenes, CPU skinning in the 3D pass, so no `Borealise.Engine.Animation` project was needed. 3D physics **done** with BepuPhysics v2 ([physics 3D](../engine/physics3d.md); `Borealise.Engine.Physics3D`). |
 | 9 | 3D scene view, gizmos, picking, preview polish, batching, profiling, docs | Acceptance criteria 1–20. **Done** ([evidence](3d-acceptance.md)): the editor's 3D Scene view, 3D gizmos and picking; material-grouped draw order and 3D profiler counters. GPU instancing and GPU skinning came later ([meshes](meshes.md)). |
 
 **Fixtures.** The tests use real assets with compatible licenses, committed with their license files:

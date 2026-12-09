@@ -1,6 +1,6 @@
 # Particle systems
 
-Particle systems are the `particles` [module](modules.md) (`MNVTEngine.Particles`), available in 2D and 3D projects. A build includes the module only when a scene uses a `ParticleSystem` or the game ships a `.mnvtparticle` asset. This page covers the simulation, which is shared by both profiles. Drawing is done by `particles.2d` and `particles.3d`.
+Particle systems are the `particles` [module](modules.md) (`Borealise.Engine.Particles`), available in 2D and 3D projects. A build includes the module only when a scene uses a `ParticleSystem` or the game ships a `.mnvtparticle` asset. This page covers the simulation, which is shared by both profiles. Drawing is done by `particles.2d` and `particles.3d`.
 
 | Phase | Status |
 |---|---|
@@ -82,7 +82,7 @@ A sub-emitter names a child object (at any depth) with a `ParticleSystem`. On `b
 
 ## 2D rendering (`particles.2d`)
 
-`MNVTEngine.Particles2D` draws every particle system of a 2D scene in the view's sprite batch, from a scene pass with order 210, after the sprites.
+`Borealise.Engine.Particles2D` draws every particle system of a 2D scene in the view's sprite batch, from a scene pass with order 210, after the sprites.
 - **Drawing:** per particle it uses the texture (a white square without one), the current color, size and rotation, and the sprite-sheet frame (a grid of `columns` x `rows`, row by row from the top-left).
 - **Stretched mode:** a particle points along its velocity and grows by `speedScale` per unit of speed.
 - **Blending:** `additive` uses an additive material on the sprite shader. A `.mnvtmat` material in `renderer.material` replaces both.
@@ -94,7 +94,7 @@ The module comes with `particles` in 2D projects (`Accompanies` in the catalog),
 
 ## 3D rendering (`particles.3d`)
 
-`MNVTEngine.Particles3D` draws every particle system of a 3D scene through the scene's camera, in a pass with order 150: after the opaque meshes have written depth, before sprites.
+`Borealise.Engine.Particles3D` draws every particle system of a 3D scene through the scene's camera, in a pass with order 150: after the opaque meshes have written depth, before sprites.
 
 - **Orientation:** a particle is a quad oriented by `renderer.renderMode` (`ParticleQuads`):
 

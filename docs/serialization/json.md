@@ -1,6 +1,6 @@
 # JSON serialization
 
-All engine files use Newtonsoft.Json configured by `MnvtJson.CreateSettings()` (`MNVTEngine.Serialization`).
+All engine files use Newtonsoft.Json configured by `MnvtJson.CreateSettings()` (`Borealise.Engine.Serialization`).
 Never construct `JsonSerializerSettings` by hand for engine data.
 
 ## Settings

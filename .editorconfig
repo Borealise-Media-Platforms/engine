@@ -53,7 +53,7 @@ dotnet_diagnostic.CA1051.severity = none
 dotnet_diagnostic.CA2263.severity = none
 
 # Math value types expose mutable public fields by design (component access, GPU-compatible layout).
-[src/Engine/MNVTEngine.Mathematics/**.cs]
+[src/Engine/Borealise.Engine.Mathematics/**.cs]
 dotnet_diagnostic.CA1051.severity = none
 
 # Samples favour readability: plain logging calls; resources are released in IGameLoop.Unload.

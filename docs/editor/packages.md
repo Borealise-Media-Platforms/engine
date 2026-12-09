@@ -5,7 +5,7 @@ set, shared art. It is a `.mnvtbundle` of kind `mnvt.package`. Unlike a [content
 it carries C# code, which compiles into the project and runs in the editor, so a person imports it because they trust
 its author; games never load one (`ContentBundleFile.Open` refuses it).
 
-Code: `MNVTEngine.Build.EditorPackageFile` (format and checks), `EditorPackageImporter` (plan and import),
+Code: `Borealise.Engine.Build.EditorPackageFile` (format and checks), `EditorPackageImporter` (plan and import),
 `mnvt package editor` / `mnvt package import`, the editor's **File > Import Package...** (`PackageImportDialog`).
 Tests: `Build.Tests` (`EditorPackageTests`).
 
@@ -41,7 +41,7 @@ Importing writes the files and records them in `ProjectSettings/Packages/<Name>.
 C# projects the package's code needs and the project lacks are created and set in the project file:
 `Scripts/<Game>.Scripts.csproj` (`scripts.project`, as the Basic templates', so an Empty project works too) and
 `Editor/<Game>.Editor.csproj` (`scripts.editorProject`; it references the scripts project and
-`MNVTEngine.Editor.Extensions`). The editor
+`Borealise.Engine.Editor.Extensions`). The editor
 refreshes the assets and recompiles; the package's windows appear in **Tools**.
 
 **Upgrading** is importing a newer version: files it still has are replaced, files only the old version had are

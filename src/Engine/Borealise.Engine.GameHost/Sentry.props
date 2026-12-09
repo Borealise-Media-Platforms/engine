@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    The game's crashes in its Sentry project (crashReporting.sentryDsn), shared by the game hosts: desktop
+    (Borealise.Engine.GameHost), browser (Borealise.Engine.WebHost) and Android (Borealise.Engine.GameHost.Android). Imported at the end
+    of each host project. The build stamps the project (MnvtSentryDsn, MnvtSentryRelease, MnvtSentryEnvironment) and
+    SentryReporting starts the SDK with it.
+
+    Sentry without its build-time extras: its module initializer would run before the desktop host's HostLayout can
+    find Sentry.dll in Dependencies/Managed; sentry-native would compete with MNVTCrashHandler in AOT games; and the
+    build uploads the symbols itself (SentrySymbols), not through sentry-cli.
+  -->
+  <PropertyGroup>
+    <MnvtGameProperties>$(MnvtGameProperties);MnvtSentryDsn;MnvtSentryRelease;MnvtSentryEnvironment</MnvtGameProperties>
+    <SentryDisableSourceGenerator>true</SentryDisableSourceGenerator>
+    <SentryNative>false</SentryNative>
+    <UseSentryCLI>false</UseSentryCLI>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="Borealise.Engine.SentryDsn" Value="$(MnvtSentryDsn)" Condition="'$(MnvtSentryDsn)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.SentryRelease" Value="$(MnvtSentryRelease)" Condition="'$(MnvtSentryDsn)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.SentryEnvironment" Value="$(MnvtSentryEnvironment)" Condition="'$(MnvtSentryDsn)' != ''" />
+    <PackageReference Include="Sentry" />
+    <Compile Include="$(MSBuildThisFileDirectory)SentryReporting.cs" Link="SentryReporting.cs" Condition="'$(MSBuildProjectName)' != 'Borealise.Engine.GameHost'" />
+    <!-- SentryTarget; the desktop host references crash reporting already. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)"
+                      Condition="'$(MSBuildProjectName)' != 'Borealise.Engine.GameHost' and '$(MnvtEnginePackages)' != 'true'" />
+    <PackageReference Include="Borealise.Engine.CrashReporting" Condition="'$(MSBuildProjectName)' != 'Borealise.Engine.GameHost' and '$(MnvtEnginePackages)' == 'true'" />
+  </ItemGroup>
+</Project>

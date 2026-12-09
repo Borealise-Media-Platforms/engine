@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 # SPDX-License-Identifier: MIT
 #
-# Publishes the editor as a clean, game-like layout: MNVTEngine.Editor.exe at the top with every library tucked into
+# Publishes the editor as a clean, game-like layout: Borealise.Engine.Editor.exe at the top with every library tucked into
 # Dependencies/Managed and Dependencies/Native, instead of the flat pile a `dotnet build` produces. The editor resolves
 # them through DependencyLayout, as an exported game does through HostLayout. Framework-dependent: it uses the
 # installed .NET (the editor is a developer tool, not a shipped game).
@@ -10,7 +10,7 @@
 #
 # -NoBuild publishes the existing build (e.g. after scripts\build.cmd Release), keeping its version stamp.
 # -Runtime linux-x64 takes the Linux native libraries (lib*.so) and leaves out the browser host (CefSharp is Windows
-# only). On Linux, run it as `dotnet MNVTEngine.Editor.dll <project>` (pwsh runs this script there too).
+# only). On Linux, run it as `dotnet Borealise.Engine.Editor.dll <project>` (pwsh runs this script there too).
 
 param(
     [string]$Configuration = "Release",
@@ -22,7 +22,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root "src/Editor/MNVTEngine.Editor/MNVTEngine.Editor.csproj"
+$project = Join-Path $root "src/Editor/Borealise.Engine.Editor/Borealise.Engine.Editor.csproj"
 $out = if ([IO.Path]::IsPathRooted($Output)) { $Output } else { Join-Path $root $Output }
 
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
@@ -36,7 +36,7 @@ New-Item -ItemType Directory -Force -Path $managed | Out-Null
 
 # Only the managed pile (the mess) moves to Dependencies/Managed; the two executables' entry assemblies stay by their
 # .exe. Native libraries at the root are left alone; the package ones come from runtimes/win-x64/native below.
-$keepAtRoot = @("MNVTEngine.Editor.dll", "MNVTCrashHandler.dll")
+$keepAtRoot = @("Borealise.Engine.Editor.dll", "MNVTCrashHandler.dll")
 
 foreach ($dll in Get-ChildItem -Path $out -Filter *.dll -File) {
     if ($keepAtRoot -contains $dll.Name) { continue }
@@ -63,9 +63,9 @@ Remove-Item -Recurse -Force $runtimes
 if ($Runtime -ne "win-x64") {
     # No browser host on Linux: the rest of this script packages CEF.
     Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
-    Get-ChildItem -Path $out, $managed -Filter "MNVTEngine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
     Write-Host "Clean editor published to $out"
-    Write-Host "  Run: dotnet `"$(Join-Path $out "MNVTEngine.Editor.dll")`" <project>"
+    Write-Host "  Run: dotnet `"$(Join-Path $out "Borealise.Engine.Editor.dll")`" <project>"
     return
 }
 
@@ -95,7 +95,7 @@ function Test-MixedMode([string]$path) {
 
 $browserHost = Join-Path ([IO.Path]::GetTempPath()) "mnvt-editor-browser-host"
 if (Test-Path $browserHost) { Remove-Item -Recurse -Force $browserHost }
-dotnet publish (Join-Path $root "src/Engine/MNVTEngine.Browser.Host/MNVTEngine.Browser.Host.csproj") -c $Configuration -o $browserHost $(if ($NoBuild) { "--no-build" })
+dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") -c $Configuration -o $browserHost $(if ($NoBuild) { "--no-build" })
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the browser host failed." }
 
 # CEF's Vulkan loader and SwiftShader stay out (a vulkan-1.dll there could stand in for the system's), as in games.
@@ -130,8 +130,8 @@ Remove-Item -Recurse -Force $browserHost
 Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
 
 # The versioning build tool is dragged in transitively but is not a runtime dependency; drop it from the clean output.
-Get-ChildItem -Path $out, $managed -Filter "MNVTEngine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
-$exe = Join-Path $out "MNVTEngine.Editor.exe"
+$exe = Join-Path $out "Borealise.Engine.Editor.exe"
 Write-Host "Clean editor published to $out"
 Write-Host "  Run: `"$exe`" <project>"

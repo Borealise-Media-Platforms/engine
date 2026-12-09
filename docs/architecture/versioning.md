@@ -15,7 +15,7 @@ same version and the same build id.
 └ MAJOR: engine generation, set by hand
 ```
 
-The date component is not a SemVer minor version: it is MNVTEngine's own scheme. Version numbers do not grow
+The date component is not a SemVer minor version: it is Borealise.Engine's own scheme. Version numbers do not grow
 monotonically across days (`1.0301...` after `1.3112...`). PATCH, the commit count, is what orders builds over time.
 
 ## Components
@@ -129,7 +129,7 @@ Every project under `src/` gets the session's values, through `Directory.Build.t
 | `FileVersion` | `MAJOR.MINOR.PATCH.BUILD`, numeric | `1.301.140.4` (3 January) |
 | `InformationalVersion` (Windows: ProductVersion) | version, label, source | `1.0301.140.4-dev+sha.45dbb7891093.dirty` |
 | `Version` (MSBuild, NuGet) | file version and label | `1.301.140.4-dev` |
-| `AssemblyMetadata` | `MNVTEngine.BuildId`, `MNVTEngine.Commit`, `MNVTEngine.BuildTimestamp` | |
+| `AssemblyMetadata` | `Borealise.Engine.BuildId`, `Borealise.Engine.Commit`, `Borealise.Engine.BuildTimestamp` | |
 
 `AssemblyVersion` stays the same within a MAJOR generation, so game code compiled against one engine build binds to
 another without redirects. Exactly one numeric field carries each part.
@@ -138,7 +138,7 @@ Tests and samples are not engine assemblies. They keep the SDK's defaults.
 
 ### Runtime API
 
-MNVTEngine.Core compiles the session's `EngineVersion.g.cs`:
+Borealise.Engine.Core compiles the session's `EngineVersion.g.cs`:
 
 ```csharp
 EngineVersion.Version              // "1.1411.140.4-dev"
@@ -151,7 +151,7 @@ EngineVersion.Summary, Describe()  // one line, and the block that mnvt --versio
 EngineVersion.MetadataJson         // the complete metadata
 ```
 
-The same metadata ships as `MNVTEngine.version.json` next to `MNVTEngine.Core.dll` in development outputs. Tools can
+The same metadata ships as `Borealise.Engine.version.json` next to `Borealise.Engine.Core.dll` in development outputs. Tools can
 read it without loading the engine.
 
 ### Exported games
@@ -167,8 +167,8 @@ Games carry their engine build. Nothing at run time needs Git or the repository.
 - **Build report.** `build-report.json` holds `engineVersion` and `engine`, the complete metadata including the
   build context: configuration, target, profile, scripting and graphics backend, modules.
 - **Logs.** `game.log` starts with
-  `MNVTEngine 1.1411.140.4-dev+sha.45dbb7891093, build 7b4e..., built 2026-11-14 13:00:00 UTC (Release)` and
-  `MyGame (release), built with MNVTEngine 1.1411.140.4-dev, jit, win-x64`.
+  `Borealise.Engine 1.1411.140.4-dev+sha.45dbb7891093, build 7b4e..., built 2026-11-14 13:00:00 UTC (Release)` and
+  `MyGame (release), built with Borealise.Engine 1.1411.140.4-dev, jit, win-x64`.
 - **Crash reports.** They name the engine version with its build id.
 
 The game's content build id (`buildId` in the manifest, which derives package GUIDs and keys) depends on the engine's
@@ -178,7 +178,7 @@ source revision, not on its build number. Unchanged content keeps its identity a
 
 ```text
 > mnvt --version
-MNVTEngine 1.1411.140.4-dev
+Borealise.Engine 1.1411.140.4-dev
 
 Commit:        45dbb7891093
 Branch:        main
@@ -198,19 +198,19 @@ Dirty:         false
 The generator also runs as a command, used by `eng/Version.proj`, `scripts/build.cmd` and CI:
 
 ```text
-dotnet artifacts/versioning-tool/MNVTEngine.Versioning.dll resolve --root . --out <session> [--allocate] [--configuration Release]
-dotnet artifacts/versioning-tool/MNVTEngine.Versioning.dll complete --root . --session <session> --result succeeded
-dotnet artifacts/versioning-tool/MNVTEngine.Versioning.dll show --root . [--json]
+dotnet artifacts/versioning-tool/Borealise.Engine.Versioning.dll resolve --root . --out <session> [--allocate] [--configuration Release]
+dotnet artifacts/versioning-tool/Borealise.Engine.Versioning.dll complete --root . --session <session> --result succeeded
+dotnet artifacts/versioning-tool/Borealise.Engine.Versioning.dll show --root . [--json]
 ```
 
 ## Editor
 
-**Help > About MNVTEngine** shows the version, build number, commit, branch, build date, configuration, build id and
+**Help > About Borealise.Engine** shows the version, build number, commit, branch, build date, configuration, build id and
 dirty state. It has a button that copies them for bug reports. The Player (`mnvt run`) logs the same first line as a game.
 
 ## MSBuild integration
 
-- `MNVTEngine.Versioning` (`src/Tooling`) is the generator. It references no engine project, so it can run before
+- `Borealise.Engine.Versioning` (`src/Tooling`) is the generator. It references no engine project, so it can run before
   the engine is built. `eng/Version.proj` builds it into `artifacts/versioning-tool/`, with its own intermediate
   folder so it never races the solution's build of the same project. It is rebuilt only when its sources change.
 - `Directory.Build.targets` calls `eng/Version.proj` for every project under `src/`, through the MSBuild task with
@@ -251,7 +251,7 @@ The repository's own CI is `.github/workflows/build.yml` (windows-latest). Every
 request runs `scripts\build.cmd Release` with `MNVT_BUILD_NUMBER` set to the run number, then the test suite. The
 hosted runners have no Vulkan 1.4 GPU, so GPU tests and the export tests that launch the game skip there. Running
 the workflow by hand (Actions, "Build", "Run workflow") also publishes a GitHub release `v<version>` on the chosen
-channel. Its asset `MNVTEngine-<version>-win-x64.zip` is an installed engine without sources
+channel. Its asset `Borealise.Engine-<version>-win-x64.zip` is an installed engine without sources
 (`scripts/Package-Release.ps1`, from the tested build): `Editor/`, `CLI/mnvt.exe`, `templates/` and `Engine/`, whose
 `version.json` is this build's metadata. Games built with it report that version and allocate no build numbers; see
 [installed engine](../build-system/building.md#installed-engine).
@@ -312,7 +312,7 @@ The generator only reads the repository: it uses `git rev-parse`, `rev-list`, `s
 - **Changing the counter scope** to `Global` continues from 0 in a scope of its own. Numbers of the old scope stay
   in the state file.
 
-Code: `src/Tooling/MNVTEngine.Versioning`, `eng/Version.proj`, `Directory.Build.targets`,
-`src/Engine/MNVTEngine.Core/EngineVersion.cs`, `src/Tooling/MNVTEngine.Build/PipelineVersion.cs`. Tests:
-`tests/MNVTEngine.Versioning.Tests` (dates, configuration, Git cases, counter concurrency, overrides, MSBuild
-integration) and `tests/MNVTEngine.Build.Tests/EngineVersionExportTests.cs` (2D, 3D and AOT exports, CLI).
+Code: `src/Tooling/Borealise.Engine.Versioning`, `eng/Version.proj`, `Directory.Build.targets`,
+`src/Engine/Borealise.Engine.Core/EngineVersion.cs`, `src/Tooling/Borealise.Engine.Build/PipelineVersion.cs`. Tests:
+`tests/Borealise.Engine.Versioning.Tests` (dates, configuration, Git cases, counter concurrency, overrides, MSBuild
+integration) and `tests/Borealise.Engine.Build.Tests/EngineVersionExportTests.cs` (2D, 3D and AOT exports, CLI).

@@ -6,7 +6,7 @@ runs on arm64 phones and on x86_64 emulators with Android 10 (API 29) or later a
 ```bash
 scripts\mnvt.cmd build samples/Platformer --target android --output Builds/android
 adb install -r Builds/android/Platformer.apk
-adb logcat -s MNVTEngine:V AndroidRuntime:E DOTNET:E      # the game's log
+adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 ```
 
 ## Toolchain
@@ -15,7 +15,7 @@ adb logcat -s MNVTEngine:V AndroidRuntime:E DOTNET:E      # the game's log
 - The Android SDK and a JDK. Set `ANDROID_HOME` and `JAVA_HOME`. Without them the build looks in
   `%LOCALAPPDATA%\Android\Sdk` and `%LOCALAPPDATA%\Android\jdk`, where the workload's installer puts them:
   `dotnet build -t:InstallAndroidDependencies -f net11.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
-- The engine's sources: the build publishes `src/Engine/MNVTEngine.GameHost.Android` (`MNVB401` without it).
+- The engine's sources: the build publishes `src/Engine/Borealise.Engine.GameHost.Android` (`MNVB401` without it).
 
 - A Linux build machine needs glibc 2.33 or newer: the SDK's zip tool (`libZipSharpNative`) does not load on older
   ones (`XAJVC7000`).
@@ -27,7 +27,7 @@ A build takes several minutes and makes a debug-signed APK. Sign it yourself bef
 
 ## What the APK contains
 
-The host is `MNVTEngine.GameHost.Android`, a .NET for Android app. It runs on CoreCLR, so the game's C# loads from its
+The host is `Borealise.Engine.GameHost.Android`, a .NET for Android app. It runs on CoreCLR, so the game's C# loads from its
 signed packages at run time, the same way as on the desktop (`jit` scripting backend only, `MNVB129` for `aot`). Like
 the desktop host, it references only the game's modules (`ModuleBootstrap`).
 
@@ -61,7 +61,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   landscape) and the framebuffer in screen pixels, as on a HiDPI desktop: the UI sizes for the eye, and touch
   positions are in the same units. A game whose UI fits a desktop width (`UIContext.ReferenceWidth`) picks a smaller
   reference on Android.
-- Logs go to logcat under the `MNVTEngine` tag, and to the `Logs` folder in the app's files directory.
+- Logs go to logcat under the `Borealise.Engine` tag, and to the `Logs` folder in the app's files directory.
 
 ## Input
 

@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CPU tests run anywhere; rendering tests need a Vulkan 1.4 GPU and are skipped without one. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan.ShaderCompiler\Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.UI\Borealise.Engine.UI.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />
+  </ItemGroup>
+</Project>

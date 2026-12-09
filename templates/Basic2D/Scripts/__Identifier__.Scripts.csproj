@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The game's C# components. Compiled by the editor, `mnvt run` and `mnvt build`; references the engine's gameplay API only:
-       the engine's gameplay projects in its source tree (src/Sdk/GameplayReferences.props, as the package has them), or the MNVTEngine.Sdk package of an installed engine (from its local feed). -->
+       the engine's gameplay projects in its source tree (src/Sdk/GameplayReferences.props, as the package has them), or the Borealise.Engine.Sdk package of an installed engine (from its local feed). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RestoreAdditionalProjectSources Condition="!Exists('{{EngineRoot}}/MNVTEngine.sln')">{{EngineRoot}}/Engine/Packages</RestoreAdditionalProjectSources>
+    <RestoreAdditionalProjectSources Condition="!Exists('{{EngineRoot}}/Borealise.Engine.sln')">{{EngineRoot}}/Engine/Packages</RestoreAdditionalProjectSources>
   </PropertyGroup>
-  <Import Project="{{EngineRoot}}/src/Sdk/GameplayReferences.props" Condition="Exists('{{EngineRoot}}/MNVTEngine.sln')" />
-  <ItemGroup Condition="Exists('{{EngineRoot}}/MNVTEngine.sln')">
+  <Import Project="{{EngineRoot}}/src/Sdk/GameplayReferences.props" Condition="Exists('{{EngineRoot}}/Borealise.Engine.sln')" />
+  <ItemGroup Condition="Exists('{{EngineRoot}}/Borealise.Engine.sln')">
     <ProjectReference Update="@(ProjectReference)" Private="false" />
   </ItemGroup>
-  <ItemGroup Condition="!Exists('{{EngineRoot}}/MNVTEngine.sln')">
-    <PackageReference Include="MNVTEngine.Sdk" Version="{{EngineVersion}}" ExcludeAssets="runtime" />
+  <ItemGroup Condition="!Exists('{{EngineRoot}}/Borealise.Engine.sln')">
+    <PackageReference Include="Borealise.Engine.Sdk" Version="{{EngineVersion}}" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>

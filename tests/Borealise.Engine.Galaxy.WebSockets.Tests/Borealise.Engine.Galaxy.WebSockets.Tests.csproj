@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" />
+  </ItemGroup>
+</Project>

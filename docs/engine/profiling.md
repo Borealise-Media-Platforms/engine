@@ -1,11 +1,11 @@
 # Profiling
 
-`MNVTEngine.Core.Diagnostics` records where frame time goes.
+`Borealise.Engine.Core.Diagnostics` records where frame time goes.
 
 ## Instrumenting code
 
 ```csharp
-using MNVTEngine.Core.Diagnostics;
+using Borealise.Engine.Core.Diagnostics;
 
 public override void Update()
 {
@@ -48,14 +48,14 @@ its budget (default 33.3 ms). It keeps the newest 65536 frames and costs a store
   - It shows the average, p95, allocations and collections over the last second, with every region (avg ms, max ms, calls) as a tree, and the counters.
   - **Pause** freezes the view. **Save report** writes `Library/Profiles/profile-<time>.txt`.
   - It profiles the editor and the Play Mode scene it runs.
-- **Games and development runs:** `--profile report.txt` works with an exported game, `MNVTEngine.Player` and `mnvt run`. It profiles every frame of the run, writes a text report at exit, and logs the average and p95 frame time. Combine it with `--frames N` for repeatable measurements:
+- **Games and development runs:** `--profile report.txt` works with an exported game, `Borealise.Engine.Player` and `mnvt run`. It profiles every frame of the run, writes a text report at exit, and logs the average and p95 frame time. Combine it with `--frames N` for repeatable measurements:
 
 ```text
 MyGame.exe --frames 600 --profile perf.txt
 ```
 
 ```text
-MNVTEngine profile: 300 frames
+Borealise.Engine profile: 300 frames
 Frame time: avg 17.287 ms (58 fps), p95 17.085 ms, max 168.809 ms
 Allocated: 14.8 KB/frame; GC gen0 1, gen1 0, gen2 0
 

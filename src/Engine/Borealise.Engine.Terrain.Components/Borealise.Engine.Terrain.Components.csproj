@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The WorldTerrain component: a TerrainHeaven terrain world (Borealise.Engine.Terrain) on a GameObject, with its collision
+    triangles. Rendering lives in Runtime; no graphics dependencies here.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Physics3D\Borealise.Engine.Physics3D.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Terrain\Borealise.Engine.Terrain.csproj" />
+  </ItemGroup>
+</Project>

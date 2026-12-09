@@ -1,0 +1,222 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-01.
+
+using System.Diagnostics;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Input.Platform;
+using Borealise.Engine.Graphics.Vulkan;
+using Borealise.Engine.Platform;
+
+namespace Borealise.Engine.Editor.Shell;
+
+/// <summary>
+/// The editor's main window: the menus and the toolbar on top, the side panels down the left (<see cref="Docking.SideTabs"/>),
+/// Properties on the right, the status line at the bottom, and in the middle the centre tabs over the engine's view
+/// (<see cref="EngineView"/>) with the bottom dock under them. The shell's parts
+/// follow the editor's state a few times a second. The engine starts when the view's native window exists and is unloaded before it goes; frames come
+/// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
+/// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
+internal sealed partial class ShellWindow : Window
+{
+    private const double ChromeSeconds = 0.1;
+
+    private readonly EditorApp _game;
+    private readonly Dictionary<string, Window> _dialogs = [];
+    private readonly GameWindowOptions _options;
+    private readonly EngineView _view = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly ShellToolbar _toolbar;
+    private readonly Docking.SideTabs _side = new();
+    private readonly StatusBar _status = new();
+    private readonly Properties.PropertiesPanel _properties;
+    private readonly Docking.PanelTabs _bottom = new();
+    private readonly Docking.CenterTabs _center;
+    private readonly Docking.SceneBar _sceneBar;
+    private readonly Grid _middle = new() { RowDefinitions = new RowDefinitions("*,4,240") };
+    private readonly GridSplitter _splitter = new() { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
+    private Control _menu = null!;
+    private double _chromeAt;
+    private NativeWindowSurface? _surface;
+    private HostedWindow? _engine;
+    private bool _closing;
+
+    public ShellWindow(EditorApp game, GameWindowOptions options)
+    {
+        (_game, _options) = (game, options);
+        game.Hosted = true;
+        // Scene and Game fill the engine's surface.
+        _center = new Docking.CenterTabs(
+            _view,
+            [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game)],
+            surface => game.ShellSurfaceView = surface,
+            _sceneBar = new Docking.SceneBar(game));
+        var scripts = new Code.ScriptEditorView(game);
+        _center.Add(scripts);
+        _center.Add(new Animator.AnimatorView(game));
+        _center.Add(new UIEditor.UIEditorView(game));
+        game.ShellOpenScript = scripts.Open;
+        _bottom.Add(new Assets.ProjectView(game, _view));
+        _bottom.Add(new Logs.ConsoleView(game));
+        _bottom.Add(new Mixing.MixerView(game));
+        _bottom.Add(new Diagnostics.ScriptDebuggerView(game));
+        _side.Add(new Structure.StructurePanel(game));
+        _side.Add(new Extensions.ExtensionWindowsView(game));
+        _side.Add(new Diagnostics.ProfilerView(game));
+        if (game.ShellFocus is { } focus && !_bottom.Focus(focus) && !_center.Focus(focus) && !_side.Focus(focus))
+        {
+            Opened += (_, _) => ShowDialog(focus);
+        }
+
+        game.ShellWindows = ShowDialog;
+        game.ShellOwned.UnionWith(["Scene", "Hierarchy", "Game", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title), .. _side.Panels.Select(p => p.Title)]); // before the editor loads its layout
+        Title = options.Title;
+        (Width, Height) = (options.Width, options.Height);
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Background = ShellTheme.ChromeDark;
+        _toolbar = new ShellToolbar(game, ToggleLayout);
+        _properties = new Properties.PropertiesPanel(game);
+        var root = new DockPanel();
+        var menu = _menu = ShellMenu.Build(game.ShellMenus, game.Shell);
+        DockPanel.SetDock(menu, Dock.Top);
+        DockPanel.SetDock(_toolbar, Dock.Top);
+        DockPanel.SetDock(_status, Dock.Bottom);
+        DockPanel.SetDock(_side, Dock.Left);
+        DockPanel.SetDock(_properties, Dock.Right);
+        // The engine's view over the bottom dock, with a splitter between them.
+        Grid.SetRow(_splitter, 1);
+        Grid.SetRow(_bottom, 2);
+        _middle.Children.AddRange([_center, _splitter, _bottom]);
+        root.Children.AddRange([menu, _toolbar, _status, _side, _properties, _middle]);
+        Content = root;
+        _view.NativeCreated += Start;
+        _view.NativeDestroying += Stop;
+        _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+    }
+
+    /// <summary>Graphics could not start: the reason, for the caller to report.</summary>
+    public Exception? StartFailure { get; private set; }
+
+    private void Start(nint native)
+    {
+        try
+        {
+            _surface = new NativeWindowSurface(native);
+            _engine = new HostedWindow(_options, _surface);
+            _view.Engine = _engine;
+            _view.UpdateSize();
+            _engine.TitleChanged += title => Title = title;
+            _engine.CloseAsked += () =>
+            {
+                _closing = true;
+                Close();
+            };
+            _engine.ClipboardWritten += text => _ = Clipboard?.SetTextAsync(text);
+            _ = _engine.RunAsync(_game);
+            NextFrame();
+        }
+        catch (Borealise.Engine.Graphics.GraphicsInitializationException ex)
+        {
+            StartFailure = ex;
+            _closing = true;
+            Close();
+        }
+    }
+
+    /// <summary>
+    /// The engine's frames run on their own, not on the shell's animation frames: those wait for Avalonia's compositor,
+    /// which with the engine's present in the same tick came only every other vblank (30 fps). A frame is queued below
+    /// input, so the shell's input, layout and drawing go first, and the engine's vsync'd present paces the loop.
+    /// </summary>
+    private void NextFrame() => Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+
+    private void Frame()
+    {
+        if (_engine is not { IsRunning: true } engine)
+        {
+            return;
+        }
+
+        var now = _clock.Elapsed.TotalSeconds;
+        _game.ShellEngineFocused = _view.IsKeyboardFocusWithin;
+        engine.Frame(now);
+        if (_game.ShellTakeGameFocus())
+        {
+            _center.Focus(ShellSurface.Game);
+        }
+
+        _bottom.FrameSelected();
+        _center.FrameSelected();
+        _side.FrameSelected();
+        if (now >= _chromeAt && _game.ShellState is { } state)
+        {
+            _chromeAt = now + ChromeSeconds;
+            _toolbar.Show(state);
+            _status.Show(state);
+            _properties.Show();
+            _side.ShowSelected();
+            _bottom.ShowSelected();
+            _center.Refresh();
+            if (_sceneBar.IsVisible)
+            {
+                _sceneBar.Show();
+            }
+        }
+
+        NextFrame();
+    }
+
+    /// <summary>The shell's own windows, one of each: a second request brings the open one forward.</summary>
+    private bool ShowDialog(string name)
+    {
+        if (_dialogs.TryGetValue(name, out var open))
+        {
+            open.Activate();
+            return true;
+        }
+
+        Window? dialog = name switch
+        {
+            "About" => new Dialogs.AboutDialog(),
+            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
+            "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
+            "Build Settings" => new Dialogs.BuildDialog(_game),
+            "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
+            _ => null,
+        };
+        if (dialog is null)
+        {
+            return false;
+        }
+
+        _dialogs[name] = dialog;
+        dialog.Closed += (_, _) => _dialogs.Remove(name);
+        dialog.Show(this);
+        return true;
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!_closing && _engine is { } engine && !engine.MayClose())
+        {
+            e.Cancel = true; // unsaved changes: the editor asks first, and closes itself when told to
+        }
+        else
+        {
+            // Closing the window does not destroy the engine's view through Avalonia (NativeDestroying never comes):
+            // unload now, while the native window exists, or the process ends with the Vulkan device alive and fails fast.
+            Stop();
+        }
+    }
+
+    private void Stop()
+    {
+        _engine?.Stop();
+        _view.Engine = null;
+        _surface?.Dispose();
+        _surface = null;
+    }
+}

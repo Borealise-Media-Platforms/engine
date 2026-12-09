@@ -4,7 +4,7 @@ The `mnvt` command creates, validates, runs and exports projects. It is independ
 references editor code and only starts the editor as a separate process for `mnvt editor`.
 
 ```bash
-scripts\mnvt.cmd new MyGame --template basic-2d     # or --profile 2d|3d; or: dotnet run --project src/Tooling/MNVTEngine.CLI -- new ...
+scripts\mnvt.cmd new MyGame --template basic-2d     # or --profile 2d|3d; or: dotnet run --project src/Tooling/Borealise.Engine.CLI -- new ...
 scripts\mnvt.cmd run MyGame
 scripts\mnvt.cmd editor MyGame
 scripts\mnvt.cmd validate MyGame
@@ -19,7 +19,7 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 |---|---|
 | `new <Name> [--template id] [--path dir]` | Copies a template from `templates/` into `<dir>/<Name>`, writes a `.sln`, and checks that the new project loads. `--list` shows templates. |
 | `sln <project>` | Writes (or rewrites) a Visual Studio solution for the project, so it opens from a double-click. |
-| `run <project> [--frames N] [--screenshot f]` | Plays the project from its sources. Same as `MNVTEngine.Player`: stale C# scripts are compiled first. |
+| `run <project> [--frames N] [--screenshot f]` | Plays the project from its sources. Same as `Borealise.Engine.Player`: stale C# scripts are compiled first. |
 | `editor <project> [--frames N]` | Starts the editor from the engine sources and waits for it to close. |
 | `validate <project>` | Runs every check a build runs (project, profiles, C# scripts, imports, strict `.mnvts` compile, scenes, prefabs, references) and writes nothing. |
 | `validate <exported game> [--run [N]]` | Checks an exported game (see [Validation](#validation)). `--run` also starts it for N frames (default 120). This needs a GPU. |
@@ -47,7 +47,7 @@ A template is a folder with a `template.json` file (`id`, `description`). Two ki
 - In file names: `__Name__` and `__Identifier__`.
 - In text files: `{{Name}}`, `{{Identifier}}` and `{{EngineRoot}}`.
 
-The C# scripts project of `basic-2d` references the engine's gameplay assemblies (`src/Sdk/GameplayReferences.props`, the set `MNVTEngine.Sdk` bundles) through `{{EngineRoot}}`, so a new project can live anywhere on disk.
+The C# scripts project of `basic-2d` references the engine's gameplay assemblies (`src/Sdk/GameplayReferences.props`, the set `Borealise.Engine.Sdk` bundles) through `{{EngineRoot}}`, so a new project can live anywhere on disk.
 
 ## Visual Studio and the engine SDK
 
@@ -57,11 +57,11 @@ with XML documentation, so the IDE shows IntelliSense tooltips for the engine AP
 
 Inside this repository, a project's scripts reference the engine's gameplay `.csproj` files directly (through
 `{{EngineRoot}}`), which always matches the engine the host is built from. For a game developed against a **released**
-engine (no source checkout), the engine also publishes **`MNVTEngine.Sdk`** — its non-backend assemblies and their docs
+engine (no source checkout), the engine also publishes **`Borealise.Engine.Sdk`** — its non-backend assemblies and their docs
 bundled as a NuGet package, versioned as the engine (`MAJOR.DDMM.PATCH`) and refreshed into the local feed
 `artifacts/nuget` on every build. A game references it compile-only (`ExcludeAssets="runtime"`); the game host provides
 the engine at run time. The package includes the gameplay API of every module — including networking
-([`MNVTEngine.Galaxy`](../architecture/networking.md) and its `NetworkClient`/`NetworkObject` components) — and
+([`Borealise.Engine.Galaxy`](../architecture/networking.md) and its `NetworkClient`/`NetworkObject` components) — and
 discovers the assemblies to bundle automatically: it references every engine project and removes only the backend, host,
 rendering and dev-tool ones, so a new gameplay module is picked up without editing the SDK (an architecture test guards
 that nothing backend leaks in and nothing gameplay is left out).
@@ -114,9 +114,9 @@ The steps run in this order. Every step reports diagnostics as `file(line,col): 
    - Every asset reference must point to an asset in the project.
    - [Usage analysis](../engine/modules.md#usage-analysis) decides which assets ship (reachable from the startup scene, project settings, names in code, and `"alwaysInclude"`) and which Auto modules the game needs. Unused assets are left out and counted in the log; unreferenced scenes, prefabs and audio are reported as warning `MNVB223`.
    - The shipped assets are written into signed, encrypted `.mnvtpack` packages: the asset index (GUID, path, type and import settings of every shipped asset, so GUID references stay valid), the assets (each with its GUID and dependencies), bytecode per script GUID, and `RuntimeConfig.json`: the project's settings without development-only ones (`scripts`, `buildProfiles`), with every optional module listed as on or off as the build resolved them, marked as a runtime configuration so it is never taken for a project.
-4. **Host** (`GamePackager`). Runs `dotnet publish` on `src/Engine/MNVTEngine.GameHost` for the profile's RID with `--artifacts-path Library/Build/<profile>/artifacts`, which keeps builds separate from each other and from the engine's own `bin`/`obj`.
+4. **Host** (`GamePackager`). Runs `dotnet publish` on `src/Engine/Borealise.Engine.GameHost` for the profile's RID with `--artifacts-path Library/Build/<profile>/artifacts`, which keeps builds separate from each other and from the engine's own `bin`/`obj`.
    - The host is renamed to the game (`-p:MnvtGameName`) and carries the package key, masked (`-p:MnvtPackageKey`), and the public key packages and manifest must be signed with (`-p:MnvtVerificationKey`). Release builds ship no `.pdb` files.
-   - The in-game debug UI is the `devtools` module (`-p:MnvtDevTools=true`: `MNVTEngine.DebugUI`, ImGui.NET, `cimgui.dll`). The project switch `"modules": { "devtools": true | false }` decides; without one, Debug builds include it and Release builds do not. `diagnostics.includeInRelease` from older projects is read as `"devtools": true` and saved as the switch. The manifest records `devTools`, and validation fails with MNVB508 if debug UI files appear in a build without it. See [Runtime diagnostics](../engine/diagnostics.md#build-modes).
+   - The in-game debug UI is the `devtools` module (`-p:MnvtDevTools=true`: `Borealise.Engine.DebugUI`, ImGui.NET, `cimgui.dll`). The project switch `"modules": { "devtools": true | false }` decides; without one, Debug builds include it and Release builds do not. `diagnostics.includeInRelease` from older projects is read as `"devtools": true` and saved as the switch. The manifest records `devTools`, and validation fails with MNVB508 if debug UI files appear in a build without it. See [Runtime diagnostics](../engine/diagnostics.md#build-modes).
    - The host is built with the game's modules only: the build generates `ModuleBootstrap.g.cs` and `.g.props` from the resolved modules and passes them as `-p:MnvtBootstrap` (see [Generated bootstrap](../engine/modules.md#generated-bootstrap)).
    - Publishing also copies a private .NET runtime from the runtime pack into `Dependencies/Runtime`.
    - The crash handler, `MNVTCrashHandler.exe`, is published next to the game: framework-dependent on the private runtime for JIT builds, compiled ahead of time for AOT builds (see [Crash reporting](../engine/crash-reporting.md)). `MNVB405` when that fails.
@@ -143,10 +143,10 @@ The steps run in this order. Every step reports diagnostics as `file(line,col): 
 ```text
 Builds/release/
 ├── MyGame.exe                   apphost; double-click to play
-├── MyGame.dll                   the game host (MNVTEngine.GameHost renamed); carries the masked package key and the public signing key
+├── MyGame.dll                   the game host (Borealise.Engine.GameHost renamed); carries the masked package key and the public signing key
 ├── MyGame.runtimeconfig.json
 ├── Dependencies/
-│   ├── Managed/                 MNVTEngine.*.dll, Newtonsoft.Json, Silk.NET.*, StbImage*, Microsoft.Extensions.*
+│   ├── Managed/                 Borealise.Engine.*.dll, Newtonsoft.Json, Silk.NET.*, StbImage*, Microsoft.Extensions.*
 │   ├── Native/                  glfw3.dll, soft_oal.dll (OpenAL Soft, LGPL), vma.dll
 │   └── Runtime/                 private .NET runtime
 │       ├── host/fxr/<version>/hostfxr.dll
@@ -169,7 +169,7 @@ How each part is found at run time:
 - **Managed and native dependencies.** `Program.Main` in the host uses only the base class library. It first installs resolvers for `Dependencies/Managed` and `Dependencies/Native` (`HostLayout`), then calls into engine code.
   Native libraries in `Dependencies/Native` are loaded up front, because Silk.NET's GLFW loader probes fixed paths next to the executable and reuses an already loaded library.
 - **Content.** The host reads `<its assembly name>_Data/package.json`, verifies its signature, and mounts every package it lists in its [virtual file system](../architecture/virtual-filesystem.md), refusing any package that is not the one listed. Renaming the `.exe` does not break the game. Reads go to whichever package holds the file, so engine code never needs to know the layout.
-- **Not a project.** A build has no project file, `.meta` files or sources, and the editor and `mnvt` refuse to open it as a project ("... is an exported game (a game build), not an editable MNVTEngine project").
+- **Not a project.** A build has no project file, `.meta` files or sources, and the editor and `mnvt` refuse to open it as a project ("... is an exported game (a game build), not an editable Borealise.Engine project").
 
 Size is about 89 MB, mostly the .NET runtime. Trimming is not enabled because component discovery and serialization use reflection.
 
@@ -179,7 +179,7 @@ Size is about 89 MB, mostly the .NET runtime. Trimming is not enabled because co
 
 - **`jit`** (default): IL assemblies on a private .NET runtime, as described above; the game's code is in `<Game>.dll`.
 - **`aot`**: NativeAOT. One native executable holds the engine modules and the game's C#, with no .NET runtime and no IL; about 25-32 MB instead of about 82 MB for the samples. It needs the MSVC linker on the build machine. Game components are registered from generated code, and reflection-heavy assemblies are preserved whole. Hot reload does not apply.
-- `il2cpp` is refused (MNVB111): MNVTEngine has no IL-to-C++ backend, and Unity's IL2CPP cannot be reused.
+- `il2cpp` is refused (MNVB111): Borealise.Engine has no IL-to-C++ backend, and Unity's IL2CPP cannot be reused.
 
 See [IL2CPP and ahead-of-time compilation](../architecture/il2cpp-aot-pipeline.md).
 
@@ -218,7 +218,7 @@ Content is split over several packages, like the data folder of other engines, i
 - **Index.** The asset index records each asset's package (`"package"`), and `mnvt validate` checks it against where the asset really is, and that each level holds exactly one scene (MNVB516). Scene and file names are only in the encrypted index, never in the plain-text manifest or package headers.
 - **Unique entries.** Every file lives in exactly one package, and opening fails if two packages hold the same file.
 - **Shader errors fail the build.** Every material's shader is compiled and linked as the device would (MNVB210). The engine's built-in shaders are precompiled too; one failing is reported as MNVB212 (a toolchain problem) instead of stopping the build tooling.
-- **Older builds** (`.mnvtpak` archives, manifest schema 1) are refused with "built with an older MNVTEngine; rebuild it".
+- **Older builds** (`.mnvtpak` archives, manifest schema 1) are refused with "built with an older Borealise.Engine; rebuild it".
 
 ## Packages, encryption and signing
 
@@ -227,7 +227,7 @@ The format, keys and limits are described in [Virtual file system and packages](
 - **Chunks.** Files are split into 64 KiB chunks, each compressed (profile `compression`), encrypted with AES-256-GCM and hashed on its own. Reading a file decodes only the chunks it touches; nothing is extracted to disk, and C# game code is loaded from bytes into its collectible load context. Identical files are stored once.
 - **Integrity.** Every chunk hash is checked before decryption and decompression. Any modified byte is detected; a damaged header, index or wrong key stops the game with exit code 2, a damaged chunk fails when it is read, naming the files that use it. `mnvt validate` and `mnvt package verify` read every chunk.
 - **Encryption key.** `Settings/content.key` (32 random bytes, hex), created by `mnvt new` or by the first build with warning `MNVB107`. **Commit it.** Each package derives its own data key from it, the package GUID and the build id. `mnvt package keys <project> --rotate` rotates it (the old key is kept as `.retired` for tools; shipped games are unaffected).
-- **Signing key.** Packages and the manifest are signed with ECDSA P-256. Release builds should use your release key: `--signing-key key.pem` or `MNVT_SIGNING_KEY`; create one with `mnvt package keys <project> --new-signing-key <path outside the project>` and keep it private, backed up and out of version control. Without it, builds are signed with this machine's development key (`%LOCALAPPDATA%\MNVTEngine\Keys`), and Release builds warn (MNVB114). The game carries only the public key and refuses anything not signed with it.
+- **Signing key.** Packages and the manifest are signed with ECDSA P-256. Release builds should use your release key: `--signing-key key.pem` or `MNVT_SIGNING_KEY`; create one with `mnvt package keys <project> --new-signing-key <path outside the project>` and keep it private, backed up and out of version control. Without it, builds are signed with this machine's development key (`%LOCALAPPDATA%\Borealise.Engine\Keys`), and Release builds warn (MNVB114). The game carries only the public key and refuses anything not signed with it.
 
 **What this protects, and what it does not:**
 
@@ -265,7 +265,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 - Windows 10/11 x64.
 - A GPU and driver with **Vulkan 1.3** (1.4 with push descriptors is used when present). `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. Without them the game logs the reason and exits with code 4.
 - Nothing else needs to be installed: the .NET runtime, `glfw3.dll` and `vma.dll` (and `soft_oal.dll` when the game uses audio) ship in `Dependencies/`. The shader compiler (shaderc) does not: games run on SPIR-V precompiled at build time, and the validator rejects shaderc in a package (MNVB507). Without an audio device the game runs silently.
-- Shaders compile on first run and are cached with the driver's pipeline cache in `%LOCALAPPDATA%\MNVTEngine\GpuCache\<game>`.
+- Shaders compile on first run and are cached with the driver's pipeline cache in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<game>`.
 
 ## Validation
 
@@ -314,7 +314,7 @@ The build uses deterministic compilation (`Deterministic`, `ContinuousIntegratio
 Tooling finds the engine it builds with in one of two ways:
 
 - `MNVT_ENGINE_ROOT`, if set.
-- Otherwise, the first parent folder of the running tool that is the engine's source tree (`MNVTEngine.sln`) or an
+- Otherwise, the first parent folder of the running tool that is the engine's source tree (`Borealise.Engine.sln`) or an
   installed engine (`Engine/version.json`).
 
 From the source tree, the first build of each project and profile compiles the engine into
@@ -329,7 +329,7 @@ A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`)
 | `Editor/` | The editor in its clean layout, with the browser host |
 | `CLI/` | `mnvt` |
 | `Engine/version.json` | The engine build's metadata; marks the folder as an installed engine |
-| `Engine/Packages/` | The engine's libraries and `MNVTEngine.Sdk` as NuGet packages, a local feed |
+| `Engine/Packages/` | The engine's libraries and `Borealise.Engine.Sdk` as NuGet packages, a local feed |
 | `Engine/GameHost/` | The game host's startup project (3 files), with `Directory.Build.props`, `Directory.Packages.props` and `NuGet.config` beside it |
 | `Engine/CrashHandler/` | `MNVTCrashHandler`, published: `jit/` and `aot/` |
 | `Engine/BrowserHost/` | `MNVTBrowserHost` with CEF, published with a private runtime |
@@ -337,10 +337,10 @@ A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`)
 
 Exports still compile the game host per game (its name, keys and modules), but against the packages
 (`MnvtEnginePackages=true` swaps its project references for package references). The crash handler and the browser
-host are copied as they are. Game scripts of projects created from an installed engine reference `MNVTEngine.Sdk`
+host are copied as they are. Game scripts of projects created from an installed engine reference `Borealise.Engine.Sdk`
 from `Engine/Packages`; created from the source tree, they reference the engine projects. The .NET SDK is still
 needed, and the first export restores the engine's third-party packages from nuget.org. `mnvt editor` starts
-`Editor/MNVTEngine.Editor.exe`.
+`Editor/Borealise.Engine.Editor.exe`.
 
 ## Limitations
 

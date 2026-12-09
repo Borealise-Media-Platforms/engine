@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="StbImageWriteSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Assets\Borealise.Engine.Assets.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Modules\Borealise.Engine.Modules.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Diagnostics\Borealise.Engine.Diagnostics.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Platform\Borealise.Engine.Platform.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

@@ -13,16 +13,16 @@
   -->
   <PropertyGroup>
     <MnvtRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</MnvtRoot>
-    <MnvtVersioningProject>$(MnvtRoot)src/Tooling/MNVTEngine.Versioning/MNVTEngine.Versioning.csproj</MnvtVersioningProject>
+    <MnvtVersioningProject>$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/Borealise.Engine.Versioning.csproj</MnvtVersioningProject>
     <MnvtVersioningTool>$(MnvtRoot)artifacts/versioning-tool/</MnvtVersioningTool>
-    <MnvtVersioningDll>$(MnvtVersioningTool)MNVTEngine.Versioning.dll</MnvtVersioningDll>
+    <MnvtVersioningDll>$(MnvtVersioningTool)Borealise.Engine.Versioning.dll</MnvtVersioningDll>
     <MnvtVersionSession Condition="'$(MnvtVersionSession)' == ''">$(MNVT_VERSION_SESSION)</MnvtVersionSession>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
   </PropertyGroup>
 
   <ItemGroup>
-    <MnvtVersioningSource Include="$(MnvtRoot)src/Tooling/MNVTEngine.Versioning/**/*.cs;$(MnvtVersioningProject);$(MnvtRoot)Directory.Build.props;$(MnvtRoot)Directory.Packages.props"
-                          Exclude="$(MnvtRoot)src/Tooling/MNVTEngine.Versioning/obj/**;$(MnvtRoot)src/Tooling/MNVTEngine.Versioning/bin/**" />
+    <MnvtVersioningSource Include="$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/**/*.cs;$(MnvtVersioningProject);$(MnvtRoot)Directory.Build.props;$(MnvtRoot)Directory.Packages.props"
+                          Exclude="$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/obj/**;$(MnvtRoot)src/Tooling/Borealise.Engine.Versioning/bin/**" />
   </ItemGroup>
 
   <!-- The generator itself, built into artifacts/ (own obj folder, so it never races the solution's build of it). -->
@@ -37,7 +37,7 @@
       <_MnvtSession Condition="'$(MnvtVersionSession)' == ''">$(MnvtRoot)artifacts/version/dev/$(Configuration)/</_MnvtSession>
     </PropertyGroup>
     <Error Condition="'$(MnvtVersionSession)' != '' and !Exists('$(_MnvtSession)version.props')"
-           Code="MNVV002" Text="MnvtVersionSession '$(MnvtVersionSession)' has no version.props; create it with MNVTEngine.Versioning resolve --allocate." />
+           Code="MNVV002" Text="MnvtVersionSession '$(MnvtVersionSession)' has no version.props; create it with Borealise.Engine.Versioning resolve --allocate." />
     <Exec Condition="'$(MnvtVersionSession)' == ''" StandardOutputImportance="high"
           Command="dotnet &quot;$(MnvtVersioningDll)&quot; resolve --root &quot;$(MnvtRoot.TrimEnd('\/'))&quot; --out &quot;$(_MnvtSession.TrimEnd('\/'))&quot; --configuration $(Configuration) --sdk &quot;$(MnvtSdkVersion)&quot; --msbuild &quot;$(MSBuildVersion)&quot;" />
 

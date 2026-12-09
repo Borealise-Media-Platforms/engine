@@ -20,7 +20,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MissionRunner",
+          "type": "Borealise.Engine.MissionRunner",
           "id": "b0000000-0000-0000-0000-000000000020",
           "enabled": true,
           "data": {
@@ -30,7 +30,7 @@
           }
         },
         {
-          "type": "MNVTEngine.AudioSource",
+          "type": "Borealise.Engine.AudioSource",
           "id": "b0000000-0000-0000-0000-000000000021",
           "enabled": true,
           "data": {
@@ -64,7 +64,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Camera",
+          "type": "Borealise.Engine.Camera",
           "id": "b0000000-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -114,7 +114,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000004",
           "enabled": true,
           "data": {
@@ -158,7 +158,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000005",
           "enabled": true,
           "data": {
@@ -218,7 +218,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000008",
           "enabled": true,
           "data": {
@@ -270,7 +270,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-00000000000a",
           "enabled": true,
           "data": {
@@ -322,7 +322,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-00000000000c",
           "enabled": true,
           "data": {
@@ -366,7 +366,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-00000000000d",
           "enabled": true,
           "data": {
@@ -416,7 +416,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000030",
           "enabled": true,
           "data": {
@@ -447,7 +447,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SpriteAnimator",
+          "type": "Borealise.Engine.SpriteAnimator",
           "id": "b0000000-0000-0000-0000-000000000040",
           "enabled": true,
           "data": {
@@ -476,7 +476,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000031",
           "enabled": true,
           "data": {
@@ -507,7 +507,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SpriteAnimator",
+          "type": "Borealise.Engine.SpriteAnimator",
           "id": "b0000000-0000-0000-0000-000000000041",
           "enabled": true,
           "data": {
@@ -536,7 +536,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SpriteRenderer",
+          "type": "Borealise.Engine.SpriteRenderer",
           "id": "b0000000-0000-0000-0000-000000000032",
           "enabled": true,
           "data": {
@@ -567,7 +567,7 @@
           }
         },
         {
-          "type": "MNVTEngine.SpriteAnimator",
+          "type": "Borealise.Engine.SpriteAnimator",
           "id": "b0000000-0000-0000-0000-000000000042",
           "enabled": true,
           "data": {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The browser side of WebGLGraphicsDevice (C#: [JSImport("webgl.…", "mnvt-webgl")]): it executes the device's command
 // stream on a WebGL2 context, one call per frame. The stream is little-endian Int32 words (floats as their bits);

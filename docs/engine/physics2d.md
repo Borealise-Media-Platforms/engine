@@ -1,6 +1,6 @@
 # Physics2D
 
-`MNVTEngine.Physics2D` adds rigid-body physics to scenes. The simulation is **Box2D v3** through
+`Borealise.Engine.Physics2D` adds rigid-body physics to scenes. The simulation is **Box2D v3** through
 [Box2D.NET](https://github.com/ikpil/Box2D.NET) (3.1.654), a pure C# port. Box2D and Box2D.NET are both MIT-licensed.
 The package's nuspec omits the license field, but the repository's LICENSE is MIT.
 

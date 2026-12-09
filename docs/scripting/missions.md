@@ -1,6 +1,6 @@
 # Missions
 
-The mission framework (`MNVTEngine.Scripting.Missions`) is generic: it supports quests, contracts, tutorials, races
+The mission framework (`Borealise.Engine.Scripting.Missions`) is generic: it supports quests, contracts, tutorials, races
 and similar. It has no RPG concepts and no dependency on scenes or rendering.
 
 ## Declaring a mission

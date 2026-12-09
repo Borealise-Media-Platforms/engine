@@ -3,7 +3,7 @@
 Part of the [3D plan](3d-plan.md). Conventions: right-handed, +Y up, objects and cameras face -Z, counter-clockwise
 front faces (as in glTF; see [mathematics](../engine/mathematics.md)).
 
-## Mesh (`MNVTEngine.Graphics.Meshes`)
+## Mesh (`Borealise.Engine.Graphics.Meshes`)
 
 `Mesh` is triangle data in CPU memory:
 

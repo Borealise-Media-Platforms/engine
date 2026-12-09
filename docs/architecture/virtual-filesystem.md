@@ -6,11 +6,11 @@ audit that led to the design, the VFS API, the binary package format, compressio
 pipeline, the separation of exported games from projects, diagnostics, measurements, and what the protection does
 and does not achieve.
 
-Code: `src/Engine/MNVTEngine.IO` (VFS and package format, no engine references), `MNVTEngine.Assets.AssetDatabase`
-(asset reads), `MNVTEngine.Runtime` (`GameContent`, `GamePackage`, `EmbeddedPackageKey`, export guard),
-`MNVTEngine.Build` (`ContentPackageWriter`, `ContentKeys`, `SigningKeys`, `BuildIdentity`, `PackageTools`,
-`PackageBenchmark`, `BuildValidator`), `MNVTEngine.CLI` (`mnvt package ...`). Tests: `tests/MNVTEngine.IO.Tests`,
-`tests/MNVTEngine.Build.Tests` (`PackagingTests`, `BuildPipelineTests`).
+Code: `src/Engine/Borealise.Engine.IO` (VFS and package format, no engine references), `Borealise.Engine.Assets.AssetDatabase`
+(asset reads), `Borealise.Engine.Runtime` (`GameContent`, `GamePackage`, `EmbeddedPackageKey`, export guard),
+`Borealise.Engine.Build` (`ContentPackageWriter`, `ContentKeys`, `SigningKeys`, `BuildIdentity`, `PackageTools`,
+`PackageBenchmark`, `BuildValidator`), `Borealise.Engine.CLI` (`mnvt package ...`). Tests: `tests/Borealise.Engine.IO.Tests`,
+`tests/Borealise.Engine.Build.Tests` (`PackagingTests`, `BuildPipelineTests`).
 
 ## 1. Audit: where the runtime read files before
 
@@ -50,7 +50,7 @@ manifest schema went from 1 to 2 and version 1 is refused with that message).
 ## 2. The virtual file system
 
 ```csharp
-namespace MNVTEngine.IO;
+namespace Borealise.Engine.IO;
 
 public interface IVirtualFileSystem
 {
@@ -244,7 +244,7 @@ read time on the machine at hand (see [Measurements](#9-measurements)).
   ...). The bootstrap needs nothing more: the key id selects the key, the salt derives the data key, and the index is
   then decrypted and authenticated (wrong key: `WrongKey`; no key: `MissingKey`). File names, sizes and asset GUIDs are
   in the encrypted index.
-- **How the game gets its key.** It is compiled into the game host as assembly metadata (`MNVTEngine.PackageKey`),
+- **How the game gets its key.** It is compiled into the game host as assembly metadata (`Borealise.Engine.PackageKey`),
   masked: `EmbeddedPackageKey` XORs it with a mask derived from a per-build salt, so it does not appear as a
   recognisable string. This is obfuscation. Anyone who reads the engine code can unmask it, and the plaintext exists in
   the game's memory while it runs. Ahead-of-time builds compile the value into native code; that is not stronger.
@@ -273,12 +273,12 @@ Checksums, encryption and signatures do different jobs:
   signer's public key (SubjectPublicKeyInfo), the signature. It signs header bytes 0..288, which include the signature
   offset and length, so stripping or moving the signature breaks it, and clearing the "signed" flag fails the policy.
 - **Keys.** Signing keys are PKCS#8 PEM files. The **development key** is per machine
-  (`%LOCALAPPDATA%\MNVTEngine\Keys\development-signing-key.pem`, created by the first build). The **release key** is
+  (`%LOCALAPPDATA%\Borealise.Engine\Keys\development-signing-key.pem`, created by the first build). The **release key** is
   passed with `mnvt build --signing-key key.pem` or `MNVT_SIGNING_KEY`, and created with
   `mnvt package keys <project> --new-signing-key <file outside the project>`. Release builds signed with the development
   key warn (MNVB114). A key inside `Assets/` is refused (MNVB113), and validation fails if any shipped content holds a
   private key (MNVB518). Private keys never ship; the game embeds only the public key
-  (`MNVTEngine.PackageVerificationKey`).
+  (`Borealise.Engine.PackageVerificationKey`).
 - **Policy.** Exported games require every package and the manifest to be signed by the embedded key
   (`RequireSignature`); unsigned, unknown-signer or invalid packages stop the game with exit code 2. Tools open
   packages with any policy: `mnvt package verify` reports an unknown signer as unverified authenticity.
@@ -330,7 +330,7 @@ build manifest, a game executable with its data folder, a runtime configuration 
 when renamed to `.mnvtproj` or extracted from a package) are exported games; a folder of `.mnvtpack` files or a
 package file is packaged content. `GameProject.Load`/`FindProjectFile` throw `NotAProjectException` (a
 `FileNotFoundException`) for those, so the editor's Project Hub, its command line and `mnvt` report "... is an exported
-game (a game build), not an editable MNVTEngine project ... open the original project folder instead." Even with the
+game (a game build), not an editable Borealise.Engine project ... open the original project folder instead." Even with the
 check bypassed, an extracted build is not the original project: there are no `.meta` files (opening it would assign
 new GUIDs and break every reference), no C# sources, no build profiles, and models are imported artifacts. This is a
 separate goal from protecting assets: it stops a build from posing as a project, not someone determined to rebuild one.

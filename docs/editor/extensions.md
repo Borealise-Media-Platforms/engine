@@ -15,7 +15,7 @@ and upload content) instead of a separate program.
 }
 ```
 
-It references the scripts project and `MNVTEngine.Editor.Extensions` (engine assemblies with `Private="false"`, as
+It references the scripts project and `Borealise.Engine.Editor.Extensions` (engine assemblies with `Private="false"`, as
 the scripts do). It may reference anything else it needs (HTTP contracts, say); those are copied next to it.
 
 - **Building.** The editor builds the editor project (`ScriptProject.ForEditor`), which builds the scripts with it,
@@ -27,7 +27,7 @@ the scripts do). It may reference anything else it needs (HTTP contracts, say); 
 - A project without `editorProject` works as before. Importing an [editor package](packages.md) with editor code
   creates one.
 
-## API (`MNVTEngine.Editor.Extensions`)
+## API (`Borealise.Engine.Editor.Extensions`)
 
 No ImGui types: extensions draw through `IEditorGui`, which the editor implements (text is never a format string, so
 a `%` is shown). The API depends on the engine only (enforced by `Architecture.Tests`).
@@ -43,7 +43,7 @@ a `%` is shown). The API depends on the engine only (enforced by `Architecture.T
 
 - **Settings** (`IExtensionSettings`): small strings in `ProjectSettings/Extensions/<assembly>.json`, written at every
   change and meant to be committed (an SDK keeps which uploaded item a prefab is).
-- **Secrets** (`IEditorSecrets`): per user and project under `%LOCALAPPDATA%/MNVTEngine/Secrets`, encrypted with
+- **Secrets** (`IEditorSecrets`): per user and project under `%LOCALAPPDATA%/Borealise.Engine/Secrets`, encrypted with
   DPAPI for the Windows account. Never in the project. `Available` is false elsewhere and nothing is stored.
 - **`ReadPrefab`** instantiates a prefab asset into a throwaway scene to read it (which components its root has).
 - **`BuildBundleAsync`** packages a prefab as a content bundle ([content bundles](../architecture/content-bundles.md))
@@ -64,7 +64,7 @@ a `%` is shown). The API depends on the engine only (enforced by `Architecture.T
 ## Example
 
 ```csharp
-using MNVTEngine.Editor.Extensions;
+using Borealise.Engine.Editor.Extensions;
 
 [EditorMenu("My Game/Health Tool")]
 public sealed class HealthTool : EditorWindow

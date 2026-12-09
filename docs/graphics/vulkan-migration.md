@@ -1,6 +1,6 @@
 # Vulkan 1.4 migration
 
-MNVTEngine moves its rendering backend from OpenGL 4.5 to Vulkan 1.4. This document is the Phase 0 audit and the plan.
+Borealise.Engine moves its rendering backend from OpenGL 4.5 to Vulkan 1.4. This document is the Phase 0 audit and the plan.
 It records the decisions and is kept up to date as the phases land.
 
 ## Audit (Phase 0)
@@ -22,8 +22,8 @@ It records the decisions and is kept up to date as the phases land.
 
 | Where | What |
 |---|---|
-| `src/Engine/MNVTEngine.Graphics.OpenGL` | `GLGraphicsDevice`, `GLResources` (texture, render target, buffers), `GLShader`, `GLGpuTimer`. The only code that calls GL |
-| `src/Engine/MNVTEngine.Platform/GameWindow.cs` | Creates a GL 4.5 core context (`ContextAPI.OpenGL`), exposes `IGLContextSource GraphicsContext`, calls `SwapBuffers`, has the `DebugContext` option |
+| `src/Engine/Borealise.Engine.Graphics.OpenGL` | `GLGraphicsDevice`, `GLResources` (texture, render target, buffers), `GLShader`, `GLGpuTimer`. The only code that calls GL |
+| `src/Engine/Borealise.Engine.Platform/GameWindow.cs` | Creates a GL 4.5 core context (`ContextAPI.OpenGL`), exposes `IGLContextSource GraphicsContext`, calls `SwapBuffers`, has the `DebugContext` option |
 | Device factories `(window, log) => GLGraphicsDevice.Create(window.GraphicsContext, ...)` | `GameHost/Program.cs`, `Player/Program.cs`, `CLI/Cli.cs`, `Editor/EditorApp.cs`, `Editor/ProjectHub.cs`, `samples/HelloWorld`, `tests/Runtime.Tests`, `tests/DebugUI.Tests`, `tests/Graphics.OpenGL.Tests` |
 | Project references to `Graphics.OpenGL` | GameHost, Player, CLI, Editor, HelloWorld, Runtime.Tests, DebugUI.Tests, Graphics.OpenGL.Tests |
 | Shader sources | `BuiltinShaders.Sprite` and user fragment shaders (`samples/SceneDemo/Assets/Shaders/Pulse.frag`): GLSL `#version 450 core` with loose `uniform`s and `in`/`out` without locations |
@@ -87,7 +87,7 @@ It records the decisions and is kept up to date as the phases land.
 | 0 | This audit and plan | done |
 | 1 | Instance, validation, device selection, queues, surface, swapchain, frame slots: a window that clears and presents | done |
 | 2 | VMA, buffers, textures, samplers, mipmaps, deferred destruction, readback | done |
-| 3 | shaderc and reflection, pipelines and cache, push descriptors, streaming buffers, full `IGraphicsDevice`; GL rendering tests ported | done (`tests/MNVTEngine.Graphics.Vulkan.Tests`, 32 tests, no validation errors) |
+| 3 | shaderc and reflection, pipelines and cache, push descriptors, streaming buffers, full `IGraphicsDevice`; GL rendering tests ported | done (`tests/Borealise.Engine.Graphics.Vulkan.Tests`, 32 tests, no validation errors) |
 | 4 | Hosts on Vulkan: GameHost, Player, CLI, editor, Project Hub, HelloWorld; ImGui and the debug overlay verified | done: Platformer, SceneDemo, HelloWorld, the editor in Play Mode and Debug/Release exports run without validation messages |
 | 5 | GPU timestamps, memory budget and allocator statistics, validation counts, pipeline and descriptor statistics in diagnostics | done |
 | 6 | OpenGL backend, package and docs removed | done: `Graphics.OpenGL` and its tests deleted, `Silk.NET.OpenGL` removed, `GameWindow` is Vulkan-only (`GraphicsValidation` replaces `DebugContext`), docs updated. 567 tests pass |

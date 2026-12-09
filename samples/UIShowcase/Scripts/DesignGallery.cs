@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-25.
+// Part of Borealise.Engine. Last modified 2026-11-25.
 
-using MNVTEngine;
-using MNVTEngine.Mathematics;
-using MNVTEngine.Reactivity;
-using MNVTEngine.UI;
-using MNVTEngine.UI.Widgets;
+using Borealise.Engine;
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.Reactivity;
+using Borealise.Engine.UI;
+using Borealise.Engine.UI.Widgets;
 
 namespace UIShowcase;
 

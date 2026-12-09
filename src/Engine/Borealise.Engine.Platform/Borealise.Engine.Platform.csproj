@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Input.Glfw" />
+    <PackageReference Include="Silk.NET.Windowing.Glfw" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Platform.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Core\Borealise.Engine.Core.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Input\Borealise.Engine.Input.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+</Project>

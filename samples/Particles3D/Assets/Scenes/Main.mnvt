@@ -27,7 +27,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Camera",
+          "type": "Borealise.Engine.Camera",
           "id": "b3000000-0000-0000-0000-000000000001",
           "enabled": true,
           "data": {
@@ -72,7 +72,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Light",
+          "type": "Borealise.Engine.Light",
           "id": "b3000000-0000-0000-0000-000000000002",
           "enabled": true,
           "data": {
@@ -114,7 +114,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.AmbientLight",
+          "type": "Borealise.Engine.AmbientLight",
           "id": "b3000000-0000-0000-0000-000000000003",
           "enabled": true,
           "data": {
@@ -154,7 +154,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "b3000000-0000-0000-0000-000000000101",
           "enabled": true,
           "data": {
@@ -188,7 +188,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "b3000000-0000-0000-0000-000000000102",
           "enabled": true,
           "data": {
@@ -222,7 +222,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000103",
           "enabled": true,
           "data": {
@@ -385,7 +385,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000104",
           "enabled": true,
           "data": {
@@ -556,7 +556,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000105",
           "enabled": true,
           "data": {
@@ -734,7 +734,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000108",
           "enabled": true,
           "data": {
@@ -805,7 +805,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000106",
           "enabled": true,
           "data": {
@@ -954,7 +954,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ParticleSystem",
+          "type": "Borealise.Engine.ParticleSystem",
           "id": "b3000000-0000-0000-0000-000000000107",
           "enabled": true,
           "data": {

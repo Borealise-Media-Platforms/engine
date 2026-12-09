@@ -2,27 +2,27 @@
   <!--
     The gameplay engine assemblies, discovered automatically: every engine project, less the backend, host, rendering
     and development-tool ones. A new gameplay module is picked up without editing this list; a new backend/host module
-    is the only thing that needs a line added below. Imported by the MNVTEngine.Sdk package (which bundles them) and by
+    is the only thing that needs a line added below. Imported by the Borealise.Engine.Sdk package (which bundles them) and by
     game script projects built against the engine's source tree, so both compile against the same API.
   -->
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Engine/**/MNVTEngine.*.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Audio.OpenAL/MNVTEngine.Audio.OpenAL.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Browser.Host/MNVTEngine.Browser.Host.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.CrashHandler/MNVTEngine.CrashHandler.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.DebugUI/MNVTEngine.DebugUI.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.GameAssemblies/MNVTEngine.GameAssemblies.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.GameHost/MNVTEngine.GameHost.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.GameHost.Android/MNVTEngine.GameHost.Android.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Galaxy.Server/MNVTEngine.Galaxy.Server.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Graphics.Vulkan/MNVTEngine.Graphics.Vulkan.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Graphics.Vulkan.ShaderCompiler/MNVTEngine.Graphics.Vulkan.ShaderCompiler.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Graphics.WebGL/MNVTEngine.Graphics.WebGL.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Platform/MNVTEngine.Platform.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Platform.Web/MNVTEngine.Platform.Web.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.WebHost/MNVTEngine.WebHost.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.Runtime/MNVTEngine.Runtime.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.World2D.Rendering/MNVTEngine.World2D.Rendering.csproj" />
-    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/MNVTEngine.World3D.Rendering/MNVTEngine.World3D.Rendering.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Engine/**/Borealise.Engine.*.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Audio.OpenAL/Borealise.Engine.Audio.OpenAL.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.CrashHandler/Borealise.Engine.CrashHandler.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.DebugUI/Borealise.Engine.DebugUI.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.GameAssemblies/Borealise.Engine.GameAssemblies.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.GameHost.Android/Borealise.Engine.GameHost.Android.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Galaxy.Server/Borealise.Engine.Galaxy.Server.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.Vulkan/Borealise.Engine.Graphics.Vulkan.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.Vulkan.ShaderCompiler/Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.WebGL/Borealise.Engine.Graphics.WebGL.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Platform/Borealise.Engine.Platform.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Platform.Web/Borealise.Engine.Platform.Web.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.WebHost/Borealise.Engine.WebHost.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Runtime/Borealise.Engine.Runtime.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.World2D.Rendering/Borealise.Engine.World2D.Rendering.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.World3D.Rendering/Borealise.Engine.World3D.Rendering.csproj" />
   </ItemGroup>
 </Project>

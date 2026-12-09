@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ async function load(code) {
 test('modules come dependencies first, without types, and the entry exports the bundle', async () => {
     const root = project({
         'index.ts': "import { twice } from './math';\nexport const four: number = twice(2);\nexport { twice } from './math';\n",
-        'math.ts': "// SPDX-License-Identifier: MIT\n// Part of MNVTEngine.\n//\n// Doubles.\nexport function twice(n: number): number { return n * 2; }\n",
+        'math.ts': "// SPDX-License-Identifier: MIT\n// Part of Borealise.Engine.\n//\n// Doubles.\nexport function twice(n: number): number { return n * 2; }\n",
     });
 
     const code = bundle(path.join(root, 'index.ts'));

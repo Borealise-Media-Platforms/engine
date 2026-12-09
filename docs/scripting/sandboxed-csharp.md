@@ -1,6 +1,6 @@
 # Sandboxed C#
 
-`MNVTEngine.Scripting.Cil` runs C# that the game does not trust (scripts in user-made worlds, mods) without giving
+`Borealise.Engine.Scripting.Cil` runs C# that the game does not trust (scripts in user-made worlds, mods) without giving
 it the machine. The guest is compiled to an ordinary .NET assembly; the engine never loads it into the runtime.
 `CilModule` reads its metadata, checks every type, signature and IL body against what the host allows, and an
 interpreter runs the IL with budgets. The project references nothing but the base library (an architecture test

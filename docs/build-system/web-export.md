@@ -23,7 +23,7 @@ _framework/    .NET for WebAssembly, the engine and the game's code, trimmed
 ## The script
 
 The script is written in TypeScript in [`web/src`](../../web/src) and bundled into `web/dist` (not in git) by
-`web/bundle.mjs`, a small bundler on Babel. `MNVTEngine.WebHost` runs it before it builds (`MnvtBundleWeb`: `npm ci`
+`web/bundle.mjs`, a small bundler on Babel. `Borealise.Engine.WebHost` runs it before it builds (`MnvtBundleWeb`: `npm ci`
 the first time, then only when `web/src` changed) and publishes `web/dist` at the site's root. Projects have no
 `wwwroot`. **Browser builds need Node.js 24 or later** (MNVB404 without it).
 
@@ -43,7 +43,7 @@ the first time, then only when `web/src` changed) and publishes `web/dist` at th
 - **By hand**, in `web/`: `npm run build`, or `npm run build -- --pretty` for a readable bundle to debug in a browser.
   CI runs `npm run check`: types (`tsc`), the bundle, and the bundler's tests (`node --test`).
 
-The host is `MNVTEngine.WebHost`, a .NET WebAssembly app. It is built per game with the game's modules only, from the
+The host is `Borealise.Engine.WebHost`, a .NET WebAssembly app. It is built per game with the game's modules only, from the
 same generated bootstrap as the desktop host (`ModuleBootstrap`).
 
 - **Rendering**: [WebGL2 backend](../graphics/webgl.md).

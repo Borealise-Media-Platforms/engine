@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // How much sound waits between the game and the speakers. The game renders every block on the page's one thread,
 // between frames, world loading and GC pauses: with 43 ms queued, music had a dropout every ~80 ms (measured on a

@@ -6,7 +6,7 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 
 ## The catalog
 
-`MNVTEngine.Modules` has no engine dependencies, so tooling, the runtime and the editor read the same definitions. A `ModuleDefinition` declares:
+`Borealise.Engine.Modules` has no engine dependencies, so tooling, the runtime and the editor read the same definitions. A `ModuleDefinition` declares:
 
 | Field | Meaning |
 |---|---|
@@ -105,7 +105,7 @@ From there it follows every reference the importers recorded: scene to prefab (n
 | A module's component in a shipped scene or prefab | `Rigidbody2D in Scenes/Main.mnvt` enables `physics.2d` |
 | A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.mnvts` scripts and `.cilasm` assemblies `scripting` |
 | `audio.*` calls in a shipped mission script | enables `audio` |
-| A type the C# scripts reference from a module's assembly | `C# scripts use AudioSource (MNVTEngine.Audio)` |
+| A type the C# scripts reference from a module's assembly | `C# scripts use AudioSource (Borealise.Engine.Audio)` |
 
 Required modules follow as usual (`physics.2d` brings `world.2d`). A module that `Accompanies` another (`particles.2d` accompanies `particles`) is included whenever that module is, in the profiles it supports, unless the project switches it, or something it requires, off. It is never included on its own. Evidence for a module of the other profile, or for a module the project disables, is an error (`MNVB608`) naming the evidence.
 
@@ -126,7 +126,7 @@ The private runtime is now 70.8 MB of each export (103 files, 13.9 MB, pruned). 
 
 ## Generated bootstrap
 
-The game executable is built with the game's modules only. `ModuleBootstrap` (MNVTEngine.Build) writes two files into `Library/Build/<profile>/Bootstrap`:
+The game executable is built with the game's modules only. `ModuleBootstrap` (Borealise.Engine.Build) writes two files into `Library/Build/<profile>/Bootstrap`:
 
 - `ModuleBootstrap.g.cs`: `HostModules.Create`, one explicit constructor call per resolved module in startup order. No reflection and no assembly scanning, so it is safe for trimming and AOT.
 - `ModuleBootstrap.g.props`: references to those modules' projects, and it swaps the host's development list (`HostModules.cs`) for the generated file.
@@ -178,7 +178,7 @@ Runtime references no optional module. Modules plug into the host through explic
 | `IMeshItemIntegration` | World3D.Rendering | Meshes drawn inside the 3D pass, with its lights and shadows | terrain |
 | `IScreenIntegration` | Runtime | A screen-space layer over the scene (input before gameplay, drawing after the scene) | ui |
 
-Scene host services that modules define are typed, per scene, and set by the host or a module: `Scene.AssetReader` (asset bytes), `Scene.GetService<T>()` / `SetService<T>()` with module extension members such as world.3d's `scene.ModelAnimations` and `scene.MeshData`, and the audio module's `ISceneAudio`, which mission scripts' `audio.*` natives use (a script error without audio). The splash and loading screens are drawn by Runtime with the sprite batch and text, without the UI module. Importers of module asset types (`.mnvts`, `.mnvtterrain`, models) are build tooling (`EngineImporters` in MNVTEngine.Build); a game reads imported content and never imports.
+Scene host services that modules define are typed, per scene, and set by the host or a module: `Scene.AssetReader` (asset bytes), `Scene.GetService<T>()` / `SetService<T>()` with module extension members such as world.3d's `scene.ModelAnimations` and `scene.MeshData`, and the audio module's `ISceneAudio`, which mission scripts' `audio.*` natives use (a script error without audio). The splash and loading screens are drawn by Runtime with the sprite batch and text, without the UI module. Importers of module asset types (`.mnvts`, `.mnvtterrain`, models) are build tooling (`EngineImporters` in Borealise.Engine.Build); a game reads imported content and never imports.
 
 ## `mnvt modules`
 

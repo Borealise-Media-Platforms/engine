@@ -4,7 +4,7 @@
   "profile": "3d",
   "startupScene": "Scenes/Main.mnvt",
   "window": {
-    "title": "MNVTEngine - TerrainDemo",
+    "title": "Borealise.Engine - TerrainDemo",
     "width": 1280,
     "height": 720,
     "vSync": true,

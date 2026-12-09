@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Gameplay-facing types (GameObject, Component, Transform, Time, Input) live in the root Borealise.Engine namespace. -->
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Bundles\Borealise.Engine.Bundles.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Diagnostics\Borealise.Engine.Diagnostics.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.ECS\Borealise.Engine.ECS.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Input\Borealise.Engine.Input.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Serialization\Borealise.Engine.Serialization.csproj" />
+  </ItemGroup>
+</Project>

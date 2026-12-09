@@ -1,6 +1,6 @@
 # Physics 3D
 
-`MNVTEngine.Physics3D` simulates 3D rigid bodies with [BepuPhysics v2](https://github.com/bepu/bepuphysics2) (2.4.0,
+`Borealise.Engine.Physics3D` simulates 3D rigid bodies with [BepuPhysics v2](https://github.com/bepu/bepuphysics2) (2.4.0,
 Apache-2.0, pure C#, no native libraries). Gameplay code uses engine types only; Bepu stays inside the module. It mirrors
 [Physics2D](physics2d.md): the same component pattern, callbacks and lifecycle, in 3D.
 

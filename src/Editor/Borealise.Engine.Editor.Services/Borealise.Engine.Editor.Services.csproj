@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Editor logic without UI: unit-testable, and reusable by future tooling. Must not reference ImGui. -->
+  <ItemGroup>
+    <!-- DPAPI for extensions' secrets (EditorSecretStore). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Editor.Extensions\Borealise.Engine.Editor.Extensions.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Browser\Borealise.Engine.Browser.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
+    <ProjectReference Include="..\..\Tooling\Borealise.Engine.Build\Borealise.Engine.Build.csproj" />
+  </ItemGroup>
+</Project>

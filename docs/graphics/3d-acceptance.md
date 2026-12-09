@@ -1,7 +1,7 @@
 # 3D acceptance criteria: evidence
 
 The 3D spec's acceptance criteria, each with where it is implemented and what proves it. The end-to-end test
-`tests/MNVTEngine.Editor.Tests/AcceptanceTests.cs` (`TheModelWorkflow_FromImportToExport`) walks criteria 1–16 and 20 in
+`tests/Borealise.Engine.Editor.Tests/AcceptanceTests.cs` (`TheModelWorkflow_FromImportToExport`) walks criteria 1–16 and 20 in
 one project, with the services the editor uses. GPU tests and real-app runs cover rendering.
 
 | # | Criterion | Implementation | Proof |

@@ -20,7 +20,7 @@ Game components are written in C# in a class library that belongs to the project
 ```
 
 - **What game code references:** only the gameplay API: from the engine's source tree, the projects
-  `src/Sdk/GameplayReferences.props` lists; with an installed engine, the `MNVTEngine.Sdk` package, which bundles the
+  `src/Sdk/GameplayReferences.props` lists; with an installed engine, the `Borealise.Engine.Sdk` package, which bundles the
   same ones. The editor, ImGui and graphics backends are not available to game code.
 - **Path rules:** the scripts project path must stay inside the project folder.
 - **Build output:** `Library/ScriptAssemblies/` (gitignored). A source stamp there records which sources were built.
@@ -76,14 +76,14 @@ Editor code that inspects game types must drop its per-type caches on `Reloaded`
 ## Running outside the editor
 
 ```bash
-dotnet run --project src/Tooling/MNVTEngine.Player -- samples/SceneDemo
+dotnet run --project src/Tooling/Borealise.Engine.Player -- samples/SceneDemo
 ```
 
-- **Player:** `MNVTEngine.Player` is the development runner. It compiles the scripts if they are out of date, loads them, and runs the project.
+- **Player:** `Borealise.Engine.Player` is the development runner. It compiles the scripts if they are out of date, loads them, and runs the project.
 - **Exit codes:** 3 if game code fails to compile or load.
 - **Exported games:** `mnvt build` compiles the scripts with the profile's configuration and stores them in the globals content package under `Scripts/` (without assemblies the host ships). The game host loads them from memory into the same collectible context, without the SDK. See [building](../build-system/building.md).
 
 ## Tests
 
-- `MNVTEngine.Build.Tests` compiles real game code against the engine assemblies. It covers loading, reload with data preserved, unloading, compile error locations, load failures, and host-shared assembly resolution.
-- `MNVTEngine.Editor.Tests` covers hot reload end to end: initial compile, edit, compile error, fix, and live reload during Play Mode with game state kept.
+- `Borealise.Engine.Build.Tests` compiles real game code against the engine assemblies. It covers loading, reload with data preserved, unloading, compile error locations, load failures, and host-shared assembly resolution.
+- `Borealise.Engine.Editor.Tests` covers hot reload end to end: initial compile, edit, compile error, fix, and live reload during Play Mode with game state kept.

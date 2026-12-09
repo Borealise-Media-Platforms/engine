@@ -1,6 +1,6 @@
 # Assets
 
-`MNVTEngine.Assets` indexes a project's `Assets/` folder. Every asset has a stable GUID that is independent of its path, so renaming or moving an asset never breaks references to it.
+`Borealise.Engine.Assets` indexes a project's `Assets/` folder. Every asset has a stable GUID that is independent of its path, so renaming or moving an asset never breaks references to it.
 
 ## Metadata
 
@@ -32,7 +32,7 @@ var editing  = AssetDatabase.OpenForEditing(assetsDir, libraryDir); // editor: w
 var readOnly = AssetDatabase.OpenReadOnly(assetsDir);               // standalone games: reads metas only, writes nothing
 ```
 
-Pass `ModelImporters.WithDefaults()` (from `MNVTEngine.Assets.Models`) to import 3D models; the editor, Player and build
+Pass `ModelImporters.WithDefaults()` (from `Borealise.Engine.Assets.Models`) to import 3D models; the editor, Player and build
 do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model artifacts without importing anything.
 
 - **Refresh** rescans the folder. A file is reimported only when its size or modification time changed *and* its SHA-256, normalized settings or importer version differs. A file that was touched but is identical only updates the cache.
@@ -69,7 +69,7 @@ Any other extension still gets a GUID, with type `Unknown`.
 
 ### SVG textures
 
-`.svg` files are textures rasterized when they load (`SvgRasterizer` in `MNVTEngine.Graphics`, pure C#). The pixel size is
+`.svg` files are textures rasterized when they load (`SvgRasterizer` in `Borealise.Engine.Graphics`, pure C#). The pixel size is
 the document's `width`/`height` (else its `viewBox`) times `svgScale` (default 1, at most 64; the editor's inspector
 shows it as **SVG scale**). The largest side is 8192 pixels.
 

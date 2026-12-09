@@ -1,7 +1,7 @@
 ﻿# Editor
 
 ```bash
-dotnet run --project src/Editor/MNVTEngine.Editor -- samples/SceneDemo   # compiles and loads the project's C# scripts
+dotnet run --project src/Editor/Borealise.Engine.Editor -- samples/SceneDemo   # compiles and loads the project's C# scripts
 ```
 
 | Argument | Meaning |
@@ -15,9 +15,9 @@ dotnet run --project src/Editor/MNVTEngine.Editor -- samples/SceneDemo   # compi
 
 | Project | Role |
 |---|---|
-| `MNVTEngine.Editor.Services` | UI-free editor logic: `EditorSession` (scene file, dirty state, atomic save), `Selection`, `PlayModeController`, `MemberInspector`, `SceneEditing` (picking, delete), `TransformGizmo` (hit testing, drag math, drawing). It is unit-tested and must not reference ImGui; an architecture test enforces this. |
-| `MNVTEngine.Editor` | Executable: ImGui backend, docked workspace, panels, dialogs. |
-| `MNVTEngine.Editor.Extensions` | The API projects extend the editor with: windows, Tools menu items, inspector sections ([editor extensions](extensions.md)). Engine-only dependencies, no ImGui. |
+| `Borealise.Engine.Editor.Services` | UI-free editor logic: `EditorSession` (scene file, dirty state, atomic save), `Selection`, `PlayModeController`, `MemberInspector`, `SceneEditing` (picking, delete), `TransformGizmo` (hit testing, drag math, drawing). It is unit-tested and must not reference ImGui; an architecture test enforces this. |
+| `Borealise.Engine.Editor` | Executable: ImGui backend, docked workspace, panels, dialogs. |
+| `Borealise.Engine.Editor.Extensions` | The API projects extend the editor with: windows, Tools menu items, inspector sections ([editor extensions](extensions.md)). Engine-only dependencies, no ImGui. |
 
 This replaces the nine Editor projects in the original proposal. They would have shared one ImGui context and the same services, so the only boundary that adds value is UI versus logic. Panels are folders in the exe.
 
@@ -31,7 +31,7 @@ engine (keys by physical position, as GLFW does), refreshes the clipboard before
 its animation frames, on its UI thread. The child window takes no input of its own, so the shell gets every event.
 
 On Linux, publish the editor with `scripts/Publish-Editor.ps1 -Runtime linux-x64` (pwsh) and run it with
-`dotnet MNVTEngine.Editor.dll <project>`; it needs the .NET SDK for scripts, a Vulkan 1.4 driver and X11 (or
+`dotnet Borealise.Engine.Editor.dll <project>`; it needs the .NET SDK for scripts, a Vulkan 1.4 driver and X11 (or
 XWayland). Verified on Ubuntu 26.04 under Xvfb with Mesa's software Vulkan (lavapipe). There is no browser module
 there (CefSharp is Windows only); Show in File Manager opens the folder with `xdg-open`, and VS Code is found as `code`
 on PATH.
@@ -142,10 +142,10 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 - **Layout file:** stored per project in `Library/Editor/layout.ini`. `Library/` is gitignored. Windows are saved under
   stable ids (`###Hierarchy`), so their icon titles can change; layouts saved before the icons are migrated on load.
 - **Font:** the ImGui panels use [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 2.304 Regular (SIL OFL 1.1,
-  kept with the debug UI in `src/Engine/MNVTEngine.DebugUI/Resources/Fonts`, copied beside the editor as
+  kept with the debug UI in `src/Engine/Borealise.Engine.DebugUI/Resources/Fonts`, copied beside the editor as
   `Resources/Fonts/JetBrainsMono-Regular.ttf` with its licence; `EditorFonts`), for text and
   code alike, so the panels look the same on every system. Without the file they fall back to the system font.
-- **Icons:** [Lucide](https://lucide.dev) 1.69.0 (ISC, `src/Editor/MNVTEngine.Editor/Resources/Fonts/lucide.ttf`, embedded in the
+- **Icons:** [Lucide](https://lucide.dev) 1.69.0 (ISC, `src/Editor/Borealise.Engine.Editor/Resources/Fonts/lucide.ttf`, embedded in the
   editor assembly) is merged into the editor font. Every glyph can go in any label (`$"{Icons.Save}  Save"`). `Icons.cs` lists the ones
   in use. To add one, find its name at lucide.dev and its codepoint in the `lucide-static` package's
   `font/codepoints.json`. Toolbars use `Gui.IconButton(icon, tooltip, active)`: a square button with the tooltip on
@@ -208,7 +208,7 @@ The Script Editor is docked next to the Scene and Game views.
 
 ### External script editor
 
-**Edit > Preferences** (saved for the user in `%AppData%\MNVTEngine\editor-preferences.json`, not in the project):
+**Edit > Preferences** (saved for the user in `%AppData%\Borealise.Engine\editor-preferences.json`, not in the project):
 
 | Choice | Opens |
 |---|---|
@@ -313,7 +313,7 @@ Selecting a `.mnvtmat` in the Project panel shows it in the Inspector ([format](
 
 ## Project Hub and building
 
-- **Project Hub.** Starting the editor without a project, or **File â†’ Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.mnvtproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/MNVTEngine/recent-projects.json`.
+- **Project Hub.** Starting the editor without a project, or **File â†’ Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.mnvtproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
 - **Build menu (`BuildController`).** Build Settings (profile, output folder), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
   - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.

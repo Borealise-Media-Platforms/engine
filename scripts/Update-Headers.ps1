@@ -5,7 +5,7 @@ Writes or refreshes the author header at the top of every C# file in the reposit
 .DESCRIPTION
     // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
     // SPDX-License-Identifier: MIT
-    // Part of MNVTEngine. Last modified 2026-11-14.
+    // Part of Borealise.Engine. Last modified 2026-11-14.
 
 SPDX lines follow the REUSE specification (https://reuse.software), which license scanners read.
 The date is the day the file last changed: today for files with uncommitted changes (other than the header itself),
@@ -24,14 +24,14 @@ $ErrorActionPreference = 'Stop'
 $root = (git -C $PSScriptRoot rev-parse --show-toplevel).Trim()
 Set-Location $root
 $today = Get-Date -Format 'yyyy-MM-dd'
-$headerLine = '^///? (SPDX-|Part of MNVTEngine\.|@(author|project|license|date) )' # current and earlier header formats
+$headerLine = '^///? (SPDX-|Part of Borealise.Engine\.|@(author|project|license|date) )' # current and earlier header formats
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Header([string]$date, [string]$newline) {
     $lines = @(
         "// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>",
         '// SPDX-License-Identifier: MIT',
-        "// Part of MNVTEngine. Last modified $date.")
+        "// Part of Borealise.Engine. Last modified $date.")
     ($lines -join $newline) + $newline + $newline
 }
 

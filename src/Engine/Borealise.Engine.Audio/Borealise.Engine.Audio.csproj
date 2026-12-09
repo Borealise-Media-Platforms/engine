@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- Media Foundation calls through COM vtables (Mp4SampleSource) -->
+  </PropertyGroup>
+  <!-- Backend-free audio: device abstraction, WAV/OGG decoding, AudioSource/AudioListener components, per-scene AudioSystem. -->
+  <ItemGroup>
+    <PackageReference Include="NVorbis" />
+    <PackageReference Include="NLayer" />
+    <PackageReference Include="Concentus" />
+    <PackageReference Include="SharpJaad.AAC" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+  </ItemGroup>
+</Project>

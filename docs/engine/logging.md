@@ -1,14 +1,14 @@
 # Logging
 
-All engine, editor and game logging goes through `Microsoft.Extensions.Logging`. The engine has its own provider, `LogHub` (in `MNVTEngine.Core.Logging`). Its design follows UniLog:
+All engine, editor and game logging goes through `Microsoft.Extensions.Logging`. The engine has its own provider, `LogHub` (in `Borealise.Engine.Core.Logging`). Its design follows UniLog:
 
 - **Named loggers.** A logger's name is its category. It is the full class name for `GameLog.For<T>()` and `ILoggerFactory.CreateLogger<T>()`, or a short name such as `"Scripts"`.
-- **Levels per logger name.** A rule applies to that logger and every logger below it. A rule for `MNVTEngine.Physics2D` covers `MNVTEngine.Physics2D.PhysicsWorld2D`. The longest matching rule wins; without one, the default level applies.
+- **Levels per logger name.** A rule applies to that logger and every logger below it. A rule for `Borealise.Engine.Physics2D` covers `Borealise.Engine.Physics2D.PhysicsWorld2D`. The longest matching rule wins; without one, the default level applies.
 - **Call sites.** Every message records the namespace, class and method that logged it. `GameLog` messages also record the file and line.
 - **One format** for the console and the log file:
 
 ```
-15:33:29.162 INF [Scripts] MNVTEngine.Editor.Services.ScriptReloadController.Reload: Scripts reloaded: 4 components (22 ms)
+15:33:29.162 INF [Scripts] Borealise.Engine.Editor.Services.ScriptReloadController.Reload: Scripts reloaded: 4 components (22 ms)
 15:40:02.511 INF Platformer.Coin.OnTriggerEnter2D: Collected Coin 3
 ```
 
@@ -55,7 +55,7 @@ Engine code keeps using source-generated `[LoggerMessage]` methods for structure
   "default": "Information",
   "callSites": true,
   "levels": {
-    "MNVTEngine.Physics2D": "Debug",
+    "Borealise.Engine.Physics2D": "Debug",
     "Platformer.Player": "Trace",
     "Scripts": "Warning"
   }

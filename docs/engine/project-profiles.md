@@ -16,7 +16,7 @@ Every project is either **2D** or **3D**. The profile is the project's primary r
 ```
 
 - `profile` is `"2d"` or `"3d"`, in any case, and is required from schema version 2. Any other value, a number, or a missing profile in a version 2 file fails to load with a `SerializationException` that names `profile`.
-- In code it is `GameProject.Profile` (`MNVTEngine.Modules.ProjectProfile.TwoD` / `ThreeD`). `MNVTEngine.Modules` has no engine dependencies, so tooling, runtime and editor all read the same definition.
+- In code it is `GameProject.Profile` (`Borealise.Engine.Modules.ProjectProfile.TwoD` / `ThreeD`). `Borealise.Engine.Modules` has no engine dependencies, so tooling, runtime and editor all read the same definition.
 
 ## Creating a project
 

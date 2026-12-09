@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashHandler\Borealise.Engine.CrashHandler.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
+    <!-- The app that crashes on request; its output (dll, runtimeconfig) is copied next to the tests and run with dotnet. -->
+    <ProjectReference Include="..\Borealise.Engine.CrashReporting.TestApp\Borealise.Engine.CrashReporting.TestApp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\docs\images\mnvtengine-logo.svg" Link="mnvtengine-logo.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

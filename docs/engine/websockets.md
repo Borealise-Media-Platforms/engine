@@ -1,11 +1,11 @@
-# WebSocket client (MNVTEngine.Galaxy.WebSockets)
+# WebSocket client (Borealise.Engine.Galaxy.WebSockets)
 
 `WebSocketConnection` keeps a text WebSocket open to a backend for live updates: notifications, presence, chat. Game
 rooms use Galaxy's own UDP transport; this is for the web services next to them. It ships with the `networking`
 module and is headless (no scenes, graphics or platform).
 
 ```csharp
-using MNVTEngine.Galaxy.WebSockets;
+using Borealise.Engine.Galaxy.WebSockets;
 
 public sealed class LiveFeed : Component
 {

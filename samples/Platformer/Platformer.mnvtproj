@@ -4,7 +4,7 @@
   "profile": "2d",
   "startupScene": "Scenes/Level1.mnvt",
   "window": {
-    "title": "MNVTEngine - Platformer",
+    "title": "Borealise.Engine - Platformer",
     "width": 1280,
     "height": 720,
     "vSync": true,

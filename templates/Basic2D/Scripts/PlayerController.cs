@@ -1,5 +1,5 @@
-using MNVTEngine;
-using MNVTEngine.Mathematics;
+using Borealise.Engine;
+using Borealise.Engine.Mathematics;
 
 namespace {{Identifier}};
 

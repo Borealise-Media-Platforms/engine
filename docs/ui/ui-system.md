@@ -11,7 +11,7 @@ This document starts with the Phase 0 audit and plan, then describes the system 
 |---|---|---|
 | Rendering | `IGraphicsDevice` (Vulkan 1.4 backend), `SpriteBatch`/`Renderer2D` with the sprite shader, `DrawCommand` with scissor, streaming vertex buffers | UI geometry uses the sprite vertex format and shader: no new shader, one material |
 | Textures | Created once, with no update API | Added `IGraphicsDevice.UpdateTexture`: a staging copy in the frame's upload commands, so a glyph atlas grows without a GPU wait |
-| Text | None in the engine; only ImGui's font in the debug UI. `.ttf`/`.otf` were recognized as `Font` assets but never loaded | New text stack in `MNVTEngine.Graphics/Text` |
+| Text | None in the engine; only ImGui's font in the debug UI. `.ttf`/`.otf` were recognized as `Font` assets but never loaded | New text stack in `Borealise.Engine.Graphics/Text` |
 | Input | `InputState`: keys, mouse, wheel, OS text input (`KeyChar`, layout- and IME-aware), a capture used by the debug overlay | Added a game-UI capture layer below the overlay (`CaptureForUI`, `ForUI`) |
 | Window | `GameWindow`: title, size, VSync, resizable, hidden; project `window` settings (title, width, height, vsync, resizable) | Needs icon, fullscreen and borderless, min/max size, position, top-most, and a runtime API |
 | Scenes | Per-scene systems through `scene.Systems` (for example `AudioSystem.Attach/For`), and a thread-static current scene for facades | `UISystem` follows the same pattern; `UI.CreateContext()` uses the current scene |
@@ -37,10 +37,10 @@ stb_truetype skips GPOS kerning inside extension lookups (type 9), which current
   shape: quads reaching into a corner are cut in rows one pixel high, the partly covered pixel at either end drawn at
   its coverage, so the curve is smooth and the batch stays one draw. Layout carries the nearest such ancestor
   (`PaintRound`); a clip inside it keeps it.
-- **Built-in font.** Source Sans 3 Regular (SIL OFL 1.1), embedded in `MNVTEngine.Graphics`, is used when no font is set.
+- **Built-in font.** Source Sans 3 Regular (SIL OFL 1.1), embedded in `Borealise.Engine.Graphics`, is used when no font is set.
 - **Project placement.**
-  - `MNVTEngine.Graphics/Text`: fonts, atlas, layout and text drawing, usable by debug tools, world labels and loading screens without the UI.
-  - `MNVTEngine.UI`: elements, layout, input, widgets, styling, the UI renderer and serialization. It depends on Graphics, Input and Scenes, never on ImGui or Vulkan.
+  - `Borealise.Engine.Graphics/Text`: fonts, atlas, layout and text drawing, usable by debug tools, world labels and loading screens without the UI.
+  - `Borealise.Engine.UI`: elements, layout, input, widgets, styling, the UI renderer and serialization. It depends on Graphics, Input and Scenes, never on ImGui or Vulkan.
 
 ## Phases
 
@@ -191,7 +191,7 @@ They are validated when the project loads. At runtime, `Application.Window` expo
   - `background`, `backgroundImage`, `logo`, `title`, `subtitle`;
   - `minimumDuration`, `fadeIn`, `fadeOut`;
   - `skippable` (click, Space, Enter or Escape, once loading is done), `showProgress`;
-  - `showEngineBranding`: "Made with" over the MNVTEngine wordmark (`EngineLogo`), tinted with `foreground`.
+  - `showEngineBranding`: "Made with" over the Borealise.Engine wordmark (`EngineLogo`), tinted with `foreground`.
 - **`loadingScreen`** (project file, on by default):
   - `title`, `background`, `foreground`, `accent`, `logo`, `font`;
   - `showProgress`, `showPercentage`, `tips`, `tipSeconds`.

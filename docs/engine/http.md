@@ -1,4 +1,4 @@
-# HTTP client (MNVTEngine.Http)
+# HTTP client (Borealise.Engine.Http)
 
 `HttpApi` calls web APIs from game code: accounts, leaderboards, matchmaking, store backends. It is modelled on
 Axios: an instance carries a base URL and defaults, requests and responses are JSON, interceptors run around every
@@ -6,7 +6,7 @@ call, and failures come back as values instead of exceptions. It ships with the 
 (no scenes, graphics or platform), so tools and dedicated servers can use it too.
 
 ```csharp
-using MNVTEngine.Http;
+using Borealise.Engine.Http;
 
 public sealed class Leaderboard : Component
 {

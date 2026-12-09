@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The world/terrain toolkit ported from TerrainHeaven (https://github.com/borsuczyna/TerrainHeaven, used with its
+    author's permission): roads, intersections, rivers, terrain cuts, stairs, fences and the adaptive terrain
+    mesher. Geometry on Borealise.Engine.Mathematics vectors, no rendering or platform dependencies. See THIRD-PARTY-NOTICES.md.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Clipper2" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Mathematics\Borealise.Engine.Mathematics.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Terrain.Tests" />
+  </ItemGroup>
+</Project>

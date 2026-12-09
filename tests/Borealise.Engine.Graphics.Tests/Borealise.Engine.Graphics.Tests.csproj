@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="StbImageWriteSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.WebGL\Borealise.Engine.Graphics.WebGL.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\docs\images\mnvtengine-logo.svg" Link="mnvtengine-logo.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -8,7 +8,7 @@ explicit, capability-checked bridge. Windows x64 only. How it works and why: [Em
 
 | Module | Profiles | Brings | Included when |
 |---|---|---|---|
-| `browser` | 2D, 3D | `MNVTEngine.Browser` (C# API), `MNVTBrowserHost.exe`, CefSharp and CEF (about 360 MB) | a surface below is used, or C# uses `MNVTEngine.Browser` types |
+| `browser` | 2D, 3D | `Borealise.Engine.Browser` (C# API), `MNVTBrowserHost.exe`, CefSharp and CEF (about 360 MB) | a surface below is used, or C# uses `Borealise.Engine.Browser` types |
 | `browser.audio` | 2D, 3D | page audio into the mixer | with `browser` when the project has `audio` |
 | `browser.2d` | 2D | `BrowserSurface2D` | a scene or prefab has the component |
 | `browser.3d` | 3D | `BrowserSurface3D` | a scene or prefab has the component |
@@ -48,7 +48,7 @@ the page's state, texture, paints and uploads, with **Reload** and **Crash rende
 ## C# API
 
 ```csharp
-using MNVTEngine.Browser;
+using Borealise.Engine.Browser;
 
 public sealed class Shop : Component
 {
@@ -155,7 +155,7 @@ with `browser` in projects that have the `audio` module, and is left out (pages 
 Measured (RTX 2060 SUPER machine, pages animating at 60 fps, game pumping at 60 Hz, 5 s): 8 browsers of 256x144 got
 about 54 frames per second each; 4 of 1280x720 about 49 each (105 MB/s of dirty pixels, 0.69 ms per game frame to copy
 them out of shared memory); one 1920x1080 page 52. Chromium's processes (the host and its renderer, GPU and utility
-processes) used 630 to 960 MB together. `Stress_EightAnimatedBrowsers_AllKeepPainting` in `MNVTEngine.Browser.Tests`
+processes) used 630 to 960 MB together. `Stress_EightAnimatedBrowsers_AllKeepPainting` in `Borealise.Engine.Browser.Tests`
 checks that every browser keeps delivering frames.
 
 Console commands: `browsers` (host state, every browser's page, texture, paints and uploads) and
@@ -181,8 +181,8 @@ needs CoreCLR). Framework pruning keeps what the host and CefSharp reference. Le
 system's. Measured for `samples/Browser2D` (release, win-x64): whole game 445 MB with the JIT backend, 460 MB with AOT;
 `Dependencies/Native/Chromium` 350 MB (`libcef.dll` alone 281 MB). `MNVB406` when the host cannot be published or the
 package lacks it. The editor published with `scripts/Publish-Editor.ps1` (and in releases) carries the host in the
-same layout next to `MNVTEngine.Editor.exe`, with every CEF locale and on the installed .NET. Other development runs
-(a `dotnet build` editor, Player, tests) use the engine's build output of `src/Engine/MNVTEngine.Browser.Host`, or
+same layout next to `Borealise.Engine.Editor.exe`, with every CEF locale and on the installed .NET. Other development runs
+(a `dotnet build` editor, Player, tests) use the engine's build output of `src/Engine/Borealise.Engine.Browser.Host`, or
 `MNVT_BROWSER_HOST`.
 
 ## Limits

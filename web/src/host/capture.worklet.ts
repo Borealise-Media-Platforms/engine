@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The microphone's AudioWorklet, bundled into a string: it records on the audio thread and posts chunks of 16-bit
 // samples, which wait in the port while the page's one thread is busy (a frame, a GC pause). A ScriptProcessorNode

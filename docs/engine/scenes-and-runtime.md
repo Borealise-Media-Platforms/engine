@@ -4,10 +4,10 @@
 
 | Project | Role |
 |---|---|
-| `MNVTEngine.ECS` | `World`: entities with generations, sparse-set component pools (structs and classes), `Query<...>`, `GameSystem` + `SystemScheduler`. |
-| `MNVTEngine.Input` | Backend-free `InputState`, `Key`, `MouseButton`, axes. Fed by `Platform`. |
-| `MNVTEngine.Scenes` | Gameplay API in namespace `MNVTEngine`: `Scene`, `GameObject`, `Component`, `Transform`, `SpriteRenderer`, `Camera`, `Time`, `Input`, `SceneManager`. Infrastructure in `MNVTEngine.Scenes`: registry, serializer, `MissingComponent`. No graphics or window dependency. |
-| `MNVTEngine.Runtime` | `GameProject` (`.mnvtproj`), `ResourceCache`, `SceneRenderer`, `GameRuntime`, `GameApplication.Run`. The graphics backend is injected by the host. |
+| `Borealise.Engine.ECS` | `World`: entities with generations, sparse-set component pools (structs and classes), `Query<...>`, `GameSystem` + `SystemScheduler`. |
+| `Borealise.Engine.Input` | Backend-free `InputState`, `Key`, `MouseButton`, axes. Fed by `Platform`. |
+| `Borealise.Engine.Scenes` | Gameplay API in namespace `Borealise.Engine`: `Scene`, `GameObject`, `Component`, `Transform`, `SpriteRenderer`, `Camera`, `Time`, `Input`, `SceneManager`. Infrastructure in `Borealise.Engine.Scenes`: registry, serializer, `MissingComponent`. No graphics or window dependency. |
+| `Borealise.Engine.Runtime` | `GameProject` (`.mnvtproj`), `ResourceCache`, `SceneRenderer`, `GameRuntime`, `GameApplication.Run`. The graphics backend is injected by the host. |
 
 ## The hybrid ECS
 
@@ -73,7 +73,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
   "gameObjects": [
     { "id": "<guid>", "name": "Player", "active": true, "parent": null,
       "transform": { "localPosition": { "x": 0, "y": 0, "z": 0 }, "localRotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "localScale": { "x": 1, "y": 1, "z": 1 } },
-      "components": [ { "type": "MNVTEngine.SpriteRenderer", "id": "<guid>", "enabled": true, "data": { "texture": "asset:<guid>" } } ] }
+      "components": [ { "type": "Borealise.Engine.SpriteRenderer", "id": "<guid>", "enabled": true, "data": { "texture": "asset:<guid>" } } ] }
   ]
 }
 ```
@@ -117,7 +117,7 @@ MyGame/
 
 ## Standalone runtime
 
-A game host is a few lines (see `src/Tooling/MNVTEngine.Player/Program.cs`):
+A game host is a few lines (see `src/Tooling/Borealise.Engine.Player/Program.cs`):
 
 ```csharp
 return GameApplication.Run(args,

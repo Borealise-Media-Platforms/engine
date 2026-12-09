@@ -4,7 +4,7 @@
   "profile": "2d",
   "startupScene": "Scenes/Main.mnvt",
   "window": {
-    "title": "MNVTEngine - Scene Demo",
+    "title": "Borealise.Engine - Scene Demo",
     "width": 1280,
     "height": 720,
     "vSync": true,

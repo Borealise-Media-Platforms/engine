@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-03.
+
+using System.Collections.Concurrent;
+using Android.Views;
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.Platform;
+
+namespace Borealise.Engine.GameHost;
+
+/// <summary>
+/// Android input as the game's mouse and keyboard: the first finger is the left mouse button at its position (in
+/// density-independent pixels, as the window is), keys of a
+/// hardware keyboard (or the emulator's) map to <see cref="Key"/>, and Back is Escape. Events arrive on the UI thread
+/// and are handed to the game thread, which applies them before each frame (<see cref="Drain"/>).
+/// </summary>
+internal sealed class AndroidInput
+{
+    private static readonly Dictionary<Keycode, Key> Keys = BuildKeys();
+    private readonly ConcurrentQueue<Action<InputState>> _events = new();
+
+    /// <summary>Screen pixels per density-independent pixel: touch positions are divided by it to match the window.</summary>
+    public float Density { get; set; } = 1f;
+
+    public bool OnTouch(MotionEvent e)
+    {
+        var position = new Vector2(e.GetX(0), e.GetY(0)) / Density;
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Down:
+                _events.Enqueue(s =>
+                {
+                    s.SetMousePosition(position);
+                    s.SetMouseButton(MouseButton.Left, true);
+                    s.PointerIsTouch = true;
+                });
+                return true;
+            case MotionEventActions.Move:
+                _events.Enqueue(s => s.SetMousePosition(position));
+                return true;
+            case MotionEventActions.Up or MotionEventActions.Cancel:
+                _events.Enqueue(s =>
+                {
+                    s.SetMousePosition(position);
+                    s.SetMouseButton(MouseButton.Left, false);
+                });
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public bool OnKey(KeyEvent e)
+    {
+        var down = e.Action == KeyEventActions.Down;
+        if (e.Action is not (KeyEventActions.Down or KeyEventActions.Up))
+        {
+            return false;
+        }
+
+        var key = e.KeyCode == Keycode.Back ? Key.Escape : Keys.GetValueOrDefault(e.KeyCode);
+        var character = down ? e.UnicodeChar : 0;
+        if (key == Key.Unknown && character == 0)
+        {
+            return false;
+        }
+
+        _events.Enqueue(s =>
+        {
+            if (key != Key.Unknown)
+            {
+                s.SetKey(key, down);
+            }
+
+            if (character is > 0 and < 0x10000 && !char.IsControl((char)character))
+            {
+                s.AddText((char)character);
+            }
+        });
+        return true;
+    }
+
+    /// <summary>Text from the on-screen keyboard.</summary>
+    public void Type(string text)
+    {
+        foreach (var character in text.Where(c => !char.IsControl(c)))
+        {
+            _events.Enqueue(s => s.AddText(character));
+        }
+    }
+
+    /// <summary>A key pressed and let go (the on-screen keyboard's Backspace, Enter).</summary>
+    public void Press(Key key)
+    {
+        _events.Enqueue(s => s.SetKey(key, true));
+        _events.Enqueue(s => s.SetKey(key, false));
+    }
+
+    /// <summary>Hands the events so far to <paramref name="window"/> (on the game thread).</summary>
+    public void Drain(HostedWindow window)
+    {
+        while (_events.TryDequeue(out var e))
+        {
+            window.Post(e);
+        }
+    }
+
+    private static Dictionary<Keycode, Key> BuildKeys()
+    {
+        var keys = new Dictionary<Keycode, Key>
+        {
+            [Keycode.Space] = Key.Space, [Keycode.Enter] = Key.Enter, [Keycode.Escape] = Key.Escape, [Keycode.Tab] = Key.Tab,
+            [Keycode.Del] = Key.Backspace, [Keycode.ForwardDel] = Key.Delete, [Keycode.Insert] = Key.Insert,
+            [Keycode.MoveHome] = Key.Home, [Keycode.MoveEnd] = Key.End, [Keycode.PageUp] = Key.PageUp, [Keycode.PageDown] = Key.PageDown,
+            [Keycode.DpadLeft] = Key.Left, [Keycode.DpadRight] = Key.Right, [Keycode.DpadUp] = Key.Up, [Keycode.DpadDown] = Key.Down,
+            [Keycode.ShiftLeft] = Key.ShiftLeft, [Keycode.ShiftRight] = Key.ShiftRight, [Keycode.CtrlLeft] = Key.ControlLeft,
+            [Keycode.CtrlRight] = Key.ControlRight, [Keycode.AltLeft] = Key.AltLeft, [Keycode.AltRight] = Key.AltRight,
+            [Keycode.Minus] = Key.Minus, [Keycode.Equals] = Key.Equal, [Keycode.Comma] = Key.Comma, [Keycode.Period] = Key.Period,
+            [Keycode.Slash] = Key.Slash, [Keycode.Semicolon] = Key.Semicolon, [Keycode.Apostrophe] = Key.Apostrophe,
+            [Keycode.LeftBracket] = Key.LeftBracket, [Keycode.RightBracket] = Key.RightBracket, [Keycode.Backslash] = Key.BackSlash,
+            [Keycode.Grave] = Key.GraveAccent,
+        };
+        for (var i = 0; i < 26; i++)
+        {
+            keys[Keycode.A + i] = Key.A + i;
+        }
+
+        for (var i = 0; i < 10; i++)
+        {
+            keys[Keycode.Num0 + i] = Key.Number0 + i;
+        }
+
+        for (var i = 0; i < 12; i++)
+        {
+            keys[Keycode.F1 + i] = Key.F1 + i;
+        }
+
+        return keys;
+    }
+}

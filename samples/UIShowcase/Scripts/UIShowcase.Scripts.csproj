@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Engine\MNVTEngine.Scenes\MNVTEngine.Scenes.csproj" Private="false" />
-    <ProjectReference Include="..\..\..\src\Engine\MNVTEngine.UI\MNVTEngine.UI.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\src\Engine\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\src\Engine\Borealise.Engine.UI\Borealise.Engine.UI.csproj" Private="false" />
   </ItemGroup>
 </Project>

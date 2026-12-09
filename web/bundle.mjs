@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // Writes the browser host's page and its one script, mnvt.<hash>.js (minified: one line), into web/dist, where
-// MNVTEngine.WebHost publishes them from (the site's root). The host's build runs it (MnvtBundleWeb); by hand:
+// Borealise.Engine.WebHost publishes them from (the site's root). The host's build runs it (MnvtBundleWeb); by hand:
 //
 //   npm run build                bundle web/src into web/dist
 //   npm run build -- --pretty    readable, with the sources' comments, to debug in a browser

@@ -17,7 +17,7 @@
   "splashScreen": {
     "enabled": true,
     "title": "UIShowcase",
-    "subtitle": "A game UI built with MNVTEngine",
+    "subtitle": "A game UI built with Borealise.Engine",
     "logo": "Textures/player.png",
     "minimumDuration": 1.5,
     "showProgress": true,

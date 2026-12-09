@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // Starts .NET when the page loads the bundle; Program.Main loads the game and runs it until it ends, then reports its
 // exit code. Not awaited at the top level: .NET imports this same module while the game starts, and an import waits

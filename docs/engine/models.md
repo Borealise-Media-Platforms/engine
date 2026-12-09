@@ -1,7 +1,7 @@
 # Models (FBX, glTF, GLB)
 
 3D models are assets like textures: drop an `.fbx`, `.gltf` or `.glb` into `Assets/` and it gets a `.meta` with a stable
-GUID. The model importer (`MNVTEngine.Assets.Models`) turns it into a **model artifact**. Scenes reference the model's
+GUID. The model importer (`Borealise.Engine.Assets.Models`) turns it into a **model artifact**. Scenes reference the model's
 meshes as sub-assets, so they pick up reimports. See the [plan](../graphics/3d-plan.md) for the decisions behind this.
 
 ## Readers
@@ -11,7 +11,7 @@ meshes as sub-assets, so they pick up reimports. See the [plan](../graphics/3d-p
 | `.fbx` (binary and ASCII 7.x) | Assimp 6 (`Silk.NET.Assimp`) | Triangulated; split per material into submeshes; converted to meters (`AI_CONFIG_FBX_CONVERT_TO_M` + global scale); UVs flipped to the engine's top-left origin; at most 4 skin influences. Phong materials are converted to metallic-roughness (shininess becomes roughness, opacity becomes alpha blending); PBR properties win when the file has them. Files written by Blender carry the roughness map in the shininess slot and the metallic map in the reflection slot; they are read as such (other tools' shininess maps are glossiness and stay unclassified). |
 | `.gltf` (external or embedded buffers), `.glb` | SharpGLTF | Already in engine conventions (right-handed, +Y up, meters, metallic-roughness); taken as is. One engine mesh per glTF mesh, one submesh per primitive. Only the default scene is imported. |
 
-Both readers produce `ModelData`, the engine's own model description (`MNVTEngine.Assets.Models`, in the Assets
+Both readers produce `ModelData`, the engine's own model description (`Borealise.Engine.Assets.Models`, in the Assets
 project so the runtime can read it without the importer):
 
 - **Nodes,** parents first, with local position, rotation and scale. Node 0 is the root.

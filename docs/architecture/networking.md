@@ -1,4 +1,4 @@
-# Networking (MNVTEngine.Galaxy)
+# Networking (Borealise.Engine.Galaxy)
 
 Galaxy is the engine's client/server networking: a from-scratch reliable-UDP transport with an encrypted, authenticated
 wire protocol, a byte-oriented message API, a headless framework for dedicated servers, and scene state replication.
@@ -10,9 +10,9 @@ dedicated server never reaches for a file or device only a client has):
 
 | Project | Role |
 |---|---|
-| [`MNVTEngine.Galaxy`](../../src/Engine/MNVTEngine.Galaxy) | The protocol: `GalaxyClient`, `GalaxyServer`, the `Message` reader/writer, the RUDP transport, the handshake and the session crypto. |
-| [`MNVTEngine.Galaxy.Server`](../../src/Engine/MNVTEngine.Galaxy.Server) | `GameServer`: a dedicated-server framework — a fixed-rate loop with lifecycle and message hooks, each guarded so one bad message cannot crash the server. |
-| [`MNVTEngine.Galaxy.Replication`](../../src/Engine/MNVTEngine.Galaxy.Replication) | Scene state replication: `NetworkObject`, `NetworkTransform`, and the `NetworkClient` / `NetworkServer` driver components. Depends on Scenes. |
+| [`Borealise.Engine.Galaxy`](../../src/Engine/Borealise.Engine.Galaxy) | The protocol: `GalaxyClient`, `GalaxyServer`, the `Message` reader/writer, the RUDP transport, the handshake and the session crypto. |
+| [`Borealise.Engine.Galaxy.Server`](../../src/Engine/Borealise.Engine.Galaxy.Server) | `GameServer`: a dedicated-server framework — a fixed-rate loop with lifecycle and message hooks, each guarded so one bad message cannot crash the server. |
+| [`Borealise.Engine.Galaxy.Replication`](../../src/Engine/Borealise.Engine.Galaxy.Replication) | Scene state replication: `NetworkObject`, `NetworkTransform`, and the `NetworkClient` / `NetworkServer` driver components. Depends on Scenes. |
 
 It is the `networking` module (auto activation): a build that uses the Galaxy API ships it, one that does not leaves it
 out. It depends only on `core`.
@@ -72,7 +72,7 @@ parse, it never throws on the hot path, and a datagram that does not authenticat
 - **Encryption and integrity.** Every payload datagram is sealed with AES-GCM, with the clear header as associated data
   and the per-datagram counter in the nonce. Tampering with the ciphertext, header or counter fails the tag and the
   datagram is dropped.
-- **Server authentication (anti man-in-the-middle).** A server with a [`GalaxyIdentity`](../../src/Engine/MNVTEngine.Galaxy/Security/GalaxyIdentity.cs)
+- **Server authentication (anti man-in-the-middle).** A server with a [`GalaxyIdentity`](../../src/Engine/Borealise.Engine.Galaxy/Security/GalaxyIdentity.cs)
   (ECDSA P-256) signs the accept over both ephemeral keys. A client that **pins** the server's public key verifies the
   signature and refuses a mismatch or an unsigned server, which a man-in-the-middle cannot forge without the private
   key. Pinning is opt-in; unsigned connections stay confidential and forward-secret but do not detect a MITM.
@@ -185,14 +185,14 @@ Two ways to run a server as its own process, outside the editor:
 - **Run the game's own scene headlessly:** `mnvt server <project> [--port N] [--tick-rate N]` loads the project's
   content and C# code, simulates its startup scene — physics, scripts, everything — with no window, graphics device or
   audio, and hosts a `NetworkServer` (adding one if the scene has none). This is the dedicated server for a game built
-  on the engine ([`DedicatedServerHost`](../../src/Tooling/MNVTEngine.Build/DedicatedServerHost.cs)).
+  on the engine ([`DedicatedServerHost`](../../src/Tooling/Borealise.Engine.Build/DedicatedServerHost.cs)).
 - **Write your own:** a server is a plain console app subclassing `GameServer`. See
   [`samples/GalaxyServer`](../../samples/GalaxyServer) — a standalone relay server that references only the networking
   layer and nothing else of the engine.
 
 ## State replication
 
-`MNVTEngine.Galaxy.Replication` replicates scene state, server-authoritative, as engine components:
+`Borealise.Engine.Galaxy.Replication` replicates scene state, server-authoritative, as engine components:
 
 - **`NetworkObject`** marks a replicated prefab instance; the server assigns its `NetworkId`. **`NetworkTransform`**
   replicates its object's transform (position, rotation and/or scale).

@@ -65,18 +65,18 @@ jobs:
       # Game script projects reference engine projects and build them in Debug. Built here once, so the test
       # processes that compile scripts in parallel find them up to date instead of compiling the same obj/Debug.
       - name: Engine for script builds
-        run: dotnet build src/Engine/MNVTEngine.GameHost/MNVTEngine.GameHost.csproj -c Debug
+        run: dotnet build src/Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj -c Debug
 
       - name: Test
-        run: dotnet test --solution MNVTEngine.sln -c Release --no-build
+        run: dotnet test --solution Borealise.Engine.sln -c Release --no-build
 
       - name: Engine version
         id: version
         shell: pwsh
         run: |
-          $info = Get-Content src/Editor/MNVTEngine.Editor/bin/Release/net11.0/MNVTEngine.version.json -Raw | ConvertFrom-Json
+          $info = Get-Content src/Editor/Borealise.Engine.Editor/bin/Release/net11.0/Borealise.Engine.version.json -Raw | ConvertFrom-Json
           "version=$($info.version)" >> $env:GITHUB_OUTPUT
-          Write-Host "MNVTEngine $($info.informationalVersion), build $($info.buildId)"
+          Write-Host "Borealise.Engine $($info.informationalVersion), build $($info.buildId)"
 
       # The release is an installed engine without sources (scripts/Package-Release.ps1): the editor, mnvt, the engine
       # as NuGet packages with the game host's startup project, and the crash handler and browser host prebuilt.
@@ -115,4 +115,4 @@ jobs:
           PRERELEASE: ${{ inputs.channel != 'release' && '--prerelease' || '' }}
         run: >
           gh release create "v$VERSION" *.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
-          --title "MNVTEngine $VERSION" --generate-notes $PRERELEASE
+          --title "Borealise.Engine $VERSION" --generate-notes $PRERELEASE

@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-05.
+
+using Borealise.Engine.IO.Packages;
+using Borealise.Engine.Modules;
+using Borealise.Engine.Runtime;
+
+namespace Borealise.Engine.Build;
+
+/// <summary>
+/// Android builds (target <see cref="Target"/>): Borealise.Engine.GameHost.Android, an APK for arm64 phones and x86_64
+/// emulators with the game's signed packages in its assets and the game's C# loaded from them, as on the desktop. The
+/// build needs the .NET <c>android</c> workload, the Android SDK and a JDK (see docs/build-system/android-export.md).
+/// </summary>
+public static class AndroidExport
+{
+    public const string Target = GameTargets.Android;
+
+    /// <summary>Modules an Android build cannot have: native code that has no Android build.</summary>
+    private static readonly Dictionary<string, string> UnsupportedModules = new(StringComparer.Ordinal)
+    {
+        ["browser"] = "the embedded browser (CEF) is Windows only",
+        ["browser.audio"] = "the embedded browser (CEF) is Windows only",
+        ["browser.2d"] = "the embedded browser (CEF) is Windows only",
+        ["browser.3d"] = "the embedded browser (CEF) is Windows only",
+        ["devtools"] = "the debug UI (ImGui) is native code without an Android build",
+    };
+
+    public static bool IsAndroid(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;
+
+    /// <summary>The APK in the output folder.</summary>
+    public static string ApkFile(string executableName) => executableName + ".apk";
+
+    /// <summary>MNVB128 (a module without an Android build), MNVB129 (ahead-of-time scripts).</summary>
+    public static IEnumerable<BuildDiagnostic> Check(BuildProfile profile, ModuleResolution resolution)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(resolution);
+        foreach (var module in resolution.Modules.Where(m => UnsupportedModules.ContainsKey(m.Id)))
+        {
+            yield return BuildDiagnostic.Error("MNVB128", $"Module '{module.Id}' is not available in Android builds: {UnsupportedModules[module.Id]}. Turn it off in the project's modules, or build for win-x64.");
+        }
+
+        if (profile.ScriptingBackend == "aot")
+        {
+            yield return BuildDiagnostic.Error("MNVB129", "Android builds run the game's C# on the .NET runtime of the app; use the jit scripting backend.");
+        }
+    }
+
+    /// <summary>
+    /// Publishes the Android host with the game's data folder (<paramref name="dataDirectory"/>) in its assets and
+    /// copies the signed APK to <paramref name="packageDirectory"/>. Release builds are signed with the SDK's debug key.
+    /// </summary>
+    public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(verificationKey);
+        var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.GameHost.Android", "Borealise.Engine.GameHost.Android.csproj");
+        if (!File.Exists(hostProject))
+        {
+            return [BuildDiagnostic.Error("MNVB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
+        }
+
+        var publish = Path.Combine(workDirectory, "AndroidHost");
+        if (Directory.Exists(publish))
+        {
+            Directory.Delete(publish, recursive: true);
+        }
+
+        List<string> arguments =
+        [
+            "publish", hostProject, "-c", profile.Configuration, "-o", publish,
+            "--artifacts-path", Path.Combine(workDirectory, "artifacts-android"),
+            "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
+            $"-p:MnvtTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
+            $"-p:MnvtGameName={executableName}",
+            $"-p:MnvtGameTitle={title}",
+            $"-p:MnvtGameData={dataDirectory}",
+            $"-p:MnvtPackageKey={packageKey}",
+            $"-p:MnvtVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
+            $"-p:MnvtBootstrap={bootstrap}",
+            "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
+        ];
+        arguments.AddRange(ToolchainProperties());
+        if (sentry is not null)
+        {
+            arguments.AddRange(SentrySymbols.HostProperties(sentry));
+        }
+
+        if (version is not null)
+        {
+            arguments.Add(version.MsBuildProperty);
+        }
+
+        var result = await DotnetCli.RunAsync(arguments, engineRoot, TimeSpan.FromMinutes(30), cancellationToken).ConfigureAwait(false);
+        if (result.StartError is { } error)
+        {
+            return [BuildDiagnostic.Error("MNVB402", error)];
+        }
+
+        List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
+        if (result.ExitCode != 0 && !diagnostics.HasErrors())
+        {
+            diagnostics.Add(BuildDiagnostic.Error("MNVB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+        }
+
+        if (diagnostics.HasErrors())
+        {
+            return diagnostics;
+        }
+
+        if (Directory.EnumerateFiles(publish, "*-Signed.apk").FirstOrDefault() is not { } apk)
+        {
+            return [BuildDiagnostic.Error("MNVB403", $"dotnet publish made no signed APK in {publish}.")];
+        }
+
+        File.Copy(apk, Path.Combine(packageDirectory, ApkFile(executableName)), overwrite: true);
+        return diagnostics;
+    }
+
+    /// <summary>
+    /// The Android SDK and JDK: ANDROID_HOME and JAVA_HOME when set, otherwise where the workload's
+    /// <c>InstallAndroidDependencies</c> puts them (%LOCALAPPDATA%\Android\Sdk and \jdk), when they are there.
+    /// </summary>
+    private static IEnumerable<string> ToolchainProperties()
+    {
+        var android = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android");
+        if (Environment.GetEnvironmentVariable("ANDROID_HOME") is not { Length: > 0 } && Directory.Exists(Path.Combine(android, "Sdk")))
+        {
+            yield return $"-p:AndroidSdkDirectory={Path.Combine(android, "Sdk")}";
+        }
+
+        if (Environment.GetEnvironmentVariable("JAVA_HOME") is not { Length: > 0 } && Directory.Exists(Path.Combine(android, "jdk")))
+        {
+            yield return $"-p:JavaSdkDirectory={Path.Combine(android, "jdk")}";
+        }
+    }
+}

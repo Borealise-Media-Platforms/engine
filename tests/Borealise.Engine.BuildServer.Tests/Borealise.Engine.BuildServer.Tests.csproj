@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\Tooling\Borealise.Engine.BuildServer\Borealise.Engine.BuildServer.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # IL2CPP and ahead-of-time compilation
 
-How MNVTEngine games can run without a JIT, what exists today, and what does not. Summary: `mnvt build --scripting-backend aot` produces a **NativeAOT** game, a single native executable that contains the engine and the game's C# scripts. There is **no IL2CPP backend**, so MNVTEngine generates no C++, and `--scripting-backend il2cpp` is refused (MNVB111).
+How Borealise.Engine games can run without a JIT, what exists today, and what does not. Summary: `mnvt build --scripting-backend aot` produces a **NativeAOT** game, a single native executable that contains the engine and the game's C# scripts. There is **no IL2CPP backend**, so Borealise.Engine generates no C++, and `--scripting-backend il2cpp` is refused (MNVB111).
 
 ## Three ways to run C#
 
@@ -12,9 +12,9 @@ How MNVTEngine games can run without a JIT, what exists today, and what does not
 | `Reflection.Emit`, dynamic code | Yes | No (expressions are interpreted) | No |
 | Reflection | Full | Only on metadata the compiler kept | Only on metadata the converter kept |
 | Platforms where a JIT is forbidden (consoles, iOS) | No | Where the .NET NativeAOT runtime supports the platform | Yes, given a C++ compiler for the platform; this is why Unity built IL2CPP |
-| Available to MNVTEngine | Yes | Yes: part of the .NET SDK, MIT licensed | No (see below) |
+| Available to Borealise.Engine | Yes | Yes: part of the .NET SDK, MIT licensed | No (see below) |
 
-"IL2CPP" names Unity's IL-to-C++ converter specifically. A NativeAOT build is not IL2CPP: no C++ is generated. MNVTEngine never labels an AOT build as IL2CPP. The build report describes the `aot` backend as "Not IL2CPP: no C++ is generated".
+"IL2CPP" names Unity's IL-to-C++ converter specifically. A NativeAOT build is not IL2CPP: no C++ is generated. Borealise.Engine never labels an AOT build as IL2CPP. The build report describes the `aot` backend as "Not IL2CPP: no C++ is generated".
 
 ## Why not Unity's IL2CPP
 

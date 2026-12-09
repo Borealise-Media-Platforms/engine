@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of Borealise.Engine. Last modified 2026-11-28.
 
 using Microsoft.Extensions.Logging;
-using MNVTEngine.Core.Timing;
-using MNVTEngine.Graphics;
-using MNVTEngine.Graphics.Vulkan;
-using MNVTEngine.Mathematics;
-using MNVTEngine.Platform;
-using MNVTEngine.Graphics.Vulkan.ShaderCompilation;
+using Borealise.Engine.Core.Timing;
+using Borealise.Engine.Graphics;
+using Borealise.Engine.Graphics.Vulkan;
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.Platform;
+using Borealise.Engine.Graphics.Vulkan.ShaderCompilation;
 
-namespace MNVTEngine.Samples.HelloWorld;
+namespace Borealise.Engine.Samples.HelloWorld;
 
 /// <summary>
 /// Milestone 1 sample: textured sprites, batching, alpha and additive blending, debug primitives,
@@ -123,7 +123,7 @@ internal sealed class HelloWorldGame(ILogger logger, int? exitAfterFrames, strin
         _statsTimer += time.UnscaledDeltaTime;
         if (_statsTimer >= 0.5f)
         {
-            _window.Title = $"MNVTEngine - Hello World | {1f / time.UnscaledDeltaTime:0} fps | {_renderer.Batch.DrawCallCount} draws | {_renderer.Batch.SpriteCount} sprites";
+            _window.Title = $"Borealise.Engine - Hello World | {1f / time.UnscaledDeltaTime:0} fps | {_renderer.Batch.DrawCallCount} draws | {_renderer.Batch.SpriteCount} sprites";
             _statsTimer = 0f;
         }
     }

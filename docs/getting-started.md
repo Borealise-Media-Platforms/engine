@@ -4,7 +4,7 @@ This walkthrough creates a game, runs it, edits it in the editor, and exports a 
 
 ## 1. Create a project
 
-Start the editor without a project (`scripts\mnvt.cmd editor`, or run `MNVTEngine.Editor.exe`). The **Project Hub** opens. It lists recent projects, creates a new one (name, location, **2D or 3D** profile, then a template of that profile), or opens an existing folder. See [project profiles](engine/project-profiles.md). The command line does the same:
+Start the editor without a project (`scripts\mnvt.cmd editor`, or run `Borealise.Engine.Editor.exe`). The **Project Hub** opens. It lists recent projects, creates a new one (name, location, **2D or 3D** profile, then a template of that profile), or opens an existing folder. See [project profiles](engine/project-profiles.md). The command line does the same:
 
 ```bash
 scripts\mnvt.cmd new MyGame --template basic-2d --path C:\Games
@@ -54,8 +54,8 @@ scripts\mnvt.cmd editor C:\Games\MyGame
 **C# components** (in `Scripts/`):
 
 ```csharp
-using MNVTEngine;
-using MNVTEngine.Mathematics;
+using Borealise.Engine;
+using Borealise.Engine.Mathematics;
 
 public sealed class Spinner : Component
 {

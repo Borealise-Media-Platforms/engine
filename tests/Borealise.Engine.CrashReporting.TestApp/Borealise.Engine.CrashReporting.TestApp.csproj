@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Crashes on request under the crash reporter, for Borealise.Engine.CrashReporting.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
+    <!-- MNVTCrashHandler.exe next to the app, as it is next to games and the editor. -->
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.CrashHandler\Borealise.Engine.CrashHandler.csproj" />
+  </ItemGroup>
+</Project>

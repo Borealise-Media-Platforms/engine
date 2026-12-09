@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads the .csproj graph from disk. References only Borealise.Engine.Modules (no dependencies) to check the module catalog against that graph. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Modules\Borealise.Engine.Modules.csproj" />
+  </ItemGroup>
+</Project>

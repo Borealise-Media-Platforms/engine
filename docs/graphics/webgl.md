@@ -1,6 +1,6 @@
 # WebGL2 backend
 
-`MNVTEngine.Graphics.WebGL` implements `IGraphicsDevice` on WebGL2 for games that run in a browser
+`Borealise.Engine.Graphics.WebGL` implements `IGraphicsDevice` on WebGL2 for games that run in a browser
 (.NET `browser-wasm`). It covers the 2D path: sprites, text, UI, render targets, scissor, blending and `ReadPixels`.
 3D draws with joints or instances throw `NotSupportedException`.
 

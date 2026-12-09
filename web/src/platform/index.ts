@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The browser side of WebWindow (C#: [JSImport("web.…", "mnvt-web")]): DOM events queue here and WebWindow drains them
 // once per frame (WebEvents.cs lists the layout); requestAnimationFrame drives the frame loop, and a worker timer while

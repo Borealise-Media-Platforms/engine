@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- Sandboxed C# for untrusted code: a CIL interpreter with an allowlist of host members and execution budgets.
-       It references nothing but the base library, so guest code reaches the engine only through what a host binds. -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="MNVTEngine.Scripting.Cil.Tests" />
-  </ItemGroup>
-</Project>

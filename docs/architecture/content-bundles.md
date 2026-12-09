@@ -6,10 +6,10 @@ carries no code, cannot replace anything the game ships, and its prefabs create 
 The same file type also carries [editor packages](../editor/packages.md) (kind `mnvt.package`): kits with code that
 people import into projects in the editor, never loaded by games.
 
-Code: `src/Engine/MNVTEngine.Bundles` (`ContentBundleFile`: format, policy, checks; no rendering or scenes, so servers
-and backends can check bundles), `MNVTEngine.IO.PrefixedFileSystemProvider`, `MNVTEngine.Assets.AssetDatabase.MountBundle`,
-`MNVTEngine.Scenes` (`ContentBundles`, `ContentBundle`, `ComponentRegistry.Where`), `MNVTEngine.Runtime.ContentBundleHost`,
-`MNVTEngine.Build.BundleBuilder`, `mnvt package bundle`, the editor's prefab menu. Tests: `MNVTEngine.Bundles.Tests`, `Build.Tests` (`BundleBuilderTests`),
+Code: `src/Engine/Borealise.Engine.Bundles` (`ContentBundleFile`: format, policy, checks; no rendering or scenes, so servers
+and backends can check bundles), `Borealise.Engine.IO.PrefixedFileSystemProvider`, `Borealise.Engine.Assets.AssetDatabase.MountBundle`,
+`Borealise.Engine.Scenes` (`ContentBundles`, `ContentBundle`, `ComponentRegistry.Where`), `Borealise.Engine.Runtime.ContentBundleHost`,
+`Borealise.Engine.Build.BundleBuilder`, `mnvt package bundle`, the editor's prefab menu. Tests: `Borealise.Engine.Bundles.Tests`, `Build.Tests` (`BundleBuilderTests`),
 `IO.Tests` (`PrefixedFileSystemProviderTests`), `Assets.Tests` (`AssetDatabaseBundleTests`), `Scenes.Tests`
 (`RestrictedRegistryTests`).
 

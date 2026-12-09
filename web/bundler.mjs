@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // A small bundler for the engine's browser scripts. Babel strips the TypeScript; the modules of a bundle are then put
 // one after another, dependencies first, in one ES module: their imports and exports are dropped, so each module's
@@ -164,7 +164,7 @@ export function bundle(entry, options = {}) {
 
 /** The JavaScript of a .ts file without its licence header (the bundle has one), as a Babel AST. */
 function parse(file) {
-    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^(\/\/ (SPDX-|Part of MNVTEngine)[^\n]*\n)+(\/\/\n)?/, '');
+    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^(\/\/ (SPDX-|Part of Borealise.Engine)[^\n]*\n)+(\/\/\n)?/, '');
     try {
         return transformSync(source, {
             filename: file,

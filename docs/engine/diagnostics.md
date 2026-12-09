@@ -10,10 +10,10 @@ A running game can be inspected from inside its own window: a HUD with live metr
 
 | Piece | Project | What it does |
 |---|---|---|
-| Metrics, budgets, `Debug` API, console commands, settings | `MNVTEngine.Diagnostics` | No rendering and no backend. |
-| Render statistics, GPU timer queries, GPU memory, allocator statistics, backend facts | `MNVTEngine.Graphics` (+ Vulkan implementation) | Optional device capabilities. |
-| `RuntimeDiagnostics`: metric providers, built-in commands, frame lifecycle | `MNVTEngine.Runtime` | Collects data; draws nothing. |
-| `DebugOverlay`: HUD, windows, console, debug-draw rendering; the shared ImGui backend | `MNVTEngine.DebugUI` | Development builds only. |
+| Metrics, budgets, `Debug` API, console commands, settings | `Borealise.Engine.Diagnostics` | No rendering and no backend. |
+| Render statistics, GPU timer queries, GPU memory, allocator statistics, backend facts | `Borealise.Engine.Graphics` (+ Vulkan implementation) | Optional device capabilities. |
+| `RuntimeDiagnostics`: metric providers, built-in commands, frame lifecycle | `Borealise.Engine.Runtime` | Collects data; draws nothing. |
+| `DebugOverlay`: HUD, windows, console, debug-draw rendering; the shared ImGui backend | `Borealise.Engine.DebugUI` | Development builds only. |
 
 Collection is separate from presentation. Panels only read `RuntimeDiagnostics` (metrics, budgets, profiler, history); they never gather data themselves.
 
@@ -28,7 +28,7 @@ Collection is separate from presentation. Panels only read `RuntimeDiagnostics` 
 | F5 | Budget warnings in the HUD on/off |
 | F6 | Windows panel: open any window, HUD appearance, metric providers |
 
-- **Rebinding:** keys can be changed in `diagnostics.keys` (names of `MNVTEngine.Key` values). An unknown name logs a warning and turns that shortcut off.
+- **Rebinding:** keys can be changed in `diagnostics.keys` (names of `Borealise.Engine.Key` values). An unknown name logs a warning and turns that shortcut off.
 - **Shortcut keys never reach gameplay.** A pressed shortcut key stays hidden from the game until it is released.
 - **Input capture:** while a debug window wants the keyboard or mouse (typing in the console, dragging a window), gameplay sees no keyboard or mouse input (`InputState.KeyboardCaptured` / `MouseCaptured`). The HUD never takes input, so with only the HUD visible, gameplay input is untouched.
 - **In the editor,** the Game view must have focus. This is the same rule as for game input.
@@ -73,7 +73,7 @@ Corner, opacity, scale, theme (`dark`, `light`, `classic`) and title are set in 
 | **Network** | Every connected Galaxy client: server, ping, packet loss (the last 5 s and in all), packets and traffic both ways, resends; then each `NetworkClient` in the scene with its state, objects, messages and connect/disconnect. |
 | **Mixer** | The scene's AudioMixer as a mixing console: faders, mutes, insert effects and live stereo meters with peak hold and clip lights ([audio mixer](audio.md#meters-and-the-mixing-console)). Changes last for the run. |
 
-**Custom windows:** subclass `MNVTEngine.DebugUI.Panels.DebugPanel` and call `overlay.AddPanel(...)`.
+**Custom windows:** subclass `Borealise.Engine.DebugUI.Panels.DebugPanel` and call `overlay.AddPanel(...)`.
 
 **Turning windows off:** `diagnostics.disabledPanels` removes windows a project does not want, and `diagnostics.disabledProviders` switches off metric providers (`Time`, `Memory`, `Renderer`, `Runtime`, `Assets`, `Content`, and modules' own such as `Audio` and `Network`).
 
@@ -88,7 +88,7 @@ Corner, opacity, scale, theme (`dark`, `light`, `classic`) and title are set in 
 ## Debug drawing and logging
 
 ```csharp
-using MNVTEngine.Diagnostics;
+using Borealise.Engine.Diagnostics;
 
 public sealed class PlayerController : Component
 {
@@ -113,7 +113,7 @@ public sealed class PlayerController : Component
 - **Cost:** commands go to a fixed-capacity buffer (`diagnostics.maxDebugDrawCommands`), compacted in place every frame, so drawing allocates nothing beyond your strings.
   - Draws beyond the capacity are dropped and counted. The `debugDrawCommands` budget reports them.
   - Rendering shares the debug UI's vertex buffer and font atlas, so all debug draws together cost a few draw calls.
-  - Text is real TrueType text: JetBrains Mono (SIL OFL 1.1), embedded in `MNVTEngine.DebugUI`, so the HUD's numbers and tables line up the same on every system and the font leaves with the debug UI in Release exports. Without it, the host's font (`SystemFonts`), otherwise ImGui's built-in font.
+  - Text is real TrueType text: JetBrains Mono (SIL OFL 1.1), embedded in `Borealise.Engine.DebugUI`, so the HUD's numbers and tables line up the same on every system and the font leaves with the debug UI in Release exports. Without it, the host's font (`SystemFonts`), otherwise ImGui's built-in font.
   - If a frame needs more than about 120 000 vertices, the rest is skipped.
 - **Depth:** the engine is 2D without a depth buffer. Debug draws appear over the scene, world space first, and under the debug windows.
 - **No-ops:** with drawing off (F4), in Release builds, or without diagnostics, every call returns immediately.
@@ -267,7 +267,7 @@ The `diagnostics` section of the `.mnvtproj`. Every value is optional; the defau
 | Release with `"modules": { "devtools": true }` | yes (opt-in) | yes | yes |
 | Debug with `"modules": { "devtools": false }` | no | off | no-ops |
 
-- **Mechanism:** dev tools are the `devtools` [module](modules.md): the project's switch decides, and without one Debug builds have it and Release builds do not. The build resolves it with the other modules and passes the result to the game host as `MnvtDevTools`, which references `MNVTEngine.DebugUI` and defines `MNVT_DEVTOOLS`.
+- **Mechanism:** dev tools are the `devtools` [module](modules.md): the project's switch decides, and without one Debug builds have it and Release builds do not. The build resolves it with the other modules and passes the result to the game host as `MnvtDevTools`, which references `Borealise.Engine.DebugUI` and defines `MNVT_DEVTOOLS`.
 - **The manifest** records `devTools`.
 - **The build validator** rejects DebugUI and ImGui files in a game without dev tools (MNVB508), and requires `cimgui.dll` in one that has them.
 - **The architecture tests** check that only the editor, the Player and (conditionally) the game host reference the debug UI.

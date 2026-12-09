@@ -1,6 +1,6 @@
 # Terrain (TerrainHeaven port)
 
-`MNVTEngine.Terrain` is the world-building toolkit from [TerrainHeaven](https://github.com/borsuczyna/TerrainHeaven), ported from TypeScript to C# with its author's permission. It covers roads, intersections, rivers, terrain cuts, stairs, fences, polygon patches and the adaptive terrain mesher. Points and directions use the engine's `MNVTEngine.Mathematics` vectors; lengths, angles and other scalars are computed in double. The module has no rendering or platform dependencies. Third-party code it carries is listed in `src/Engine/MNVTEngine.Terrain/THIRD-PARTY-NOTICES.md`.
+`Borealise.Engine.Terrain` is the world-building toolkit from [TerrainHeaven](https://github.com/borsuczyna/TerrainHeaven), ported from TypeScript to C# with its author's permission. It covers roads, intersections, rivers, terrain cuts, stairs, fences, polygon patches and the adaptive terrain mesher. Points and directions use the engine's `Borealise.Engine.Mathematics` vectors; lengths, angles and other scalars are computed in double. The module has no rendering or platform dependencies. Third-party code it carries is listed in `src/Engine/Borealise.Engine.Terrain/THIRD-PARTY-NOTICES.md`.
 
 TerrainHeaven's buildings are not part of the port. When a project file contains them, the loader skips them and logs a warning.
 
@@ -39,7 +39,7 @@ A terrain world is an asset: a `.mnvtterrain` file holding TerrainHeaven's proje
 - **Reference lookup.** A reference is an `asset:` link, or a path next to the `.mnvtterrain` file, or a path from the Assets root, tried in that order.
 - **Missing references.** A reference that matches no asset is an import warning; the world draws without it.
 
-Put the `WorldTerrain` component (in `MNVTEngine.Terrain.Components`) on a GameObject and set its `Project`. The world is built in that GameObject's local space.
+Put the `WorldTerrain` component (in `Borealise.Engine.Terrain.Components`) on a GameObject and set its `Project`. The world is built in that GameObject's local space.
 
 | Setting | Meaning |
 |---|---|

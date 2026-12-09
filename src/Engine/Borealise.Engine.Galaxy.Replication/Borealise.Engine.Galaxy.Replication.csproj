@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Borealise.Engine.Galaxy.Replication: scene-level state replication over Borealise.Engine.Galaxy. Server-authoritative
+       NetworkObject/NetworkTransform components with spawn/despawn and client-side snapshot interpolation, plus the
+       NetworkClient and NetworkServer driver components. References Scenes (components, transforms) and Galaxy. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Scenes\Borealise.Engine.Scenes.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy\Borealise.Engine.Galaxy.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Galaxy.Tests" />
+  </ItemGroup>
+</Project>

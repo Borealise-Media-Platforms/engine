@@ -1,0 +1,175 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-01.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Borealise.Engine.Editor.Services;
+using Borealise.Engine.Scenes;
+
+namespace Borealise.Engine.Editor.Shell.Structure;
+
+/// <summary>
+/// The scene's objects as a tree under the scene's name (the playing copy's in Play Mode), the objects kept with
+/// DontDestroyOnLoad under their own header, with the eye, lock and pin columns: pinned objects first, then the roots and their
+/// children, folded or open. A search shows the matching objects with the parents that lead to them. The rows are rebuilt
+/// only when something they show changed (<see cref="StructureSnapshot"/>); a click selects, as in the Hierarchy.
+/// </summary>
+internal sealed partial class StructurePanel : Docking.ShellPanel
+{
+    private readonly EditorApp _editor;
+    private readonly TextBox _search = new() { PlaceholderText = "Search objects", FontSize = 12, MinHeight = 24, Background = ShellTheme.ChromeDark, BorderThickness = new Thickness(0), Margin = new Thickness(0, 6, 0, 0) };
+    private readonly StackPanel _rows = new();
+    private readonly HashSet<Guid> _open = [];
+    private readonly StructureActions _actions;
+    private int _shown;
+
+    public StructurePanel(EditorApp editor)
+    {
+        _editor = editor;
+        Background = ShellTheme.Chrome;
+        _actions = new StructureActions(
+            o =>
+            {
+                Focus(); // so Delete reaches the tree
+                editor.ShellSelect(o);
+            },
+            o => Refold(o.Id),
+            editor.ShellToggleHidden,
+            editor.ShellToggleLocked,
+            editor.ShellTogglePinned,
+            Menu);
+        var header = new StackPanel();
+        var columns = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{StructureRow.ColumnWidth},{StructureRow.ColumnWidth},{StructureRow.ColumnWidth}") };
+        columns.Children.Add(new TextBlock { Text = "Structure", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text });
+        foreach (var (icon, column) in new[] { (Icons.Eye, 1), (Icons.Lock, 2), (Icons.Pin, 3) })
+        {
+            var glyph = new TextBlock { Text = icon, FontFamily = ShellTheme.IconFont, FontSize = 12, Foreground = ShellTheme.Muted, TextAlignment = Avalonia.Media.TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(glyph, column);
+            columns.Children.Add(glyph);
+        }
+
+        header.Children.AddRange([columns, _search]);
+        var top = new Border { Child = header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
+        SetDock(top, Dock.Top);
+        var edge = new Border { Width = 1, Background = ShellTheme.Line };
+        SetDock(edge, Dock.Right);
+        var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
+        Children.AddRange([top, edge, scroll]);
+        _ = new StructureDrag(scroll, _rows, Reparent);
+        _search.TextChanged += (_, _) => Rebuild(force: true);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Delete && !_search.IsFocused && _editor.ShellSelected is { } selected)
+            {
+                _editor.ShellDelete(selected);
+                e.Handled = true;
+            }
+        };
+        Focusable = true;
+    }
+
+    public override string Title => "Structure";
+
+    public override string Icon => Icons.ListTree;
+
+    public override void Show() => Rebuild();
+
+    /// <summary>Rebuilds the rows if the scene, the selection, the switches, the folds or the search changed.</summary>
+    private void Rebuild(bool force = false)
+    {
+        if (_editor.ShellScene is not { } scene || _editor.ShellVisibility is not { } visibility)
+        {
+            return;
+        }
+
+        var search = _search.Text?.Trim() ?? "";
+        // The selection only repaints rows: rebuilding them would drop a row whose context menu is opening.
+        var title = _editor.ShellContext.PlayMode.IsPlaying ? $"{scene.Name} (playing)" : _editor.ShellContext.Session.DisplayName;
+        var snapshot = HashCode.Combine(StructureSnapshot.Of(scene, visibility, null, _open, search), title);
+        if (!force && snapshot == _shown)
+        {
+            Highlight();
+            return;
+        }
+
+        _shown = snapshot;
+        _rows.Children.Clear();
+        _rows.Children.Add(Header(title, "The scene being edited; in Play Mode, the copy that plays."));
+        var pinned = scene.GameObjects.Where(o => !o.IsDestroyed && visibility.IsPinned(o)).ToArray();
+        foreach (var gameObject in pinned)
+        {
+            _rows.Children.Add(Row(gameObject, 0, null, visibility));
+        }
+
+        if (pinned.Length > 0)
+        {
+            _rows.Children.Add(new Border { Height = 1, Background = ShellTheme.Line, Margin = new Thickness(0, 3) });
+        }
+
+        var matches = search.Length == 0 ? null : StructureSnapshot.Matching(scene, search);
+        foreach (var root in scene.RootObjects.Where(r => !r.PersistsAcrossLoads))
+        {
+            Add(root, 0, visibility, matches);
+        }
+
+        // Objects kept with DontDestroyOnLoad belong to no scene file and move into every scene loaded next.
+        if (scene.PersistentObjects.ToArray() is { Length: > 0 } persistent)
+        {
+            _rows.Children.Add(Header("DontDestroyOnLoad", "Objects kept with DontDestroyOnLoad: they move into every scene the game loads next."));
+            foreach (var root in persistent)
+            {
+                Add(root, 0, visibility, matches);
+            }
+        }
+    }
+
+    private static Border Header(string text, string tip)
+    {
+        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        line.Children.AddRange([
+            new TextBlock { Text = Icons.Boxes, FontFamily = ShellTheme.IconFont, FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center },
+            new TextBlock { Text = text, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text, VerticalAlignment = VerticalAlignment.Center },
+        ]);
+        var header = new Border { Child = line, Padding = new Thickness(8, 4), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
+        ToolTip.SetTip(header, tip);
+        return header;
+    }
+
+    private void Highlight()
+    {
+        var selected = _editor.ShellSelectedId;
+        foreach (var row in _rows.Children.OfType<StructureRow>())
+        {
+            row.Show(row.Id == selected);
+        }
+    }
+
+    private void Add(GameObject gameObject, int depth, SceneVisibility visibility, HashSet<GameObject>? matches)
+    {
+        if (matches is not null && !matches.Contains(gameObject))
+        {
+            return;
+        }
+
+        var children = gameObject.Transform.Children;
+        var open = matches is not null || _open.Contains(gameObject.Id);
+        _rows.Children.Add(Row(gameObject, depth, children.Count == 0 ? null : open, visibility));
+        if (open)
+        {
+            foreach (var child in children)
+            {
+                Add(child.GameObject, depth + 1, visibility, matches);
+            }
+        }
+    }
+
+    private StructureRow Row(GameObject gameObject, int depth, bool? open, SceneVisibility visibility) =>
+        new(gameObject, depth, open, new StructureFlags(
+            gameObject.Id == _editor.ShellSelectedId,
+            gameObject.ActiveInHierarchy,
+            visibility.IsHiddenSelf(gameObject),
+            visibility.IsLockedSelf(gameObject),
+            visibility.IsPinned(gameObject)), _actions);
+}

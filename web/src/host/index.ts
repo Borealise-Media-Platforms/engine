@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
-// MNVTEngine.WebHost's calls (C#: [JSImport("host.…", "mnvt-host")]): what .NET in the browser cannot do itself.
+// Borealise.Engine.WebHost's calls (C#: [JSImport("host.…", "mnvt-host")]): what .NET in the browser cannot do itself.
 
 import { audioClose, audioOpen, audioPush } from './audio-output';
 import { captureAvailable, captureClose, captureOpen, captureRead, captureRecord } from './capture';

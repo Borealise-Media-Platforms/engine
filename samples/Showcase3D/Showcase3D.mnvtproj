@@ -4,7 +4,7 @@
   "profile": "3d",
   "startupScene": "Scenes/Main.mnvt",
   "window": {
-    "title": "MNVTEngine - Showcase3D",
+    "title": "Borealise.Engine - Showcase3D",
     "width": 1280,
     "height": 720,
     "vSync": true,

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="StbImageWriteSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tooling\Borealise.Engine.Build\Borealise.Engine.Build.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Assets\Borealise.Engine.Assets.csproj" />
+  </ItemGroup>
+</Project>

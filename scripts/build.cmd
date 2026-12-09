@@ -17,8 +17,8 @@ goto args
 :run
 set "SESSION=%ROOT%\artifacts\version\sessions\%RANDOM%-%RANDOM%-%RANDOM%"
 dotnet msbuild "%ROOT%\eng\Version.proj" -t:BuildGenerator -nologo -v:q || exit /b 1
-dotnet "%ROOT%\artifacts\versioning-tool\MNVTEngine.Versioning.dll" resolve --allocate --root "%ROOT%" --out "%SESSION%" --configuration %CONFIGURATION% || exit /b 1
-dotnet build "%ROOT%\MNVTEngine.sln" -c %CONFIGURATION% "-p:MnvtVersionSession=%SESSION%" %ARGS%
+dotnet "%ROOT%\artifacts\versioning-tool\Borealise.Engine.Versioning.dll" resolve --allocate --root "%ROOT%" --out "%SESSION%" --configuration %CONFIGURATION% || exit /b 1
+dotnet build "%ROOT%\Borealise.Engine.sln" -c %CONFIGURATION% "-p:MnvtVersionSession=%SESSION%" %ARGS%
 set RESULT=%ERRORLEVEL%
 if %RESULT%==0 (set "OUTCOME=succeeded") else (set "OUTCOME=failed")
 rem The last successful build's version session: scripts\Package-Release.ps1 stamps what it publishes with it.
@@ -26,5 +26,5 @@ if %RESULT%==0 (
   if exist "%ROOT%\artifacts\version\last-build" rmdir /s /q "%ROOT%\artifacts\version\last-build"
   xcopy /e /i /q /y "%SESSION%" "%ROOT%\artifacts\version\last-build" >nul
 )
-dotnet "%ROOT%\artifacts\versioning-tool\MNVTEngine.Versioning.dll" complete --root "%ROOT%" --session "%SESSION%" --result %OUTCOME%
+dotnet "%ROOT%\artifacts\versioning-tool\Borealise.Engine.Versioning.dll" complete --root "%ROOT%" --session "%SESSION%" --result %OUTCOME%
 exit /b %RESULT%

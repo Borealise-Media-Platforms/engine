@@ -1,19 +1,19 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on MNVTEngine. Human-facing docs start at [README.md](README.md).
+Instructions for AI coding agents working on Borealise.Engine. Human-facing docs start at [README.md](README.md).
 
-MNVTEngine is a modular 2D game engine in C# / .NET 11: Vulkan 1.4 renderer (Silk.NET, VMA, shaderc), ImGui.NET editor, hybrid ECS,
+Borealise.Engine is a modular 2D game engine in C# / .NET 11: Vulkan 1.4 renderer (Silk.NET, VMA, shaderc), ImGui.NET editor, hybrid ECS,
 Box2D physics, OpenAL audio, asset pipeline with stable GUIDs, C# components with hot reload, the `.mnvts` scripting
 language (own bytecode VM, missions, debugger), runtime diagnostics overlay and standalone Windows export.
 
 ## Build and test
 
 ```bash
-dotnet build MNVTEngine.sln
-dotnet test --solution MNVTEngine.sln                                    # whole suite
-dotnet test --project tests/MNVTEngine.Scenes.Tests                      # one project (positional path is rejected)
-dotnet test --project tests/MNVTEngine.Scenes.Tests -- --filter-class "*SceneTests"
-dotnet test --project tests/MNVTEngine.Scenes.Tests -- --filter-method "*Prefab*"
+dotnet build Borealise.Engine.sln
+dotnet test --solution Borealise.Engine.sln                                    # whole suite
+dotnet test --project tests/Borealise.Engine.Scenes.Tests                      # one project (positional path is rejected)
+dotnet test --project tests/Borealise.Engine.Scenes.Tests -- --filter-class "*SceneTests"
+dotnet test --project tests/Borealise.Engine.Scenes.Tests -- --filter-method "*Prefab*"
 ```
 
 - SDK is pinned in `global.json` (`11.0.100-rc.3`, rolls forward). Tests use xUnit v3 on Microsoft.Testing.Platform.
@@ -29,7 +29,7 @@ dotnet test --project tests/MNVTEngine.Scenes.Tests -- --filter-method "*Prefab*
   validation layer and fail on validation errors. Install the LunarG Vulkan SDK, or point `VK_ADD_LAYER_PATH` at a
   Khronos validation layer build, or validation is silently off. GPU test classes share one `[Collection]` with
   `DisableParallelization = true`.
-- The user often has the editor running, which locks `src/Editor/MNVTEngine.Editor/bin` (MSB3027). Never kill it.
+- The user often has the editor running, which locks `src/Editor/Borealise.Engine.Editor/bin` (MSB3027). Never kill it.
   Build the editor or `Editor.Tests` with `-p:OutDir=<temp dir>` and run the other test projects one by one.
 
 Run the engine:
@@ -54,7 +54,7 @@ dotnet run --project samples/HelloWorld -- --frames 120 --screenshot shot.png --
 
 ## Architecture rules
 
-`tests/MNVTEngine.Architecture.Tests` enforces these from the csproj graph. Keep them green; do not weaken a rule to make a change fit.
+`tests/Borealise.Engine.Architecture.Tests` enforces these from the csproj graph. Keep them green; do not weaken a rule to make a change fit.
 
 - Engine projects never reference Editor or Tooling projects. Tooling never references Editor.
 - Graphics and Platform never reference each other; the backend (`Graphics.Vulkan`) is chosen at the host, not in Runtime.
@@ -75,7 +75,7 @@ dotnet run --project samples/HelloWorld -- --frames 120 --screenshot shot.png --
 - GPU and native resources implement `IDisposable` and are disposed by their owner; `GraphicsResourceTracker` reports leaks.
 - No fake placeholders or stub implementations presented as working. Unsupported metrics report `Unsupported`/`Unavailable`, never 0.
 - Component state persists only through public fields or `[SerializeField]`; add a serializer round-trip test for new components.
-- Runtime code reads game content only through `AssetDatabase` / its virtual file system (`MNVTEngine.IO`), never with `File.*`: exported games have no asset files, only signed `.mnvtpack` packages. See [virtual file system](docs/architecture/virtual-filesystem.md).
+- Runtime code reads game content only through `AssetDatabase` / its virtual file system (`Borealise.Engine.IO`), never with `File.*`: exported games have no asset files, only signed `.mnvtpack` packages. See [virtual file system](docs/architecture/virtual-filesystem.md).
 - Asset references are `"asset:<guid>"` with sidecar `.meta` files. When hand-writing metas, make sure GUIDs are unique: a duplicate is silently reassigned.
 - Gameplay code never sees backend types (Silk.NET, OpenAL, Box2D); use engine types such as `Key`.
 - Developer console commands are an explicit registry; never execute shell or system commands from it.
@@ -83,7 +83,7 @@ dotnet run --project samples/HelloWorld -- --frames 120 --screenshot shot.png --
 ## ImGui.NET pitfalls
 
 - `ImGui.TextColored`, `BulletText`, `SetTooltip`, `TextWrapped` and `TextDisabled` treat text as a printf format: a `%` hangs or crashes.
-  Use `Gui.TextColored`, `Gui.Bullet`, `Gui.Tooltip`, `Gui.TextWrapped`, `Gui.TextDisabled` from `MNVTEngine.DebugUI.ImGuiBackend`.
+  Use `Gui.TextColored`, `Gui.Bullet`, `Gui.Tooltip`, `Gui.TextWrapped`, `Gui.TextDisabled` from `Borealise.Engine.DebugUI.ImGuiBackend`.
 - `ImGui.InputDouble` hung natively in large views; use `Gui.InputNumber`.
 - The debug overlay owns its own ImGui context and must restore the caller's context.
 

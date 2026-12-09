@@ -1,8 +1,8 @@
 # .mnvts Language Reference
 
 `.mnvts` is a small, dynamically typed gameplay language. Source is compiled to bytecode by
-`MNVTEngine.Scripting.Compiler.ScriptCompiler`. The bytecode is checked by `BytecodeSerializer.Verify` and run by
-`MNVTEngine.Scripting.VM.ScriptVM`. The project `MNVTEngine.Scripting` references nothing. Scripts can only reach
+`Borealise.Engine.Scripting.Compiler.ScriptCompiler`. The bytecode is checked by `BytecodeSerializer.Verify` and run by
+`Borealise.Engine.Scripting.VM.ScriptVM`. The project `Borealise.Engine.Scripting` references nothing. Scripts can only reach
 the outside world through host functions that the VM is explicitly given (capability-based API), so they have no
 file, process, network, native or reflection access.
 
@@ -106,7 +106,7 @@ primary     := NUMBER | STRING | true | false | null | NAME | "(" expr ")"
 
 **In the editor** (Play Mode):
 
-1. Select a `.mnvts` asset and click a line number in its source view to toggle a breakpoint, shown as a red dot. Breakpoints can also be set at startup: `MNVTEngine.Editor <project> --break Missions/Intro.mnvts:12`.
+1. Select a `.mnvts` asset and click a line number in its source view to toggle a breakpoint, shown as a red dot. Breakpoints can also be set at startup: `Borealise.Engine.Editor <project> --break Missions/Intro.mnvts:12`.
 2. When a coroutine reaches the line, the game freezes and the **Script Debugger** panel comes forward. It shows the location (also highlighted in the source view), the call stack, the locals, and for every `MissionRunner`: globals, mission and objective states, and live coroutines with their state and line.
 3. **Continue (F5)** resumes. **Step (F10)** stops again at the next statement of the same coroutine.
 
@@ -116,7 +116,7 @@ Breakpoints work in `on start` code too: the editor hooks each runner's VM befor
 
 - `BreakpointDebugger` pauses at source lines and can record an execution trace.
 - `ScriptFiber.GetStackTrace()` and `GetLocals()` inspect a paused coroutine, and `ScriptVM.Resume(fiber)` continues it.
-- The editor's implementation is `ScriptDebugSession` in `MNVTEngine.Editor.Services`.
+- The editor's implementation is `ScriptDebugSession` in `Borealise.Engine.Editor.Services`.
 
 ## Diagnostics
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine.
+// Part of Borealise.Engine.
 //
 // The microphone (WebAudioCapture.cs): its own context at the rate voice chat asks for, recorded by an AudioWorklet
 // (capture.worklet.ts) or, without one, a ScriptProcessorNode of the largest size, so a busy page misses fewer of its

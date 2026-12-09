@@ -27,7 +27,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Camera",
+          "type": "Borealise.Engine.Camera",
           "data": {
             "projection": "Perspective",
             "fieldOfView": 60.0,
@@ -72,7 +72,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Plane",
             "material": "asset:d3000000-0000-4000-8000-000000000011"
@@ -81,7 +81,7 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.BoxCollider",
+          "type": "Borealise.Engine.BoxCollider",
           "data": {
             "size": {
               "x": 10,
@@ -124,7 +124,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -176,7 +176,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Sphere",
             "material": "asset:d3000000-0000-4000-8000-000000000012"
@@ -211,7 +211,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cylinder",
             "color": {
@@ -251,7 +251,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Capsule",
             "color": {
@@ -291,7 +291,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cone",
             "material": "asset:d3000000-0000-4000-8000-000000000013"
@@ -338,7 +338,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -390,7 +390,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -430,7 +430,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "d3100000-0000-0000-0020-000000000000",
           "enabled": true,
           "data": {
@@ -502,7 +502,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "b663e29a-3f85-4ec7-b8de-c9ea0f52c3eb",
           "enabled": true,
           "data": {
@@ -546,7 +546,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "239163dc-49c3-4b07-9a90-f13662a289dd",
           "enabled": true,
           "data": {
@@ -590,7 +590,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "60da766f-d3b0-49b9-bd0e-37785ea8ea46",
           "enabled": true,
           "data": {
@@ -659,7 +659,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "2cdc4736-8214-4cfb-8ef2-b11d6e171730",
           "enabled": true,
           "data": {
@@ -703,7 +703,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "b379580d-c137-470f-a968-0950b32e2ba4",
           "enabled": true,
           "data": {
@@ -747,7 +747,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "a7a7ad23-7a9a-4356-b1a3-1983e46265e4",
           "enabled": true,
           "data": {
@@ -791,7 +791,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Light",
+          "type": "Borealise.Engine.Light",
           "data": {
             "type": "Directional",
             "color": {
@@ -835,7 +835,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.AmbientLight",
+          "type": "Borealise.Engine.AmbientLight",
           "data": {
             "color": {
               "r": 0.3,
@@ -875,7 +875,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Light",
+          "type": "Borealise.Engine.Light",
           "data": {
             "type": "Point",
             "color": {
@@ -918,7 +918,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.Light",
+          "type": "Borealise.Engine.Light",
           "data": {
             "type": "Spot",
             "color": {
@@ -963,7 +963,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ModelAnimator",
+          "type": "Borealise.Engine.ModelAnimator",
           "id": "470ed7c0-4b12-4de7-adc3-b41c1652e9ef",
           "enabled": true,
           "data": {
@@ -1526,7 +1526,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "cecffc86-b6c4-4a76-b9fc-7e46cc724300",
           "enabled": true,
           "data": {
@@ -1570,7 +1570,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ModelAnimator",
+          "type": "Borealise.Engine.ModelAnimator",
           "id": "798c7f3c-36c9-4d14-aebe-f113ba0cdb32",
           "enabled": true,
           "data": {
@@ -1608,7 +1608,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "412cab63-9e82-4175-9d36-a6fe81cd8044",
           "enabled": true,
           "data": {
@@ -1702,7 +1702,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "6e3f56b3-08d3-40f4-b32e-3c2e7afeb87e",
           "enabled": true,
           "data": {
@@ -1746,7 +1746,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -1760,13 +1760,13 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.BoxCollider",
+          "type": "Borealise.Engine.BoxCollider",
           "data": {},
           "id": "d3100000-0000-0000-0061-000000000001",
           "enabled": true
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "data": {
             "mass": 1
           },
@@ -1800,7 +1800,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -1814,13 +1814,13 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.BoxCollider",
+          "type": "Borealise.Engine.BoxCollider",
           "data": {},
           "id": "d3100000-0000-0000-0062-000000000001",
           "enabled": true
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "data": {
             "mass": 1
           },
@@ -1854,7 +1854,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Cube",
             "color": {
@@ -1868,13 +1868,13 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.BoxCollider",
+          "type": "Borealise.Engine.BoxCollider",
           "data": {},
           "id": "d3100000-0000-0000-0063-000000000001",
           "enabled": true
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "data": {
             "mass": 1
           },
@@ -1908,7 +1908,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "data": {
             "primitive": "Sphere",
             "material": "asset:d3000000-0000-4000-8000-000000000012"
@@ -1917,7 +1917,7 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.SphereCollider",
+          "type": "Borealise.Engine.SphereCollider",
           "data": {
             "bounciness": 0.7
           },
@@ -1925,7 +1925,7 @@
           "enabled": true
         },
         {
-          "type": "MNVTEngine.Rigidbody",
+          "type": "Borealise.Engine.Rigidbody",
           "data": {
             "mass": 2
           },
@@ -1959,7 +1959,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.ModelAnimator",
+          "type": "Borealise.Engine.ModelAnimator",
           "id": "91851fe8-28be-46aa-a725-fc7d143d95c0",
           "enabled": true,
           "data": {
@@ -1997,7 +1997,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.MeshRenderer",
+          "type": "Borealise.Engine.MeshRenderer",
           "id": "91c26369-d395-452f-8add-8f048689c12c",
           "enabled": true,
           "data": {
@@ -2045,7 +2045,7 @@
       },
       "components": [
         {
-          "type": "MNVTEngine.SceneEnvironment",
+          "type": "Borealise.Engine.SceneEnvironment",
           "data": {
             "sky": "asset:d3000000-0000-4000-8000-000000000071",
             "intensity": 0.6

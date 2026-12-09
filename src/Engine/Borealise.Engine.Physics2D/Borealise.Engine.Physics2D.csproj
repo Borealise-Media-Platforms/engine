@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 2D physics: Rigidbody2D and collider components over Box2D.NET (MIT, C# port of Box2D v3). No rendering dependencies. -->
+  <PropertyGroup>
+    <!-- The gameplay facade is Borealise.Engine.Physics2D; a namespace of that name would collide with it. -->
+    <RootNamespace>Borealise.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Box2D.NET" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- World2D for Tilemap (TilemapCollider2D); it brings Scenes. -->
+    <ProjectReference Include="..\Borealise.Engine.World2D\Borealise.Engine.World2D.csproj" />
+  </ItemGroup>
+</Project>

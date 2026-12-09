@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Android app of exported games (mnvt build with the android target): .NET for Android, Vulkan on the app's
+    SurfaceView, touch as the mouse. The game's content (<Game>_Data, MnvtGameData) is packed into the APK's assets and
+    copied to the app's files on first start; its C# loads from the packages as on the desktop. See
+    docs/build-system/android-export.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(TargetFramework)-android</TargetFramework>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Borealise.Engine.GameHost</RootNamespace>
+    <AssemblyName Condition="'$(MnvtGameName)' != ''">$(MnvtGameName)</AssemblyName>
+    <AssemblyName Condition="'$(MnvtGameName)' == ''">Game</AssemblyName>
+    <ApplicationTitle Condition="'$(MnvtGameTitle)' != ''">$(MnvtGameTitle)</ApplicationTitle>
+    <ApplicationTitle Condition="'$(MnvtGameTitle)' == ''">$(AssemblyName)</ApplicationTitle>
+    <ApplicationId Condition="'$(MnvtApplicationId)' != ''">$(MnvtApplicationId)</ApplicationId>
+    <ApplicationId Condition="'$(MnvtApplicationId)' == ''">com.mnvtengine.$(AssemblyName.ToLowerInvariant())</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- A standalone APK in every configuration (Debug otherwise deploys assemblies beside it through adb). -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!-- The game's code loads at run time and calls whatever engine API it likes: nothing may be trimmed away. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- The SDK turns ReadyToRun on for Release on CoreCLR, then its assembly pipeline cannot rewrite the precompiled
+         assemblies (XALNS7015 "Writing mixed-mode assemblies is not supported", Android SDK 37 preview). -->
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Android-only APIs throughout: this host runs nowhere else. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <MnvtGameProperties>MnvtGameName;MnvtGameTitle;MnvtApplicationId;MnvtGameData;MnvtPackageKey;MnvtVerificationKey;MnvtBootstrap</MnvtGameProperties>
+  </PropertyGroup>
+  <!-- mnvt build passes the game's generated module bootstrap; without it (development builds) the host has the 2D modules. -->
+  <Import Project="$(MnvtBootstrap)" Condition="'$(MnvtBootstrap)' != ''" />
+  <ItemGroup>
+    <AssemblyMetadata Include="Borealise.Engine.PackageKey" Value="$(MnvtPackageKey)" Condition="'$(MnvtPackageKey)' != ''" />
+    <AssemblyMetadata Include="Borealise.Engine.PackageVerificationKey" Value="$(MnvtVerificationKey)" Condition="'$(MnvtVerificationKey)' != ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MnvtGameData)' != ''">
+    <AndroidAsset Include="$(MnvtGameData)\**\*" LogicalName="$(AssemblyName)_Data\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Native\<abi>\*.so (OpenAL Soft 1.23.1 with OpenSL ES output, built with the NDK as docs/build-system/android-export.md
+       describes, as Silk.NET's native package has no Android build) go into the APK by the SDK's default items. -->
+  <ItemGroup>
+    <!-- The startup every game host shares. -->
+    <Compile Include="..\Borealise.Engine.GameHost\GameStartup.cs" Link="GameStartup.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  </ItemGroup>
+  <!-- The 2D modules, for development builds; an export references only its game's (ModuleBootstrap). -->
+  <ItemGroup Condition="'$(MnvtBootstrap)' == ''">
+    <ProjectReference Include="..\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Http\Borealise.Engine.Http.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+  </ItemGroup>
+  <Import Project="..\Borealise.Engine.GameHost\Sentry.props" />
+</Project>

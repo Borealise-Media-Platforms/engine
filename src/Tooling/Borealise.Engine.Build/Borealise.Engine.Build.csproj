@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Development-time tooling: compiles game code with the .NET SDK. Never referenced by shipped game hosts. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Versioning\Borealise.Engine.Versioning.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Obfuscation\Borealise.Engine.Obfuscation.csproj" />
+    <!-- Merges the game's code into the game host's assembly (GameCodeMerge). -->
+    <PackageReference Include="ILRepack.Lib" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Particles3D\Borealise.Engine.Particles3D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Browser.Audio\Borealise.Engine.Browser.Audio.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Browser.World2D\Borealise.Engine.Browser.World2D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Browser.World3D\Borealise.Engine.Browser.World3D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Discord\Borealise.Engine.Discord.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Galaxy.Replication\Borealise.Engine.Galaxy.Replication.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Http\Borealise.Engine.Http.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Security\Borealise.Engine.Security.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Galaxy.WebSockets\Borealise.Engine.Galaxy.WebSockets.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.Vulkan.ShaderCompiler\Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Assets.Models\Borealise.Engine.Assets.Models.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
+    <!-- Every module, for development hosts (EngineModuleSet) and usage analysis. -->
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio.Voice\Borealise.Engine.Audio.Voice.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.UI\Borealise.Engine.UI.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Scripting.Bindings\Borealise.Engine.Scripting.Bindings.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Physics3D\Borealise.Engine.Physics3D.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Terrain.Components\Borealise.Engine.Terrain.Components.csproj" />
+  </ItemGroup>
+</Project>
