@@ -51,8 +51,8 @@ New-Item -ItemType Directory -Force -Path $packages | Out-Null
 Copy-Item (Join-Path $session "version.json") (Join-Path $engine "version.json")
 
 # The engine's libraries as packages: their package dependencies bring the native libraries (GLFW, OpenAL, VMA, ...).
-# The executables (game host, crash handler, browser host) are not libraries: they ship below.
-$executables = @("Borealise.Engine.GameHost", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host")
+# The executables (game hosts, crash handler, browser host) are not libraries: they ship below, or for Android not yet.
+$executables = @("Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host")
 $libraries = Get-ChildItem -Path (Join-Path $root "src/Engine") -Directory | Where-Object { $executables -notcontains $_.Name }
 foreach ($library in $libraries) {
     Invoke-Dotnet pack (Join-Path $library.FullName "$($library.Name).csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:BrlsVersionSession=$session"
