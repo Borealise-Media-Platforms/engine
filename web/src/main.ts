@@ -27,7 +27,7 @@ async function run(): Promise<void> {
         // new addresses and an unchanged one stays cached.
         const head = await fetch('./_framework/dotnet.js', { method: 'HEAD', cache: 'no-store' });
         const build = encodeURIComponent(head.headers.get('etag') ?? head.headers.get('last-modified') ?? String(Date.now()));
-        // @ts-expect-error: the .NET runtime, published next to this script in _framework/ (external to the bundle)
+        // The .NET runtime, published next to this script in _framework/ (external to the bundle).
         const { dotnet } = await import(`./_framework/dotnet.js?build=${build}`);
         const { runMain } = await dotnet.create();
         const exit: number = await runMain();
