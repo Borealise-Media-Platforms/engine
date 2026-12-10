@@ -25,6 +25,8 @@
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <!-- The game's code loads at run time and calls whatever engine API it likes: nothing may be trimmed away. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- .NET 10's Android AOT needs trimming (XA1030), which the game's code cannot have: the app runs JIT. -->
+    <RunAOTCompilation>false</RunAOTCompilation>
     <!-- The SDK turns ReadyToRun on for Release on CoreCLR, then its assembly pipeline cannot rewrite the precompiled
          assemblies (XALNS7015 "Writing mixed-mode assemblies is not supported", Android SDK 37 preview). -->
     <PublishReadyToRun>false</PublishReadyToRun>
