@@ -169,6 +169,11 @@ internal sealed partial class Connection : IDisposable
             SendAckFrame(ackLatest, ackBits, nowMs);
         }
 
+        foreach (ushort late in _reliable.TakeLateAcks())
+        {
+            SendAckFrame(late, 0, nowMs);
+        }
+
         if (nowMs >= _nextPingMs)
         {
             Span<byte> ping = stackalloc byte[10];

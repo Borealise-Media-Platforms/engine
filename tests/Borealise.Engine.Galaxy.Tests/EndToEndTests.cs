@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 using System.Diagnostics;
 
@@ -140,6 +140,29 @@ public sealed class EndToEndTests
         channel.ProcessAck(first, 0, 1200); // an ack that clears one: the peer still listens
         Assert.False(channel.Stalled(2100, 1000));
         Assert.True(channel.Stalled(2200, 1000));
+    }
+
+    [Fact]
+    public void Reliable_AcknowledgesARetransmit_OlderThanTheAckBits()
+    {
+        var sender = new Reliability.ReliableChannel();
+        var receiver = new Reliability.ReliableChannel();
+        List<byte[]> delivered = [];
+        for (int i = 0; i <= 40; i++)
+        {
+            sender.TryEnqueue([(byte)i], 0, out ushort sequence);
+            receiver.Receive(sequence, [(byte)i], delivered);
+        }
+
+        receiver.TryTakeAck(out ushort latest, out uint bits);
+        sender.ProcessAck(latest, bits, 0); // the acks of 0..7 were lost: only 8..40 cleared
+        Assert.Equal(8, sender.InFlight);
+
+        receiver.Receive(0, [0], delivered); // the sender retransmits 0
+        Assert.Equal([(ushort)0], receiver.TakeLateAcks());
+        sender.ProcessAck(0, 0, 0);
+        Assert.Equal(7, sender.InFlight);
+        Assert.Empty(receiver.TakeLateAcks());
     }
 
     [Fact]

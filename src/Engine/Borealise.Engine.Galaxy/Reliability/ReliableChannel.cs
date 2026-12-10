@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 namespace Borealise.Engine.Galaxy.Reliability;
 
@@ -35,6 +35,8 @@ internal sealed class ReliableChannel
     private uint _ackBits;
     private bool _haveAck;
     private bool _ackDirty;
+    private List<ushort> _lateAcks = [];
+    private List<ushort> _lateAcksTaken = [];
 
     public int InFlight => _outstanding.Count;
 
@@ -179,7 +181,22 @@ internal sealed class ReliableChannel
             {
                 _ackBits |= 1u << (back - 1);
             }
+            else if (back > 32 && _lateAcks.Count < 64)
+            {
+                // Outside the bitfield: its first ack was lost and 32 newer messages followed. Without an ack of its own
+                // the sender keeps it in flight forever (retransmitting it, and filling the window towards 512).
+                _lateAcks.Add(sequence);
+            }
         }
+    }
+
+    /// <summary>Sequences to acknowledge one by one (ack latest = the sequence, no bits): retransmits of messages older
+    /// than the bitfield reaches. Cleared by the call.</summary>
+    public List<ushort> TakeLateAcks()
+    {
+        (_lateAcksTaken, _lateAcks) = (_lateAcks, _lateAcksTaken);
+        _lateAcks.Clear();
+        return _lateAcksTaken;
     }
 
     /// <summary>Reports whether an acknowledgement is pending since the last call and, if so, its contents.</summary>
