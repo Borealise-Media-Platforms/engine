@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Diagnostics;
 
@@ -127,6 +127,20 @@ public sealed class EndToEndTests
     [InlineData(200.0, 300)]
     public void Retransmits_WaitLongerOnASlowLink(double? roundTripMs, long expected) =>
         Assert.Equal(expected, Reliability.ReliableChannel.RetransmitAfter(roundTripMs));
+
+    [Fact]
+    public void Reliable_IsStalled_OnlyWhileNothingIsAcknowledged()
+    {
+        var channel = new Reliability.ReliableChannel();
+        Assert.False(channel.Stalled(10_000, 1000)); // nothing waiting
+        channel.TryEnqueue([1], 0, out ushort first);
+        channel.TryEnqueue([2], 500, out _);
+        Assert.False(channel.Stalled(999, 1000));
+        Assert.True(channel.Stalled(1000, 1000));
+        channel.ProcessAck(first, 0, 1200); // an ack that clears one: the peer still listens
+        Assert.False(channel.Stalled(2100, 1000));
+        Assert.True(channel.Stalled(2200, 1000));
+    }
 
     [Fact]
     public void Server_RefusesConnections_BeyondItsLimit()

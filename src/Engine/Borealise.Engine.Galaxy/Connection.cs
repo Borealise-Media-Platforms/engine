@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Buffers.Binary;
 using System.Net;
@@ -189,7 +189,9 @@ internal sealed partial class Connection : IDisposable
 
         Flush(nowMs); // Send everything queued this tick, coalesced into as few datagrams as fit.
         Stats.Sample(nowMs);
-        return nowMs - _lastReceiveMs < _timeoutMs;
+        // Lost too when the peer still sends but acknowledges nothing (a frozen game, a one-way link): dropping the
+        // connection lets it join again, where keeping it would only drop its reliable messages and freeze its world.
+        return nowMs - _lastReceiveMs < _timeoutMs && !_reliable.Stalled(nowMs, _timeoutMs * GalaxyConstants.StalledTimeouts);
     }
 
     /// <summary>Decrypts and processes one payload datagram. Application messages are appended to
@@ -297,7 +299,7 @@ internal sealed partial class Connection : IDisposable
                 {
                     ushort ackLatest = BinaryPrimitives.ReadUInt16LittleEndian(frame.Slice(1, 2));
                     uint ackBits = BinaryPrimitives.ReadUInt32LittleEndian(frame.Slice(3, 4));
-                    _reliable.ProcessAck(ackLatest, ackBits);
+                    _reliable.ProcessAck(ackLatest, ackBits, nowMs);
                 }
 
                 break;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 namespace Borealise.Engine.Galaxy.Reliability;
 
@@ -23,6 +23,7 @@ internal sealed class ReliableChannel
     // Sender.
     private readonly Dictionary<ushort, Outstanding> _outstanding = [];
     private ushort _nextSequence;
+    private long _waitingSinceMs; // when the oldest unacknowledged message went out, or the last ack that cleared any
 
     // Receiver: ordered delivery. The reliable stream always begins at sequence 0, so delivery starts there; a
     // sequence received before its predecessors waits in the reorder buffer rather than advancing the stream.
@@ -37,6 +38,12 @@ internal sealed class ReliableChannel
 
     public int InFlight => _outstanding.Count;
 
+    /// <summary>
+    /// Whether messages have waited <paramref name="limitMs"/> without the peer acknowledging any: it still sends (so
+    /// it never times out) but no longer receives, a frozen game or a one-way link. Its world would stand still.
+    /// </summary>
+    public bool Stalled(long nowMs, long limitMs) => _outstanding.Count > 0 && nowMs - _waitingSinceMs >= limitMs;
+
     private static bool Newer(ushort a, ushort b) => (short)(a - b) > 0;
 
     /// <summary>Assigns the next sequence number and records the message for retransmission. Returns false (without
@@ -47,6 +54,11 @@ internal sealed class ReliableChannel
         if (_outstanding.Count >= GalaxyConstants.MaxReliableInFlight)
         {
             return false;
+        }
+
+        if (_outstanding.Count == 0)
+        {
+            _waitingSinceMs = nowMs;
         }
 
         sequence = _nextSequence++;
@@ -81,15 +93,20 @@ internal sealed class ReliableChannel
     public byte[]? PayloadOf(ushort sequence) => _outstanding.TryGetValue(sequence, out var entry) ? entry.Data : null;
 
     /// <summary>Clears every message the peer acknowledged.</summary>
-    public void ProcessAck(ushort ackLatest, uint ackBits)
+    public void ProcessAck(ushort ackLatest, uint ackBits, long nowMs)
     {
-        _outstanding.Remove(ackLatest);
+        bool cleared = _outstanding.Remove(ackLatest);
         for (int i = 0; i < 32; i++)
         {
             if ((ackBits & (1u << i)) != 0)
             {
-                _outstanding.Remove((ushort)(ackLatest - 1 - i));
+                cleared |= _outstanding.Remove((ushort)(ackLatest - 1 - i));
             }
+        }
+
+        if (cleared)
+        {
+            _waitingSinceMs = nowMs;
         }
     }
 

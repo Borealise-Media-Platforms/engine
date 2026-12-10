@@ -105,7 +105,10 @@ reliable payload, or an acknowledgement.
 - **Fragmentation.** A message body above one datagram (up to 64 KB) is split into fragments, each in its own frame,
   and reassembled by the receiver; a partial group is bounded so lost unreliable fragments cannot grow memory.
 
-Keep-alives are sent when a connection is idle; a connection with no datagram for the timeout is dropped.
+Keep-alives are sent when a connection is idle; a connection with no datagram for the timeout is dropped. A connection
+whose reliable messages wait two timeouts with none acknowledged is dropped too, though the peer still sends
+(`GalaxyConstants.StalledTimeouts`): it no longer receives (a frozen game, a one-way link), and keeping it would only
+drop its reliable messages once 512 are in flight and leave its world standing still; dropped, it can join again.
 
 ## Round-trip time and clock
 

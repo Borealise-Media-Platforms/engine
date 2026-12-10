@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 namespace Borealise.Engine.Galaxy;
 
@@ -51,6 +51,12 @@ public static class GalaxyConstants
     /// frame (world load, audio decode, GC) stops its keep-alives; TCP already reports a dead link by closing the socket.
     /// </summary>
     public const int WebSocketTimeoutMilliseconds = 30000;
+
+    /// <summary>
+    /// A connection whose reliable messages wait this many timeouts with none acknowledged is lost, even if the peer
+    /// still sends: it receives nothing (a frozen game, a one-way link).
+    /// </summary>
+    public const int StalledTimeouts = 2;
 
     /// <summary>When otherwise idle, a keep-alive is sent this often so the peer's timeout does not trip.</summary>
     public const int HeartbeatMilliseconds = 1000;
