@@ -11,6 +11,8 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Browsers turn WebAssembly SIMD off on CPUs without SSE4.1 (an Athlon II), and a SIMD build then never loads. -->
+    <WasmEnableSIMD>false</WasmEnableSIMD>
     <!-- Browser-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <BrlsGameProperties>BrlsGameName;BrlsVerificationKey;BrlsBootstrap</BrlsGameProperties>
