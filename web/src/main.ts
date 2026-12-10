@@ -6,9 +6,6 @@
 // exit code. Not awaited at the top level: .NET imports this same module while the game starts, and an import waits
 // for the module's evaluation to end.
 
-// @ts-expect-error: the .NET runtime, published next to this script in _framework/ (external to the bundle)
-import { dotnet } from './_framework/dotnet.js';
-
 const status = document.getElementById('brls-status')!;
 const messages: Record<number, string> = {
     2: 'The game content is missing or damaged.',
@@ -24,6 +21,14 @@ Object.assign(globalThis, { brlsStatus, brlsScript: import.meta.url });
 
 async function run(): Promise<void> {
     try {
+        // dotnet.js names the runtime's files under a fixed name of its own, which a CDN may keep for hours (Cloudflare's
+        // browser TTL overrides no-cache on .js): a stale one pairs an old runtime with a new library. Its ETag, asked
+        // past every cache, names this build; .NET passes the query on to every file it loads, so a new build is all
+        // new addresses and an unchanged one stays cached.
+        const head = await fetch('./_framework/dotnet.js', { method: 'HEAD', cache: 'no-store' });
+        const build = encodeURIComponent(head.headers.get('etag') ?? head.headers.get('last-modified') ?? String(Date.now()));
+        // @ts-expect-error: the .NET runtime, published next to this script in _framework/ (external to the bundle)
+        const { dotnet } = await import(`./_framework/dotnet.js?build=${build}`);
         const { runMain } = await dotnet.create();
         const exit: number = await runMain();
         if (exit !== 0) brlsStatus((messages[exit] ?? 'The game stopped (code ' + exit + ').') + '\nThe browser console has the details.');

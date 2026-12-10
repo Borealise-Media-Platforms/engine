@@ -53,6 +53,13 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
   components, and DLC code is compiled in too (`content.dlcCode`). A browser cannot load assemblies the trimmer did
   not see, so there is no code loading and no hot reload. Obfuscation keeps type names for the same reason.
 - **Audio**: Web Audio (`WebAudioOutput`: an AudioWorklet asks the mixer for blocks, which render on the page's one thread, and plays from about 170 ms queued so a long frame or a GC pause does not cut the sound; sound effects start that much late. A `ScriptProcessorNode` of 4096 frames takes over where AudioWorklet is missing, as on plain http). The browser keeps it suspended until the first touch, click or key press; on iOS the silent switch mutes it. The microphone (`WebAudioCapture`, getUserMedia with the browser's echo cancellation) records on an AudioWorklet that posts ~43 ms chunks, so a busy page delays the voice instead of cutting it; without AudioWorklet a 4096-frame `ScriptProcessorNode` records.
+- **Caching**: the runtime's files carry content hashes, but `_framework/dotnet.js`, which names them, does not, and a
+  CDN may keep it for hours (Cloudflare's browser TTL overrides `no-cache` on `.js`). The script asks for its ETag past
+  every cache and imports `dotnet.js?build=<ETag>`; .NET passes that query on to every file it loads. A new build is
+  all new addresses, an unchanged one stays cached, and an old `dotnet.js` never meets a new runtime (Mono's "runtime
+  and class libraries are out of sync").
+- **Builds without SIMD**: browsers turn WebAssembly SIMD off on CPUs without SSE4.1, so the host is built with
+  `WasmEnableSIMD=false`, one build for every browser.
 
 ## The game's own site files
 
