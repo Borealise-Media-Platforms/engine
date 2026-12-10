@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 using System.Buffers.Binary;
 using System.Net;
@@ -189,9 +189,9 @@ internal sealed partial class Connection : IDisposable
 
         Flush(nowMs); // Send everything queued this tick, coalesced into as few datagrams as fit.
         Stats.Sample(nowMs);
-        // Lost too when the peer still sends but acknowledges nothing (a frozen game, a one-way link): dropping the
-        // connection lets it join again, where keeping it would only drop its reliable messages and freeze its world.
-        return nowMs - _lastReceiveMs < _timeoutMs && !_reliable.Stalled(nowMs, _timeoutMs * GalaxyConstants.StalledTimeouts);
+        // shortcut: ReliableChannel.Stalled is not checked here: dropping stalled peers timed out healthy players in rooms
+        // every 20 s (2026-12-10), find why before using it again.
+        return nowMs - _lastReceiveMs < _timeoutMs;
     }
 
     /// <summary>Decrypts and processes one payload datagram. Application messages are appended to
