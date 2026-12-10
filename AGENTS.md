@@ -2,7 +2,7 @@
 
 Instructions for AI coding agents working on Borealise.Engine. Human-facing docs start at [README.md](README.md).
 
-Borealise.Engine is a modular 2D game engine in C# / .NET 11: Vulkan 1.4 renderer (Silk.NET, VMA, shaderc), ImGui.NET editor, hybrid ECS,
+Borealise.Engine is a modular 2D game engine in C# / .NET 10: Vulkan 1.4 renderer (Silk.NET, VMA, shaderc), ImGui.NET editor, hybrid ECS,
 Box2D physics, OpenAL audio, asset pipeline with stable GUIDs, C# components with hot reload, the `.brlss` scripting
 language (own bytecode VM, missions, debugger), runtime diagnostics overlay and standalone Windows export.
 

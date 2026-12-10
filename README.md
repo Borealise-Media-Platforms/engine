@@ -6,14 +6,14 @@
 </p>
 
 <p align="center">
-  <strong>A modular 2D and 3D game engine in C#, built on Vulkan and .NET 11.</strong><br>
+  <strong>A modular 2D and 3D game engine in C#, built on Vulkan and .NET 10.</strong><br>
   Write gameplay in C# or in its own scripting language, edit it live, and ship games whose content is sealed in signed packages.
 </p>
 
 <p align="center">
   <a href="https://github.com/Borealise-Media-Platforms/engine/actions/workflows/build.yml"><img src="https://github.com/Borealise-Media-Platforms/engine/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/.NET-11-512BD4.svg" alt=".NET 11">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4.svg" alt=".NET 10">
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4.svg" alt="Windows x64">
 </p>
@@ -52,7 +52,7 @@
 
 ## Quick start
 
-You need the .NET 11 SDK (pinned in `global.json`), Windows x64, and a GPU and driver with Vulkan 1.3. The
+You need the .NET 10 SDK (pinned in `global.json`), Windows x64, and a GPU and driver with Vulkan 1.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash

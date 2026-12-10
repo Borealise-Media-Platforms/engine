@@ -7,10 +7,10 @@ Status: **Milestone 8 (2D beta)** complete. This document is the source of truth
 
 | Item | Choice | Notes |
 |---|---|---|
-| SDK | .NET 11 (`11.0.100-rc.3`, pinned in `global.json`, rolls forward to GA) | `net10.0` for every project: .NET 11's runtime refuses CPUs without SSE4.2 (x86-64-v2), .NET 10's starts on any x64 |
+| SDK | .NET 10 (`10.0.301`, pinned in `global.json`, rolls forward to newer feature bands) | `net10.0` for every project: .NET 11's runtime refuses CPUs without SSE4.2 (x86-64-v2), .NET 10's starts on any x64 |
 | Packages | Central package management (`Directory.Packages.props`) | |
 | Tests | xUnit v3 on Microsoft.Testing.Platform | Opted in via `global.json` `test.runner`; run `dotnet test` |
-| Logging | `Microsoft.Extensions.Logging.Abstractions` | Inbox in the .NET 11 shared framework: no package reference needed |
+| Logging | `Microsoft.Extensions.Logging.Abstractions` | A package on .NET 10, referenced by every project (`Directory.Build.targets`) |
 | Serialization | Newtonsoft.Json 13.0.4 | |
 | Build quality | Nullable, `TreatWarningsAsErrors`, `AnalysisMode=Recommended`, code style enforced in build | |
 
@@ -145,7 +145,6 @@ Deviations from the original proposal, and why:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| .NET 11 is a release candidate | API or tooling changes before GA | `global.json` rolls forward to GA; CI should pin once GA ships |
 | ImGui.NET (1.91.6.1) is updated infrequently | Docking API or native binary gaps | Verified at M3: docking works; DockBuilder (not wrapped) is bound via P/Invoke to cimgui. Hexa.NET.ImGui remains the fallback; all ImGui use is in the Editor exe |
 | Silk.NET 2.x vs 3.0 transition | API churn | Pinned 2.23.0; Silk types do not appear in Graphics or gameplay-facing input APIs |
 | Newtonsoft.Json static reflection caches | Confirmed at M5 to pin unloaded game code | Per-operation contract resolvers plus `ReflectionCacheCleaner` clearing Newtonsoft's internal stores on unload; tests verify collection and fail if Newtonsoft internals change |
