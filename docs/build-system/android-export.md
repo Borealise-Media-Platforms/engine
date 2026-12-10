@@ -14,7 +14,7 @@ adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 - The .NET `android` workload: `dotnet workload install android`.
 - The Android SDK and a JDK. Set `ANDROID_HOME` and `JAVA_HOME`. Without them the build looks in
   `%LOCALAPPDATA%\Android\Sdk` and `%LOCALAPPDATA%\Android\jdk`, where the workload's installer puts them:
-  `dotnet build -t:InstallAndroidDependencies -f net11.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
+  `dotnet build -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
 - The engine's sources: the build publishes `src/Engine/Borealise.Engine.GameHost.Android` (`BRLB401` without it).
 
 - A Linux build machine needs glibc 2.33 or newer: the SDK's zip tool (`libZipSharpNative`) does not load on older

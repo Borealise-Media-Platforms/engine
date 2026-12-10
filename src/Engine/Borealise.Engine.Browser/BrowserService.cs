@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -172,7 +172,7 @@ public sealed partial class BrowserService : IDisposable
         }
 
         return roots
-            .SelectMany(root => Configurations.Select(configuration => Path.Combine(root, "src", "Engine", "Borealise.Engine.Browser.Host", "bin", configuration, "net11.0-windows", "win-x64", BrowserProtocol.HostFileName)))
+            .SelectMany(root => Configurations.Select(configuration => Path.Combine(root, "src", "Engine", "Borealise.Engine.Browser.Host", "bin", configuration, "net10.0-windows", "win-x64", BrowserProtocol.HostFileName)))
             .Where(File.Exists)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .FirstOrDefault();

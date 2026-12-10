@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Editor.Services;
@@ -30,7 +30,7 @@ public sealed class ScriptReloadTests : IDisposable
         var references = string.Join("\n", EngineAssemblies.Select(n => $"""<Reference Include="{Path.Combine(AppContext.BaseDirectory, $"Borealise.Engine.{n}.dll")}" Private="false" />"""));
         File.WriteAllText(Path.Combine(_root, "Scripts", "Game.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup><TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup>
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup>
               <ItemGroup>{references}</ItemGroup>
             </Project>
             """);

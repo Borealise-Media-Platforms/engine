@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -467,7 +467,7 @@ public static class EditorPackageImporter
                 <Project Sdk="Microsoft.NET.Sdk">
                   <!-- The game's C# components. Compiled by the editor, `brls run` and `brls build`; references the engine's gameplay API only. -->
                   <PropertyGroup>
-                    <TargetFramework>net11.0</TargetFramework>
+                    <TargetFramework>net10.0</TargetFramework>
                     <Nullable>enable</Nullable>
                     <ImplicitUsings>enable</ImplicitUsings>
                   </PropertyGroup>
@@ -497,7 +497,7 @@ public static class EditorPackageImporter
                   <!-- The project's editor code (docs/editor/extensions.md): windows, Tools menu items and inspector sections.
                        Built and loaded by the editor with the game scripts; never part of a game build. -->
                   <PropertyGroup>
-                    <TargetFramework>net11.0</TargetFramework>
+                    <TargetFramework>net10.0</TargetFramework>
                     <Nullable>enable</Nullable>
                     <ImplicitUsings>enable</ImplicitUsings>
                   </PropertyGroup>

@@ -9,7 +9,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net11.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>BRLSBrowserHost</AssemblyName>
     <RootNamespace>Borealise.Engine.BrowserHosting.Host</RootNamespace>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -43,8 +43,12 @@
     published with -p:BrlsPrivateRuntime=true (see GamePackager.PublishBrowserHostAsync). As in Borealise.Engine.GameHost.
   -->
   <Target Name="BrlsPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(BrlsPrivateRuntime)' == 'true'">
+    <ItemGroup>
+      <BrlsKnownRuntime Include="@(KnownFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App' and '%(TargetFramework)' == 'net$(TargetFrameworkVersion.TrimStart(`v`))'" />
+    </ItemGroup>
     <PropertyGroup>
-      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
+      <BrlsRuntimeVersion>@(BrlsKnownRuntime->'%(LatestRuntimeFrameworkVersion)')</BrlsRuntimeVersion>
+      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BrlsRuntimeVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
       <BrlsRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</BrlsRuntimeRoot>
       <BrlsFrameworkFolder>net$(TargetFrameworkVersion.TrimStart('v'))</BrlsFrameworkFolder>
     </PropertyGroup>
@@ -52,7 +56,7 @@
     <ItemGroup>
       <BrlsFrameworkFile Include="$(BrlsRuntimePack)lib/$(BrlsFrameworkFolder)/*;$(BrlsRuntimePack)native/*" Exclude="$(BrlsRuntimePack)native/hostfxr.dll" />
     </ItemGroup>
-    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(BrlsRuntimePack)native/hostfxr.dll" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BrlsRuntimeVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(BrlsRuntimePack)native/hostfxr.dll" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BrlsRuntimeVersion)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

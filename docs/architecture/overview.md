@@ -7,7 +7,7 @@ Status: **Milestone 8 (2D beta)** complete. This document is the source of truth
 
 | Item | Choice | Notes |
 |---|---|---|
-| SDK | .NET 11 (`11.0.100-rc.3`, pinned in `global.json`, rolls forward to GA) | `net11.0` for every project |
+| SDK | .NET 11 (`11.0.100-rc.3`, pinned in `global.json`, rolls forward to GA) | `net10.0` for every project: .NET 11's runtime refuses CPUs without SSE4.2 (x86-64-v2), .NET 10's starts on any x64 |
 | Packages | Central package management (`Directory.Packages.props`) | |
 | Tests | xUnit v3 on Microsoft.Testing.Platform | Opted in via `global.json` `test.runner`; run `dotnet test` |
 | Logging | `Microsoft.Extensions.Logging.Abstractions` | Inbox in the .NET 11 shared framework: no package reference needed |

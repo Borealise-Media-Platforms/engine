@@ -34,4 +34,9 @@
             Condition="'$(MSBuildProjectName)' == 'Borealise.Engine.Core'" />
     </ItemGroup>
   </Target>
+  <!-- .NET 10 (the runtime older CPUs, without SSE4.2, still start) ships logging as a package, not in the framework;
+       projects on ASP.NET Core already have it (NU1510). -->
+  <ItemGroup Condition="'$(BrlsVersioningToolBuild)' != 'true'">
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" NoWarn="NU1510" />
+  </ItemGroup>
 </Project>

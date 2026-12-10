@@ -75,7 +75,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $info = Get-Content src/Editor/Borealise.Engine.Editor/bin/Release/net11.0/Borealise.Engine.version.json -Raw | ConvertFrom-Json
+          $info = Get-Content src/Editor/Borealise.Engine.Editor/bin/Release/net10.0/Borealise.Engine.version.json -Raw | ConvertFrom-Json
           "version=$($info.version)" >> $env:GITHUB_OUTPUT
           Write-Host "Borealise.Engine $($info.informationalVersion), build $($info.buildId)"
 

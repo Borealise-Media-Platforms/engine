@@ -67,7 +67,7 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Va
 <Project>
   <!-- An installed Borealise.Engine $($info.version): the game host builds from the engine's packages in Packages/. -->
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using Borealise.Engine.Mathematics;
 
@@ -320,7 +320,7 @@ public class MixingAudioDevice : IAudioDevice
     /// <summary>Mixes the next frames into <paramref name="stereo"/> (interleaved, overwritten). The output's thread.</summary>
     public void Render(Span<float> stereo)
     {
-        if (!System.Runtime.CompilerServices.RuntimeFeature.IsMultithreadingSupported)
+        if (OperatingSystem.IsBrowser())
         {
             PumpStreams(ref _pumpBlock);
         }
@@ -405,7 +405,7 @@ public class MixingAudioDevice : IAudioDevice
     private ClipStream StartStream(ClipStream stream)
     {
         _clipStreams.Add(stream); // under the lock (from ClipVoice.Play)
-        if (_streamer is null && System.Runtime.CompilerServices.RuntimeFeature.IsMultithreadingSupported)
+        if (_streamer is null && !OperatingSystem.IsBrowser())
         {
             _streamer = new Thread(StreamLoop) { IsBackground = true, Name = "BRLS audio streaming", Priority = ThreadPriority.AboveNormal };
             _streamer.Start();

@@ -87,8 +87,13 @@
   <!-- Private runtime in the layout of a .NET install (host/fxr + shared/Microsoft.NETCore.App), as hostfxr requires.
        The SDK restores the runtime pack for every RuntimeIdentifiers entry. -->
   <Target Name="BrlsPublishPrivateRuntime" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishAot)' != 'true'">
+    <!-- The runtime pack restored for the target framework (its latest patch), not the SDK's own (BundledNETCoreAppPackageVersion). -->
+    <ItemGroup>
+      <BrlsKnownRuntime Include="@(KnownFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App' and '%(TargetFramework)' == 'net$(TargetFrameworkVersion.TrimStart(`v`))'" />
+    </ItemGroup>
     <PropertyGroup>
-      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
+      <BrlsRuntimeVersion>@(BrlsKnownRuntime->'%(LatestRuntimeFrameworkVersion)')</BrlsRuntimeVersion>
+      <BrlsRuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.$(RuntimeIdentifier.ToLowerInvariant())/$(BrlsRuntimeVersion)/runtimes/$(RuntimeIdentifier)/</BrlsRuntimePack>
       <BrlsRuntimeRoot>$(PublishDir)$(AppHostRelativeDotNet)/</BrlsRuntimeRoot>
       <BrlsHostFxr Condition="$(RuntimeIdentifier.StartsWith('win'))">hostfxr.dll</BrlsHostFxr>
       <BrlsHostFxr Condition="!$(RuntimeIdentifier.StartsWith('win'))">libhostfxr.so</BrlsHostFxr>
@@ -97,8 +102,8 @@
     <ItemGroup>
       <BrlsFrameworkFile Include="$(BrlsRuntimePack)lib/$(TargetFramework)/*;$(BrlsRuntimePack)native/*" Exclude="$(BrlsRuntimePack)native/$(BrlsHostFxr)" />
     </ItemGroup>
-    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(BrlsRuntimePack)native/$(BrlsHostFxr)" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BundledNETCoreAppPackageVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BrlsFrameworkFile)" DestinationFolder="$(BrlsRuntimeRoot)shared/Microsoft.NETCore.App/$(BrlsRuntimeVersion)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(BrlsRuntimePack)native/$(BrlsHostFxr)" DestinationFolder="$(BrlsRuntimeRoot)host/fxr/$(BrlsRuntimeVersion)" SkipUnchangedFiles="true" />
   </Target>
   <Import Project="Sentry.props" />
 </Project>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Text;
 using Borealise.Engine.Modules;
@@ -135,8 +135,9 @@ public static class ModuleBootstrap
         if (aot is { NativeAot: true })
         {
             // NativeAOT: one native executable, no .NET runtime. The AOT analysis warnings (reflection over rooted
-            // assemblies) are reported by the build, not errors of this host.
-            text.Append("  <PropertyGroup>\n    <PublishAot>true</PublishAot>\n    <DefineConstants>$(DefineConstants);BRLS_AOT</DefineConstants>\n")
+            // assemblies) are reported by the build, not errors of this host. Self-contained: .NET 10 does not trim a
+            // framework-dependent app (NETSDK1102), which the host is for JIT games.
+            text.Append("  <PropertyGroup>\n    <PublishAot>true</PublishAot>\n    <SelfContained>true</SelfContained>\n    <DefineConstants>$(DefineConstants);BRLS_AOT</DefineConstants>\n")
                 .Append("    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n  </PropertyGroup>\n");
         }
         else if (aot is not null)

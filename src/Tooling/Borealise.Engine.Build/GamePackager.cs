@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-10.
 
 using System.Globalization;
 using System.Reflection;
@@ -173,7 +173,7 @@ public static class GamePackager
             "publish", EngineLocation.CrashHandlerProject(engineRoot),
             "-c", profile.Configuration,
             "-r", profile.Target,
-            "--self-contained", "false",
+            "--self-contained", aot ? "true" : "false", // .NET 10 does not trim (AOT) a framework-dependent app: NETSDK1102
             "-o", output,
             "--artifacts-path", Path.Combine(workDirectory, "artifacts-crash-handler"),
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign",
