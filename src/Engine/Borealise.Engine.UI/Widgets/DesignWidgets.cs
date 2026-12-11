@@ -173,7 +173,7 @@ public sealed class Dialog : UIElement
         Focusable = true;
         Layout = LayoutMode.Column;
         Gap = _tokens.Space4;
-        Width = 420f;
+        MinWidth = 420f; // as wide as its body asks, so a wide body (a search with results) never sticks out of the card
         MaxWidth = 560f;
         Anchor = Pivot = new Vector2(0.5f, 0.5f);
         _scrim = new UIElement

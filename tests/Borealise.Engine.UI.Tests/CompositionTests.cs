@@ -391,6 +391,18 @@ public sealed class CompositionTests
     }
 
     [Fact]
+    public void Dialog_GrowsToAWideBody_AndKeepsItInside()
+    {
+        using var ui = new UIHarness();
+        ui.Context.UseDesign();
+        var body = V.Column(V.Row(V.TextField(Signal.Create(""), "Search for a track...").Grow().MinWidth(0), V.Button("Go")).FillWidth()).MinWidth(480).FillWidth();
+        var dialog = Dialog.Open(ui.Context, "Add tracks", body, true, V.Button("Done"));
+        ui.Frame();
+        Assert.InRange(dialog.Bounds.Width, 480f, 560f);
+        Assert.True(body.Bounds.X + body.Bounds.Width <= dialog.Bounds.X + dialog.Bounds.Width && body.Bounds.X >= dialog.Bounds.X, $"{body.Bounds} sticks out of {dialog.Bounds}");
+    }
+
+    [Fact]
     public void LoadingButton_RefusesClicks()
     {
         using var ui = new UIHarness();
