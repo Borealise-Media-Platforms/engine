@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 using System.Reflection;
 using Borealise.Engine.Serialization;
@@ -26,6 +26,16 @@ internal sealed class ComponentContractResolver : DefaultContractResolver
     }
 
     public static bool IsReferenceType(Type type) => type == typeof(GameObject) || typeof(Component).IsAssignableFrom(type);
+
+    // Newtonsoft asks TypeDescriptor.GetConverter about every type it has no contract for, and on .NET 10 TypeDescriptor
+    // caches the type for good (TypeDescriptor.Refresh does not drop it), so a game code generation could never unload.
+    // Game code's own classes and structs become object contracts directly; enums and collections take the usual path,
+    // which decides them before asking TypeDescriptor.
+    // shortcut: a TypeConverter on a game code type is not used, add one by hand here if a game ever needs it.
+    protected override JsonContract CreateContract(Type objectType) =>
+        objectType.Assembly.IsCollectible && !objectType.IsEnum && !typeof(System.Collections.IEnumerable).IsAssignableFrom(objectType)
+            ? CreateObjectContract(objectType)
+            : base.CreateContract(objectType);
 
     protected override List<MemberInfo> GetSerializableMembers(Type objectType) =>
         typeof(Component).IsAssignableFrom(objectType)
