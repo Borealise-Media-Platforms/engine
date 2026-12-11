@@ -92,10 +92,11 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "NuGet.config") -Value @"
 
 # Executables that games ship as they are (GamePackager copies them into each game).
 $crashHandler = Join-Path $root "src/Engine/Borealise.Engine.CrashHandler/Borealise.Engine.CrashHandler.csproj"
-$common = @("-c", $configuration, "-r", "win-x64", "--self-contained", "false", "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:BrlsVersionSession=$session")
-Invoke-Dotnet publish $crashHandler @common -o (Join-Path $engine "CrashHandler/jit") --artifacts-path (Join-Path $work "crash-jit")
-Invoke-Dotnet publish $crashHandler @common -o (Join-Path $engine "CrashHandler/aot") --artifacts-path (Join-Path $work "crash-aot") "-p:PublishAot=true" "-p:TreatWarningsAsErrors=false"
-Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:BrlsPrivateRuntime=true"
+$common = @("-c", $configuration, "-r", "win-x64", "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:BrlsVersionSession=$session")
+Invoke-Dotnet publish $crashHandler @common --self-contained false -o (Join-Path $engine "CrashHandler/jit") --artifacts-path (Join-Path $work "crash-jit")
+# .NET 10 does not trim (AOT) a framework-dependent app: NETSDK1102.
+Invoke-Dotnet publish $crashHandler @common --self-contained true -o (Join-Path $engine "CrashHandler/aot") --artifacts-path (Join-Path $work "crash-aot") "-p:PublishAot=true" "-p:TreatWarningsAsErrors=false"
+Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common --self-contained false -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:BrlsPrivateRuntime=true"
 Get-ChildItem -Path (Join-Path $engine "CrashHandler"), (Join-Path $engine "BrowserHost") -Recurse -Filter *.pdb | Remove-Item -Force
 
 Copy-Item -Recurse (Join-Path $root "templates") (Join-Path $stage "templates")
