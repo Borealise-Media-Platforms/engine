@@ -1,11 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 using Borealise.Engine.Core.Diagnostics;
 
 namespace Borealise.Engine.Core.Tests;
 
+/// <summary>Runs alone: <see cref="Profiler.Detail"/> is one static for every thread, and a test that changes it must not
+/// meet another one sampling.</summary>
+[CollectionDefinition(nameof(ProfilerTests), DisableParallelization = true)]
+public sealed class ProfilerTestsRunAlone;
+
+[Collection(nameof(ProfilerTests))]
 public sealed class ProfilerTests : IDisposable
 {
     private readonly FrameProfiler? _previous = Profiler.Current;
