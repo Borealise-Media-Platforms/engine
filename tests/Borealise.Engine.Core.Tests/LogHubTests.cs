@@ -24,6 +24,20 @@ public sealed partial class LogHubTests
     }
 
     [Fact]
+    public void Recent_KeepsWhatTheHubLetThrough()
+    {
+        var hub = new LogHub(new LogLevels { Default = LogLevel.Information }).AddSink(GameLog.Recent); // not disposed: that would end Recent's subscribers
+        using var factory = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Trace).AddProvider(hub));
+        var logger = factory.CreateLogger("RecentTest");
+        var marker = Guid.NewGuid().ToString();
+        logger.LogDebug("hidden {Marker}", marker);
+        logger.LogWarning("shown {Marker}", marker);
+
+        var mine = GameLog.Recent.Snapshot().Where(e => e.Message.Contains(marker, StringComparison.Ordinal)).ToList();
+        Assert.Equal(LogLevel.Warning, Assert.Single(mine).Level);
+    }
+
+    [Fact]
     public void Levels_LongestMatchingNameWins()
     {
         var levels = new LogLevels { Default = LogLevel.Warning };

@@ -24,7 +24,7 @@ if (Borealise.Engine.CrashReporting.CrashReporter.Run(args, new("Borealise.Engin
 }
 
 var logs = new InMemoryLoggerProvider(capacity: 5000);
-using var logHub = new LogHub().AddSink(logs).AddSink(new ConsoleLogSink());
+using var logHub = new LogHub().AddSink(logs).AddSink(new ConsoleLogSink()).AddSink(GameLog.Recent); // Recent: the game's own console in Play Mode
 using var editorLogSink = FileLogSink.TryCreate(editorLog, out _); // a second editor keeps logging to its console only
 if (editorLogSink is not null)
 {

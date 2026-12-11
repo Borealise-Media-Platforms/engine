@@ -42,6 +42,7 @@ internal static class GameStartup
 
         using var loggerFactory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(hub));
         GameLog.Factory = loggerFactory;
+        hub.AddSink(GameLog.Recent);
         var logger = loggerFactory.CreateLogger("Game");
         if (fileLogError is not null)
         {

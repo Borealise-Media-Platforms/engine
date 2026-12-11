@@ -76,6 +76,7 @@ Engine code keeps using source-generated `[LoggerMessage]` methods for structure
 - `ConsoleLogSink` writes colored output to the console.
 - `FileLogSink` writes `Logs/game.log` in exported games. On a write error it reports once to stderr and stops writing; it never crashes the game.
 - `InMemoryLoggerProvider` keeps a ring buffer behind the editor Console. Hover a line there to see the namespace, logger, file and line, and the exception.
+- `GameLog.Recent` is a ring buffer of the last 1000 messages that every host (game, browser, editor) adds to its hub, so a game can show its own log, such as an in-game console. Its `EntryAdded` runs on the thread that logged.
 
 A custom sink implements `Write(LogEntry)`. `LogEntry.Source` holds the call site. Sinks are called on the thread that logged, so they must be thread-safe and fast.
 

@@ -28,6 +28,12 @@ public sealed class GameLog
     /// <summary>Set by the host (editor, game, player) at startup. Until then messages go nowhere.</summary>
     public static ILoggerFactory Factory { get; set; } = NullLoggerFactory.Instance;
 
+    /// <summary>
+    /// The latest messages, for a game's own console. Hosts add it to their <see cref="LogHub"/>, which filters the
+    /// levels; <see cref="InMemoryLoggerProvider.EntryAdded"/> runs on the logging thread.
+    /// </summary>
+    public static InMemoryLoggerProvider Recent { get; } = new(capacity: 1000, minimumLevel: LogLevel.Trace);
+
     public string Name { get; }
 
     /// <summary>The class this logger belongs to, if created for one.</summary>
