@@ -433,8 +433,52 @@ public sealed class InteractionTests
 
         var tip = Assert.IsType<Tooltip>(Assert.Single(ui.Context.Overlay.Children));
         Assert.Equal("Opens the settings", tip.Text);
+        Assert.True(tip.Below, "no room above a button at the top: below it");
+        Assert.True(tip.Bounds.Y >= button.Bounds.Y + button.Bounds.Height, $"{tip.Bounds} covers {button.Bounds}");
+        Assert.Equal(button.Bounds.Center.X, tip.Bounds.X + tip.ArrowX, 1f); // the arrow points at the button's middle
+        Assert.Equal(1f, tip.Opacity ?? 1f, 0.01f); // faded in
         ui.Move(new Vector2(600, 500));
+        for (var i = 0; i < 20; i++)
+        {
+            ui.Frame();
+        }
+
+        Assert.Empty(ui.Context.Overlay.Children); // faded out, then removed
+    }
+
+    [Fact]
+    public void Tooltip_SitsAboveWhenThereIsRoom_AndNeverOnTouch()
+    {
+        using var ui = new UIHarness();
+        var button = ui.Context.Root.AddChild(new Button { Text = "?", Tooltip = "Mute", Left = 380, Top = 300, Width = 40, Height = 40 });
+        ui.Frame();
+        ui.Move(button.Bounds.Center);
+        for (var i = 0; i < 40; i++)
+        {
+            ui.Frame();
+        }
+
+        var tip = Assert.IsType<Tooltip>(Assert.Single(ui.Context.Overlay.Children));
+        Assert.False(tip.Below);
+        Assert.True(tip.Bounds.Y + tip.Bounds.Height <= button.Bounds.Y);
+
+        ui.Click(button); // a click closes it until the pointer leaves
+        for (var i = 0; i < 60; i++)
+        {
+            ui.Frame();
+        }
+
         Assert.Empty(ui.Context.Overlay.Children);
+
+        ui.Move(new Vector2(700, 550));
+        ui.Input.PointerIsTouch = true;
+        ui.Move(button.Bounds.Center);
+        for (var i = 0; i < 60; i++)
+        {
+            ui.Frame();
+        }
+
+        Assert.Empty(ui.Context.Overlay.Children); // a tap's leftover hover shows nothing
     }
 
     [Fact]

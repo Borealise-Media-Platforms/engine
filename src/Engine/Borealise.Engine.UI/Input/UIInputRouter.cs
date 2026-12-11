@@ -41,6 +41,7 @@ internal sealed class UIInputRouter(UIContext context)
     private float _sinceClick = float.MaxValue;
     private float _hoverTime;
     private Tooltip? _tooltip;
+    private bool _tooltipDismissed; // pressing the element closes its tooltip until the pointer leaves it
     private bool _pointerAvailable;
     private (bool Shift, bool Control, bool Alt) _modifiers;
 
@@ -61,7 +62,7 @@ internal sealed class UIInputRouter(UIContext context)
             Route(focused, new TextInputEventArgs { Text = text }, (e, a) => e.OnTextInput(a));
         }
 
-        UpdateTooltip(pointer, dt);
+        UpdateTooltip(dt, input.PointerIsTouch);
         context.WantsMouse = _pointerAvailable && (context.Pressed is not null || context.Hovered is not null);
     }
 
@@ -73,7 +74,7 @@ internal sealed class UIInputRouter(UIContext context)
         {
             var previous = context.Hovered;
             context.Hovered = hit;
-            _hoverTime = 0f;
+            (_hoverTime, _tooltipDismissed) = (0f, false);
             previous?.OnPointerExit(args.For(previous));
             hit?.OnPointerEnter(args.For(hit));
             context.MarkVisualDirty();
@@ -221,21 +222,36 @@ internal sealed class UIInputRouter(UIContext context)
         context.FocusVisible = true;
     }
 
-    private void UpdateTooltip(Vector2 pointer, float dt)
+    // A finger leaves its "hover" where it tapped, so touch input never shows tooltips (they would stay up).
+    private void UpdateTooltip(float dt, bool touch)
     {
         _hoverTime += dt;
-        var text = context.Hovered?.Tooltip;
-        var show = text is not null && context.Pressed is null && _hoverTime >= context.TooltipDelay;
-        if (show && (_tooltip is null || _tooltip.Text != text))
+        _tooltipDismissed |= context.Pressed is not null;
+        var anchor = context.Hovered;
+        var text = anchor?.Tooltip;
+        var show = text is not null && !touch && !_tooltipDismissed && _hoverTime >= context.TooltipDelay;
+        if (_tooltip is not null && (!show || _tooltip.Text != text))
         {
-            _tooltip?.RemoveFromParent();
-            _tooltip = context.Overlay.AddChild(new Tooltip { Text = text!, Left = pointer.X + 14f, Top = pointer.Y + 18f, ZIndex = int.MaxValue });
-        }
-        else if (!show && _tooltip is not null)
-        {
-            _tooltip.RemoveFromParent();
+            HideTooltip(_tooltip);
             _tooltip = null;
         }
+
+        if (show && _tooltip is null)
+        {
+            var tooltip = _tooltip = context.Overlay.AddChild(new Tooltip { Text = text!, ZIndex = int.MaxValue });
+            tooltip.Place(anchor!.Bounds, context.Size);
+            (tooltip.Opacity, tooltip.Translate) = (0f, new Vector2(0f, tooltip.Below ? -TooltipSlide : TooltipSlide));
+            tooltip.AnimateOpacity(1f, TooltipIn).AnimateTranslate(Vector2.Zero, TooltipIn);
+        }
+    }
+
+    private const float TooltipSlide = 4f;
+    private static readonly Motion TooltipIn = Motion.Tween(0.14f), TooltipOut = Motion.Tween(0.1f);
+
+    private static void HideTooltip(Tooltip tooltip)
+    {
+        tooltip.AnimateOpacity(0f, TooltipOut).AnimateTranslate(new Vector2(0f, tooltip.Below ? -TooltipSlide : TooltipSlide), TooltipOut);
+        tooltip.After(0.1f, tooltip.RemoveFromParent);
     }
 
     private static UIElement? FocusableAncestor(UIElement? element)

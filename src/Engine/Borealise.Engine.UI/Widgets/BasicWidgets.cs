@@ -145,12 +145,6 @@ public class Separator : UIElement
         Parent?.Layout == LayoutMode.Row ? new Vector2(1f, 0f) : new Vector2(0f, 1f);
 }
 
-/// <summary>The popup the context shows for <see cref="UIElement.Tooltip"/>; can also be placed manually.</summary>
-public sealed class Tooltip : Label
-{
-    public Tooltip() => HitTestVisible = false;
-}
-
 /// <summary>A horizontal bar showing <see cref="Value"/> between <see cref="Minimum"/> and <see cref="Maximum"/>, or an animated indeterminate bar.</summary>
 public class ProgressBar : UIElement
 {
