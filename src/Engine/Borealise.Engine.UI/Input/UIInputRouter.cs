@@ -10,7 +10,8 @@ namespace Borealise.Engine.UI;
 /// <summary>
 /// Turns one frame of <see cref="InputView"/> into UI events:
 /// <list type="bullet">
-/// <item><b>Pointer.</b> Hover enter and exit. A press captures the pointer until release. A click needs press and
+/// <item><b>Pointer.</b> Hover enter and exit. A press captures the pointer until release. A finger dragged more than
+/// <c>SwipeSlop</c> over a <see cref="ScrollView"/> that can move that way scrolls it instead, and does not click. A click needs press and
 /// release on the same element; a second click within 0.4 s is a double click. The wheel bubbles from the hovered
 /// element.</item>
 /// <item><b>Keys.</b> Sent to the focused element and bubbled to its ancestors. Held editing keys repeat after 0.45 s,
@@ -25,6 +26,7 @@ internal sealed class UIInputRouter(UIContext context)
     private const float RepeatDelay = 0.45f;
     private const float RepeatInterval = 1f / 30f;
     private const float DoubleClickSeconds = 0.4f;
+    private const float SwipeSlop = 10f; // logical pixels a finger may wander and still tap
     private static readonly Key[] RoutedKeys =
     [
         Key.Tab, Key.Enter, Key.Space, Key.Escape, Key.Backspace, Key.Delete, Key.Left, Key.Right, Key.Up, Key.Down,
@@ -34,6 +36,8 @@ internal sealed class UIInputRouter(UIContext context)
     private static readonly Key[] RepeatingKeys = [Key.Backspace, Key.Delete, Key.Left, Key.Right, Key.Up, Key.Down, Key.PageUp, Key.PageDown, Key.Enter];
 
     private Vector2 _lastPointer = new(float.NaN, float.NaN);
+    private Vector2 _pressedAt;
+    private ScrollView? _swiped;
     private Key _held;
     private float _heldTime;
     private float _nextRepeat;
@@ -81,6 +85,11 @@ internal sealed class UIInputRouter(UIContext context)
             context.MarkVisualDirty();
         }
 
+        if (input.PointerIsTouch && input.IsMouseButtonDown(MouseButton.Left))
+        {
+            Swipe(pointer);
+        }
+
         if (context.Pressed is { } captured && pointer != _lastPointer && input.IsMouseButtonDown(MouseButton.Left))
         {
             captured.OnPointerDrag(Pointer(pointer, MouseButton.Left).For(captured));
@@ -97,7 +106,7 @@ internal sealed class UIInputRouter(UIContext context)
         if (_pointerAvailable && input.WasMouseButtonPressed(MouseButton.Left))
         {
             var target = hit is not null && hit.IsEnabledInHierarchy ? hit : null;
-            context.Pressed = target;
+            (context.Pressed, _pressedAt, _swiped) = (target, pointer, null);
             context.SetFocus(FocusableAncestor(target));
             context.FocusVisible = false;
             if (target is not null)
@@ -123,6 +132,32 @@ internal sealed class UIInputRouter(UIContext context)
             }
 
             context.MarkVisualDirty();
+        }
+    }
+
+    /// <summary>Drag-to-scroll for touch: past the slop the press is let go (no click) and the finger moves the view.</summary>
+    private void Swipe(Vector2 pointer)
+    {
+        if (_swiped is null && context.Pressed is { TakesDrag: false } pressed && Vector2.Distance(pointer, _pressedAt) > SwipeSlop)
+        {
+            var moved = pointer - _pressedAt;
+            var sideways = MathF.Abs(moved.X) > MathF.Abs(moved.Y);
+            for (var e = (UIElement?)pressed; e is not null; e = e.Parent)
+            {
+                if (e is ScrollView view && view.Horizontal == sideways && view.MaxOffset > 0f)
+                {
+                    (_swiped, context.Pressed) = (view, null);
+                    pressed.OnPointerUp(Pointer(pointer, MouseButton.Left).For(pressed));
+                    context.MarkVisualDirty();
+                    break;
+                }
+            }
+        }
+
+        if (_swiped is { } scrolled)
+        {
+            var step = _lastPointer - pointer;
+            scrolled.ScrollOffset += scrolled.Horizontal ? step.X : step.Y;
         }
     }
 

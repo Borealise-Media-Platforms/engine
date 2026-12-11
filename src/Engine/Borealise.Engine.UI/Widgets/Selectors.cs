@@ -62,6 +62,8 @@ public class Slider : UIElement
         e.Handled = true;
     }
 
+    protected internal override bool TakesDrag => true;
+
     protected internal override void OnPointerDrag(PointerEventArgs e) => SetFromPointer(e.Position);
 
     protected internal override void OnKeyDown(KeyEventArgs e)
@@ -287,6 +289,8 @@ public class ScrollView : UIElement
             e.Handled = true;
         }
     }
+
+    protected internal override bool TakesDrag => _draggingBar;
 
     protected internal override void OnPointerDrag(PointerEventArgs e)
     {

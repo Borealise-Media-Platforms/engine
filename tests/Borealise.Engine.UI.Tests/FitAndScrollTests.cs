@@ -41,6 +41,32 @@ public sealed class FitAndScrollTests
         Assert.Equal(100f, offset); // snaps once it is close
     }
 
+    [Theory]
+    [InlineData(true, 60f, 0)] // a finger scrolls and does not click
+    [InlineData(false, 0f, 1)] // a mouse drag only moves the pointer
+    public void Swipe_ScrollsTheViewUnderAFinger(bool touch, float scrolled, int clicks)
+    {
+        using var ui = new UIHarness(400, 200);
+        var view = ui.Context.Root.AddChild(new ScrollView { Width = 200, Height = 100 });
+        var clicked = 0;
+        var row = view.Content.AddChild(new UIElement { Width = 100, Height = 400, HitTestVisible = true });
+        row.PointerClicked += (_, _) => clicked++;
+        ui.Frame();
+        ui.Input.PointerIsTouch = touch;
+        ui.Input.SetMousePosition(new(50, 80));
+        ui.Input.SetMouseButton(MouseButton.Left, true);
+        ui.Frame();
+        ui.Input.BeginFrame();
+        ui.Input.SetMousePosition(new(50, 20));
+        ui.Frame();
+        ui.Input.BeginFrame();
+        ui.Input.SetMouseButton(MouseButton.Left, false);
+        ui.Frame();
+
+        Assert.Equal(scrolled, view.ScrollOffset, 1);
+        Assert.Equal(clicks, clicked);
+    }
+
     [Fact]
     public void Marquee_RestsGlidesRestsAndReturns_AndStaysStillWhenItFits()
     {

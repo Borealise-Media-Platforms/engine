@@ -102,6 +102,8 @@ public abstract class TextInputBase : UIElement
         e.Handled = true;
     }
 
+    protected internal override bool TakesDrag => true;
+
     protected internal override void OnPointerDrag(PointerEventArgs e)
     {
         Editor.SetCaret(IndexAt(e.Position), extendSelection: true);

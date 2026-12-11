@@ -106,6 +106,9 @@ public partial class UIElement
         }
     }
 
+    /// <summary>A drag on this element is its own (a slider, selecting text): a finger on it does not scroll the view around it.</summary>
+    protected internal virtual bool TakesDrag => false;
+
     /// <summary>Pointer moved while this element holds the pointer capture (dragging after a press on it).</summary>
     protected internal virtual void OnPointerDrag(PointerEventArgs e)
     {
