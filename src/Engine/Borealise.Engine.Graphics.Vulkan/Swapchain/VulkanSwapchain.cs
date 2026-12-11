@@ -14,8 +14,9 @@ namespace Borealise.Engine.Graphics.Vulkan.Swapchain;
 
 /// <summary>
 /// The window's swapchain. Format: B8G8R8A8 or R8G8B8A8 UNORM in sRGB-nonlinear color space (values are written as is,
-/// like GL's default framebuffer). Present mode: FIFO with VSync (always supported), otherwise MAILBOX, then IMMEDIATE,
-/// then FIFO, whichever the surface offers first. Each image has its own render-finished semaphore.
+/// like GL's default framebuffer). Present mode: FIFO (always supported); without VSync IMMEDIATE when the surface offers
+/// it. Never MAILBOX: it renders frames only to throw them away, burning power for no visible gain. Each image has its
+/// own render-finished semaphore.
 /// </summary>
 internal sealed unsafe partial class VulkanSwapchain : IDisposable
 {
@@ -159,15 +160,9 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
 
     internal static PresentModeKHR ChoosePresentMode(IReadOnlyList<PresentModeKHR> modes, bool vsync)
     {
-        if (!vsync)
+        if (!vsync && modes.Contains(PresentModeKHR.ImmediateKhr))
         {
-            foreach (var preferred in (ReadOnlySpan<PresentModeKHR>)[PresentModeKHR.MailboxKhr, PresentModeKHR.ImmediateKhr])
-            {
-                if (modes.Contains(preferred))
-                {
-                    return preferred;
-                }
-            }
+            return PresentModeKHR.ImmediateKhr;
         }
 
         return PresentModeKHR.FifoKhr; // the only mode every implementation must support

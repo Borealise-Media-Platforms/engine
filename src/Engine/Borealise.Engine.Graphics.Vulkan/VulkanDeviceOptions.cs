@@ -6,7 +6,7 @@ namespace Borealise.Engine.Graphics.Vulkan;
 
 public sealed record VulkanDeviceOptions
 {
-    /// <summary>Presents with FIFO (wait for vertical blank). Off: MAILBOX or IMMEDIATE when the surface offers them.</summary>
+    /// <summary>Presents with FIFO (wait for vertical blank). Off: IMMEDIATE when the surface offers it, otherwise FIFO.</summary>
     public bool VSync { get; init; } = true;
 
     /// <summary>

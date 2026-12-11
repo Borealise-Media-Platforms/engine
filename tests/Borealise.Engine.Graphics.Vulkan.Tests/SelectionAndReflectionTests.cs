@@ -64,7 +64,8 @@ public class SelectionAndReflectionTests
 
         PresentModeKHR[] all = [PresentModeKHR.FifoKhr, PresentModeKHR.ImmediateKhr, PresentModeKHR.MailboxKhr];
         Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode(all, vsync: true));
-        Assert.Equal(PresentModeKHR.MailboxKhr, VulkanSwapchain.ChoosePresentMode(all, vsync: false));
+        Assert.Equal(PresentModeKHR.ImmediateKhr, VulkanSwapchain.ChoosePresentMode(all, vsync: false)); // never MAILBOX
+        Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.MailboxKhr], vsync: false));
         Assert.Equal(PresentModeKHR.ImmediateKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.ImmediateKhr], vsync: false));
         Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr], vsync: false));
     }
