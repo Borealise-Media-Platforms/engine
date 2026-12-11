@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
 using Borealise.Engine.Core.Logging;
 using Borealise.Engine.GameAssemblies;
+using Borealise.Engine.Graphics.OpenGL;
 using Borealise.Engine.Graphics.Vulkan;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Platform;
@@ -79,10 +80,20 @@ internal static class GameStartup
         using (content)
         {
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.ScriptingBackend, package.Target);
+            if (createWindow is null && UseOpenGL(logger))
+            {
+                createWindow = options => new GameWindow(options with { OpenGL = true });
+            }
+
             return await GameApplication.RunAsync(
                 args,
                 (window, log) =>
                 {
+                    if (window is GameWindow { GLContext: { } context })
+                    {
+                        return OpenGLGraphicsDevice.Create(context, window.FramebufferWidth, window.FramebufferHeight);
+                    }
+
                     var device = VulkanGraphicsDevice.Create(surfaceOf(window), window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication(package.Name, window.Options.VSync, window.Options.GraphicsValidation) with { PrecompiledShaders = content.TryRead });
                     deviceCreated?.Invoke(device);
                     return device;
@@ -94,6 +105,28 @@ internal static class GameStartup
                 tools,
                 createWindow: createWindow).ConfigureAwait(true); // a desktop window runs its loop inside, so this completes synchronously
         }
+    }
+
+    /// <summary>
+    /// A desktop renders with Vulkan on a real GPU; without one (old GPUs, Vulkan below 1.3, only a CPU implementation)
+    /// it falls back to OpenGL 3.3 rather than draw on the processor. BRLS_GRAPHICS=opengl or vulkan overrides the choice.
+    /// </summary>
+    private static bool UseOpenGL(ILogger logger)
+    {
+        var forced = Environment.GetEnvironmentVariable("BRLS_GRAPHICS")?.ToUpperInvariant();
+        if (forced is "OPENGL" or "VULKAN")
+        {
+            HostLog.GraphicsForced(logger, forced);
+            return forced == "OPENGL";
+        }
+
+        if (VulkanSupport.HardwareGpu(logger) is not null)
+        {
+            return false;
+        }
+
+        HostLog.OpenGLFallback(logger);
+        return true;
     }
 
     private static string? Metadata(Assembly host, string key) =>
@@ -205,6 +238,12 @@ internal static partial class HostLog
 
     [LoggerMessage(EventId = 7006, Level = LogLevel.Error, Message = "{Dlc} names '{File}' as its code, which is not an assembly file name; its code is not loaded")]
     public static partial void DlcCodeRejected(ILogger logger, string dlc, string file);
+
+    [LoggerMessage(EventId = 7007, Level = LogLevel.Information, Message = "Graphics backend set by BRLS_GRAPHICS: {Backend}")]
+    public static partial void GraphicsForced(ILogger logger, string backend);
+
+    [LoggerMessage(EventId = 7008, Level = LogLevel.Warning, Message = "No GPU meets the Vulkan 1.3 requirements (or only a CPU implementation does); rendering with OpenGL 3.3")]
+    public static partial void OpenGLFallback(ILogger logger);
 
     [LoggerMessage(EventId = 7003, Message = "{Diagnostic}")]
     public static partial void Diagnostic(ILogger logger, LogLevel level, object diagnostic);

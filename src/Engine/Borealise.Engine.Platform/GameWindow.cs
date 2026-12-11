@@ -47,6 +47,9 @@ public sealed record GameWindowOptions
     /// <summary>Starts hidden; for automated runs that only read back pixels.</summary>
     public bool Hidden { get; init; }
 
+    /// <summary>Creates an OpenGL 3.3 core context instead of leaving the window to Vulkan (the fallback device, <see cref="GameWindow.GLContext"/>).</summary>
+    public bool OpenGL { get; init; }
+
     public float FixedTimestep { get; init; } = 1f / 60f;
 }
 
@@ -101,7 +104,8 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             WindowBorder = options.Mode is WindowMode.Borderless or WindowMode.BorderlessFullscreen ? WindowBorder.Hidden : options.Resizable ? WindowBorder.Resizable : WindowBorder.Fixed,
             TopMost = options.TopMost,
             IsVisible = !options.Hidden,
-            API = GraphicsAPI.DefaultVulkan, // no GL context; VSync is the graphics device's present mode
+            // Vulkan: no GL context, VSync is the graphics device's present mode. GL: the context's swap interval.
+            API = options.OpenGL ? new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.ForwardCompatible, new APIVersion(3, 3)) : GraphicsAPI.DefaultVulkan,
             ShouldSwapAutomatically = false,
             IsEventDriven = false,
         };
@@ -124,6 +128,9 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     /// <see cref="IGameLoop.Load"/>; null when GLFW finds no Vulkan loader (the graphics device reports that).
     /// </summary>
     public IVkSurface? VulkanSurface => _window.VkSurface;
+
+    /// <summary>The OpenGL context when <see cref="GameWindowOptions.OpenGL"/> asked for one; available from <see cref="IGameLoop.Load"/>.</summary>
+    public IGLContext? GLContext => _window.GLContext;
 
     /// <summary>The system clipboard as text (null before the window runs or without a keyboard).</summary>
     public string? ClipboardText

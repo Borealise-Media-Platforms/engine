@@ -271,7 +271,7 @@ internal sealed unsafe partial class VulkanContext : IDisposable
         return features14.PushDescriptor;
     }
 
-    private static PhysicalDevice[] EnumeratePhysicalDevices(Vk vk, Silk.NET.Vulkan.Instance instance)
+    internal static PhysicalDevice[] EnumeratePhysicalDevices(Vk vk, Silk.NET.Vulkan.Instance instance)
     {
         uint count = 0;
         VulkanInstance.Check(vk.EnumeratePhysicalDevices(instance, &count, null), "vkEnumeratePhysicalDevices");

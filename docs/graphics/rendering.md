@@ -6,6 +6,8 @@
 |---|---|
 | `Borealise.Engine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
 | `Borealise.Engine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
+| `Borealise.Engine.Graphics.WebGL` | `WebGLGraphicsDevice`: 2D on WebGL2 or desktop OpenGL 3.3. It records commands into a stream that an executor runs (`IGlExecutor`): the page's script in a browser, `DesktopGl` on a desktop. GLSL 450 is rewritten to ES 3.00 or 330 core (`GlslEs`). No instanced or skinned draws. |
+| `Borealise.Engine.Graphics.OpenGL` | `OpenGLGraphicsDevice`: the WebGL device on a desktop GL 3.3 core context (`DesktopGl`, Silk.NET.OpenGL), the fallback for machines without a Vulkan 1.3 GPU. |
 | `Borealise.Engine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). On Windows `GameWindow` subclasses its window so frames go on while it is dragged or resized (`WindowsMoveLoop`: a timer inside the system's modal move loop). Knows nothing about Graphics. |
 
 The host (runtime, editor, samples) wires them together:
@@ -83,6 +85,8 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 
 The target needs a GPU and driver with **Vulkan 1.3**: dynamic rendering, synchronization2 and host query reset, plus `VK_KHR_swapchain`. On a 1.4 device with push descriptors, each draw pushes its descriptors. Without them (Android drivers and emulators often lack them), each draw allocates a descriptor set from pools that belong to its frame slot and are reset with it (`FrameDescriptors`). `VulkanDeviceOptions.PushDescriptors = false` forces that path for tests. Without one, the device throws `GraphicsInitializationException` with the reason. Games then exit with code 4, and the editor prints the reason. GLFW, shaderc and VMA native binaries come with the NuGet packages.
 
+**OpenGL fallback.** Before it opens the window, an exported desktop game asks `VulkanSupport.HardwareGpu` whether a real GPU (discrete, integrated or virtual) meets those requirements. Without one (an old GPU, Vulkan below 1.3, no loader, or only a CPU implementation such as lavapipe, which would draw every frame on the processor), the game opens the window with an OpenGL 3.3 core context and renders 2D through `OpenGLGraphicsDevice`. 3D (instanced and skinned draws) needs Vulkan. `BRLS_GRAPHICS=opengl` or `vulkan` forces the choice. The editor stays on Vulkan.
+
 ## Tests
 
 - `Borealise.Engine.Graphics.Tests` uses a fake device. It covers batching, sorting, chunking, geometry and texture coordinates, the camera, resource tracking and image decoding.
@@ -90,3 +94,4 @@ The target needs a GPU and driver with **Vulkan 1.3**: dynamic rendering, synchr
   - **Unit tests, no GPU needed:** device selection, version rules, swapchain choices, SPIR-V reflection and linking, the shader cache.
   - **Rendering on a headless device**, reading pixels back: orientation, blending, sorting, render targets, scissor, uniforms, mipmaps, frames in flight, deferred destruction, caches, statistics, GPU timing, memory, leak reporting, and a real window's swapchain.
   The rendering tests request the validation layer and fail on any validation error. They are **skipped**, not passed, without a Vulkan 1.3 device.
+- `OpenGLTests` (in `Borealise.Engine.Graphics.Tests`) draws on a hidden window's GL 3.3 context and reads the pixels back. It is skipped without a window system.
