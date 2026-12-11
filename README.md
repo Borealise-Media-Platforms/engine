@@ -52,7 +52,8 @@
 
 ## Quick start
 
-You need the .NET 10 SDK (pinned in `global.json`), Windows x64, and a GPU and driver with Vulkan 1.3. The
+You need the .NET 10 SDK (pinned in `global.json`) with the `wasm-tools` workload (`dotnet workload install
+wasm-tools`: the browser host relinks its runtime), Windows x64, and a GPU and driver with Vulkan 1.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
