@@ -138,7 +138,7 @@ public class DependencyRuleTests
     public void OnlyPlatformBackends_ReferenceSilkNetDirectly()
     {
         // Assets.Models wraps Assimp (Silk.NET.Assimp) for edit-time model import; it never ships (see ExportedGameHost_ShipsNoDevelopmentTooling).
-        string[] allowed = ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.Vulkan.ShaderCompiler", "Borealise.Engine.Platform", "Borealise.Engine.Windowing", "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.Assets.Models"];
+        string[] allowed = ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.Vulkan.ShaderCompiler", "Borealise.Engine.Graphics.OpenGL", "Borealise.Engine.Platform", "Borealise.Engine.Windowing", "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.Assets.Models"];
         var violations = Graph.Projects
             .Where(p => p.Area == "Engine" && !allowed.Contains(p.Name))
             .Where(p => p.Packages.Any(pkg => GraphicsBackendPackages.Any(b => pkg.StartsWith(b, StringComparison.OrdinalIgnoreCase))))
@@ -218,6 +218,7 @@ public class DependencyRuleTests
             "Borealise.Engine.DebugUI", "Borealise.Engine.World2D.Rendering", "Borealise.Engine.World3D.Rendering", "Borealise.Engine.Runtime",
             "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.GameAssemblies", "Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler",
             "Borealise.Engine.Browser.Host", "Borealise.Engine.Galaxy.Server", "Borealise.Engine.Graphics.WebGL", "Borealise.Engine.Platform.Web", "Borealise.Engine.WebHost",
+            "Borealise.Engine.Graphics.OpenGL",
         ];
         var sdk = Graph["Borealise.Engine.Sdk"].ProjectReferences;
 

@@ -10,22 +10,23 @@ using Borealise.Engine.Mathematics;
 namespace Borealise.Engine.Graphics.WebGL;
 
 /// <summary>
-/// <see cref="IGraphicsDevice"/> on WebGL2, for 2D: sprites, text, UI, render targets. Every call is recorded into a
-/// <see cref="WebGLStream"/> the browser executes at <see cref="Present"/> (and before <see cref="ReadPixels"/>);
-/// only shader creation calls the browser at once (its errors are the caller's). The browser presents the canvas when
-/// the frame's callback returns. Instanced and skinned draws (3D) are not supported.
+/// <see cref="IGraphicsDevice"/> on WebGL2 or desktop OpenGL 3.3, for 2D: sprites, text, UI, render targets. Every
+/// call is recorded into a <see cref="WebGLStream"/> the executor runs at <see cref="Present"/> (and before
+/// <see cref="ReadPixels"/>): the browser's script, or a desktop GL context (Borealise.Engine.Graphics.OpenGL, for
+/// GPUs without Vulkan 1.3). Only shader creation runs at once (its errors are the caller's). Instanced and skinned
+/// draws (3D) are not supported.
 /// </summary>
-[SupportedOSPlatform("browser")]
 public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
 {
     private readonly WebGLStream _stream = new();
+    private readonly IGlExecutor _gl;
     private int _nextId;
     private RenderTarget2D? _target;
     private bool _disposed;
 
-    private WebGLGraphicsDevice(string renderer, int width, int height)
+    private WebGLGraphicsDevice(IGlExecutor gl, string renderer, int width, int height)
     {
-        Description = renderer;
+        (_gl, Description) = (gl, renderer);
         (BackBufferWidth, BackBufferHeight) = (width, height);
         _stream.Op(WebGLOp.Resize);
         _stream.Ints(width, height);
@@ -33,6 +34,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
 
     /// <summary>Imports the executor from <paramref name="moduleUrl"/> (relative to <c>_framework/dotnet.js</c>) and creates the context on the canvas.</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>
+    [SupportedOSPlatform("browser")]
     public static async Task<WebGLGraphicsDevice> CreateAsync(string canvasId, int width, int height, string moduleUrl = "../brls.js")
     {
         await ImportAsync(moduleUrl).ConfigureAwait(true);
@@ -40,16 +42,21 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
     }
 
     /// <summary>Imports the executor (relative to <c>_framework/dotnet.js</c>), so <see cref="Create"/> can run where code cannot wait, as in <c>IGameLoop.Load</c>.</summary>
+    [SupportedOSPlatform("browser")]
     public static Task ImportAsync(string moduleUrl = "../brls.js") => JSHost.ImportAsync(WebGLInterop.Module, moduleUrl);
 
     /// <summary>Creates the context on the canvas; the executor must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="GraphicsInitializationException">The browser has no WebGL2.</exception>
+    [SupportedOSPlatform("browser")]
     public static WebGLGraphicsDevice Create(string canvasId, int width, int height)
     {
         var renderer = WebGLInterop.Init(canvasId);
-        return renderer.Length > 0 ? new WebGLGraphicsDevice(renderer, width, height)
+        return renderer.Length > 0 ? new WebGLGraphicsDevice(new BrowserGl(), renderer, width, height)
             : throw new GraphicsInitializationException("This browser has no WebGL2 (or it is turned off).");
     }
+
+    /// <summary>The device on another executor (desktop GL), whose context is current.</summary>
+    internal static WebGLGraphicsDevice Create(IGlExecutor gl, string description, int width, int height) => new(gl, description, width, height);
 
     public GraphicsResourceTracker Resources { get; } = new();
 
@@ -133,7 +140,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
     {
         ArgumentNullException.ThrowIfNull(source);
         var id = ++_nextId;
-        var result = WebGLInterop.CreateProgram(id, GlslEs.Translate(source.VertexGlsl), GlslEs.Translate(source.FragmentGlsl));
+        var result = _gl.CreateProgram(id, GlslEs.Translate(source.VertexGlsl, _gl.Desktop), GlslEs.Translate(source.FragmentGlsl, _gl.Desktop));
         if (result.StartsWith("E\t", StringComparison.Ordinal))
         {
             var parts = result.Split('\t', 3);

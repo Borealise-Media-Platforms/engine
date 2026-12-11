@@ -3,13 +3,11 @@
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
 using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.Graphics.WebGL;
 
 /// <summary>Targets, clears, draws and the end of the frame.</summary>
-[SupportedOSPlatform("browser")]
 public sealed partial class WebGLGraphicsDevice
 {
     public void SetRenderTarget(RenderTarget2D? target)
@@ -95,7 +93,7 @@ public sealed partial class WebGLGraphicsDevice
         var (width, height) = _target is { } target ? (target.Width, target.Height) : (BackBufferWidth, BackBufferHeight);
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, width * height * 4, nameof(destination));
         Flush();
-        WebGLInterop.ReadPixels(destination[..(width * height * 4)], width, height);
+        _gl.ReadPixels(destination[..(width * height * 4)], width, height);
     }
 
     public void CopyColor(RenderTarget2D? source, RenderTarget2D destination)
@@ -105,10 +103,11 @@ public sealed partial class WebGLGraphicsDevice
         _stream.Ints(source is null ? -1 : Own<WebGLRenderTarget>(source).Id, to.Id);
     }
 
-    /// <summary>Sends the frame to the browser, which shows the canvas when the frame's callback returns.</summary>
+    /// <summary>Runs the frame's commands and shows it (a browser shows the canvas when the frame's callback returns).</summary>
     public void Present()
     {
         Flush();
+        _gl.Present();
         Resources.Statistics.RecordSubmit();
         Resources.Statistics.EndFrame();
         FrameNumber++;
@@ -129,7 +128,7 @@ public sealed partial class WebGLGraphicsDevice
     {
         if (_stream.Count > 0)
         {
-            WebGLInterop.Flush(_stream.Bytes);
+            _gl.Flush(_stream.Bytes);
             _stream.Clear();
         }
     }

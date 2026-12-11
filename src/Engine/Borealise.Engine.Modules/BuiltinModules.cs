@@ -36,7 +36,7 @@ public static class BuiltinModules
         NativeLibraries = ["glfw3.dll"],
     };
 
-    public static ModuleDefinition Graphics { get; } = new("graphics", "Graphics", "Device abstraction, the Vulkan 1.4 backend, textures, text, sprite batching and materials.")
+    public static ModuleDefinition Graphics { get; } = new("graphics", "Graphics", "Device abstraction, the Vulkan 1.4 backend (OpenGL 3.3 for 2D where there is no Vulkan GPU), textures, text, sprite batching and materials.")
     {
         Activation = ModuleActivation.Always,
         Requires = ["core"],
@@ -44,6 +44,7 @@ public static class BuiltinModules
         [
             "Borealise.Engine.Graphics", "Borealise.Engine.Graphics.Vulkan", "Silk.NET.Vulkan", "Silk.NET.Vulkan.Extensions.EXT", "Silk.NET.Vulkan.Extensions.KHR",
             "Vortice.Vulkan", "Vortice.VulkanMemoryAllocator", "StbImageSharp", "StbTrueTypeSharp",
+            "Borealise.Engine.Graphics.WebGL", "Borealise.Engine.Graphics.OpenGL", "Silk.NET.OpenGL",
         ],
         NativeLibraries = ["vma.dll"],
         BuildAssets = ["shader:sprite"],

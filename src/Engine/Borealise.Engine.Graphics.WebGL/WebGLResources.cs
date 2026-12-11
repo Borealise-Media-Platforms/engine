@@ -10,7 +10,6 @@ internal interface IWebGLObject
     int Id { get; }
 }
 
-[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 internal sealed class WebGLTexture(WebGLGraphicsDevice device, int id, int width, int height, SamplerState sampler, string debugName)
     : Texture2D(device.Resources, debugName, width, height, sampler), IWebGLObject
 {
@@ -28,7 +27,6 @@ internal sealed class WebGLTexture(WebGLGraphicsDevice device, int id, int width
 }
 
 /// <summary>A texture with a framebuffer; rows are bottom-up as GL renders them (<see cref="Texture2D.IsFlippedVertically"/>).</summary>
-[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 internal sealed class WebGLRenderTarget(WebGLGraphicsDevice device, int id, int width, int height, SamplerState sampler, string debugName, bool depth)
     : RenderTarget2D(device.Resources, debugName, width, height, sampler), IWebGLObject
 {
@@ -41,7 +39,6 @@ internal sealed class WebGLRenderTarget(WebGLGraphicsDevice device, int id, int 
     protected override void ReleaseCore() => device.Delete(WebGLOp.DeleteRenderTarget, Id);
 }
 
-[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 internal sealed class WebGLVertexBuffer(WebGLGraphicsDevice device, int id, VertexLayout layout, int capacity, string debugName, bool isStatic)
     : VertexBuffer(device.Resources, debugName, layout, capacity, isStatic), IWebGLObject
 {
@@ -52,7 +49,6 @@ internal sealed class WebGLVertexBuffer(WebGLGraphicsDevice device, int id, Vert
     protected override void ReleaseCore() => device.Delete(WebGLOp.DeleteBuffer, Id);
 }
 
-[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 internal sealed class WebGLIndexBuffer(WebGLGraphicsDevice device, int id, int count, string debugName, bool isDynamic, IndexFormat format)
     : IndexBuffer(device.Resources, debugName, count, isDynamic, format), IWebGLObject
 {

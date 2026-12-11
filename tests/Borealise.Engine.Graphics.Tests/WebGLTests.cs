@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-11.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Graphics.WebGL;
@@ -19,6 +19,16 @@ public class WebGLTests
         Assert.DoesNotContain("450", es, StringComparison.Ordinal);
         Assert.DoesNotContain("binding", es, StringComparison.Ordinal);
         Assert.Contains("uniform sampler2D uTexture;", es, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GlslEs_Desktop_Uses330CoreWithoutPrecisions()
+    {
+        var gl = GlslEs.Translate(BuiltinShaders.Sprite.FragmentGlsl, desktop: true);
+
+        Assert.StartsWith("#version 330 core\n", gl.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.DoesNotContain("precision", gl, StringComparison.Ordinal);
+        Assert.DoesNotContain("binding", gl, StringComparison.Ordinal);
     }
 
     [Fact]

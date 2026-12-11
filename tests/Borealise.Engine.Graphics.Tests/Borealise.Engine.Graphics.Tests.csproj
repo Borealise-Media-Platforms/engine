@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.World3D.Rendering\Borealise.Engine.World3D.Rendering.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.WebGL\Borealise.Engine.Graphics.WebGL.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Graphics.OpenGL\Borealise.Engine.Graphics.OpenGL.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Platform\Borealise.Engine.Platform.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\docs\images\brlsengine-logo.svg" Link="brlsengine-logo.svg" CopyToOutputDirectory="PreserveNewest" />

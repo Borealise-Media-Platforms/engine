@@ -20,13 +20,14 @@ public static partial class GlslEs
         precision highp sampler2D;
         """;
 
-    public static string Translate(string glsl450)
+    /// <param name="desktop">For desktop GL 3.3 (<c>#version 330 core</c>, no precisions) instead of WebGL2.</param>
+    public static string Translate(string glsl450, bool desktop = false)
     {
         ArgumentNullException.ThrowIfNull(glsl450);
         var body = Version().Replace(glsl450, "", 1);
         body = BindingOnly().Replace(body, "");
         body = BindingInList().Replace(body, "");
-        return Header + "\n" + body.TrimStart('\r', '\n');
+        return (desktop ? "#version 330 core" : Header) + "\n" + body.TrimStart('\r', '\n');
     }
 
     [GeneratedRegex(@"^\s*#version[^\n]*\n", RegexOptions.Multiline)]

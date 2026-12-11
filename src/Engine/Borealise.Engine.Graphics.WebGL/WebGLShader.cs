@@ -8,7 +8,6 @@ namespace Borealise.Engine.Graphics.WebGL;
 internal readonly record struct WebGLUniform(int Index, string Name, UniformKind? Kind, bool IsArray);
 
 /// <summary>A linked WebGL program and its active uniforms, as the browser reported them.</summary>
-[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 internal sealed class WebGLShader : Shader, IWebGLObject
 {
     private const int GlFloat = 0x1406, GlInt = 0x1404, GlVec2 = 0x8B50, GlVec4 = 0x8B52, GlMat4 = 0x8B5C, GlSampler2D = 0x8B5E;

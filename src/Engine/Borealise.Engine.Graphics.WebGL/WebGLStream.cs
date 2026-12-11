@@ -57,7 +57,7 @@ internal enum WebGLOp
 
 /// <summary>
 /// The frame's commands as little-endian Int32 words (floats as their bits, bytes padded to whole words), executed
-/// by the browser in one call (<see cref="WebGLInterop.Flush"/>): a call into JavaScript per GL call would cost more
+/// by the executor in one call (<see cref="IGlExecutor.Flush"/>): a call into JavaScript per GL call would cost more
 /// than the calls themselves.
 /// </summary>
 internal sealed class WebGLStream

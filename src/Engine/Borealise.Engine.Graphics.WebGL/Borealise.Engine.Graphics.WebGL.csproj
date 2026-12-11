@@ -7,6 +7,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Borealise.Engine.Graphics.Tests" />
+    <InternalsVisibleTo Include="Borealise.Engine.Graphics.OpenGL" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />

@@ -18,6 +18,7 @@
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.Vulkan/Borealise.Engine.Graphics.Vulkan.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.Vulkan.ShaderCompiler/Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.WebGL/Borealise.Engine.Graphics.WebGL.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Graphics.OpenGL/Borealise.Engine.Graphics.OpenGL.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Platform/Borealise.Engine.Platform.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.Platform.Web/Borealise.Engine.Platform.Web.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.WebHost/Borealise.Engine.WebHost.csproj" />
