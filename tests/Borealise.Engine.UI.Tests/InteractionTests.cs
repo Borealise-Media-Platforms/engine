@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-11.
 
 using Borealise.Engine.Mathematics;
+using Borealise.Engine.Reactivity;
 using Borealise.Engine.UI.Widgets;
 
 namespace Borealise.Engine.UI.Tests;
@@ -335,6 +336,24 @@ public sealed class InteractionTests
         ui.Click(new Vector2(700, 550));
         Assert.False(dropdown.IsOpen);
         Assert.Equal(2, dropdown.SelectedIndex);
+    }
+
+    [Fact]
+    public void Dropdown_ShowsAnImageBeforeTheOptionsThatHaveOne()
+    {
+        using var ui = new UIHarness();
+        var flag = new AssetRef(Guid.NewGuid());
+        var plain = ui.Context.Root.AddChild(new Dropdown());
+        plain.Options.AddRange(["English", "Polski"]);
+        var flagged = ui.Context.Root.AddChild(V.Dropdown(Signal.Create(0), [("English", flag), ("Polski", AssetRef.None)]));
+        ui.Frame();
+        Assert.Equal(plain.Bounds.Width + 16f + 8f, flagged.Bounds.Width, 0.5f); // room for the image and its gap
+
+        ui.Click(flagged);
+        ui.Frame();
+        UIElement Item(string text) => ui.Context.Overlay.Descendants().Single(e => e.Children.OfType<Label>().Any(l => l.Text == text));
+        Assert.Equal(flag, Assert.Single(Item("English").Children.OfType<Image>()).Asset);
+        Assert.Empty(Item("Polski").Children.OfType<Image>());
     }
 
     [Fact]

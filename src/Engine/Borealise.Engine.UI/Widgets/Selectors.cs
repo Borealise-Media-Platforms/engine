@@ -347,6 +347,21 @@ public class Dropdown : UIElement
 
     public List<string> Options { get; } = [];
 
+    /// <summary>
+    /// An image before each option's text (a flag, a logo), by option index, in the box and in the list; an option
+    /// past the end, or <see cref="AssetRef.None"/>, has none.
+    /// </summary>
+    public List<AssetRef> OptionImages { get; } = [];
+
+    /// <summary>The images' size in UI pixels.</summary>
+    public Vector2 ImageSize { get; set; } = new(16f, 16f);
+
+    private const float ImageGap = 8f;
+
+    private AssetRef ImageOf(int index) => index >= 0 && index < OptionImages.Count ? OptionImages[index] : AssetRef.None;
+
+    private float ImageRoom => OptionImages.Any(a => !a.IsNone) ? ImageSize.X + ImageGap : 0f;
+
     public int SelectedIndex
     {
         get => _selected;
@@ -418,7 +433,7 @@ public class Dropdown : UIElement
         for (var i = 0; i < Options.Count; i++)
         {
             var index = i;
-            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected) { Width = UIUnit.Percent(100) });
+            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100) });
             item.PointerClicked += (_, _) =>
             {
                 SelectedIndex = index;
@@ -533,7 +548,7 @@ public class Dropdown : UIElement
             return _block.Size.X;
         }).Max();
         _block.Get(this, SelectedOption ?? Placeholder, style, float.PositiveInfinity);
-        return new Vector2(widest + style.FontSize, _block.Size.Y);
+        return new Vector2(widest + style.FontSize + ImageRoom, MathF.Max(_block.Size.Y, ImageRoom > 0f ? ImageSize.Y : 0f));
     }
 
     protected internal override void Paint(UIPainter painter, in ResolvedStyle style)
@@ -543,7 +558,14 @@ public class Dropdown : UIElement
         var layout = _block.Get(this, SelectedOption ?? Placeholder, style, float.PositiveInfinity);
         var arrow = style.FontSize * 0.35f;
         painter.PushClip(new Rect(Bounds.X, Bounds.Y, MathF.Max(0f, content.X + content.Width - (2.5f * arrow) - Bounds.X), Bounds.Height)); // the text stops before the arrow
-        painter.DrawText(layout, new Vector2(content.X, content.Y + ((content.Height - _block.Size.Y) / 2f)), SelectedOption is null ? style.Foreground with { A = style.Foreground.A * 0.55f } : style.Foreground);
+        var textX = content.X;
+        if (!ImageOf(_selected).IsNone && Context?.LoadTexture(ImageOf(_selected)) is { } image)
+        {
+            painter.DrawImage(image, new Rect(content.X, content.Y + ((content.Height - ImageSize.Y) / 2f), ImageSize.X, ImageSize.Y), Color.White);
+            textX += ImageSize.X + ImageGap;
+        }
+
+        painter.DrawText(layout, new Vector2(textX, content.Y + ((content.Height - _block.Size.Y) / 2f)), SelectedOption is null ? style.Foreground with { A = style.Foreground.A * 0.55f } : style.Foreground);
         painter.PopClip();
         painter.PushClip(Bounds); // the parent's clip is already pushed (and stays put when this one moves)
         var cx = content.X + content.Width - arrow;
@@ -560,14 +582,19 @@ public class Dropdown : UIElement
 
     private sealed class DropdownList : Panel;
 
-    /// <summary>An option: its text on one line (clipped), and a check when selected.</summary>
+    /// <summary>An option: its image, its text on one line (clipped), and a check when selected.</summary>
     private sealed class DropdownItem : UIElement
     {
         private readonly Icon _check;
 
-        public DropdownItem(string text, bool selected)
+        public DropdownItem(string text, bool selected, AssetRef image, Vector2 imageSize)
         {
-            (HitTestVisible, Layout, AlignItems, Gap, Overflow) = (true, LayoutMode.Row, Align.Center, 8f, Overflow.Clip);
+            (HitTestVisible, Layout, AlignItems, Gap, Overflow) = (true, LayoutMode.Row, Align.Center, ImageGap, Overflow.Clip);
+            if (!image.IsNone)
+            {
+                AddChild(new Image { Asset = image, Width = imageSize.X, Height = imageSize.Y, HitTestVisible = false });
+            }
+
             AddChild(new Label { Text = text, FlexGrow = 1f, MinWidth = 0f, HitTestVisible = false });
             _check = AddChild(new Icon { Text = Icons.Check });
             Selected = selected;

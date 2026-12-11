@@ -198,6 +198,16 @@ public static partial class V
         return dropdown;
     }
 
+    /// <summary>A <see cref="Dropdown(Signal{int}, IEnumerable{string}, string)"/> with an image before each option (<see cref="UI.Widgets.Dropdown.OptionImages"/>).</summary>
+    public static Dropdown Dropdown(Signal<int> selected, IEnumerable<(string Text, AssetRef Image)> options, string placeholder = "Select...")
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var list = options.ToList();
+        var dropdown = Dropdown(selected, list.Select(o => o.Text), placeholder);
+        dropdown.OptionImages.AddRange(list.Select(o => o.Image));
+        return dropdown;
+    }
+
     public static ListItem ListItem(string title, string? subtitle = null, Action? onClick = null)
     {
         var item = new ListItem(title, subtitle);
