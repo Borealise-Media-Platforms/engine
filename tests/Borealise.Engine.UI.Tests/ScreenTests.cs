@@ -28,6 +28,20 @@ public sealed class ScreenTests
     }
 
     [Fact]
+    public void Rebuild_BuildsTheViewAgain_AndDisposesTheOldOne()
+    {
+        using var registry = new UIScreenRegistry<TestScreen>().Discover([typeof(ScreenTests).Assembly], new Services());
+        var screen = registry.Find("home")!;
+        var old = screen.View;
+        Assert.Same(old, screen.View);
+
+        screen.Rebuild();
+
+        Assert.True(old.IsDisposed);
+        Assert.NotSame(old, screen.View);
+    }
+
+    [Fact]
     public void Register_RefusesATakenId()
     {
         using var registry = new UIScreenRegistry<TestScreen>();

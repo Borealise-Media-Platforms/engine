@@ -26,7 +26,7 @@ nav.Open("rooms");
 - **Metadata** on `[UIScreen]` (title, group, order, icon, key hint, hidden) is enough for a navigation to build its
   list from `registry.Screens`.
 - **Lifecycle** (`UIScreenState`): Created, Ready (initialized once), Active (`OnEnter`) and Inactive (`OnExit`), then
-  Disposed with the registry. `View` is built on first use and kept, so hiding a screen keeps its state. A transition
+  Disposed with the registry. `View` is built on first use and kept, so hiding a screen keeps its state; `Rebuild` drops it so the next show builds it again (the language changed). A transition
   the state does not allow throws.
 - **Navigator** (`UINavigator<T>`):
   - `Open`: makes the given page the only screen and calls its `OnChosen` (a fresh start), even when it is already showing.

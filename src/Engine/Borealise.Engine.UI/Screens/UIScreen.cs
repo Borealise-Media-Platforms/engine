@@ -25,6 +25,16 @@ public abstract class UIScreen : IDisposable
     public UIElement View => _view ??= Build();
 
     /// <summary>
+    /// Drops the built view so the next <see cref="View"/> builds it again: after what the view was built from changed
+    /// for good, such as the interface's language. Its state lives on in the screen, not in the old elements.
+    /// </summary>
+    public void Rebuild()
+    {
+        _view?.Dispose();
+        _view = null;
+    }
+
+    /// <summary>
     /// Escape inside the screen, before the navigator pops it: true when the screen stepped back on its own (a
     /// conversation back to the lists, an edit cancelled).
     /// </summary>
