@@ -104,7 +104,7 @@ public sealed partial class UIContext : IDisposable
     public IClipboard? Clipboard { get; set; }
 
     /// <summary>Seconds the pointer rests on an element before its tooltip shows.</summary>
-    public float TooltipDelay { get; set; } = 0.6f;
+    public float TooltipDelay { get; set; } = 0.35f;
 
     public UIElement? Focused { get; private set; }
 

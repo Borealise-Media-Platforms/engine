@@ -8,7 +8,8 @@ namespace Borealise.Engine.UI.Widgets;
 
 /// <summary>
 /// The popup the context shows for <see cref="UIElement.Tooltip"/>: a box beside the element (above it, or below when
-/// there is no room), with a pixel arrow pointing at the element's middle. It wraps past <see cref="MaxTextWidth"/>.
+/// there is no room), with a pixel arrow pointing at the element's middle. It is as wide as its text, which wraps past
+/// <see cref="MaxTextWidth"/>.
 /// </summary>
 public sealed class Tooltip : Label
 {
@@ -21,11 +22,7 @@ public sealed class Tooltip : Label
     /// <summary>The widest the box gets before its text wraps.</summary>
     public const float MaxTextWidth = 280f;
 
-    public Tooltip()
-    {
-        HitTestVisible = false;
-        Wrap = true;
-    }
+    public Tooltip() => HitTestVisible = false;
 
     /// <summary>The box is below the element (no room above it), so the arrow points up.</summary>
     public bool Below { get; private set; }
@@ -36,7 +33,15 @@ public sealed class Tooltip : Label
     /// <summary>Sizes the box to its text and places it beside <paramref name="anchor"/>, inside <paramref name="viewport"/>. Call once it is in a context.</summary>
     public void Place(Rect anchor, Vector2 viewport)
     {
-        var size = LayoutEngine.Size(this, MaxTextWidth, float.PositiveInfinity, false, false);
+        // As wide as its text on one line; only a longer text wraps (a wrapped label takes all the width it is given).
+        Wrap = false;
+        var size = LayoutEngine.Size(this, float.PositiveInfinity, float.PositiveInfinity, false, false);
+        if (size.X > MaxTextWidth)
+        {
+            Wrap = true;
+            size = LayoutEngine.Size(this, MaxTextWidth, float.PositiveInfinity, false, false);
+        }
+
         var (width, height) = (MathF.Ceiling(size.X), MathF.Ceiling(size.Y));
         var x = Math.Clamp(anchor.Center.X - (width / 2f), Spacing, MathF.Max(Spacing, viewport.X - width - Spacing));
         var y = anchor.Y - Spacing - ArrowSize - height;

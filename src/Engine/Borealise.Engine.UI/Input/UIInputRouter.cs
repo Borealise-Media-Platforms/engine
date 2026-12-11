@@ -41,6 +41,7 @@ internal sealed class UIInputRouter(UIContext context)
     private float _sinceClick = float.MaxValue;
     private float _hoverTime;
     private Tooltip? _tooltip;
+    private float _sinceTooltip = float.MaxValue; // moving from one tooltip to the next shows it at once, as on the web
     private bool _tooltipDismissed; // pressing the element closes its tooltip until the pointer leaves it
     private bool _pointerAvailable;
     private (bool Shift, bool Control, bool Alt) _modifiers;
@@ -226,10 +227,11 @@ internal sealed class UIInputRouter(UIContext context)
     private void UpdateTooltip(float dt, bool touch)
     {
         _hoverTime += dt;
+        _sinceTooltip = _tooltip is not null ? 0f : _sinceTooltip + dt;
         _tooltipDismissed |= context.Pressed is not null;
         var anchor = context.Hovered;
         var text = anchor?.Tooltip;
-        var show = text is not null && !touch && !_tooltipDismissed && _hoverTime >= context.TooltipDelay;
+        var show = text is not null && !touch && !_tooltipDismissed && (_hoverTime >= context.TooltipDelay || _sinceTooltip < TooltipSkipDelay);
         if (_tooltip is not null && (!show || _tooltip.Text != text))
         {
             HideTooltip(_tooltip);
@@ -245,7 +247,7 @@ internal sealed class UIInputRouter(UIContext context)
         }
     }
 
-    private const float TooltipSlide = 4f;
+    private const float TooltipSlide = 4f, TooltipSkipDelay = 0.3f;
     private static readonly Motion TooltipIn = Motion.Tween(0.14f), TooltipOut = Motion.Tween(0.1f);
 
     private static void HideTooltip(Tooltip tooltip)

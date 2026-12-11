@@ -434,6 +434,7 @@ public sealed class InteractionTests
         var tip = Assert.IsType<Tooltip>(Assert.Single(ui.Context.Overlay.Children));
         Assert.Equal("Opens the settings", tip.Text);
         Assert.True(tip.Below, "no room above a button at the top: below it");
+        Assert.True(tip.Bounds.Width < 200f, $"{tip.Bounds.Width} px for a short text"); // as wide as its text
         Assert.True(tip.Bounds.Y >= button.Bounds.Y + button.Bounds.Height, $"{tip.Bounds} covers {button.Bounds}");
         Assert.Equal(button.Bounds.Center.X, tip.Bounds.X + tip.ArrowX, 1f); // the arrow points at the button's middle
         Assert.Equal(1f, tip.Opacity ?? 1f, 0.01f); // faded in
