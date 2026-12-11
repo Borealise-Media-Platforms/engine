@@ -179,7 +179,7 @@ public sealed class Dialog : UIElement
         _scrim = new UIElement
         {
             Name = "Scrim", StyleClass = "scrim", HitTestVisible = true, Width = UIUnit.Percent(100), Height = UIUnit.Percent(100),
-            ZIndex = 1000,
+            ZIndex = 1000, ModalLayer = true,
         };
         _scrim.AddChild(this);
         _scrim.PointerClicked += (_, e) =>

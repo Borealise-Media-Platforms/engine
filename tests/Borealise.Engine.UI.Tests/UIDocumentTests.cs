@@ -57,6 +57,47 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void AnOpenDropdown_TakesClicksFromAContextSortedAboveIt()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var (menu, bar) = (system.CreateContext(), system.CreateContext());
+        bar.SortOrder = 10; // a bar over the bottom of the screen, where the open list reaches
+        var barClicks = 0;
+        bar.Root.AddChild(new Panel { HitTestVisible = true, Width = UIUnit.Percent(100), Height = 300, Anchor = new Vector2(0f, 1f), Pivot = new Vector2(0f, 1f) })
+            .PointerClicked += (_, _) => barClicks++;
+        var dropdown = menu.Root.AddChild(new Dropdown { Width = 200, Top = 200 });
+        dropdown.Options.AddRange(["Spam", "Abuse", "Other"]);
+        var input = new InputState();
+        void Frame()
+        {
+            system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+            input.BeginFrame();
+        }
+
+        void Click(Vector2 at)
+        {
+            input.SetMousePosition(at);
+            input.SetMouseButton(MouseButton.Left, true);
+            Frame();
+            input.SetMouseButton(MouseButton.Left, false);
+            Frame();
+        }
+
+        Frame();
+        dropdown.Open();
+        Frame();
+        var other = menu.Overlay.Descendants().OfType<Label>().Single(l => l.Text == "Other");
+        Assert.True(other.Bounds.Center.Y > 300f); // under the bar
+        Assert.True(menu.Modal);
+
+        Click(other.Bounds.Center);
+
+        Assert.Equal(2, dropdown.SelectedIndex);
+        Assert.Equal(0, barClicks);
+        Assert.False(menu.Modal);
+    }
+
+    [Fact]
     public void DontDestroyOnLoad_DocumentKeepsItsContext_InTheNewScenesUI()
     {
         var services = new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null);

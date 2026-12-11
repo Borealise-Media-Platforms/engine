@@ -125,6 +125,12 @@ public partial class UIElement
     /// <summary>Receives pointer events; null decides by type (containers without a background let the pointer through).</summary>
     public bool? HitTestVisible { get; set; }
 
+    /// <summary>
+    /// A full-screen layer in the overlay that holds the pointer while it is shown (a dropdown's backdrop, a dialog's
+    /// scrim): its context then gets the pointer and draws before contexts that sort above it (<see cref="UIContext.Modal"/>).
+    /// </summary>
+    public bool ModalLayer { get; set; }
+
     /// <summary>Name of an action raised through <see cref="UIContext.ActionInvoked"/> when the element is activated (serializable, unlike delegates).</summary>
     public string? Action { get; set; }
 

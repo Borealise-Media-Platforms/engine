@@ -422,7 +422,7 @@ public class Dropdown : UIElement
         }
 
         // A transparent full-screen backdrop catches clicks outside the list and closes it.
-        _backdrop = context.Overlay.AddChild(new Panel { Name = "DropdownBackdrop", Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), HitTestVisible = true, ZIndex = 1000 });
+        _backdrop = context.Overlay.AddChild(new Panel { Name = "DropdownBackdrop", Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), HitTestVisible = true, ZIndex = 1000, ModalLayer = true });
         _backdrop.PointerPressed += (_, e) =>
         {
             if (e.Target == _backdrop)

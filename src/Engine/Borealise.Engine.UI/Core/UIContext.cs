@@ -97,6 +97,12 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Drawing order among contexts of a scene; higher draws on top and gets input first.</summary>
     public int SortOrder { get; set; }
 
+    /// <summary>
+    /// A modal layer is open in the overlay (<see cref="UIElement.ModalLayer"/>): a list or a dialog the player is
+    /// answering. Such a context goes above every other, so a context drawn above it cannot take the clicks meant for it.
+    /// </summary>
+    public bool Modal => Overlay.Children.Any(c => c.ModalLayer && c.Visible);
+
     /// <summary>Hidden contexts are neither drawn nor given input.</summary>
     public bool Visible { get; set; } = true;
 

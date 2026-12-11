@@ -125,7 +125,7 @@ public sealed class UISystem : GameSystem
         ArgumentNullException.ThrowIfNull(input);
         CompleteLoads();
         var blocked = false;
-        foreach (var context in _contexts.Where(c => c.Visible).OrderByDescending(c => c.SortOrder).ToList())
+        foreach (var context in _contexts.Where(c => c.Visible).OrderByDescending(c => c.Modal).ThenByDescending(c => c.SortOrder).ToList())
         {
             context.Update(input.ForUI, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
@@ -146,7 +146,7 @@ public sealed class UISystem : GameSystem
     public void Render(UIRenderer renderer, int framebufferWidth, int framebufferHeight)
     {
         ArgumentNullException.ThrowIfNull(renderer);
-        foreach (var context in _contexts.Where(c => c.Visible).OrderBy(c => c.SortOrder).ToList())
+        foreach (var context in _contexts.Where(c => c.Visible).OrderBy(c => c.Modal).ThenBy(c => c.SortOrder).ToList())
         {
             renderer.Render(context, framebufferWidth, framebufferHeight);
         }
