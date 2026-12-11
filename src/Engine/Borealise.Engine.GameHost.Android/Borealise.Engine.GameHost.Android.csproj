@@ -57,6 +57,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
+    <ProjectReference Include="..\Borealise.Engine.Graphics.OpenGL\Borealise.Engine.Graphics.OpenGL.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>

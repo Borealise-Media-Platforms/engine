@@ -32,13 +32,13 @@ public static class WebExport
 
     /// <summary>Engine assemblies a browser build must not contain (file names in <c>_framework</c> start with them).</summary>
     private static readonly string[] ForbiddenAssemblies =
-        ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.DebugUI", "Borealise.Engine.Browser", "Borealise.Engine.World3D", "Borealise.Engine.Audio.OpenAL", "Silk.NET.Vulkan", "ImGui.NET", "CefSharp"];
+        ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.OpenGL", "Borealise.Engine.DebugUI", "Borealise.Engine.Browser", "Borealise.Engine.World3D", "Borealise.Engine.Audio.OpenAL", "Silk.NET.Vulkan", "Silk.NET.OpenGL", "ImGui.NET", "CefSharp"];
 
     /// <summary>Assemblies of the game's modules that the browser host does not contain, so they are not trimming roots.</summary>
     public static IReadOnlySet<string> DesktopOnlyAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.Galaxy.Server", "Borealise.Engine.GameAssemblies", "Borealise.Engine.Graphics.Vulkan",
-        "Borealise.Engine.Graphics.Vulkan.ShaderCompiler",
+        "Borealise.Engine.Graphics.Vulkan.ShaderCompiler", "Borealise.Engine.Graphics.OpenGL",
     };
 
     public static bool IsWeb(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;
