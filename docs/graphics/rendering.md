@@ -6,7 +6,7 @@
 |---|---|
 | `Borealise.Engine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
 | `Borealise.Engine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
-| `Borealise.Engine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). Knows nothing about Graphics. |
+| `Borealise.Engine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). On Windows `GameWindow` subclasses its window so frames go on while it is dragged or resized (`WindowsMoveLoop`: a timer inside the system's modal move loop). Knows nothing about Graphics. |
 
 The host (runtime, editor, samples) wires them together:
 `VulkanGraphicsDevice.Create(((GameWindow)window).VulkanSurface, width, height, logger, VulkanDeviceOptions.ForApplication(name, vsync, validation))`:

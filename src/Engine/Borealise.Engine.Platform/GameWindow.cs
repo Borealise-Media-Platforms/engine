@@ -198,10 +198,21 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         {
             var stopwatch = Stopwatch.StartNew();
             var frames = new GameFrames(this, game);
+            if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
+            {
+                // Dragging or resizing the window holds DoEvents in Windows' modal loop: frames go on from inside it.
+                WindowsMoveLoop.Attach(win32.Hwnd, () =>
+                {
+                    Input.BeginFrame();
+                    frames.Run(stopwatch.Elapsed.TotalSeconds);
+                });
+            }
+
             while (!_window.IsClosing)
             {
                 Input.BeginFrame();
                 _window.DoEvents();
+                WindowsMoveLoop.ThrowIfFailed();
                 if (_window.IsClosing && !_closeFromCode && CloseRequested is { } ask && !ask())
                 {
                     _window.IsClosing = false;
@@ -221,6 +232,11 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         }
         finally
         {
+            if (OperatingSystem.IsWindows())
+            {
+                WindowsMoveLoop.Detach();
+            }
+
             game.Unload();
             _running = false;
         }
