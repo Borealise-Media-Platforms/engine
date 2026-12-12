@@ -28,9 +28,10 @@ public static class VulkanSupport
             var candidates = devices.Select((device, i) => VulkanContext.Inspect(vk, device, i, default, null)).ToList();
             return PhysicalDeviceSelector.Select(candidates, null) is { Type: not PhysicalDeviceType.Cpu } chosen ? chosen.Name : null;
         }
-        catch (Exception ex) when (ex is GraphicsInitializationException or DllNotFoundException or FileNotFoundException or EntryPointNotFoundException or InvalidOperationException)
+        catch (Exception ex) when (ex is GraphicsInitializationException or DllNotFoundException or FileNotFoundException or EntryPointNotFoundException
+            or InvalidOperationException or Silk.NET.Core.Loader.SymbolLoadingException)
         {
-            return null; // no loader, no 1.3 instance, or a driver that fails to start: not a Vulkan machine
+            return null; // no loader, a Vulkan 1.0 loader (no vkEnumerateInstanceVersion), no 1.3 instance, or a driver that fails to start
         }
     }
 }
