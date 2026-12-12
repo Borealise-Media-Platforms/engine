@@ -10,10 +10,11 @@ using Silk.NET.OpenGL;
 namespace Borealise.Engine.Graphics.OpenGL;
 
 /// <summary>
-/// Runs the WebGL device's command stream on a desktop OpenGL 3.3 core context: the same work as the browser's
-/// executor (web/src/webgl), op for op, so both draw alike. The context must be current on the calling thread.
+/// Runs the WebGL device's command stream on a desktop OpenGL 3.3 core context, or an OpenGL ES 3.0 one on phones
+/// (<paramref name="es"/>: shaders stay GLSL ES, as in WebGL 2): the same work as the browser's executor
+/// (web/src/webgl), op for op, so all draw alike. The context must be current on the calling thread.
 /// </summary>
-internal sealed unsafe partial class DesktopGl(GL gl, Action swapBuffers, int width, int height) : IGlExecutor
+internal sealed unsafe partial class DesktopGl(GL gl, Action swapBuffers, int width, int height, bool es = false) : IGlExecutor
 {
     private readonly Dictionary<int, GlTexture> _textures = [];
     private readonly Dictionary<int, GlTarget> _targets = [];
@@ -23,7 +24,7 @@ internal sealed unsafe partial class DesktopGl(GL gl, Action swapBuffers, int wi
     private GlTarget? _bound;
     private int _width = width, _height = height;
 
-    public bool Desktop => true;
+    public bool Desktop => !es;
 
     public string CreateProgram(int id, string vertex, string fragment)
     {
@@ -123,7 +124,16 @@ internal sealed unsafe partial class DesktopGl(GL gl, Action swapBuffers, int wi
                 case WebGLOp.ClearDepth:
                     gl.Disable(EnableCap.ScissorTest);
                     gl.DepthMask(true);
-                    gl.ClearDepth(s.NextF());
+                    var depth = s.NextF();
+                    if (es)
+                    {
+                        gl.ClearDepth(depth); // glClearDepthf: ES has no double version
+                    }
+                    else
+                    {
+                        gl.ClearDepth((double)depth); // glClearDepth: the float one is GL 4.1
+                    }
+
                     gl.Clear(ClearBufferMask.DepthBufferBit);
                     break;
                 case WebGLOp.Draw: Draw(ref s); break;

@@ -27,10 +27,12 @@ internal static class GameStartup
     /// <param name="baseDirectory">Holds <c>&lt;Game&gt;_Data</c>, <c>Logs</c> and the optional <c>logging.json</c>.</param>
     /// <param name="surfaceOf">The window's Vulkan surface.</param>
     /// <param name="createWindow">The host's window; null opens a desktop window.</param>
-    /// <param name="deviceCreated">Told about the graphics device once it exists.</param>
+    /// <param name="deviceCreated">Told about the Vulkan device once it exists.</param>
+    /// <param name="openGL">The host's OpenGL (ES) device, used instead of Vulkan without a Vulkan 1.3 GPU; null when it has none.</param>
     /// <returns>The exit code. A desktop window completes it before returning; another window when it stops.</returns>
     public static async Task<int> RunAsync(string[] args, string baseDirectory, LogHub hub, DevelopmentTools? tools, Func<IGameWindow, IVkSurface?> surfaceOf,
-        Func<GameWindowOptions, IGameWindow>? createWindow = null, Action<VulkanGraphicsDevice>? deviceCreated = null)
+        Func<GameWindowOptions, IGameWindow>? createWindow = null, Action<VulkanGraphicsDevice>? deviceCreated = null,
+        Func<IGameWindow, Graphics.IGraphicsDevice>? openGL = null)
     {
         var host = typeof(GameStartup).Assembly;
         var data = Path.Combine(baseDirectory, GamePackage.DataFolder(host.GetName().Name!));
@@ -85,6 +87,10 @@ internal static class GameStartup
             {
                 createWindow = options => new GameWindow(options with { OpenGL = true });
             }
+            else if (createWindow is not null && openGL is not null && !UseOpenGL(logger))
+            {
+                openGL = null; // the host's window draws with Vulkan
+            }
 
             return await GameApplication.RunAsync(
                 args,
@@ -93,6 +99,11 @@ internal static class GameStartup
                     if (window is GameWindow { GLContext: { } context })
                     {
                         return OpenGLGraphicsDevice.Create(context, window.FramebufferWidth, window.FramebufferHeight);
+                    }
+
+                    if (openGL is not null)
+                    {
+                        return openGL(window);
                     }
 
                     var device = VulkanGraphicsDevice.Create(surfaceOf(window), window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication(package.Name, window.Options.VSync, window.Options.GraphicsValidation) with { PrecompiledShaders = content.TryRead });
@@ -110,7 +121,8 @@ internal static class GameStartup
 
     /// <summary>
     /// A desktop renders with Vulkan on a real GPU; without one (old GPUs, Vulkan below 1.3, only a CPU implementation)
-    /// it falls back to OpenGL 3.3 rather than draw on the processor. BRLS_GRAPHICS=opengl or vulkan overrides the choice.
+    /// it falls back to OpenGL 3.3 rather than draw on the processor; a phone to OpenGL ES 3.0 rather than not start.
+    /// BRLS_GRAPHICS=opengl or vulkan overrides the choice.
     /// </summary>
     private static bool UseOpenGL(ILogger logger)
     {
@@ -243,7 +255,7 @@ internal static partial class HostLog
     [LoggerMessage(EventId = 7007, Level = LogLevel.Information, Message = "Graphics backend set by BRLS_GRAPHICS: {Backend}")]
     public static partial void GraphicsForced(ILogger logger, string backend);
 
-    [LoggerMessage(EventId = 7008, Level = LogLevel.Warning, Message = "No GPU meets the Vulkan 1.3 requirements (or only a CPU implementation does); rendering with OpenGL 3.3")]
+    [LoggerMessage(EventId = 7008, Level = LogLevel.Warning, Message = "No GPU meets the Vulkan 1.3 requirements (or only a CPU implementation does); rendering with OpenGL (3.3, or ES 3.0 on a phone)")]
     public static partial void OpenGLFallback(ILogger logger);
 
     [LoggerMessage(EventId = 7003, Message = "{Diagnostic}")]

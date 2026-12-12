@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Logging;
+using Borealise.Engine.Graphics.OpenGL;
 using Borealise.Engine.Graphics.Vulkan;
 using Borealise.Engine.Platform;
 
@@ -12,7 +13,7 @@ namespace Borealise.Engine.GameHost;
 /// <summary>
 /// The game's own thread: it starts the game once the first window exists and runs a frame after another. Android
 /// takes the window away whenever the app leaves the screen; <see cref="WindowDestroyed"/> waits until this thread has
-/// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>), and the game pauses until the next window comes,
+/// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>, <see cref="EglContext.ReleaseWindow"/> on OpenGL ES), and the game pauses until the next window comes,
 /// or with <see cref="Application.RunInBackground"/> goes on updating without drawing (a framebuffer of no area).
 /// </summary>
 internal sealed class GameThread(string baseDirectory, AndroidInput input, GameView view, Action<int> exited)
@@ -23,6 +24,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
     private int _width, _height;
     private bool _windowChanged, _sizeChanged, _release, _quit;
     private VulkanGraphicsDevice? _device;
+    private EglContext? _egl; // instead of Vulkan on phones without Vulkan 1.3
 
     private const int BackgroundFrameMs = 50; // 20 updates a second off the screen: enough to stream music and keep the session
 
@@ -107,7 +109,12 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                     Resize(hosted);
                     return hosted;
                 },
-                device => _device = device);
+                device => _device = device,
+                gameWindow =>
+                {
+                    _egl = new EglContext(window);
+                    return OpenGLGraphicsDevice.Create(_egl.GetProcAddress, _egl.SwapBuffers, gameWindow.FramebufferWidth, gameWindow.FramebufferHeight);
+                });
             if (!game.IsCompleted && hosted is not null)
             {
                 Frames(hosted, surface);
@@ -118,6 +125,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         }
         finally
         {
+            _egl?.Dispose();
             lock (_lock)
             {
                 _release = false; // nothing holds the window any more
@@ -143,6 +151,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_release)
                 {
                     _device?.ReleaseSurface();
+                    _egl?.ReleaseWindow();
                     hosted.Resize(0, 0, 0, 0); // as a minimized desktop window: updates go on, nothing renders or lays out
                     (_release, paused) = (false, true);
                     Monitor.PulseAll(_lock);
@@ -167,6 +176,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_windowChanged)
                 {
                     (surface.Window, _windowChanged, paused) = (_window, false, false);
+                    _egl?.SetWindow(_window);
                     _sizeChanged = true; // the framebuffer had no area while away
                 }
 
