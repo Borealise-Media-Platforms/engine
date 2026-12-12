@@ -23,6 +23,10 @@ adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 The host is not compiled ReadyToRun (`PublishReadyToRun` is off): the SDK's assembly pipeline cannot rewrite
 precompiled assemblies (`XALNS7015`), so the app's C# starts on the JIT.
 
+Every build starts with an empty `artifacts-android` folder: a kept one let the SDK's Java-callable-wrapper pass go
+stale after an engine change, and the APK came out without its JNI marshal methods — the game then died at `onCreate`
+(`UnsatisfiedLinkError`) instead of starting.
+
 A build takes several minutes and makes a debug-signed APK. Sign it yourself before uploading it to a store.
 
 ## What the APK contains
@@ -47,7 +51,9 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   at start. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
 - Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/armeabi-v7a`, `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built for Android 8 (API 26)
-  with the NDK, because Silk.NET's native package has no Android build:
+  with the NDK, because Silk.NET's native package has no Android build. Its Linux libraries do resolve for Android's
+  runtime id, and a glibc `libopenal.so` cannot load on a phone, so the host project excludes the package's native
+  assets on Android:
 
   ```bash
   cmake -S openal-soft-1.23.1 -B build -G "Unix Makefiles" -DCMAKE_MAKE_PROGRAM=%NDK%\prebuilt\windows-x86_64\bin\make.exe ^

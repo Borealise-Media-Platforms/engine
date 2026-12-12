@@ -63,16 +63,22 @@ public static class AndroidExport
             return [BuildDiagnostic.Error("BRLB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
         }
 
+        // A kept artifacts folder let the SDK's Java-callable-wrapper pass go stale: after an engine change the APK
+        // came out without its JNI marshal methods, so the game died at onCreate (UnsatisfiedLinkError). Start clean.
         var publish = Path.Combine(workDirectory, "AndroidHost");
-        if (Directory.Exists(publish))
+        var artifacts = Path.Combine(workDirectory, "artifacts-android");
+        foreach (var folder in new[] { publish, artifacts })
         {
-            Directory.Delete(publish, recursive: true);
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
         }
 
         List<string> arguments =
         [
             "publish", hostProject, "-c", profile.Configuration, "-o", publish,
-            "--artifacts-path", Path.Combine(workDirectory, "artifacts-android"),
+            "--artifacts-path", artifacts,
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
             $"-p:BrlsTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
             $"-p:BrlsGameName={executableName}",

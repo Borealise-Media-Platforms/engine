@@ -5,7 +5,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Silk.NET.OpenAL" />
-    <PackageReference Include="Silk.NET.OpenAL.Soft.Native" />
+    <!-- Its Linux libraries fall back for Android's runtime id, which put a glibc libopenal.so in the APK that cannot
+         load on a phone; the Android host packages Native\<abi> built for Android instead. -->
+    <PackageReference Include="Silk.NET.OpenAL.Soft.Native">
+      <ExcludeAssets Condition="'$(BrlsTarget)' == 'android'">native</ExcludeAssets>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" />
