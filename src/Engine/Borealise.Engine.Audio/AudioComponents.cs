@@ -189,7 +189,7 @@ public static class AudioComponents
 /// scene unloads), owns every voice, moves the listener and spatial sources each frame, recycles finished one-shots,
 /// and releases everything when the scene unloads. The device itself belongs to the host.
 /// </summary>
-public sealed partial class AudioSystem : GameSystem
+public sealed partial class AudioSystem : GameSystem, IQuitFade
 {
     private readonly Scene _scene;
     private readonly IAssetReader _assets;
@@ -199,6 +199,7 @@ public sealed partial class AudioSystem : GameSystem
     private readonly List<IAudioBuffer> _adoptedBuffers = [];
     private AudioMixer? _mixer;
     private int? _layout;
+    private float _quitFadeSeconds, _quitFadeFrom, _quitFadeElapsed;
 
     private AudioSystem(Scene scene, IAudioDevice device, IAssetReader assets)
     {
@@ -221,6 +222,23 @@ public sealed partial class AudioSystem : GameSystem
     public int StreamedClipCount { get; private set; }
 
     public IAudioDevice Device { get; }
+
+    /// <summary>Starts taking the master down from where it is now, for a quit that should not cut a track.</summary>
+    public void BeginQuitFade(float seconds)
+    {
+        _quitFadeSeconds = MathF.Max(0.01f, seconds);
+        _quitFadeFrom = Device.MasterVolume;
+        _quitFadeElapsed = 0f;
+    }
+
+    /// <summary>Advances the quit fade; true once the master is silent.</summary>
+    public bool TickQuitFade(float deltaSeconds)
+    {
+        _quitFadeElapsed += MathF.Max(0f, deltaSeconds);
+        var left = Math.Clamp(1f - (_quitFadeElapsed / _quitFadeSeconds), 0f, 1f);
+        Device.MasterVolume = _quitFadeFrom * left;
+        return left <= 0f;
+    }
 
     /// <summary>Voices alive in this scene (sources plus one-shots still playing).</summary>
     public int VoiceCount => _voices.Count;

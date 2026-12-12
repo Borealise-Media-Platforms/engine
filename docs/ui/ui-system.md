@@ -180,6 +180,10 @@ They are validated when the project loads. At runtime, `Application.Window` expo
 
 `Application.Quit()` closes the game; in the editor, it stops Play Mode. Play Mode has no game window of its own (`Application.HasWindow` is false), so game code checks it before using `Application.Window`.
 
+`Application.QuitAfterFade(seconds)` closes it after taking all audio down over that time: the scene's audio system
+fades the mixer's master (it implements `IQuitFade`), the game keeps running meanwhile, and the window closes when it is
+silent. A scene whose audio system does not take part quits at the end of the frame, as `Quit` does.
+
 ## Splash and loading screens
 
 - **Staged loading.** Scenes load over several frames (`SceneLoadOperation`):

@@ -74,8 +74,28 @@ public static class Application
     /// <summary>Raised by <see cref="Quit"/>; the host closes the window at the end of the frame.</summary>
     public static event Action? QuitRequested;
 
+    /// <summary>
+    /// Seconds the audio takes to fade when <see cref="QuitAfterFade"/> asked for it: the window then closes once the
+    /// fade is done, not at the end of this frame. 0 after <see cref="Quit"/>: at once.
+    /// </summary>
+    public static float QuitFadeSeconds { get; private set; }
+
     /// <summary>Ends the game after the current frame.</summary>
-    public static void Quit() => QuitRequested?.Invoke();
+    public static void Quit()
+    {
+        QuitFadeSeconds = 0f;
+        QuitRequested?.Invoke();
+    }
+
+    /// <summary>
+    /// Ends the game after taking all audio down over <paramref name="seconds"/>, so a track is not cut mid-note: the
+    /// scene's audio system (an <c>IQuitFade</c>) fades the mixer, and the window closes when it is silent.
+    /// </summary>
+    public static void QuitAfterFade(float seconds = 0.6f)
+    {
+        QuitFadeSeconds = MathF.Max(0f, seconds);
+        QuitRequested?.Invoke();
+    }
 
     /// <summary>
     /// Opens a web page in the player's default browser (a download page, a store, a help page). Only absolute http

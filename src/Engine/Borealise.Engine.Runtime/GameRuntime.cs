@@ -5,6 +5,7 @@
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
 using Borealise.Engine.Core.Timing;
+using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Platform;
 using Borealise.Engine.Runtime.Loading;
@@ -94,6 +95,7 @@ public sealed partial class GameRuntime(
     private (string Name, Action<Scene> Build)? _pendingBuild;
     private int _frames;
     private bool _frameStarted;
+    private IQuitFade? _quitFade;
 
     public Scene? CurrentScene { get; private set; }
 
@@ -188,6 +190,11 @@ public sealed partial class GameRuntime(
     public void Update(FrameTime time)
     {
         StartFrame();
+        if (_quitFade is { } quitFade && quitFade.TickQuitFade(time.UnscaledDeltaTime))
+        {
+            _quitFade = null;
+            _window.Close(); // the audio is silent: the window closes now, not when the quit was asked
+        }
         using var sample = Core.Diagnostics.Profiler.Sample("Update");
         _resources.Update();
         if (_unloadUnusedAt is { } at && _device.FrameNumber >= at)
@@ -339,7 +346,17 @@ public sealed partial class GameRuntime(
         _device.Dispose();
     }
 
-    private void OnQuitRequested() => _window.Close();
+    private void OnQuitRequested()
+    {
+        if (Application.QuitFadeSeconds > 0f && CurrentScene?.Systems.Systems.OfType<IQuitFade>().FirstOrDefault() is { } fade)
+        {
+            _quitFade = fade;
+            fade.BeginQuitFade(Application.QuitFadeSeconds); // the scene keeps running until it is silent
+            return;
+        }
+
+        _window.Close();
+    }
 
     /// <summary>Queues a scene switch for the end of the current frame.</summary>
     /// <exception cref="ArgumentException">The path escapes the Assets folder.</exception>
