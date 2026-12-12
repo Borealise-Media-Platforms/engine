@@ -116,6 +116,14 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
             insets.Hide(WindowInsets.Type.SystemBars());
             insets.SystemBarsBehavior = (int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
         }
+        else if (Build.VERSION.SdkInt >= BuildVersionCodes.Kitkat)
+        {
+            // Before Android 11 the flags are all there is; sticky, so a swipe from the edge only peeks at the bars.
+#pragma warning disable CA1422 // the flags are what Android 8 to 10 have; later versions take the branch above
+            Window!.DecorView.SystemUiFlags = SystemUiFlags.ImmersiveSticky | SystemUiFlags.Fullscreen
+                | SystemUiFlags.HideNavigation | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutStable;
+#pragma warning restore CA1422
+        }
     }
 
     [LibraryImport("android")]
