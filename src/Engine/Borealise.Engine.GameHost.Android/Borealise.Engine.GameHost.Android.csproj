@@ -19,7 +19,7 @@
     <ApplicationId Condition="'$(BrlsApplicationId)' == ''">com.brlsengine.$(AssemblyName.ToLowerInvariant())</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- A standalone APK in every configuration (Debug otherwise deploys assemblies beside it through adb). -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>

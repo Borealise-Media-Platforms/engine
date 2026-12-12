@@ -1,7 +1,7 @@
 # Android export
 
 `brls build <project> --target android` (or `"target": "android"` in a profile) exports a game as one APK. The APK
-runs on arm64 phones and on x86_64 emulators with Android 8 (API 26) or later: with Vulkan 1.3 where the phone has it, otherwise with OpenGL ES 3.0 (2D only, as the desktop's OpenGL fallback; [rendering](../graphics/rendering.md)).
+runs on 32- and 64-bit ARM phones (many phones with Android 8 to 10 run a 32-bit system) and on x86_64 emulators with Android 8 (API 26) or later: with Vulkan 1.3 where the phone has it, otherwise with OpenGL ES 3.0 (2D only, as the desktop's OpenGL fallback; [rendering](../graphics/rendering.md)).
 
 ```bash
 scripts\brls.cmd build samples/Platformer --target android --output Builds/android
@@ -46,12 +46,12 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   stops and ends when it starts again. The APK asks for the microphone and, on Android 13 and later, for notifications
   at start. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
-- Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built
+- Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/armeabi-v7a`, `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built for Android 8 (API 26)
   with the NDK, because Silk.NET's native package has no Android build:
 
   ```bash
   cmake -S openal-soft-1.23.1 -B build -G "Unix Makefiles" -DCMAKE_MAKE_PROGRAM=%NDK%\prebuilt\windows-x86_64\bin\make.exe ^
-    -DCMAKE_TOOLCHAIN_FILE=%NDK%\build\cmake\android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 ^
+    -DCMAKE_TOOLCHAIN_FILE=%NDK%\build\cmake\android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 ^
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DALSOFT_REQUIRE_OPENSL=ON -DLIBTYPE=SHARED -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF ^
     -DALSOFT_TESTS=OFF -DALSOFT_INSTALL=OFF -DCMAKE_BUILD_TYPE=Release
   cmake --build build && llvm-strip build/libopenal.so
