@@ -7,7 +7,7 @@
   -->
   <PropertyGroup>
     <TargetFramework>$(TargetFramework)-android</TargetFramework>
-    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Borealise.Engine.GameHost</RootNamespace>

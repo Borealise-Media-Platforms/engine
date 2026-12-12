@@ -35,7 +35,14 @@ public sealed class BackgroundService : Service
             .SetContentIntent(open)
             .SetOngoing(true)
             .Build();
-        StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
+        if (OperatingSystem.IsAndroidVersionAtLeast(29))
+        {
+            StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
+        }
+        else
+        {
+            StartForeground(NotificationId, notification); // Android 8 and 9 have no service types
+        }
         return StartCommandResult.NotSticky; // a killed game is not restarted from here
     }
 
