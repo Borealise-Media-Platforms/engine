@@ -56,16 +56,16 @@ internal sealed partial class EglContext : IDisposable
             throw new GraphicsInitializationException($"OpenGL ES could not draw on the window (EGL error 0x{eglGetError():X}).");
         }
 
-        eglSwapInterval(_display, 1); // the display's rate, as Vulkan's FIFO
+        _ = eglSwapInterval(_display, 1); // the display's rate, as Vulkan's FIFO
     }
 
     /// <summary>Lets go of the window; the context stays current offscreen.</summary>
     public void ReleaseWindow()
     {
-        eglMakeCurrent(_display, _offscreen, _offscreen, _context);
+        _ = eglMakeCurrent(_display, _offscreen, _offscreen, _context);
         if (_surface != 0)
         {
-            eglDestroySurface(_display, _surface);
+            _ = eglDestroySurface(_display, _surface);
             _surface = 0;
         }
     }
@@ -75,7 +75,7 @@ internal sealed partial class EglContext : IDisposable
     {
         if (_surface != 0)
         {
-            eglSwapBuffers(_display, _surface);
+            _ = eglSwapBuffers(_display, _surface);
         }
     }
 
@@ -84,15 +84,15 @@ internal sealed partial class EglContext : IDisposable
 
     public void Dispose()
     {
-        eglMakeCurrent(_display, 0, 0, 0);
+        _ = eglMakeCurrent(_display, 0, 0, 0);
         if (_surface != 0)
         {
-            eglDestroySurface(_display, _surface);
+            _ = eglDestroySurface(_display, _surface);
         }
 
-        eglDestroySurface(_display, _offscreen);
-        eglDestroyContext(_display, _context);
-        eglTerminate(_display);
+        _ = eglDestroySurface(_display, _offscreen);
+        _ = eglDestroyContext(_display, _context);
+        _ = eglTerminate(_display);
         NativeLibrary.Free(_gles);
     }
 

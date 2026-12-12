@@ -24,7 +24,6 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
     private int _width, _height;
     private bool _windowChanged, _sizeChanged, _release, _quit;
     private VulkanGraphicsDevice? _device;
-    private EglContext? _egl; // instead of Vulkan on phones without Vulkan 1.3
 
     private const int BackgroundFrameMs = 50; // 20 updates a second off the screen: enough to stream music and keep the session
 
@@ -96,6 +95,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         using var sentry = GameHost.SentryReporting.Start(hub); // also Sentry's Android SDK: Java and native crashes
         using var surface = new NativeWindowSurface(window);
         HostedWindow? hosted = null;
+        EglContext? egl = null; // instead of Vulkan on phones without Vulkan 1.3
         var exitCode = 0;
         Task<int>? game = null;
         try
@@ -112,12 +112,12 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 device => _device = device,
                 gameWindow =>
                 {
-                    _egl = new EglContext(window);
-                    return OpenGLGraphicsDevice.Create(_egl.GetProcAddress, _egl.SwapBuffers, gameWindow.FramebufferWidth, gameWindow.FramebufferHeight);
+                    egl = new EglContext(window);
+                    return OpenGLGraphicsDevice.Create(egl.GetProcAddress, egl.SwapBuffers, gameWindow.FramebufferWidth, gameWindow.FramebufferHeight);
                 });
             if (!game.IsCompleted && hosted is not null)
             {
-                Frames(hosted, surface);
+                Frames(hosted, surface, egl);
                 hosted.Stop();
             }
 
@@ -125,7 +125,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         }
         finally
         {
-            _egl?.Dispose();
+            egl?.Dispose();
             lock (_lock)
             {
                 _release = false; // nothing holds the window any more
@@ -140,7 +140,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
     private void Resize(HostedWindow hosted) =>
         hosted.Resize((int)MathF.Round(_width / input.Density), (int)MathF.Round(_height / input.Density), _width, _height);
 
-    private void Frames(HostedWindow hosted, NativeWindowSurface surface)
+    private void Frames(HostedWindow hosted, NativeWindowSurface surface, EglContext? egl)
     {
         var clock = Stopwatch.StartNew();
         var paused = false;
@@ -151,7 +151,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_release)
                 {
                     _device?.ReleaseSurface();
-                    _egl?.ReleaseWindow();
+                    egl?.ReleaseWindow();
                     hosted.Resize(0, 0, 0, 0); // as a minimized desktop window: updates go on, nothing renders or lays out
                     (_release, paused) = (false, true);
                     Monitor.PulseAll(_lock);
@@ -176,7 +176,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
                 if (_windowChanged)
                 {
                     (surface.Window, _windowChanged, paused) = (_window, false, false);
-                    _egl?.SetWindow(_window);
+                    egl?.SetWindow(_window);
                     _sizeChanged = true; // the framebuffer had no area while away
                 }
 
