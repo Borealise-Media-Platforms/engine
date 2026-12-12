@@ -70,12 +70,29 @@ public sealed class TextTests : IDisposable
     }
 
     [Fact]
+    public void Japanese_FallsBackToTheSystemsFont()
+    {
+        var yaHei = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "msyh.ttc");
+        Assert.SkipUnless(OperatingSystem.IsWindows() && File.Exists(yaHei), "Needs Windows' Microsoft YaHei.");
+
+        foreach (var c in "中日本語ひらがなカタカナ")
+        {
+            var (font, glyph) = _ttf.Resolve(c);
+            Assert.NotSame(_ttf, font);
+            Assert.NotEqual(0, glyph);
+        }
+
+        Assert.Same(_ttf, _ttf.Resolve('ż').Font); // Latin never reaches the system's fonts
+    }
+
+    [Fact]
     public void MissingGlyphs_UseFallbacks_ThenTheMissingGlyph()
     {
-        Assert.Equal((_ttf, 0), _ttf.Resolve(0x4E2D)); // no CJK in Source Sans: .notdef of the primary font
+        const int Unassigned = 0x10FFFD; // private use: in no font, the system's included
+        Assert.Equal((_ttf, 0), _ttf.Resolve(Unassigned)); // .notdef of the primary font
         _ttf.Fallbacks.Add(_bold);
         _bold.Fallbacks.Add(_ttf); // cycles are harmless
-        Assert.Equal((_ttf, 0), _ttf.Resolve(0x4E2D));
+        Assert.Equal((_ttf, 0), _ttf.Resolve(Unassigned));
 
         var symbols = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "seguisym.ttf");
         if (!File.Exists(symbols))
@@ -96,8 +113,8 @@ public sealed class TextTests : IDisposable
         Assert.Equal(_ttf.Resolve('D'), _ttf.Resolve(0x1D673)); // MATHEMATICAL MONOSPACE CAPITAL D
         Assert.Equal(_ttf.Resolve('a'), _ttf.Resolve(0xFF41));  // FULLWIDTH LATIN SMALL LETTER A
         Assert.Equal(_ttf.Resolve('7'), _ttf.Resolve(0x1D7D5)); // MATHEMATICAL BOLD DIGIT SEVEN
-        Assert.Equal((_ttf, 0), _ttf.Resolve(0x4E2D));          // no plain form: still the missing glyph
-        Assert.Equal((_ttf, 0), _ttf.Resolve(0x3392));          // SQUARE MHZ is three letters: not one glyph
+        Assert.Equal((_ttf, 0), _ttf.Resolve(0x10FFFD));        // no plain form: still the missing glyph
+        Assert.NotEqual(_ttf.Resolve('M'), _ttf.Resolve(0x3392)); // SQUARE MHZ is three letters: not one glyph
     }
 
     [Fact]

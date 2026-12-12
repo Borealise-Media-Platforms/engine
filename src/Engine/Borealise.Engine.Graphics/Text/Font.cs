@@ -142,6 +142,7 @@ public sealed unsafe class Font : IDisposable
     /// The font and glyph that render <paramref name="codePoint"/>: this font, else the first fallback that has it, else
     /// the same for the character's plain form (<see cref="PlainLetters"/>: the styled letters of names and titles,
     /// 𝙳𝚓𝚛𝚞𝚖 or ｆｕｌｌｗｉｄｔｈ, show as Djrum and fullwidth instead of boxes), else
+    /// the operating system's fonts (<see cref="SystemFonts"/>: Chinese, Japanese, Korean, Thai), else
     /// this font's "missing" glyph (index 0).
     /// </summary>
     public (Font Font, int Glyph) Resolve(int codePoint)
@@ -151,7 +152,8 @@ public sealed unsafe class Font : IDisposable
             return found;
         }
 
-        return PlainLetters.Of(codePoint) is { } plain && ResolveExact(plain) is { } styled ? styled : (this, 0);
+        return PlainLetters.Of(codePoint) is { } plain && ResolveExact(plain) is { } styled ? styled
+            : SystemFonts.Resolve(codePoint) ?? (this, 0);
     }
 
     private (Font, int)? ResolveExact(int codePoint)
