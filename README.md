@@ -131,6 +131,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [WebSocket client for live backend updates](docs/engine/websockets.md)
 - [Discord: Rich Presence, invitations, friends](docs/engine/discord.md)
 - [Embedded browser](docs/engine/browser.md) ([architecture](docs/architecture/embedded-browser.md))
+- [Watch together](docs/engine/watch-together.md): a shared video session and the texture it draws
 - [Mathematics conventions](docs/engine/mathematics.md) and [JSON serialization](docs/serialization/json.md)
 
 </details>

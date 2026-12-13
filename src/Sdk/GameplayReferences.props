@@ -26,5 +26,6 @@
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.World2D.Rendering/Borealise.Engine.World2D.Rendering.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.World3D.Rendering/Borealise.Engine.World3D.Rendering.csproj" />
     <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.WatchTogether.Rendering/Borealise.Engine.WatchTogether.Rendering.csproj" />
+    <ProjectReference Remove="$(MSBuildThisFileDirectory)../Engine/Borealise.Engine.WatchTogether.FFmpeg/Borealise.Engine.WatchTogether.FFmpeg.csproj" />
   </ItemGroup>
 </Project>

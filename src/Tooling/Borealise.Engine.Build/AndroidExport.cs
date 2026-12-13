@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
@@ -25,6 +25,7 @@ public static class AndroidExport
         ["browser.2d"] = "the embedded browser (CEF) is Windows only",
         ["browser.3d"] = "the embedded browser (CEF) is Windows only",
         ["devtools"] = "the debug UI (ImGui) is native code without an Android build",
+        ["watch.ffmpeg"] = "FFmpeg is built for the desktops only; Android watches through MediaCodec",
     };
 
     public static bool IsAndroid(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
@@ -24,6 +24,7 @@ public static class WebExport
         ["particles.3d"] = "3D rendering needs the Vulkan backend",
         ["terrain"] = "3D rendering needs the Vulkan backend",
         ["browser"] = "the embedded browser (CEF) is native code",
+        ["watch.ffmpeg"] = "FFmpeg's libraries are native code a browser build cannot load",
         ["browser.audio"] = "the embedded browser (CEF) is native code",
         ["browser.2d"] = "the embedded browser (CEF) is native code",
         ["browser.3d"] = "the embedded browser (CEF) is native code",

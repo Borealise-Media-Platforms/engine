@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 namespace Borealise.Engine.Modules;
 
@@ -236,6 +236,13 @@ public static class BuiltinModules
         RuntimeAssemblies = ["Borealise.Engine.WatchTogether", "Borealise.Engine.WatchTogether.Rendering"],
     };
 
+    public static ModuleDefinition WatchFfmpeg { get; } = new("watch.ffmpeg", "Watch together (FFmpeg)", "Decodes the media watched together on the desktops with FFmpeg (LGPL): MP4, HLS, WebM and the rest; video only for now.")
+    {
+        Activation = ModuleActivation.OptIn,
+        Requires = ["watch"],
+        RuntimeAssemblies = ["Borealise.Engine.WatchTogether.FFmpeg"],
+    };
+
     public static IReadOnlyList<ModuleDefinition> All { get; } =
-        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D, Watch];
+        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D, Watch, WatchFfmpeg];
 }

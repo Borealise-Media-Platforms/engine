@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 namespace Borealise.Engine.Architecture.Tests;
 
@@ -215,7 +215,7 @@ public class DependencyRuleTests
         string[] excluded =
         [
             "Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.Vulkan.ShaderCompiler", "Borealise.Engine.Platform",
-            "Borealise.Engine.DebugUI", "Borealise.Engine.World2D.Rendering", "Borealise.Engine.World3D.Rendering", "Borealise.Engine.WatchTogether.Rendering", "Borealise.Engine.Runtime",
+            "Borealise.Engine.DebugUI", "Borealise.Engine.World2D.Rendering", "Borealise.Engine.World3D.Rendering", "Borealise.Engine.WatchTogether.Rendering", "Borealise.Engine.WatchTogether.FFmpeg", "Borealise.Engine.Runtime",
             "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.GameAssemblies", "Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler",
             "Borealise.Engine.Browser.Host", "Borealise.Engine.Galaxy.Server", "Borealise.Engine.Graphics.WebGL", "Borealise.Engine.Platform.Web", "Borealise.Engine.WebHost",
             "Borealise.Engine.Graphics.OpenGL",
