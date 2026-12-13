@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Watch together, backend-free core: the shared playback state and clock, drift correction, and the interfaces a
+       platform's decoder (FFmpeg, MediaCodec, a browser element) implements. Rendering and networking live beside it. -->
+</Project>
