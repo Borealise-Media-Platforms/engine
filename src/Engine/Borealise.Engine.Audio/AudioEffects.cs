@@ -59,7 +59,8 @@ public static class AudioEffects
 
     public static IReadOnlyList<AudioEffectDefinition> All { get; } =
     [
-        new(Eq10, "EQ Ten", [.. EqualizerFrequencies.Select((frequency, i) => new AudioEffectParameter($"b{i}", frequency >= 1000 ? $"{frequency / 1000:0.#} kHz" : $"{frequency:0} Hz", -12f, 12f, 0f, "dB"))], rate => new Eq10Effect(rate)),
+        new(Eq10, "EQ Ten", [.. EqualizerFrequencies.Select((frequency, i) => new AudioEffectParameter($"b{i}", frequency >= 1000 ? $"{frequency / 1000:0.#} kHz" : $"{frequency:0} Hz", -12f, 12f, 0f, "dB")),
+                .. EqualizerFrequencies.Select((frequency, i) => new AudioEffectParameter($"f{i}", $"Band {i + 1} frequency", 20f, 20000f, frequency, "Hz", true))], rate => new Eq10Effect(rate)),
         new(LowPass, "Low Pass", [new("cutoff", "Cutoff", 20f, 20000f, 2000f, "Hz", true), new("resonance", "Resonance", 0.3f, 10f, 0.707f)], rate => new BiquadEffect(rate, BiquadKind.LowPass)),
         new(HighPass, "High Pass", [new("cutoff", "Cutoff", 20f, 20000f, 200f, "Hz", true), new("resonance", "Resonance", 0.3f, 10f, 0.707f)], rate => new BiquadEffect(rate, BiquadKind.HighPass)),
         new(Eq3, "EQ Three", [new("low", "Low", -24f, 12f, 0f, "dB"), new("mid", "Mid", -24f, 12f, 0f, "dB"), new("high", "High", -24f, 12f, 0f, "dB"), new("lowFrequency", "Low Freq", 50f, 1000f, 250f, "Hz", true), new("highFrequency", "High Freq", 1000f, 15000f, 4000f, "Hz", true)], rate => new Eq3Effect(rate)),
@@ -74,14 +75,19 @@ public static class AudioEffects
 
     /// <summary>
     /// The gain (<paramref name="gains"/> in dB, one per band, 0 flat) at <paramref name="frequency"/>, in dB: the ten
-    /// peaking bands multiplied, computed exactly as <see cref="Eq10Effect"/> filters, so a UI can draw the curve.
+    /// peaking bands at their usual centres multiplied, computed exactly as <see cref="Eq10Effect"/> filters, so a UI can
+    /// draw the curve.
     /// </summary>
-    public static float EqualizerResponseDb(ReadOnlySpan<float> gains, float frequency, int sampleRate = 48000)
+    public static float EqualizerResponseDb(ReadOnlySpan<float> gains, float frequency, int sampleRate = 48000) =>
+        EqualizerResponseDb(gains, [.. EqualizerFrequencies], frequency, sampleRate);
+
+    /// <summary>As above, each band at its own <paramref name="frequencies"/> (a band moved off its usual centre).</summary>
+    public static float EqualizerResponseDb(ReadOnlySpan<float> gains, ReadOnlySpan<float> frequencies, float frequency, int sampleRate = 48000)
     {
         var total = 0f;
-        for (var i = 0; i < Math.Min(gains.Length, EqualizerFrequencies.Count); i++)
+        for (var i = 0; i < Math.Min(gains.Length, frequencies.Length); i++)
         {
-            total += PeakingDb(gains[i], EqualizerFrequencies[i], frequency, EqualizerQ, sampleRate);
+            total += PeakingDb(gains[i], Math.Clamp(frequencies[i], 20f, 20000f), frequency, EqualizerQ, sampleRate);
         }
 
         return total;
@@ -213,7 +219,8 @@ internal sealed class Eq10Effect(int sampleRate) : AudioEffect
     {
         for (var i = 0; i < _bands.Length; i++)
         {
-            _bands[i].Set(BiquadKind.Peak, sampleRate, AudioEffects.EqualizerFrequencies[i], 1.41f, settings.Get(definition.Parameters[i]));
+            var frequency = settings.Get(definition.Parameter($"f{i}")!); // its own, so bands can be moved
+            _bands[i].Set(BiquadKind.Peak, sampleRate, frequency, 1.41f, settings.Get(definition.Parameters[i]));
         }
     }
 

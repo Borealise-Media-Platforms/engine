@@ -61,6 +61,20 @@ public sealed class AudioEffectTests
         var loud = SettledPeak(Run(AudioEffects.Eq10, Sine(31f), ("b0", 12f)));
         Assert.True(loud > quiet * 1.5f, $"boosted {loud} over {quiet}");
         Assert.Equal(quiet, SettledPeak(Run(AudioEffects.Eq10, Sine(2000f))), 3); // a far band leaves it be
+
+        // A band moved off its centre takes the boost with it.
+        var moved = new float[10];
+        moved[0] = 12f;
+        var frequencies = new float[10];
+        for (var i = 0; i < frequencies.Length; i++)
+        {
+            frequencies[i] = AudioEffects.EqualizerFrequencies[i];
+        }
+
+        frequencies[0] = 100f;
+        Assert.True(AudioEffects.EqualizerResponseDb(moved, frequencies, 100f) > 6f);
+        Assert.True(AudioEffects.EqualizerResponseDb(moved, frequencies, 31f) < 6f);
+        Assert.True(SettledPeak(Run(AudioEffects.Eq10, Sine(100f), ("b0", 12f), ("f0", 100f))) > quiet * 1.5f);
     }
 
     [Fact]
