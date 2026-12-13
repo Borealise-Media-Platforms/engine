@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 using System.Runtime.ExceptionServices;
 using Borealise.Engine.Core.Timing;
@@ -66,7 +66,18 @@ public class OpenGLTests
         using (window)
         {
             var loop = new Loop(body);
-            window.Run(loop);
+            try
+            {
+                window.Run(loop);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // The window is made (and its GL context created) inside Run, so a machine without OpenGL — a CI runner's
+                // WGL driver — fails here, past the constructor. Whatever the body threw is in loop.Failure by now.
+                Assert.Skip($"No OpenGL window available: {ex.Message}");
+                throw;
+            }
+
             if (loop.Skipped is { } reason)
             {
                 Assert.Skip(reason);
