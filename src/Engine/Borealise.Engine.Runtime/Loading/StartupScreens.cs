@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -161,12 +161,15 @@ public sealed class LoadingScreenView : IDisposable
         var tipWidth = w * 0.6f;
         var barWidth = Math.Max(240f, w * 0.4f);
 
-        // A centered column: logo, title, bar, task, tip, 14 px apart (24 above the tip).
+        // A centered column: logo, title, bar, task, tip, 14 px apart (24 above the tip). The logo keeps its own shape
+        // (a wordmark is wide, an icon square): it is as wide as the bar, within the screen.
         const float Gap = 14f;
+        var logoWidth = Math.Min(240f, w * 0.5f);
+        var logoHeight = _logo is { Width: > 0 } logo ? logoWidth * logo.Height / logo.Width : 0f;
         var heights = new List<float>();
         if (_logo is not null)
         {
-            heights.Add(160f);
+            heights.Add(logoHeight);
         }
 
         heights.Add(StartupCanvas.Measure(_options.Title, _font, 30f));
@@ -189,8 +192,8 @@ public sealed class LoadingScreenView : IDisposable
         canvas.Rect(0f, 0f, w, h, Fade(_options.Background));
         if (_logo is not null)
         {
-            canvas.Image(_logo, (w - 160f) * 0.5f, y, 160f, 160f, Fade(Color.White));
-            y += 160f + Gap;
+            canvas.Image(_logo, (w - logoWidth) * 0.5f, y, logoWidth, logoHeight, Fade(Color.White));
+            y += logoHeight + Gap;
         }
 
         y += canvas.Text(_options.Title, _font, 30f, w * 0.5f, y, Fade(foreground)) + Gap;
