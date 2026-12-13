@@ -233,7 +233,7 @@ public static class BuiltinModules
     {
         Activation = ModuleActivation.OptIn,
         Requires = ["core", "graphics", "runtime"],
-        RuntimeAssemblies = ["Borealise.Engine.WatchTogether"],
+        RuntimeAssemblies = ["Borealise.Engine.WatchTogether", "Borealise.Engine.WatchTogether.Rendering"],
     };
 
     public static IReadOnlyList<ModuleDefinition> All { get; } =

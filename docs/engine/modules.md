@@ -53,7 +53,7 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 | `browser` | 2D, 3D | auto | core, runtime | | Browser, Browser.Protocol: Chromium pages in textures, C# API, JavaScript bridge; the build adds `BRLSBrowserHost.exe`, CefSharp and CEF (`Dependencies/Native/Chromium`, about 360 MB). See [Embedded browser](browser.md) |
 | `browser.2d` | 2D | auto | browser, world.2d | | Browser.World2D: `BrowserSurface2D` |
 | `browser.3d` | 3D | auto | browser, world.3d | | Browser.World3D: `BrowserSurface3D` |
-| `watch` | 2D, 3D | opt-in | core, graphics, runtime | | WatchTogether: the watch-together session (permissions, revisions, the clock and drift correction), the interfaces a platform's video decoder implements, and `VideoSurface`, the texture sprites and materials draw the video from |
+| `watch` | 2D, 3D | opt-in | core, graphics, runtime | | WatchTogether: the watch-together session (permissions, revisions, the clock and drift correction) and the interfaces a platform's video decoder implements; WatchTogether.Rendering: `VideoSurface`, the texture sprites and materials draw the video from |
 
 Hosts are not modules. The game executable (GameHost) and the shared editor (Editor, Editor.Services) host every module. Profile-specific editor assemblies will belong to their module.
 

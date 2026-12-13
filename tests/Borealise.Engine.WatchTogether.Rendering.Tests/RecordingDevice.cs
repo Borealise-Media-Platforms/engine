@@ -5,7 +5,7 @@
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
 
-namespace Borealise.Engine.WatchTogether.Tests;
+namespace Borealise.Engine.WatchTogether.Rendering.Tests;
 
 /// <summary>A device that records texture creation and uploads instead of talking to a GPU.</summary>
 internal sealed class RecordingDevice : IGraphicsDevice

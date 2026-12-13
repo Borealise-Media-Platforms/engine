@@ -6,7 +6,7 @@ using Borealise.Engine.Assets;
 using Borealise.Engine.Runtime;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Borealise.Engine.WatchTogether.Tests;
+namespace Borealise.Engine.WatchTogether.Rendering.Tests;
 
 public sealed class VideoSurfaceTests : IDisposable
 {

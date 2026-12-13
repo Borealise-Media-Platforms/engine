@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Watch together: the shared playback state and clock, drift correction, the interfaces a platform's decoder
-       (FFmpeg, MediaCodec, a browser element) implements, and the video texture sprites and materials draw. -->
-  <ItemGroup>
-    <ProjectReference Include="..\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
-    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
-  </ItemGroup>
+  <!-- Watch together, the core: the room-authoritative session, its clock and drift correction, and the interfaces a
+       platform's decoder (FFmpeg, MediaCodec, a browser element) implements. The video texture lives in
+       Borealise.Engine.WatchTogether.Rendering, so a server can use the session without the graphics stack. -->
 </Project>
