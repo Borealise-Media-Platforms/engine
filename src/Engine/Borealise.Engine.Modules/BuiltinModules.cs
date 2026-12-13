@@ -229,10 +229,10 @@ public static class BuiltinModules
         Components = ["Borealise.Engine.BrowserSurface3D"],
     };
 
-    public static ModuleDefinition Watch { get; } = new("watch", "Watch together", "Watching media together: the session the room is authoritative over, its clock and drift correction, and the interfaces a platform's decoder implements.")
+    public static ModuleDefinition Watch { get; } = new("watch", "Watch together", "Watching media together: the session the room is authoritative over, its clock and drift correction, the interfaces a platform's decoder implements, and the video texture it fills.")
     {
         Activation = ModuleActivation.OptIn,
-        Requires = ["core"],
+        Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.WatchTogether"],
     };
 

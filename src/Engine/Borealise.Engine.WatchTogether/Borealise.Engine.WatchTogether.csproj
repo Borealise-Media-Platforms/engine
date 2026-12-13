@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Watch together, backend-free core: the shared playback state and clock, drift correction, and the interfaces a
-       platform's decoder (FFmpeg, MediaCodec, a browser element) implements. Rendering and networking live beside it. -->
+  <!-- Watch together: the shared playback state and clock, drift correction, the interfaces a platform's decoder
+       (FFmpeg, MediaCodec, a browser element) implements, and the video texture sprites and materials draw. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Borealise.Engine.Graphics\Borealise.Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
+  </ItemGroup>
 </Project>
