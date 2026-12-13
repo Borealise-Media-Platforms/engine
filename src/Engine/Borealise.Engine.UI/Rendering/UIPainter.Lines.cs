@@ -29,8 +29,9 @@ public sealed partial class UIPainter
 
     private void Segment(Vector2 from, Vector2 to, float width, Color color)
     {
-        var a = Transformed(from);
-        var b = Transformed(to);
+        // Logical points to framebuffer pixels as FillRect does (PixelScale), then the element's own transform.
+        var a = Point(from);
+        var b = Point(to);
         if (!ClipSegment(ref a, ref b))
         {
             return;
@@ -43,10 +44,16 @@ public sealed partial class UIPainter
             return;
         }
 
-        var half = MathF.Max(0.5f, width * PixelScale * 0.5f);
+        // A soft edge wider than the line: each half fades from the centre line to nothing, so the line is smooth on
+        // any background without a second pass through the shader.
+        var half = MathF.Max(1f, width * PixelScale * 0.5f) + 1f;
         var normal = new Vector2(-d.Y * half / length, d.X * half / length);
-        AppendQuad(a - normal, b - normal, b + normal, a + normal, color);
+        var clear = color with { A = 0f };
+        AppendQuad(a - normal, b - normal, b, a, clear, clear, color, color);
+        AppendQuad(a, b, b + normal, a + normal, color, color, clear, clear);
     }
+
+    private Vector2 Point(Vector2 logical) => Transformed(new Vector2(logical.X * PixelScale, logical.Y * PixelScale));
 
     private Vector2 Transformed(Vector2 point) => new((point.X * _scale) + _offset.X, (point.Y * _scale) + _offset.Y);
 
@@ -97,11 +104,10 @@ public sealed partial class UIPainter
         return true;
     }
 
-    /// <summary>Appends one quad (the atlas's white pixel, one colour) as the renderer's four vertices per quad.</summary>
-    private void AppendQuad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color color)
+    /// <summary>Appends one quad (the atlas's white pixel, a colour per corner) as the renderer's four vertices per quad.</summary>
+    private void AppendQuad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color c0, Color c1, Color c2, Color c3)
     {
-        var alpha = _alpha * color.A;
-        if (alpha <= 0f)
+        if (c0.A <= 0f && c1.A <= 0f && c2.A <= 0f && c3.A <= 0f)
         {
             return;
         }
@@ -111,11 +117,11 @@ public sealed partial class UIPainter
         var source = white.Source;
         float U(float x) => (source.X + (x * source.Width)) / texture.Width;
         float V(float y) => (source.Y + (y * source.Height)) / texture.Height;
-        var rgba = new Color(color.R, color.G, color.B, alpha).ToRgba32();
-        _vertices.Add(new SpriteVertex(p0, new Vector2(U(0f), V(0f)), rgba));
-        _vertices.Add(new SpriteVertex(p1, new Vector2(U(1f), V(0f)), rgba));
-        _vertices.Add(new SpriteVertex(p2, new Vector2(U(1f), V(1f)), rgba));
-        _vertices.Add(new SpriteVertex(p3, new Vector2(U(0f), V(1f)), rgba));
+        uint Rgba(Color c) => new Color(c.R, c.G, c.B, c.A * _alpha).ToRgba32();
+        _vertices.Add(new SpriteVertex(p0, new Vector2(U(0f), V(0f)), Rgba(c0)));
+        _vertices.Add(new SpriteVertex(p1, new Vector2(U(1f), V(0f)), Rgba(c1)));
+        _vertices.Add(new SpriteVertex(p2, new Vector2(U(1f), V(1f)), Rgba(c2)));
+        _vertices.Add(new SpriteVertex(p3, new Vector2(U(0f), V(1f)), Rgba(c3)));
         if (_runs.Count > 0 && ReferenceEquals(_runs[^1].Texture, texture))
         {
             _runs[^1] = _runs[^1] with { Quads = _runs[^1].Quads + 1 };
