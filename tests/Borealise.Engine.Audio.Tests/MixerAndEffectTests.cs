@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 using Borealise.Engine.Audio;
 using Borealise.Engine.Mathematics;
@@ -47,6 +47,21 @@ public sealed class AudioEffectTests
 
     /// <summary>Peak over the second half (filters and envelopes have settled).</summary>
     private static float SettledPeak(float[] stereo) => stereo.Skip(stereo.Length / 2).Max(Math.Abs);
+
+    [Fact]
+    public void Equalizer_TenBands_BoostTheirFrequency_AndItsCurveAgrees()
+    {
+        var flat = new float[10];
+        var boosted = new float[10];
+        boosted[0] = 12f; // the 31 Hz band
+        Assert.True(AudioEffects.EqualizerResponseDb(boosted, 31f) > 6f);
+        Assert.True(MathF.Abs(AudioEffects.EqualizerResponseDb(flat, 1000f)) < 0.05f);
+
+        var quiet = SettledPeak(Run(AudioEffects.Eq10, Sine(31f)));
+        var loud = SettledPeak(Run(AudioEffects.Eq10, Sine(31f), ("b0", 12f)));
+        Assert.True(loud > quiet * 1.5f, $"boosted {loud} over {quiet}");
+        Assert.Equal(quiet, SettledPeak(Run(AudioEffects.Eq10, Sine(2000f))), 3); // a far band leaves it be
+    }
 
     [Fact]
     public void Filters_PassTheirBand_AndCutTheOther()

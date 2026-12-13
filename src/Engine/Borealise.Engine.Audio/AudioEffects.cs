@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 namespace Borealise.Engine.Audio;
 
@@ -48,12 +48,18 @@ public abstract class AudioEffect
 /// <summary>The built-in insert effects. Settings name them by <see cref="AudioEffectDefinition.Id"/>.</summary>
 public static class AudioEffects
 {
-    public const string LowPass = "lowpass", HighPass = "highpass", Eq3 = "eq3", Compressor = "compressor", Delay = "delay", Reverb = "reverb", Distortion = "distortion", Chorus = "chorus";
+    public const string LowPass = "lowpass", HighPass = "highpass", Eq3 = "eq3", Eq10 = "eq10", Compressor = "compressor", Delay = "delay", Reverb = "reverb", Distortion = "distortion", Chorus = "chorus";
+
+    /// <summary>The ten bands of <see cref="Eq10"/>, low to high: the usual graphic equalizer's centres.</summary>
+    public static IReadOnlyList<float> EqualizerFrequencies { get; } = [31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f];
+
+    private const float EqualizerQ = 1.41f;
 
     private static readonly AudioEffectParameter Mix = new("mix", "Dry/Wet", 0f, 1f, 0.3f, "%");
 
     public static IReadOnlyList<AudioEffectDefinition> All { get; } =
     [
+        new(Eq10, "EQ Ten", [.. EqualizerFrequencies.Select((frequency, i) => new AudioEffectParameter($"b{i}", frequency >= 1000 ? $"{frequency / 1000:0.#} kHz" : $"{frequency:0} Hz", -12f, 12f, 0f, "dB"))], rate => new Eq10Effect(rate)),
         new(LowPass, "Low Pass", [new("cutoff", "Cutoff", 20f, 20000f, 2000f, "Hz", true), new("resonance", "Resonance", 0.3f, 10f, 0.707f)], rate => new BiquadEffect(rate, BiquadKind.LowPass)),
         new(HighPass, "High Pass", [new("cutoff", "Cutoff", 20f, 20000f, 200f, "Hz", true), new("resonance", "Resonance", 0.3f, 10f, 0.707f)], rate => new BiquadEffect(rate, BiquadKind.HighPass)),
         new(Eq3, "EQ Three", [new("low", "Low", -24f, 12f, 0f, "dB"), new("mid", "Mid", -24f, 12f, 0f, "dB"), new("high", "High", -24f, 12f, 0f, "dB"), new("lowFrequency", "Low Freq", 50f, 1000f, 250f, "Hz", true), new("highFrequency", "High Freq", 1000f, 15000f, 4000f, "Hz", true)], rate => new Eq3Effect(rate)),
@@ -65,6 +71,42 @@ public static class AudioEffects
     ];
 
     public static AudioEffectDefinition? Find(string? id) => All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The gain (<paramref name="gains"/> in dB, one per band, 0 flat) at <paramref name="frequency"/>, in dB: the ten
+    /// peaking bands multiplied, computed exactly as <see cref="Eq10Effect"/> filters, so a UI can draw the curve.
+    /// </summary>
+    public static float EqualizerResponseDb(ReadOnlySpan<float> gains, float frequency, int sampleRate = 48000)
+    {
+        var total = 0f;
+        for (var i = 0; i < Math.Min(gains.Length, EqualizerFrequencies.Count); i++)
+        {
+            total += PeakingDb(gains[i], EqualizerFrequencies[i], frequency, EqualizerQ, sampleRate);
+        }
+
+        return total;
+    }
+
+    private static float PeakingDb(float gainDb, float centre, float frequency, float q, int sampleRate)
+    {
+        // Double precision: a low band's response is the difference of two numbers near 1 (1+2αs² against 1+2αs²/A),
+        // which float loses at 31 Hz.
+        var w0 = 2 * Math.PI * Math.Min(centre, sampleRate * 0.45) / sampleRate;
+        var (sin, cos) = Math.SinCos(w0);
+        var alpha = sin / (2 * Math.Max(q, 0.05));
+        var a = Math.Pow(10, gainDb / 40.0);
+        var (n0, n1, n2) = (1 + (alpha * a), -2 * cos, 1 - (alpha * a));
+        var (d0, d1, d2) = (1 + (alpha / a), -2 * cos, 1 - (alpha / a));
+        var w = 2 * Math.PI * Math.Min(frequency, sampleRate * 0.4999) / sampleRate;
+        var (sw, cw) = Math.SinCos(w);
+        var (sw2, cw2) = Math.SinCos(2 * w);
+        var nr = n0 + (n1 * cw) + (n2 * cw2);
+        var ni = -((n1 * sw) + (n2 * sw2));
+        var dr = d0 + (d1 * cw) + (d2 * cw2);
+        var di = -((d1 * sw) + (d2 * sw2));
+        var magnitude = ((nr * nr) + (ni * ni)) / Math.Max((dr * dr) + (di * di), 1e-24);
+        return (float)(10 * Math.Log10(Math.Max(magnitude, 1e-24)));
+    }
 
     internal static float DbToGain(float db) => MathF.Pow(10f, db / 20f);
 }
@@ -159,6 +201,28 @@ internal sealed class Eq3Effect(int sampleRate) : AudioEffect
         _low.Process(stereo);
         _mid.Process(stereo);
         _high.Process(stereo);
+    }
+}
+
+/// <summary>Ten peaking bands, the usual graphic equalizer's centres, in series (the UI draws its response).</summary>
+internal sealed class Eq10Effect(int sampleRate) : AudioEffect
+{
+    private readonly Biquad[] _bands = [.. AudioEffects.EqualizerFrequencies.Select(_ => default(Biquad))];
+
+    public override void Configure(AudioEffectSettings settings, AudioEffectDefinition definition)
+    {
+        for (var i = 0; i < _bands.Length; i++)
+        {
+            _bands[i].Set(BiquadKind.Peak, sampleRate, AudioEffects.EqualizerFrequencies[i], 1.41f, settings.Get(definition.Parameters[i]));
+        }
+    }
+
+    public override void Process(Span<float> stereo)
+    {
+        foreach (ref var band in _bands.AsSpan())
+        {
+            band.Process(stereo);
+        }
     }
 }
 
