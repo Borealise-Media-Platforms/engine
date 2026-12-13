@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using Borealise.Engine.Scenes;
 
@@ -34,6 +34,7 @@ public static class EngineModuleSet
         ["browser.audio"] = (_, _) => new Browser.BrowserAudioModule(),
         ["browser.2d"] = (_, _) => new Browser2DModule(),
         ["browser.3d"] = (_, _) => new Browser3DModule(),
+        ["watch"] = (_, _) => new WatchTogether.Rendering.WatchModule(),
     };
 
     /// <summary>A new instance of a module by catalog id (a host owns and starts its own); null for modules without a runtime implementation.</summary>
