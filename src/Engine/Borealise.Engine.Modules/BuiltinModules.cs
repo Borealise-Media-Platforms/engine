@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 namespace Borealise.Engine.Modules;
 
@@ -229,6 +229,13 @@ public static class BuiltinModules
         Components = ["Borealise.Engine.BrowserSurface3D"],
     };
 
+    public static ModuleDefinition Watch { get; } = new("watch", "Watch together", "Watching media together: the session the room is authoritative over, its clock and drift correction, and the interfaces a platform's decoder implements.")
+    {
+        Activation = ModuleActivation.OptIn,
+        Requires = ["core"],
+        RuntimeAssemblies = ["Borealise.Engine.WatchTogether"],
+    };
+
     public static IReadOnlyList<ModuleDefinition> All { get; } =
-        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D];
+        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D, Watch];
 }

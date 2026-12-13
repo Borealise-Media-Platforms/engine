@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 namespace Borealise.Engine.Modules.Tests;
 
@@ -17,7 +17,7 @@ public sealed class ModuleCatalogTests
         Assert.Empty(ModuleCatalog.Validate(BuiltinModules.All));
         var ids = ModuleCatalog.Builtin.Modules.Select(m => m.Id).ToList();
         Assert.Equal(ids.Order(StringComparer.Ordinal), ids);
-        Assert.Equal(23, ids.Count);
+        Assert.Equal(24, ids.Count);
     }
 
     [Fact]
