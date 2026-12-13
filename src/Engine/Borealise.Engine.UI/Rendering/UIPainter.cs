@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-13.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -9,8 +9,8 @@ using Borealise.Engine.Mathematics;
 namespace Borealise.Engine.UI;
 
 /// <summary>
-/// Records UI drawing as textured quads in framebuffer pixels: boxes with rounded corners and borders, images and
-/// text. Quads are clipped on the CPU (rectangle and UVs trimmed), so clipping never splits a batch. Solid shapes,
+/// Records UI drawing as textured quads in framebuffer pixels: boxes with rounded corners and borders, lines and
+/// polylines, images and text. Quads are clipped on the CPU (rectangle and UVs trimmed), so clipping never splits a batch. Solid shapes,
 /// corner pieces and glyphs all come from the <see cref="GlyphAtlas"/>, so a typical UI is one texture and one draw.
 /// Elements receive logical coordinates; the painter scales them by <see cref="PixelScale"/>.
 /// </summary>
