@@ -39,6 +39,7 @@ public static class WebExport
     {
         "Borealise.Engine.Audio.OpenAL", "Borealise.Engine.Galaxy.Server", "Borealise.Engine.GameAssemblies", "Borealise.Engine.Graphics.Vulkan",
         "Borealise.Engine.Graphics.Vulkan.ShaderCompiler", "Borealise.Engine.Graphics.OpenGL",
+        "Borealise.Engine.WatchTogether.FFmpeg", "FFmpeg.AutoGen", "FFmpeg.AutoGen.Bindings.DynamicallyLoaded", // FFmpeg's libraries cannot load in a page
     };
 
     public static bool IsWeb(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;
