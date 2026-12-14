@@ -213,9 +213,12 @@ public sealed unsafe partial class FfmpegSession
             return -1;
         }
 
-        if (stream->duration > 0)
+        var duration = stream->duration > 0 ? ffmpeg.av_rescale_q(stream->duration, timeBase, ffmpeg.av_make_q(1, 1000))
+            : format->duration > 0 ? format->duration / (ffmpeg.AV_TIME_BASE / 1000) // the container's, when the stream has none
+            : 0;
+        if (duration > 0)
         {
-            Interlocked.Exchange(ref _durationMs, ffmpeg.av_rescale_q(stream->duration, timeBase, ffmpeg.av_make_q(1, 1000)));
+            Interlocked.Exchange(ref _durationMs, duration);
         }
 
         packet = ffmpeg.av_packet_alloc();

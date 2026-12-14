@@ -13,7 +13,7 @@ namespace Borealise.Engine.WatchTogether.FFmpeg;
 public sealed unsafe partial class FfmpegSession : IMediaAudio
 {
     /// <summary>How much decoded sound waits at most: more would let the sound run ahead of the video.</summary>
-    private const int PcmCapacity = 48_000 * 2 * 3 / 10; // 0.3 s of stereo
+    private const int PcmCapacity = 48_000 * 2 * 3 / 2; // 1.5 s of stereo: enough that a normal stream never overruns
 
     private readonly Lock _pcmGate = new();
     private readonly short[] _pcm = new short[PcmCapacity];
@@ -150,34 +150,27 @@ public sealed unsafe partial class FfmpegSession : IMediaAudio
             shorts[i] = (short)(bytes[2 * i] | (bytes[(2 * i) + 1] << 8));
         }
 
-        // A full queue waits for the game (the sound is at its real pace); a reader that never drains would stall the
-        // decoder, so after about two seconds the oldest is dropped instead.
-        var waited = 0;
+        // Never waits: the decoder's thread is the picture's too, so a full queue drops the oldest sample instead of
+        // stalling the video behind sound nothing drains yet.
         var written = 0;
-        while (written < samples && !_stop)
+        lock (_pcmGate)
         {
-            lock (_pcmGate)
+            while (written < samples && !_stop)
             {
-                if (_pcm.Length - _pcmLength < Channels && waited++ > 400)
+                if (_pcm.Length - _pcmLength < Channels)
                 {
                     _pcmStart = (_pcmStart + Channels) % _pcm.Length;
                     _pcmLength -= Channels;
                 }
 
-                if (_pcm.Length - _pcmLength >= Channels)
-                {
-                    var count = Math.Min(_pcm.Length - _pcmLength, samples - written) / Channels * Channels;
-                    var end = (_pcmStart + _pcmLength) % _pcm.Length;
-                    var first = Math.Min(count, _pcm.Length - end);
-                    shorts.AsSpan(written, first).CopyTo(_pcm.AsSpan(end));
-                    shorts.AsSpan(written + first, count - first).CopyTo(_pcm);
-                    _pcmLength += count;
-                    written += count;
-                    continue;
-                }
+                var count = Math.Min(_pcm.Length - _pcmLength, samples - written) / Channels * Channels;
+                var end = (_pcmStart + _pcmLength) % _pcm.Length;
+                var first = Math.Min(count, _pcm.Length - end);
+                shorts.AsSpan(written, first).CopyTo(_pcm.AsSpan(end));
+                shorts.AsSpan(written + first, count - first).CopyTo(_pcm);
+                _pcmLength += count;
+                written += count;
             }
-
-            Thread.Sleep(5);
         }
     }
 
