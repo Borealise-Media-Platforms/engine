@@ -24,8 +24,6 @@
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
     <!-- Every module, for development hosts (EngineModuleSet) and usage analysis. -->
     <ProjectReference Include="..\..\Engine\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" />
-    <ProjectReference Include="..\..\Engine\Borealise.Engine.WatchTogether.Rendering\Borealise.Engine.WatchTogether.Rendering.csproj" />
-    <ProjectReference Include="..\..\Engine\Borealise.Engine.WatchTogether.FFmpeg\Borealise.Engine.WatchTogether.FFmpeg.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio.Voice\Borealise.Engine.Audio.Voice.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.UI\Borealise.Engine.UI.csproj" />

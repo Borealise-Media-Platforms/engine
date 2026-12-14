@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.WatchTogether.FFmpeg\Borealise.Engine.WatchTogether.FFmpeg.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- a 2 s 64x36 MPEG-4 clip, made with FFmpeg itself -->
-    <None Include="TestAssets\*" LinkBase="TestAssets" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-</Project>

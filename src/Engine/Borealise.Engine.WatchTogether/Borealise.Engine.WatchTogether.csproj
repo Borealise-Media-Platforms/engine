@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- Watch together, the core: the room-authoritative session, its clock and drift correction, and the interfaces a
-       platform's decoder (FFmpeg, MediaCodec, a browser element) implements. The video texture lives in
-       Borealise.Engine.WatchTogether.Rendering, so a server can use the session without the graphics stack. -->
-</Project>

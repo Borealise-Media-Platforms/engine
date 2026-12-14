@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\Engine\Borealise.Engine.WatchTogether.Rendering\Borealise.Engine.WatchTogether.Rendering.csproj" />
-  </ItemGroup>
-</Project>

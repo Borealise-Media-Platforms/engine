@@ -13,6 +13,3 @@ artifacts/
 # web/ tooling (npm ci)
 node_modules/
 web/dist/
-
-# FFmpeg libraries fetched by scripts/Fetch-FFmpeg.ps1 (about 130 MB per platform; never in the repository).
-/Dependencies/Native/FFmpeg/

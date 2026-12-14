@@ -229,20 +229,6 @@ public static class BuiltinModules
         Components = ["Borealise.Engine.BrowserSurface3D"],
     };
 
-    public static ModuleDefinition Watch { get; } = new("watch", "Watch together", "Watching media together: the session the room is authoritative over, its clock and drift correction, the interfaces a platform's decoder implements, and the video texture it fills.")
-    {
-        Activation = ModuleActivation.OptIn,
-        Requires = ["core", "graphics", "runtime"],
-        RuntimeAssemblies = ["Borealise.Engine.WatchTogether", "Borealise.Engine.WatchTogether.Rendering"],
-    };
-
-    public static ModuleDefinition WatchFfmpeg { get; } = new("watch.ffmpeg", "Watch together (FFmpeg)", "Decodes the media watched together with FFmpeg (LGPL): MP4, HLS, WebM and the rest; video only for now. The managed backend ships everywhere and plays where the libraries are (the desktops today).")
-    {
-        Activation = ModuleActivation.OptIn,
-        Requires = ["watch"],
-        RuntimeAssemblies = ["Borealise.Engine.WatchTogether.FFmpeg", "FFmpeg.AutoGen", "FFmpeg.AutoGen.Bindings.DynamicallyLoaded"],
-    };
-
     public static IReadOnlyList<ModuleDefinition> All { get; } =
-        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D, Watch, WatchFfmpeg];
+        [Core, Platform, Graphics, Assets, Runtime, Audio, Scripting, Networking, UI, DevTools, World2D, World3D, Physics2D, Physics3D, Terrain, Particles, Particles2D, Particles3D, Discord, Browser, BrowserAudio, Browser2D, Browser3D];
 }

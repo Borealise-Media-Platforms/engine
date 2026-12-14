@@ -367,7 +367,6 @@ public sealed partial class GameBuilder(ILogger logger)
             if (!web && !android)
             {
                 GamePackager.ArrangeLayout(stage, executableName);
-                FfmpegNatives.Stage(engineRoot, profile.Target, modules, stage, diagnostics);
             }
 
             if (aot)

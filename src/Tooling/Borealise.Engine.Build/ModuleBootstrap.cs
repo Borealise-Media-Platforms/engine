@@ -49,8 +49,6 @@ public static class ModuleBootstrap
         ["ui"] = new("new global::Borealise.Engine.UI.UIModule()", ["Borealise.Engine.UI"]),
         ["world.2d"] = new("new global::Borealise.Engine.World2D.Rendering.World2DModule()", ["Borealise.Engine.World2D.Rendering"]),
         ["world.3d"] = new("new global::Borealise.Engine.World3D.Rendering.World3DModule()", ["Borealise.Engine.World3D.Rendering"]),
-        ["watch"] = new("new global::Borealise.Engine.WatchTogether.Rendering.WatchModule()", ["Borealise.Engine.WatchTogether.Rendering"]),
-        ["watch.ffmpeg"] = new("new global::Borealise.Engine.WatchTogether.FFmpeg.WatchFfmpegModule()", ["Borealise.Engine.WatchTogether.FFmpeg"]),
     };
 
     /// <summary>The browser's versions: audio plays through Web Audio, not OpenAL.</summary>
