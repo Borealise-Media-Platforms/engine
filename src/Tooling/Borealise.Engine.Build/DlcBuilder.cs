@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -255,7 +255,7 @@ public static class DlcBuilder
             return DlcCode.None;
         }
 
-        var build = await ScriptCompiler.BuildAsync(code, profile.Configuration, code.OutputDirectory, cancellationToken).ConfigureAwait(false);
+        var build = await ScriptCompiler.BuildAsync(code, profile.Configuration, code.OutputDirectory, profile.Target, cancellationToken).ConfigureAwait(false);
         diagnostics.AddRange(build.Diagnostics.Select(BuildDiagnostic.FromScript));
         if (!build.Succeeded)
         {
@@ -275,7 +275,7 @@ public static class DlcBuilder
 
         // Put the game assembly next to the DLC (its ProjectReference may not copy it) so one obfuscation pass can
         // load both: the DLC for protection, the game to inspect its components and, when pinned, rewrite references.
-        await ScriptCompiler.BuildAsync(game, profile.Configuration, code.OutputDirectory, cancellationToken).ConfigureAwait(false);
+        await ScriptCompiler.BuildAsync(game, profile.Configuration, code.OutputDirectory, profile.Target, cancellationToken).ConfigureAwait(false);
         return Obfuscate(project, name, code, game, build.AssemblyPath!, fileName, obfuscation, diagnostics);
     }
 

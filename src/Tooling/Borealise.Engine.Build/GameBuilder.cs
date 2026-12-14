@@ -167,7 +167,7 @@ public sealed partial class GameBuilder(ILogger logger)
             scriptsOutput = Path.Combine(work, "Scripts");
             DeleteDirectory(scriptsOutput);
             LogCompilingScripts(logger, scripts.AssemblyName, profile.Configuration);
-            var build = await ScriptCompiler.BuildAsync(scripts, profile.Configuration, scriptsOutput, cancellationToken).ConfigureAwait(false);
+            var build = await ScriptCompiler.BuildAsync(scripts, profile.Configuration, scriptsOutput, profile.Target, cancellationToken).ConfigureAwait(false);
             scriptsAssemblyPath = build.AssemblyPath;
             diagnostics.AddRange(build.Diagnostics.Select(BuildDiagnostic.FromScript));
             if (!build.Succeeded || (code = DevelopmentScripts.LoadAndRegister(build.AssemblyPath!, registry, diagnostics)) is null || diagnostics.HasErrors())
@@ -200,7 +200,7 @@ public sealed partial class GameBuilder(ILogger logger)
                     return Fail(profile);
                 }
 
-                var dlcBuild = await ScriptCompiler.BuildAsync(dlcProject, profile.Configuration, Path.Combine(work, "Dlc", dlc), cancellationToken).ConfigureAwait(false);
+                var dlcBuild = await ScriptCompiler.BuildAsync(dlcProject, profile.Configuration, Path.Combine(work, "Dlc", dlc), profile.Target, cancellationToken).ConfigureAwait(false);
                 diagnostics.AddRange(dlcBuild.Diagnostics.Select(BuildDiagnostic.FromScript));
                 if (!dlcBuild.Succeeded)
                 {
@@ -610,7 +610,7 @@ public sealed partial class GameBuilder(ILogger logger)
         {
             scriptsOutput = Path.Combine(work, "Scripts");
             LogCompilingScripts(logger, scripts.AssemblyName, profile.Configuration);
-            var build = await ScriptCompiler.BuildAsync(scripts, profile.Configuration, scriptsOutput, cancellationToken).ConfigureAwait(false);
+            var build = await ScriptCompiler.BuildAsync(scripts, profile.Configuration, scriptsOutput, profile.Target, cancellationToken).ConfigureAwait(false);
             scriptsAssemblyPath = build.AssemblyPath;
             diagnostics.AddRange(build.Diagnostics.Select(BuildDiagnostic.FromScript));
             if (!build.Succeeded || (code = DevelopmentScripts.LoadAndRegister(build.AssemblyPath!, registry, diagnostics)) is null || diagnostics.HasErrors())
