@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 namespace Borealise.Engine.WatchTogether;
 
@@ -97,6 +97,15 @@ public sealed class WatchSession
         if (State.Owner == owner)
         {
             State = State with { Owner = State.Host, PositionMs = PositionAt(nowMs), ServerTimeMs = nowMs, Revision = State.Revision + 1 };
+        }
+    }
+
+    /// <summary>The media's length, once a player's decoder read it: the room then knows when it plays out.</summary>
+    public void SetDuration(long durationMs)
+    {
+        if (durationMs > 0 && State.Media.DurationMs != durationMs)
+        {
+            State = State with { Media = State.Media with { DurationMs = durationMs } };
         }
     }
 

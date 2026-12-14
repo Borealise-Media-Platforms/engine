@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 namespace Borealise.Engine.WatchTogether.Tests;
 
@@ -93,6 +93,15 @@ public sealed class WatchSessionTests
         session.Replace(next, Host, Stranger, 2_000);
         Assert.Equal((next, 0L, 2f), (session.State.Media, session.State.PositionMs, session.State.Rate));
         Assert.Equal(Stranger, session.State.Owner);
+    }
+
+    [Fact]
+    public void TheLength_AReportedDecoderRead_EndsTheMediaOnTime()
+    {
+        var session = new WatchSession(new WatchMedia("https://example.com/a.mp4", "A"), Host, Owner, WatchControlPolicy.HostAndOwner, nowMs: 0);
+        session.SetDuration(10_000);
+        Assert.Equal(10_000, session.State.Media.DurationMs);
+        Assert.True(session.PositionAt(20_000) >= session.State.Media.DurationMs); // the room ends it from this compare
     }
 
     [Fact]
