@@ -87,4 +87,33 @@ public sealed class FfmpegBackendTests : IDisposable
         session.Pause();
         Assert.False(session.IsPlaying);
     }
+
+    [Fact]
+    public void ItDecodesTheSound_AsTheMixerTakesIt()
+    {
+        if (!Available())
+        {
+            return;
+        }
+
+        var clip = Path.Combine(AppContext.BaseDirectory, "TestAssets", "ClipWithSound.mp4");
+        var backend = new FfmpegMediaBackend();
+        using var session = backend.Open(new WatchMedia(clip, "Clip with sound"), _ => { });
+        Assert.True(session is not null, $"open failed: {backend.LastError}");
+        Assert.True(session is IMediaAudio, "the session should offer the media's sound");
+        var audio = (IMediaAudio)session!;
+        Assert.Equal((2, 48_000), (audio.Channels, audio.SampleRate));
+
+        var buffer = new short[16_384];
+        var total = 0;
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline && total < audio.SampleRate) // half a second of sound
+        {
+            total += audio.ReadPcm(buffer);
+            Thread.Sleep(20);
+        }
+
+        Assert.True(total >= audio.SampleRate, $"only {total} samples");
+        Assert.Contains(buffer, sample => sample != 0); // not silence: the sine is there
+    }
 }

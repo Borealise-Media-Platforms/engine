@@ -10,7 +10,7 @@ media itself, so **no frame ever crosses the wire**.
 |---|---|---|
 | `Borealise.Engine.WatchTogether` | `watch` | `WatchSession` (the authority: permissions, revision, clock), `PlaybackSynchronizer` (drift → nothing, a rate change, or a seek), `WatchMedia` (source validation), `IMediaBackend` — the interfaces a platform's decoder implements. Referenced by the game room. |
 | `Borealise.Engine.WatchTogether.Rendering` | `watch` | `VideoSurface`: a decoded frame is copied on the decoder's thread and uploaded on the graphics thread into a runtime texture published as `asset:<id>`. Remade only when the video's size changes. |
-| `Borealise.Engine.WatchTogether.FFmpeg` | `watch.ffmpeg` | The desktop decoder: FFmpeg demuxes and decodes, frames are presented on their presentation timestamps. Video only for now. |
+| `Borealise.Engine.WatchTogether.FFmpeg` | `watch.ffmpeg` | The desktop decoder: FFmpeg demuxes and decodes; frames are presented on their presentation timestamps, and the sound is resampled to 48 kHz stereo 16-bit for a streaming voice. |
 
 ## The session
 
@@ -45,7 +45,7 @@ the browser's `<video>` adapters land.
 
 ## Limits today
 
-- Video only: the audio track is not played yet, so a watching session is silent.
 - Software decoding; no hardware acceleration.
+- The sound plays at 1×: with another rate it is silent (the picture keeps the pace).
 - A rate change re-paces from the next frame, not from the moment it changed (a seek resets the pace).
 - The browser and Android backends are not written yet (`watch.ffmpeg` ships there without libraries, showing the state only).

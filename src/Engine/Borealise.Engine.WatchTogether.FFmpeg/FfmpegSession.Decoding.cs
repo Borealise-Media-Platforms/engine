@@ -28,6 +28,8 @@ public sealed unsafe partial class FfmpegSession
                 return;
             }
 
+            _opened = true; // the game may drain sound from now on; the first frame follows
+
             var stream = format->streams[index];
             var paceStart = Stopwatch.GetTimestamp();
             var paceMedia = -1L;
@@ -42,12 +44,19 @@ public sealed unsafe partial class FfmpegSession
                     }
 
                     ffmpeg.avcodec_flush_buffers(codec);
+                    if (_audioCodec is not null)
+                    {
+                        ffmpeg.avcodec_flush_buffers(_audioCodec);
+                    }
+
+                    DropAudio();
                     (paceStart, paceMedia) = (Stopwatch.GetTimestamp(), -1);
                     continue;
                 }
 
                 if (!_playing)
                 {
+                    DropAudio(); // what was queued belongs to before the pause
                     WaitWhilePaused();
                     (paceStart, paceMedia) = (Stopwatch.GetTimestamp(), -1); // resumes from where it is, not from the old baseline
                     continue;
@@ -56,6 +65,21 @@ public sealed unsafe partial class FfmpegSession
                 if (ffmpeg.av_read_frame(format, packet) < 0)
                 {
                     break; // the end of the media
+                }
+
+                if (packet->stream_index == _audioIndex && _audioCodec is not null)
+                {
+                    if (_rate == 1f && ffmpeg.avcodec_send_packet(_audioCodec, packet) == 0)
+                    {
+                        while (ffmpeg.avcodec_receive_frame(_audioCodec, frame) == 0)
+                        {
+                            TakeAudio(frame);
+                            ffmpeg.av_frame_unref(frame);
+                        }
+                    }
+
+                    ffmpeg.av_packet_unref(packet);
+                    continue;
                 }
 
                 if (packet->stream_index != index)
@@ -118,6 +142,7 @@ public sealed unsafe partial class FfmpegSession
         }
         finally
         {
+            CloseAudio();
             if (sws is not null)
             {
                 ffmpeg.sws_freeContext(sws);
@@ -197,6 +222,7 @@ public sealed unsafe partial class FfmpegSession
         frame = ffmpeg.av_frame_alloc();
         _width = codec->width;
         _height = codec->height;
+        OpenAudio(format); // -1: no sound track, the picture plays silently
         return index;
     }
 
