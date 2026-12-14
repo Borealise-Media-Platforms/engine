@@ -23,6 +23,9 @@ public static class FfmpegNatives
     /// <summary>Where the game loads them from (beside itself).</summary>
     public const string GameFolder = GamePackage.NativeFolder + "/FFmpeg";
 
+    /// <summary>A folder of fetched builds to use instead (<c>&lt;folder&gt;/&lt;target&gt;</c>), for a build machine that keeps them outside the checkout.</summary>
+    public const string FolderVariable = "BRLS_FFMPEG_LIBS";
+
     /// <summary>Copies the target's libraries into the staged game; a build of the module without them still runs, silently.</summary>
     public static void Stage(string engineRoot, string target, IEnumerable<string> modules, string packageDirectory, ICollection<BuildDiagnostic> diagnostics)
     {
@@ -35,11 +38,12 @@ public static class FfmpegNatives
             return;
         }
 
-        var source = Path.Combine(engineRoot, SourceFolder, target);
+        var root = Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder ? folder : Path.Combine(engineRoot, SourceFolder);
+        var source = Path.Combine(root, target);
         if (!Directory.Exists(source))
         {
             diagnostics.Add(BuildDiagnostic.Warning("BRLB410",
-                $"The {Module} module is on but FFmpeg's libraries are not in {source}: the game is built without video decoding. Run scripts/Fetch-FFmpeg.ps1 -Target {SourceFolder}.", source));
+                $"The {Module} module is on but FFmpeg's libraries are not in {source}: the game is built without video decoding. Run scripts/Fetch-FFmpeg.ps1 -Target {SourceFolder}, or point {FolderVariable} at the fetched builds.", source));
             return;
         }
 

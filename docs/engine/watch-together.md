@@ -36,8 +36,9 @@ scripts/Fetch-FFmpeg.ps1 -Target Dependencies/Native/FFmpeg
 
 `FfmpegMediaBackend` looks for them in `Dependencies/Native/FFmpeg` beside the game (or `BOREALISE_FFMPEG` for tests and
 tools); without them `CanPlay` is false and nothing tries to open a media. A desktop export with `watch.ffmpeg` copies
-the target's folder from the engine's `Dependencies/Native/FFmpeg/<target>` into the game (a warning says so when they
-are missing). The licence is LGPL: `LICENSE.txt` travels with the libraries; list FFmpeg under third-party notices.
+the target's folder from the engine's `Dependencies/Native/FFmpeg/<target>` (or `BRLS_FFMPEG_LIBS/<target>`, for a build
+machine that keeps them outside the tree) into the game; a warning says so when they are missing. The folder is
+git-ignored in the engine tree, so a checkout that keeps it keeps it across clean builds. The licence is LGPL: `LICENSE.txt` travels with the libraries; list FFmpeg under third-party notices.
 
 The module's managed backend ships on every platform (it is portable); only its libraries are desktop-only, so Android
 and the browser builds have the module and no decoder yet — they show what plays without a picture until MediaCodec and
