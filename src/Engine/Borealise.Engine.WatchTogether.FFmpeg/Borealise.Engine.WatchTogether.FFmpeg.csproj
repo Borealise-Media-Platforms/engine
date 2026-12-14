@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Borealise.Engine.WatchTogether\Borealise.Engine.WatchTogether.csproj" />
+    <ProjectReference Include="..\Borealise.Engine.WatchTogether.Rendering\Borealise.Engine.WatchTogether.Rendering.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FFmpeg.AutoGen" />

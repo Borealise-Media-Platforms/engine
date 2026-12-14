@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-14.
 
 using Borealise.Engine.Graphics;
+using Borealise.Engine.WatchTogether;
 using Borealise.Engine.Runtime;
 
 namespace Borealise.Engine.WatchTogether.Rendering;
@@ -14,6 +15,29 @@ namespace Borealise.Engine.WatchTogether.Rendering;
 public sealed class WatchVideos(Func<ResourceCache?> resources) : IDisposable
 {
     private readonly List<VideoSurface> _surfaces = [];
+    private readonly List<IMediaBackend> _backends = [];
+
+    /// <summary>The platform's decoders, registered by the modules that bring them (FFmpeg on the desktops, MediaCodec on Android).</summary>
+    public void Register(IMediaBackend backend)
+    {
+        ArgumentNullException.ThrowIfNull(backend);
+        lock (_surfaces)
+        {
+            if (!_backends.Contains(backend))
+            {
+                _backends.Add(backend);
+            }
+        }
+    }
+
+    /// <summary>The decoder that plays <paramref name="media"/>, or null when this build has none for it.</summary>
+    public IMediaBackend? BackendFor(WatchMedia media)
+    {
+        lock (_surfaces)
+        {
+            return _backends.FirstOrDefault(backend => backend.CanPlay(media));
+        }
+    }
 
     /// <summary>A surface named for the debuggers; null while no scene has a renderer yet.</summary>
     public VideoSurface? Create(string name = "Video")

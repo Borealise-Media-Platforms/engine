@@ -35,6 +35,7 @@ public static class EngineModuleSet
         ["browser.2d"] = (_, _) => new Browser2DModule(),
         ["browser.3d"] = (_, _) => new Browser3DModule(),
         ["watch"] = (_, _) => new WatchTogether.Rendering.WatchModule(),
+        ["watch.ffmpeg"] = (_, _) => new WatchTogether.FFmpeg.WatchFfmpegModule(),
     };
 
     /// <summary>A new instance of a module by catalog id (a host owns and starts its own); null for modules without a runtime implementation.</summary>

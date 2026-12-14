@@ -240,7 +240,7 @@ public static class BuiltinModules
     {
         Activation = ModuleActivation.OptIn,
         Requires = ["watch"],
-        RuntimeAssemblies = ["Borealise.Engine.WatchTogether.FFmpeg"],
+        RuntimeAssemblies = ["Borealise.Engine.WatchTogether.FFmpeg", "FFmpeg.AutoGen", "FFmpeg.AutoGen.Bindings.DynamicallyLoaded"],
     };
 
     public static IReadOnlyList<ModuleDefinition> All { get; } =
