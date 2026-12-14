@@ -89,6 +89,56 @@ public sealed class FfmpegBackendTests : IDisposable
     }
 
     [Fact]
+    public void AnHttpsMedia_Opens()
+    {
+        if (!Available())
+        {
+            return;
+        }
+
+        var backend = new FfmpegMediaBackend();
+        var source = Environment.GetEnvironmentVariable("BRSL_TEST_MEDIA") ?? "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+        using var session = backend.Open(new WatchMedia(source, "Flower"), _ => { });
+        Assert.True(session is not null, $"open failed: {backend.LastError}");
+        Assert.True(session!.DurationMs > 0, $"duration {session.DurationMs}");
+    }
+
+    [Fact]
+    public void ThePicture_Moves_WhileTheSoundIsDrainedLikeAGame()
+    {
+        if (!Available())
+        {
+            return;
+        }
+
+        var clip = Path.Combine(AppContext.BaseDirectory, "TestAssets", "ClipWithSound.mp4");
+        var backend = new FfmpegMediaBackend();
+        var seen = new List<long>();
+        using var session = backend.Open(new WatchMedia(clip, "Clip with sound"), frame =>
+        {
+            lock (seen)
+            {
+                seen.Add(frame.TimestampMs);
+            }
+        });
+        Assert.True(session is not null, $"open failed: {backend.LastError}");
+        var audio = (IMediaAudio)session!;
+        var buffer = new short[1024];
+        var started = DateTime.UtcNow;
+        while ((DateTime.UtcNow - started).TotalSeconds < 2.5)
+        {
+            _ = audio.ReadPcm(buffer); // a game: 16 ms a frame, draining what the decoder queued
+            Thread.Sleep(16);
+        }
+
+        lock (seen)
+        {
+            Assert.True(seen.Count >= 10, $"only {seen.Count} frames in 2.5 s: the picture stalled");
+            Assert.True(seen[^1] - seen[0] >= 1_000, $"the frames covered {seen[^1] - seen[0]} ms");
+        }
+    }
+
+    [Fact]
     public void ItDecodesTheSound_AsTheMixerTakesIt()
     {
         if (!Available())

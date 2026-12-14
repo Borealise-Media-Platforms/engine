@@ -12,7 +12,7 @@ $builds = @{
     'win-x64'   = "ffmpeg-n$version-latest-win64-lgpl-shared-$version.zip"
     'linux-x64' = "ffmpeg-n$version-latest-linux64-lgpl-shared-$version.zip"
 }
-$keep = @('avformat', 'avcodec', 'avutil', 'swscale', 'LICENSE')
+$keep = @('avformat', 'avcodec', 'avutil', 'swscale', 'swresample', 'LICENSE')  # the loader binds every library: a missing one fails every call
 
 foreach ($name in ($(if ($Platform -eq 'all') { $builds.Keys } else { @($Platform) }))) {
     $asset = $builds[$name]

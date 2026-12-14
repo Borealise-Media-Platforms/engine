@@ -27,8 +27,8 @@ A client compares its position to the room's `PlaybackSynchronizer` thresholds: 
 ## FFmpeg on the desktops
 
 The native libraries are **not in the repository** (about 130 MB per platform). `scripts/Fetch-FFmpeg.ps1` downloads
-BtbN's LGPL shared build (FFmpeg 8.1: `avformat`, `avcodec`, `avutil`, `swscale`) for win-x64 and linux-x64 into the
-folder the game ships them in:
+BtbN's LGPL shared build (FFmpeg 8.1: `avformat`, `avcodec`, `avutil`, `swscale`, `swresample`) for win-x64 and linux-x64 into the
+folder the game ships them in (every library the build the bindings know: one missing makes every call fail):
 
 ```powershell
 scripts/Fetch-FFmpeg.ps1 -Target Dependencies/Native/FFmpeg
