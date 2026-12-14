@@ -118,6 +118,7 @@ public sealed unsafe partial class FfmpegSession
                     {
                         pixels = Present(frame, ref sws, pixels, at);
                         seenAny = true;
+                        _seenFrame = true;
                     }
 
                     lock (_gate)

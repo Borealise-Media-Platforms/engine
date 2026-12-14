@@ -29,10 +29,12 @@ public sealed unsafe partial class FfmpegSession : IMediaSession
     private long _durationMs;
     private int _width, _height;
     private volatile bool _opened;
+    private volatile bool _seenFrame;
 
     internal FfmpegSession(string source, Action<IVideoFrame> present)
     {
         (_source, _present) = (source, present);
+        _originTicks = _clock.ElapsedTicks; // from here, not from the process's start: nothing has played yet
         _thread = new Thread(Run) { IsBackground = true, Name = "FFmpeg decoder" };
         _thread.Start(); // opening may take a network round trip: never on the game thread
     }
@@ -43,6 +45,11 @@ public sealed unsafe partial class FfmpegSession : IMediaSession
         {
             lock (_gate)
             {
+                if (!_seenFrame)
+                {
+                    return _originMs; // nothing decoded yet: where the media was asked to start, not where a clock drifted
+                }
+
                 return _playing ? _originMs + (long)((_clock.ElapsedTicks - _originTicks) / (double)Stopwatch.Frequency * 1000 * _rate) : _positionMs;
             }
         }
