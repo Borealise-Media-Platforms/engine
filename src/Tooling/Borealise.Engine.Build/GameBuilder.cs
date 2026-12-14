@@ -290,7 +290,7 @@ public sealed partial class GameBuilder(ILogger logger)
             try
             {
                 ApplyDevToolsDefault(project, profile);
-                content = ContentCompiler.Compile(project, registry, archive, scriptsAssemblyPath, sceneTypeRenames, sceneKeyMap);
+                content = ContentCompiler.Compile(project, registry, archive, scriptsAssemblyPath, sceneTypeRenames, sceneKeyMap, profile.Target);
                 compiled = content;
                 if (compiledIn && content.Modules is { } resolved)
                 {
@@ -631,7 +631,7 @@ public sealed partial class GameBuilder(ILogger logger)
             try
             {
                 ApplyDevToolsDefault(project, profile);
-                diagnostics.AddRange(ContentCompiler.Compile(project, registry, writer, scriptsAssemblyPath).Diagnostics);
+                diagnostics.AddRange(ContentCompiler.Compile(project, registry, writer, scriptsAssemblyPath, target: profile.Target).Diagnostics);
             }
             finally
             {
@@ -739,7 +739,7 @@ public sealed partial class GameBuilder(ILogger logger)
         try
         {
             ApplyDevToolsDefault(project, profile);
-            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null);
+            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null, target: profile.Target);
             diagnostics.AddRange(content.Diagnostics);
             return (project, profile, content, diagnostics);
         }

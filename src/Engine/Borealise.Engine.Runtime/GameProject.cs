@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Modules;
@@ -260,6 +260,27 @@ public sealed class GameProject
     /// <see cref="ProjectModules"/>. Unknown, incompatible or required modules are reported when the modules are resolved.
     /// </summary>
     public Dictionary<string, bool> Modules { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Modules only some build targets have (<c>"moduleTargets": { "browser": ["win-x64"] }</c>): on where the target is
+    /// listed, off everywhere else, whatever <see cref="Modules"/> says. Modules with native pieces of one platform use it,
+    /// so one project still builds for all of them.
+    /// </summary>
+    public Dictionary<string, List<string>> ModuleTargets { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>The module switches a build for <paramref name="target"/> resolves: <see cref="Modules"/> with
+    /// <see cref="ModuleTargets"/> applied.</summary>
+    public Dictionary<string, bool> ModulesFor(string target)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(target);
+        var switches = new Dictionary<string, bool>(Modules, StringComparer.Ordinal);
+        foreach (var (module, targets) in ModuleTargets)
+        {
+            switches[module] = targets.Contains(target, StringComparer.OrdinalIgnoreCase);
+        }
+
+        return switches;
+    }
 
     private const string DevToolsModule = "devtools";
 

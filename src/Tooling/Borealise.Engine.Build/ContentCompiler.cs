@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using System.Text;
 using Borealise.Engine.Assets;
@@ -115,7 +115,7 @@ public static class ContentCompiler
     /// <param name="scriptsAssembly">The compiled C# scripts, read (not loaded) for usage evidence; null without scripts.</param>
     /// <param name="sceneTypeRenames">Component type ids renamed by obfuscation (old full name → new), applied to shipped scenes and prefabs; null when not obfuscating.</param>
     /// <param name="sceneKeyMap">Scene/prefab data-key renames from obfuscation (see <see cref="SceneRemapper.BuildKeyMap"/>); null when not obfuscating or when member names are kept.</param>
-    public static ContentResult Compile(GameProject project, ComponentRegistry registry, ContentPackageWriter? output, string? scriptsAssembly = null, IReadOnlyDictionary<string, string>? sceneTypeRenames = null, SceneRemapper.IKeyMap? sceneKeyMap = null)
+    public static ContentResult Compile(GameProject project, ComponentRegistry registry, ContentPackageWriter? output, string? scriptsAssembly = null, IReadOnlyDictionary<string, string>? sceneTypeRenames = null, SceneRemapper.IKeyMap? sceneKeyMap = null, string? target = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(registry);
@@ -179,7 +179,7 @@ public static class ContentCompiler
         // Usage: the assets the game ships (reachable from the startup scene, settings, code and "alwaysInclude") and the
         // modules it needs. Unused assets are reported, never shipped silently or dropped silently.
         var usage = UsageAnalyzer.Analyze(project, assets, dependencies, scriptsAssembly);
-        var resolution = ModuleResolver.Resolve(ModuleCatalog.Builtin, ProjectProfileMigration.Resolve(project).Profile, project.Modules, usage.Modules);
+        var resolution = ModuleResolver.Resolve(ModuleCatalog.Builtin, ProjectProfileMigration.Resolve(project).Profile, target is null ? project.Modules : project.ModulesFor(target), usage.Modules);
         diagnostics.AddRange(resolution.Diagnostics.Where(d => d.Severity == ModuleSeverity.Error).Select(d => BuildDiagnostic.Error(d.Code, d.Message, project.ProjectFile)));
         foreach (var note in usage.Notes)
         {
