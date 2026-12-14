@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-14.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -185,7 +185,12 @@ public static partial class ScriptCompiler
         BuildAsync(project, "Debug", project?.OutputDirectory!, cancellationToken);
 
     /// <summary>Builds the scripts with <paramref name="configuration"/> into <paramref name="outputDirectory"/>.</summary>
-    public static async Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, CancellationToken cancellationToken = default)
+    public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, CancellationToken cancellationToken = default) =>
+        BuildAsync(project, configuration, outputDirectory, target: null, cancellationToken);
+
+    /// <summary>Builds the scripts for an export's <paramref name="target"/>, passed as BrlsTarget as the packager does: code a
+    /// project compiles only for some targets is then left out of the build the module check and scene validation read.</summary>
+    public static async Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, string? target, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrEmpty(outputDirectory);
@@ -194,12 +199,13 @@ public static partial class ScriptCompiler
         // An export builds into one folder per project and configuration, then copies: -o reaches every referenced
         // project, so a different folder for each build profile changed their references and recompiled the engine
         // each time instead of reusing what the last build compiled.
-        var buildDirectory = development ? outputDirectory : SharedOutput(project, configuration);
+        var buildDirectory = development ? outputDirectory : SharedOutput(project, configuration, target);
         Directory.CreateDirectory(outputDirectory);
         Directory.CreateDirectory(buildDirectory);
 
+        string[] arguments = ["build", project.ProjectFile, "-c", configuration, "-o", buildDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"];
         var result = await DotnetCli.RunAsync(
-            ["build", project.ProjectFile, "-c", configuration, "-o", buildDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"],
+            target is { Length: > 0 } ? [.. arguments, $"-p:BrlsTarget={target}"] : arguments,
             project.SourceDirectory,
             Timeout,
             cancellationToken).ConfigureAwait(false);
@@ -230,11 +236,13 @@ public static partial class ScriptCompiler
         return new ScriptBuildResult(succeeded, succeeded ? assemblyPath : null, diagnostics, result.Output, result.Duration);
     }
 
-    /// <summary>Where exports build <paramref name="project"/>: <c>Library/ScriptBuilds/&lt;assembly&gt;/&lt;configuration&gt;</c>.</summary>
-    public static string SharedOutput(ScriptProject project, string configuration)
+    /// <summary>Where exports build <paramref name="project"/>: <c>Library/ScriptBuilds/&lt;assembly&gt;/&lt;configuration&gt;</c>, with a
+    /// folder per <paramref name="target"/> under it, since each target's build can hold other code and references.</summary>
+    public static string SharedOutput(ScriptProject project, string configuration, string? target = null)
     {
         ArgumentNullException.ThrowIfNull(project);
-        return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(project.OutputDirectory))!, "ScriptBuilds", project.AssemblyName, configuration);
+        var folder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(project.OutputDirectory))!, "ScriptBuilds", project.AssemblyName, configuration);
+        return target is { Length: > 0 } ? Path.Combine(folder, target) : folder;
     }
 
     private static void CopyTree(string from, string to)
