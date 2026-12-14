@@ -35,13 +35,17 @@ scripts/Fetch-FFmpeg.ps1 -Target Dependencies/Native/FFmpeg
 ```
 
 `FfmpegMediaBackend` looks for them in `Dependencies/Native/FFmpeg` beside the game (or `BOREALISE_FFMPEG` for tests and
-tools); without them `CanPlay` is false and nothing tries to open a media. The licence is LGPL: ship the build's
-`LICENSE.txt` with the game and list FFmpeg under third-party notices. Android and the browser cannot load these
-libraries, so `watch.ffmpeg` is refused in those builds (FFmpeg is desktop only; Android will decode with MediaCodec).
+tools); without them `CanPlay` is false and nothing tries to open a media. A desktop export with `watch.ffmpeg` copies
+the target's folder from the engine's `Dependencies/Native/FFmpeg/<target>` into the game (a warning says so when they
+are missing). The licence is LGPL: `LICENSE.txt` travels with the libraries; list FFmpeg under third-party notices.
+
+The module's managed backend ships on every platform (it is portable); only its libraries are desktop-only, so Android
+and the browser builds have the module and no decoder yet — they show what plays without a picture until MediaCodec and
+the browser's `<video>` adapters land.
 
 ## Limits today
 
 - Video only: the audio track is not played yet, so a watching session is silent.
 - Software decoding; no hardware acceleration.
 - A rate change re-paces from the next frame, not from the moment it changed (a seek resets the pace).
-- The browser and Android backends are not written yet.
+- The browser and Android backends are not written yet (`watch.ffmpeg` ships there without libraries, showing the state only).

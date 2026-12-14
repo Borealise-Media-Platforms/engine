@@ -236,7 +236,7 @@ public static class BuiltinModules
         RuntimeAssemblies = ["Borealise.Engine.WatchTogether", "Borealise.Engine.WatchTogether.Rendering"],
     };
 
-    public static ModuleDefinition WatchFfmpeg { get; } = new("watch.ffmpeg", "Watch together (FFmpeg)", "Decodes the media watched together on the desktops with FFmpeg (LGPL): MP4, HLS, WebM and the rest; video only for now.")
+    public static ModuleDefinition WatchFfmpeg { get; } = new("watch.ffmpeg", "Watch together (FFmpeg)", "Decodes the media watched together with FFmpeg (LGPL): MP4, HLS, WebM and the rest; video only for now. The managed backend ships everywhere and plays where the libraries are (the desktops today).")
     {
         Activation = ModuleActivation.OptIn,
         Requires = ["watch"],
