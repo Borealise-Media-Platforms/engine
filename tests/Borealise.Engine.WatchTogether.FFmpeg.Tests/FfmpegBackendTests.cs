@@ -29,8 +29,14 @@ public sealed class FfmpegBackendTests : IDisposable
     [Fact]
     public void WithoutTheLibraries_NothingIsPlayed()
     {
+        // Libraries stay loaded once a process has them, so another folder cannot unload this run: the check only holds
+        // where they were never found (Assert.Skip above covers a machine that has none at all).
         FfmpegMediaBackend.NativePathOverride = Path.Combine(Path.GetTempPath(), "no-ffmpeg-here");
-        Assert.False(FfmpegMediaBackend.EnsureInitialized(out var problem));
+        if (FfmpegMediaBackend.EnsureInitialized(out var problem))
+        {
+            return;
+        }
+
         Assert.NotNull(problem);
         Assert.False(new FfmpegMediaBackend().CanPlay(new WatchMedia("https://example.com/a.mp4")));
     }
@@ -100,6 +106,12 @@ public sealed class FfmpegBackendTests : IDisposable
         var source = Environment.GetEnvironmentVariable("BRSL_TEST_MEDIA") ?? "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
         using var session = backend.Open(new WatchMedia(source, "Flower"), _ => { });
         Assert.True(session is not null, $"open failed: {backend.LastError}");
+        var deadline = DateTime.UtcNow.AddSeconds(20); // it opens on its own thread
+        while (DateTime.UtcNow < deadline && session!.DurationMs == 0)
+        {
+            Thread.Sleep(50);
+        }
+
         Assert.True(session!.DurationMs > 0, $"duration {session.DurationMs}");
     }
 

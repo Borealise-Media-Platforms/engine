@@ -34,8 +34,7 @@ public sealed unsafe partial class FfmpegSession : IMediaSession
     {
         (_source, _present) = (source, present);
         _thread = new Thread(Run) { IsBackground = true, Name = "FFmpeg decoder" };
-        _thread.Start();
-        WaitUntil(() => _opened, 20_000);
+        _thread.Start(); // opening may take a network round trip: never on the game thread
     }
 
     public long PositionMs
@@ -120,11 +119,4 @@ public sealed unsafe partial class FfmpegSession : IMediaSession
 
     private long PositionMsUnlocked() => _originMs + (long)((_clock.ElapsedTicks - _originTicks) / (double)Stopwatch.Frequency * 1000 * _rate);
 
-    private static void WaitUntil(Func<bool> done, int timeoutMs)
-    {
-        for (var waited = 0; waited < timeoutMs && !done(); waited += 10)
-        {
-            Thread.Sleep(10);
-        }
-    }
 }

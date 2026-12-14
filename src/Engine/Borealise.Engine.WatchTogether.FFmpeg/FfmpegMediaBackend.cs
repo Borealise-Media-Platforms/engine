@@ -96,15 +96,7 @@ public sealed class FfmpegMediaBackend : IMediaBackend
             return null;
         }
 
-        var session = new FfmpegSession(media.Source, present);
-        LastError = session.Error;
-        return session.Opened ? session : Dispose(session);
-    }
-
-    private static IMediaSession? Dispose(FfmpegSession session)
-    {
-        session.Dispose();
-        return null;
+        return new FfmpegSession(media.Source, present); // opens on its own thread; Error says so if it cannot
     }
 
 }
