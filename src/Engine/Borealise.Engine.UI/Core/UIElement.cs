@@ -36,6 +36,9 @@ public partial class UIElement
     private bool _visible = true, _enabled = true;
     private string? _styleClass;
 
+    /// <summary>What the layout pass running now measured for this element.</summary>
+    internal LayoutEngine.Sizes Measured;
+
     public string Name { get; set; } = "";
 
     public UIElement? Parent { get; private set; }
