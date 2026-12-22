@@ -49,7 +49,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   updates 20 times a second with a framebuffer of no area, as a minimized desktop window, so nothing renders. The
   host then runs `BackgroundService`, a media-playback foreground service with a "running in the background"
   notification, because Android freezes the process of an app with nothing on the screen. It starts as the activity
-  stops and ends when it starts again. Where the player allowed the microphone, the service has its type too, or Android
+  pauses (still visible, or the microphone would be refused) and ends when it resumes. Where the player allowed the microphone, the service has its type too, or Android
   11 and later would silence it. The APK asks for the microphone and, on Android 13 and later, for notifications
   at start. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).

@@ -20,7 +20,7 @@ namespace Borealise.Engine.GameHost;
 [Activity(MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen", ScreenOrientation = ScreenOrientation.SensorLandscape,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation
         | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Locale | ConfigChanges.LayoutDirection,
-    WindowSoftInputMode = SoftInput.AdjustResize, // for the keyboard's size; the picture moves by itself (GameView.Reveal)
+    WindowSoftInputMode = SoftInput.AdjustResize | SoftInput.StateHidden, // resize tells the keyboard's size (GameView.Reveal), but alone it also opens it at the start
     LaunchMode = LaunchMode.SingleTask)]
 public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 {
@@ -86,16 +86,18 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         }
     }
 
-    protected override void OnStart()
+    protected override void OnResume()
     {
-        base.OnStart();
-        BackgroundService.Stop(this); // on the screen again: the activity keeps the process alive
+        base.OnResume();
+        BackgroundService.Stop(this); // in front again: the activity keeps the process alive
     }
 
-    protected override void OnStop()
+    protected override void OnPause()
     {
-        BackgroundService.StartFor(this); // only with Application.RunInBackground
-        base.OnStop();
+        // Only with Application.RunInBackground. Here and not in OnStop: Android gives the microphone only to a service
+        // that starts while the game still shows.
+        BackgroundService.StartFor(this);
+        base.OnPause();
     }
 
     protected override void OnDestroy()
