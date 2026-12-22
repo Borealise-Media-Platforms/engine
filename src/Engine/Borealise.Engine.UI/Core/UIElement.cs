@@ -42,6 +42,9 @@ public partial class UIElement
 
     public IReadOnlyList<UIElement> Children => _children;
 
+    /// <summary><see cref="Children"/> for the loops of every frame: walking the interface makes an enumerator each time.</summary>
+    internal List<UIElement> ChildList => _children;
+
     /// <summary>The context whose tree contains this element; null while detached.</summary>
     public UIContext? Context { get; private set; }
 

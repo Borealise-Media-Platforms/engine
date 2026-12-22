@@ -101,7 +101,21 @@ public sealed partial class UIContext : IDisposable
     /// A modal layer is open in the overlay (<see cref="UIElement.ModalLayer"/>): a list or a dialog the player is
     /// answering. Such a context goes above every other, so a context drawn above it cannot take the clicks meant for it.
     /// </summary>
-    public bool Modal => Overlay.Children.Any(c => c.ModalLayer && c.Visible);
+    public bool Modal
+    {
+        get
+        {
+            foreach (var layer in Overlay.ChildList) // asked for twice a frame
+            {
+                if (layer.ModalLayer && layer.Visible)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     /// <summary>Hidden contexts are neither drawn nor given input.</summary>
     public bool Visible { get; set; } = true;
