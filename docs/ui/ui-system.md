@@ -223,7 +223,7 @@ silent. A scene whose audio system does not take part quits at the end of the fr
 
 - **Whole-tree layout.** Any change that dirties layout (one label's text) lays out the whole context again.
   The pass is kept cheap instead:
-  - each element keeps its resolved style until a style, theme selector, class, state or font changes (`UIStyle.Version`);
+  - each element keeps its resolved style until a style, theme selector, class, state or font changes (`UIStyle.Version`; its own `Style` counts for itself only);
   - measuring and arranging use loops, not LINQ;
   - hit testing and painting walk the children without copying them.
 

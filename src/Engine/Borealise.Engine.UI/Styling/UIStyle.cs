@@ -29,9 +29,25 @@ public sealed class UIStyle
 {
     /// <summary>
     /// Bumped by every change to any style (and to a theme's selectors): elements keep their resolved style until it
-    /// moves, so layout and painting do not layer styles again for every element on every pass.
+    /// moves, so layout and painting do not layer styles again for every element on every pass. An element's own
+    /// <see cref="UIElement.Style"/> is the exception: it concerns nobody else and moves only its <see cref="Revision"/>.
     /// </summary>
     public static long Version { get; internal set; }
+
+    private bool _private;
+
+    /// <summary>The own style of one element: the only one whose changes that element alone has to notice.</summary>
+    internal static UIStyle OfElement() => new() { _private = true };
+
+    /// <summary>Bumped by every change to this style.</summary>
+    internal long Revision { get; private set; }
+
+    /// <summary>Someone layers this style besides its element (put into a theme or a state): announce its changes to all again.</summary>
+    internal UIStyle Shared()
+    {
+        _private = false;
+        return this;
+    }
 
     public Color? Background { get; set => Change(ref field, value); }
 
@@ -67,11 +83,20 @@ public sealed class UIStyle
     public Vector2? ShadowOffset { get; set => Change(ref field, value); }
 
     /// <summary>Setting what is already set is no change: bindings and transitions do it all the time.</summary>
-    private static void Change<T>(ref T field, T value)
+    private void Change<T>(ref T field, T value)
     {
         if (!EqualityComparer<T>.Default.Equals(field, value))
         {
             field = value;
+            Changed();
+        }
+    }
+
+    private void Changed()
+    {
+        Revision++;
+        if (!_private)
+        {
             Version++;
         }
     }
@@ -79,9 +104,12 @@ public sealed class UIStyle
     /// <summary>Copies every property set on <paramref name="other"/> over this style.</summary>
     public UIStyle Apply(UIStyle? other)
     {
-        var version = Version;
         Layer(other);
-        Version = version + (other is null ? 0 : 1);
+        if (other is not null)
+        {
+            Changed();
+        }
+
         return this;
     }
 
@@ -176,5 +204,5 @@ public sealed partial class UITheme
     /// <summary>Light theme: white panels, dark text, blue accent.</summary>
     public static UITheme Light => UIThemes.Light();
 
-    internal UIStyle? Find(string selector) => _styles.GetValueOrDefault(selector);
+    internal UIStyle? Find(string selector) => _styles.GetValueOrDefault(selector)?.Shared();
 }

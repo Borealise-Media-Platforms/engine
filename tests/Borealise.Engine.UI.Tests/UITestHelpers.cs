@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -101,4 +101,11 @@ internal static class TestFonts
 
         throw new FileNotFoundException($"Test font {file} not found under tests/TestAssets/Fonts.");
     }
+}
+
+/// <summary>Tests that read the UI's global counters (styles changed, texts laid out): another test running beside them would move those.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class UICounters
+{
+    public const string Name = "UI counters";
 }
