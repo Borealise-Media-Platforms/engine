@@ -216,8 +216,10 @@ public sealed partial class UIPainter
     {
         ArgumentNullException.ThrowIfNull(layout);
         var origin = new Vector2(MathF.Round(logicalTopLeft.X * PixelScale), MathF.Round(logicalTopLeft.Y * PixelScale));
-        foreach (var glyph in layout.Glyphs)
+        var glyphs = layout.Glyphs;
+        for (var i = 0; i < glyphs.Count; i++) // indexed: no enumerator per text per repaint
         {
+            var glyph = glyphs[i];
             var region = _atlas.GetGlyph(glyph.Font, glyph.Glyph, layout.Style.Size);
             if (region.IsEmpty)
             {

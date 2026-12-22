@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.UI.Widgets;
@@ -74,9 +74,9 @@ internal sealed class UIInputRouter(UIContext context)
     private void ProcessPointer(InputView input, Vector2 pointer)
     {
         var hit = _pointerAvailable ? context.HitTest(pointer) : null;
-        var args = Pointer(pointer);
         if (hit != context.Hovered)
         {
+            var args = Pointer(pointer);
             var previous = context.Hovered;
             context.Hovered = hit;
             (_hoverTime, _tooltipDismissed) = (0f, false);
