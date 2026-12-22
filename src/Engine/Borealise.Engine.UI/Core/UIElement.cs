@@ -265,6 +265,7 @@ public partial class UIElement
         child.RemoveFromParent();
         _children.Insert(Math.Clamp(index, 0, _children.Count), child);
         child.Parent = this;
+        Context?.MarkTreeChanged();
         child.Attach(Context);
         InvalidateLayout();
         return child;
@@ -280,6 +281,7 @@ public partial class UIElement
 
         _children.Remove(child);
         child.Parent = null;
+        Context?.MarkTreeChanged();
         child.Attach(null);
         InvalidateLayout();
         return true;
@@ -302,6 +304,7 @@ public partial class UIElement
         {
             parent._children.Remove(this);
             parent._children.Insert(Math.Clamp(index, 0, parent._children.Count), this);
+            Context?.MarkTreeChanged();
             parent.InvalidateLayout();
         }
     }
