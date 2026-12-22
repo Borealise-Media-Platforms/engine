@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
 using Silk.NET.Input;
@@ -87,6 +88,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private bool _running;
     private bool _closeFromCode;
     private bool _focused = true;
+    private volatile bool _terminated;
 
     public GameWindow(GameWindowOptions options)
     {
@@ -210,6 +212,10 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             using var sleep = new PreciseSleep();
             var pacer = new FramePacer(() => stopwatch.Elapsed.TotalSeconds, sleep.Sleep);
             var hidden = false;
+
+            // A logout or `kill` ends the game as closing its window does: it saves and tells its server it left.
+            using var terminate = OperatingSystem.IsLinux() ? PosixSignalRegistration.Create(PosixSignal.SIGTERM, Terminate) : null;
+            using var interrupt = OperatingSystem.IsLinux() ? PosixSignalRegistration.Create(PosixSignal.SIGINT, Terminate) : null;
             if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
             {
                 // Dragging or resizing the window holds DoEvents in Windows' modal loop: frames go on from inside it.
@@ -226,6 +232,11 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 Input.BeginFrame();
                 _window.DoEvents();
                 WindowsMoveLoop.ThrowIfFailed();
+                if (_terminated)
+                {
+                    Close();
+                }
+
                 if (_window.IsClosing && !_closeFromCode && CloseRequested is { } ask && !ask())
                 {
                     _window.IsClosing = false;
@@ -250,6 +261,12 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             game.Unload();
             _running = false;
         }
+    }
+
+    private void Terminate(PosixSignalContext signal)
+    {
+        signal.Cancel = !_terminated; // a second one ends a game that does not get to its next frame
+        _terminated = true;
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>
