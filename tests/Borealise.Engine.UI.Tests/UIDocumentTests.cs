@@ -57,6 +57,27 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void AHiddenSpinner_RepaintsNothing()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var context = system.CreateContext();
+        var spinner = context.Root.AddChild(new Spinner());
+        bool Repaints()
+        {
+            system.Update(new InputState(), new Vector2(800, 600), 1f, 1f / 60f);
+            context.VisualDirty = false;
+            system.Update(new InputState(), new Vector2(800, 600), 1f, 1f / 60f);
+            return context.VisualDirty;
+        }
+
+        Assert.True(Repaints());
+        spinner.Visible = false;
+        Assert.False(Repaints());
+        spinner.Visible = true;
+        Assert.True(Repaints());
+    }
+
+    [Fact]
     public void OfContextsWithOneOrder_TheOneDrawnOnTopIsClicked()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));

@@ -105,7 +105,7 @@ internal sealed class GameView : SurfaceView
     /// <summary>Puts what the game copied on the phone's clipboard. Any thread.</summary>
     public void Copy(string text) => Post(() =>
     {
-        if (Context!.GetSystemService(Context.ClipboardService) is ClipboardManager clipboard)
+        if (Context!.GetSystemService(Context.ClipboardService) is Android.Content.ClipboardManager clipboard)
         {
             clipboard.PrimaryClip = ClipData.NewPlainText("", text);
         }

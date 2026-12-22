@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -423,10 +423,18 @@ public class MixingAudioDevice : IAudioDevice
     {
         var block = Array.Empty<short>();
         var token = _streamerStop.Token;
+        WaitHandle[] wake = [_streamerWake, token.WaitHandle];
         while (!token.IsCancellationRequested)
         {
             PumpStreams(ref block);
-            WaitHandle.WaitAny([_streamerWake, token.WaitHandle], 10);
+            bool playing;
+            lock (_lock)
+            {
+                playing = _clipStreams.Count > 0;
+            }
+
+            // The mixer wakes it when a ring runs low, and a new stream when it starts: the time is only a net under them.
+            WaitHandle.WaitAny(wake, playing ? 100 : Timeout.Infinite);
         }
     }
 

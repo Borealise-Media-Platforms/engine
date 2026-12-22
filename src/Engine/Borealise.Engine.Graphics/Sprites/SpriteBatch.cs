@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -177,11 +177,12 @@ public sealed class SpriteBatch : IDisposable
         }
 
         SpriteCount += _count;
+        var used = _count;
         _count = 0;
         _textureOrder.Clear();
 
         // Drop texture references so the batch never keeps disposed resources reachable.
-        Array.Clear(_items);
+        Array.Clear(_items, 0, used);
     }
 
     public void Dispose()

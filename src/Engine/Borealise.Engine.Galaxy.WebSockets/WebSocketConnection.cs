@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Net.WebSockets;
 using System.Text;
@@ -164,6 +164,7 @@ public sealed class WebSocketConnection : IDisposable
             else
             {
                 socket.Options.KeepAliveInterval = keepAlive;
+                socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(15); // a phone that changed networks is left with a dead socket nobody closed
                 foreach (var (name, value) in headers)
                 {
                     socket.Options.SetRequestHeader(name, value);

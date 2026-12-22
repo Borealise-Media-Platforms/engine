@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -69,6 +69,15 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
     public long FrameNumber { get; private set; } = 1;
 
     public bool CanCopyColor => true;
+
+    /// <summary>Always on: the host's swap interval, or the browser's frame clock, paces the frames.</summary>
+    public bool VSync
+    {
+        get => true;
+        set
+        {
+        }
+    }
 
     public void ResizeBackBuffer(int width, int height)
     {

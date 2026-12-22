@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -223,6 +223,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var size = Vector2.Scale(tilemap.CellSize, Vector2.Abs((Vector2)scale));
         var radius = size.Magnitude;
         var flip = (scale.X < 0f ? SpriteFlip.Horizontal : SpriteFlip.None) | (scale.Y < 0f ? SpriteFlip.Vertical : SpriteFlip.None);
+        var rotation = transform.Rotation2D; // worked out up the parents each time: once for the map, not once a tile
         foreach (var cell in tilemap.EnumerateTiles())
         {
             var corner = tilemap.CellToWorld(cell.X, cell.Y);
@@ -232,7 +233,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            batch.Draw(texture, corner, size, tilemap.Color, transform.Rotation2D, Vector2.Zero, tilemap.SourceRect(cell.Tile), flip, -tilemap.SortingOrder, material);
+            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, tilemap.SourceRect(cell.Tile), flip, -tilemap.SortingOrder, material);
             drawn++;
         }
     }

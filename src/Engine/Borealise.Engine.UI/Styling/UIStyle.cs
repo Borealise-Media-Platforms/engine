@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -33,38 +33,48 @@ public sealed class UIStyle
     /// </summary>
     public static long Version { get; internal set; }
 
-    public Color? Background { get; set { field = value; Version++; } }
+    public Color? Background { get; set => Change(ref field, value); }
 
     /// <summary>A gradient painted instead of <see cref="Background"/>; null for the plain color.</summary>
-    public Gradient? BackgroundGradient { get; set { field = value; Version++; } }
+    public Gradient? BackgroundGradient { get; set => Change(ref field, value); }
 
     /// <summary>Frosted glass: what is behind the box, blurred, under its background (which should be translucent).</summary>
-    public bool? Backdrop { get; set { field = value; Version++; } }
+    public bool? Backdrop { get; set => Change(ref field, value); }
 
-    public Color? Foreground { get; set { field = value; Version++; } }
+    public Color? Foreground { get; set => Change(ref field, value); }
 
-    public Color? BorderColor { get; set { field = value; Version++; } }
+    public Color? BorderColor { get; set => Change(ref field, value); }
 
-    public float? BorderWidth { get; set { field = value; Version++; } }
+    public float? BorderWidth { get; set => Change(ref field, value); }
 
-    public float? CornerRadius { get; set { field = value; Version++; } }
+    public float? CornerRadius { get; set => Change(ref field, value); }
 
     /// <summary>Accent: slider fill, checkbox mark, caret, selection, focus ring.</summary>
-    public Color? Accent { get; set { field = value; Version++; } }
+    public Color? Accent { get; set => Change(ref field, value); }
 
-    public Font? Font { get; set { field = value; Version++; } }
+    public Font? Font { get; set => Change(ref field, value); }
 
-    public float? FontSize { get; set { field = value; Version++; } }
+    public float? FontSize { get; set => Change(ref field, value); }
 
-    public Thickness? Padding { get; set { field = value; Version++; } }
+    public Thickness? Padding { get; set => Change(ref field, value); }
 
     /// <summary>Multiplies the element's (and its children's) alpha.</summary>
-    public float? Opacity { get; set { field = value; Version++; } }
+    public float? Opacity { get; set => Change(ref field, value); }
 
     /// <summary>Drop shadow color (offset below-right by <see cref="ShadowOffset"/>); null for none.</summary>
-    public Color? Shadow { get; set { field = value; Version++; } }
+    public Color? Shadow { get; set => Change(ref field, value); }
 
-    public Vector2? ShadowOffset { get; set { field = value; Version++; } }
+    public Vector2? ShadowOffset { get; set => Change(ref field, value); }
+
+    /// <summary>Setting what is already set is no change: bindings and transitions do it all the time.</summary>
+    private static void Change<T>(ref T field, T value)
+    {
+        if (!EqualityComparer<T>.Default.Equals(field, value))
+        {
+            field = value;
+            Version++;
+        }
+    }
 
     /// <summary>Copies every property set on <paramref name="other"/> over this style.</summary>
     public UIStyle Apply(UIStyle? other)

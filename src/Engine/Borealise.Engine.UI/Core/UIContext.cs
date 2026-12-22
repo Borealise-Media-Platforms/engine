@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Graphics;
@@ -181,7 +181,7 @@ public sealed partial class UIContext : IDisposable
         Collect(Overlay, _ticking);
         foreach (var element in _ticking)
         {
-            if (element.Tick(deltaSeconds) | element.StepAnimations(deltaSeconds))
+            if ((element.Tick(deltaSeconds) | element.StepAnimations(deltaSeconds)) && IsShown(element)) // a hidden spinner turns for nobody
             {
                 MarkVisualDirty();
             }

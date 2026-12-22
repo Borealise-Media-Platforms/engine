@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Silk.NET.OpenAL;
@@ -145,7 +145,7 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
                 _al.GetSourceProperty(_source, GetSourceInteger.BuffersProcessed, out var processed);
                 if (processed == 0)
                 {
-                    Thread.Sleep(2);
+                    Thread.Sleep(5); // a buffer lasts 10 ms and four are queued
                     continue;
                 }
 

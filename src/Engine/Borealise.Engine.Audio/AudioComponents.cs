@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Audio;
@@ -286,7 +286,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
 
     public override void Update(World world, FrameTime time)
     {
-        _mixer = _scene.FindObjectsOfType<AudioMixer>().FirstOrDefault(m => m.IsActiveAndEnabled);
+        _mixer = FirstActive<AudioMixer>(world);
         ApplyMixer(); // before rendering: this frame's sound already uses this frame's faders
         Device.Update(time.UnscaledDeltaTime);
         while (Device.TakeStreamError() is { } error)
@@ -295,8 +295,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
         }
 
         Core.Diagnostics.Profiler.Count("Audio voices", _voices.Count);
-        var listener = _scene.FindObjectsOfType<AudioListener>().FirstOrDefault(l => l.IsActiveAndEnabled)?.Transform
-            ?? _scene.MainCamera?.Transform;
+        var listener = FirstActive<AudioListener>(world)?.Transform ?? _scene.MainCamera?.Transform;
         Device.ListenerPosition = listener is null ? Vector2.Zero : (Vector2)listener.Position;
         foreach (var source in world.Pool<AudioSource>().Components)
         {
@@ -311,6 +310,21 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
                 _oneShots.RemoveAt(i);
             }
         }
+    }
+
+    /// <summary>From the components' pool, not by walking every object of the scene: this runs every frame.</summary>
+    private static T? FirstActive<T>(World world)
+        where T : Component
+    {
+        foreach (var component in world.Pool<T>().Components)
+        {
+            if (component.IsActiveAndEnabled)
+            {
+                return component;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Hands the scene mixer's groups and effects to the device as buses, when they changed (or the mixer did).</summary>

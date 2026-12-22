@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Android.App;
 using Android.Content;
@@ -19,6 +19,10 @@ public sealed class BackgroundService : Service
 {
     private const string Channel = "background";
     private const int NotificationId = 1;
+
+    // Android kills an app whose service was asked for and stopped before it came to the foreground, as a quick look
+    // away and back would do. So a stop meanwhile waits for it. UI thread only.
+    private static bool _starting, _unwanted;
 
     public override IBinder? OnBind(Intent? intent) => null;
 
@@ -43,6 +47,13 @@ public sealed class BackgroundService : Service
         {
             StartForeground(NotificationId, notification); // Android 8 and 9 have no service types
         }
+
+        _starting = false;
+        if (_unwanted)
+        {
+            StopSelf(); // the player was back before it started
+        }
+
         return StartCommandResult.NotSticky; // a killed game is not restarted from here
     }
 
@@ -77,6 +88,7 @@ public sealed class BackgroundService : Service
         try
         {
             context.StartForegroundService(new Intent(context, typeof(BackgroundService)));
+            (_starting, _unwanted) = (true, false);
             return true;
         }
         catch (ForegroundServiceStartNotAllowedException ex)
@@ -86,5 +98,14 @@ public sealed class BackgroundService : Service
         }
     }
 
-    public static void Stop(Context context) => context.StopService(new Intent(context, typeof(BackgroundService)));
+    public static void Stop(Context context)
+    {
+        if (_starting)
+        {
+            _unwanted = true;
+            return;
+        }
+
+        context.StopService(new Intent(context, typeof(BackgroundService)));
+    }
 }
