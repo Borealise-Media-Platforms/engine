@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -139,6 +139,17 @@ public class TextCompositionTests
         Assert.Equal("abx", _field);
         _word.Set("");
         Assert.Equal("ab", _field);
+    }
+
+    [Fact]
+    public void DeletingAnEmojiLeavesTheLetterBeforeIt()
+    {
+        _word.Commit("ab😀");
+        _word.Delete(2); // UTF-16 units
+        Assert.Equal("ab", _field);
+        _word.Commit("😀");
+        _word.DeleteCharacters(2);
+        Assert.Equal("a", _field);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -252,6 +252,11 @@ public sealed partial class GameRuntime(
         {
             using var sample = Core.Diagnostics.Profiler.Sample("Render");
             using var gpuScope = new GpuScope(gpu, "Scene");
+            if (CurrentScene.MainCamera is { } camera && _window.WindowWidth > 0)
+            {
+                camera.PixelsPerPoint = (float)_window.FramebufferWidth / _window.WindowWidth;
+            }
+
             _sceneRenderer.Render(CurrentScene, _window.FramebufferWidth, _window.FramebufferHeight);
             foreach (var layer in _screenLayers)
             {

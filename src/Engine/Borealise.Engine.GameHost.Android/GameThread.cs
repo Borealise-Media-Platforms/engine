@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Logging;
@@ -22,7 +22,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
     private readonly Thread _thread = new(static state => ((GameThread)state!).Run()) { Name = "Game", IsBackground = true };
     private nint _window; // ANativeWindow*, owned by the activity
     private int _width, _height;
-    private bool _windowChanged, _sizeChanged, _release, _quit;
+    private bool _windowChanged, _sizeChanged, _release, _holdsWindow, _quit;
     private VulkanGraphicsDevice? _device;
 
     private const int BackgroundFrameMs = 50; // 20 updates a second off the screen: enough to stream music and keep the session
@@ -52,7 +52,8 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
     {
         lock (_lock)
         {
-            _release = true;
+            _windowChanged = false; // one the game has not taken yet is gone too
+            _release = _holdsWindow;
             Monitor.PulseAll(_lock);
             while (_release && _thread.IsAlive)
             {
@@ -77,6 +78,20 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
 
     private void Run()
     {
+        // Here, not on the UI thread: the first start and every update copy the whole game out of the APK. Before the
+        // window, so that leaving the app meanwhile has nothing to wait for.
+        string baseDirectory;
+        try
+        {
+            baseDirectory = prepare();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Android.Util.Log.Error(LogcatSink.Tag, $"The game's files could not be copied (is the phone full?): {ex.Message}");
+            exited(1);
+            return;
+        }
+
         // Wait for the first window and its size: the device is made on it.
         nint window;
         lock (_lock)
@@ -91,7 +106,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
                 return;
             }
 
-            (window, _windowChanged, _sizeChanged) = (_window, false, false);
+            (window, _windowChanged, _sizeChanged, _holdsWindow) = (_window, false, false, true);
         }
 
         using var hub = new LogHub().AddSink(new LogcatSink());
@@ -103,14 +118,13 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
         Task<int>? game = null;
         try
         {
-            // Here, not on the UI thread: the first start and every update copy the whole game out of the APK.
-            var baseDirectory = prepare();
             game = GameStartup.RunAsync([], baseDirectory, hub, tools: null, _ => surface,
                 options =>
                 {
                     hosted = new HostedWindow(options, surface);
                     hosted.Input.TouchScreen = true;
                     hosted.CloseAsked += Quit;
+                    hosted.ClipboardWritten += view.Copy;
                     Resize(hosted);
                     return hosted;
                 },
@@ -133,7 +147,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
             egl?.Dispose();
             lock (_lock)
             {
-                _release = false; // nothing holds the window any more
+                (_release, _holdsWindow) = (false, false); // nothing holds the window any more
                 Monitor.PulseAll(_lock);
             }
 
@@ -158,7 +172,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
                     _device?.ReleaseSurface();
                     egl?.ReleaseWindow();
                     hosted.Resize(0, 0, 0, 0); // as a minimized desktop window: updates go on, nothing renders or lays out
-                    (_release, paused) = (false, true);
+                    (_release, _holdsWindow, paused) = (false, false, true);
                     Monitor.PulseAll(_lock);
                 }
 
@@ -180,7 +194,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
 
                 if (_windowChanged)
                 {
-                    (surface.Window, _windowChanged, paused) = (_window, false, false);
+                    (surface.Window, _windowChanged, _holdsWindow, paused) = (_window, false, true, false);
                     egl?.SetWindow(_window);
                     _sizeChanged = true; // the framebuffer had no area while away
                 }

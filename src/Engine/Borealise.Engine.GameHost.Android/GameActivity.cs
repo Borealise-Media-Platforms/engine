@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using Android.App;
@@ -19,7 +19,8 @@ namespace Borealise.Engine.GameHost;
 /// </summary>
 [Activity(MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen", ScreenOrientation = ScreenOrientation.SensorLandscape,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation
-        | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Locale | ConfigChanges.LayoutDirection,
+        | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Locale | ConfigChanges.LayoutDirection
+        | ConfigChanges.ColorMode | ConfigChanges.Mcc | ConfigChanges.Mnc,
     WindowSoftInputMode = SoftInput.AdjustResize | SoftInput.StateHidden, // resize tells the keyboard's size (GameView.Reveal), but alone it also opens it at the start
     LaunchMode = LaunchMode.SingleTask)]
 public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
@@ -35,10 +36,19 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         _input.Density = Math.Max(1f, Resources!.DisplayMetrics!.Density);
         var view = new GameView(this, _input);
         view.Holder!.AddCallback(this);
+        var pressedShift = 0f;
         view.Touch += (_, e) =>
         {
-            e.Handled = _input.OnTouch(e.Event!);
-            if (e.Event!.ActionMasked == MotionEventActions.Up)
+            // The picture moves as the keyboard comes and goes (GameView.Reveal), and touches are told in its space: a
+            // finger that is down keeps the one it came down in, or it would seem to jump by the keyboard's height.
+            if (e.Event!.ActionMasked == MotionEventActions.Down)
+            {
+                pressedShift = view.TranslationY;
+            }
+
+            e.Event.OffsetLocation(0f, view.TranslationY - pressedShift);
+            e.Handled = _input.OnTouch(e.Event);
+            if (e.Event.ActionMasked == MotionEventActions.Up)
             {
                 view.Tapped();
             }
@@ -104,14 +114,11 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
     {
         BackgroundService.Stop(this);
         _game?.Quit();
-        var finishing = IsFinishing;
         base.OnDestroy();
-        if (finishing)
-        {
-            // The game's statics live as long as the process: started again in it, the game would find the last run's.
-            _game?.Join(TimeSpan.FromSeconds(3));
-            Process.KillProcess(Process.MyPid());
-        }
+        // The game's statics live as long as the process: started again in it (or by Android making the activity anew),
+        // the game would find the last run's.
+        _game?.Join(TimeSpan.FromSeconds(3));
+        Process.KillProcess(Process.MyPid());
     }
 
     public void SurfaceCreated(ISurfaceHolder holder)

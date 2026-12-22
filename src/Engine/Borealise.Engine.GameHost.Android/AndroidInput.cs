@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Android.Views;
 using Borealise.Engine.Mathematics;
@@ -43,7 +43,7 @@ internal sealed class AndroidInput
             case MotionEventActions.Cancel:
                 if (_queue.Finger is { } held)
                 {
-                    _queue.FingerUp(held, At(e, Math.Max(0, e.FindPointerIndex(held))));
+                    _queue.FingerUp(held, new Vector2(-10_000f, -10_000f)); // the system took the gesture: let go beside everything, so nothing is clicked
                 }
 
                 return true;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -106,6 +106,9 @@ public sealed class Camera : Component
     /// <summary>Output size in pixels; maintained by the renderer, not persisted.</summary>
     public Vector2 ViewportSize { get; set; } = new(1280f, 720f);
 
+    /// <summary>Output pixels per window pixel (2.6 on a phone): what the cursor's position is multiplied by. Maintained by the renderer.</summary>
+    public float PixelsPerPoint { get; set; } = 1f;
+
     public Vector2 HalfExtents => new(_orthographicSize * ViewportSize.X / ViewportSize.Y, _orthographicSize);
 
     /// <summary>Width / height of the output.</summary>
@@ -140,9 +143,10 @@ public sealed class Camera : Component
     /// <summary>The visible volume in world space, for culling.</summary>
     public Frustum CalculateFrustum() => Frustum.FromViewProjection(ViewProjectionMatrix);
 
-    /// <summary>The ray from the camera through a pixel (origin top-left), starting on the near plane; for picking.</summary>
+    /// <summary>The ray from the camera through a window pixel (origin top-left), starting on the near plane; for picking.</summary>
     public Ray ScreenPointToRay(Vector2 screen)
     {
+        screen *= PixelsPerPoint;
         var inverse = ViewProjectionMatrix.Inverse;
         var ndc = new Vector2(((screen.X / ViewportSize.X) * 2f) - 1f, 1f - ((screen.Y / ViewportSize.Y) * 2f));
         var near = inverse.MultiplyPoint(new Vector3(ndc.X, ndc.Y, 0f));
@@ -150,7 +154,7 @@ public sealed class Camera : Component
         return new Ray(near, far - near);
     }
 
-    /// <summary>A world point in pixels (origin top-left); Z is the distance in front of the camera (negative behind it).</summary>
+    /// <summary>A world point in output pixels (origin top-left; <see cref="PixelsPerPoint"/> to a window pixel); Z is the distance in front of the camera (negative behind it).</summary>
     public Vector3 WorldToScreenPoint(Vector3 world)
     {
         var clip = ViewProjectionMatrix * new Vector4(world.X, world.Y, world.Z, 1f);
@@ -162,6 +166,7 @@ public sealed class Camera : Component
     /// <summary>2D: converts window pixels (origin top-left) to world units on the XY plane (orthographic cameras).</summary>
     public Vector2 ScreenToWorld(Vector2 screen)
     {
+        screen *= PixelsPerPoint;
         var half = HalfExtents;
         var offset = new Vector2(((screen.X / ViewportSize.X) - 0.5f) * 2f * half.X, (0.5f - (screen.Y / ViewportSize.Y)) * 2f * half.Y);
         return (Vector2)Transform.Position + Vector2.Rotate(offset, Transform.Rotation2D);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 namespace Borealise.Engine.Platform;
 
@@ -10,7 +10,9 @@ namespace Borealise.Engine.Platform;
 /// </summary>
 public sealed class TextComposition(Action<string> type, Action backspace)
 {
+    private const int Remembered = 256; // more than any keyboard deletes at once
     private string _word = "";
+    private string _done = ""; // what was typed before the word: whether its end is an emoji
 
     /// <summary>The word reads <paramref name="text"/> now.</summary>
     public void Set(string text)
@@ -51,5 +53,38 @@ public sealed class TextComposition(Action<string> type, Action backspace)
     }
 
     /// <summary>The word is done as it stands.</summary>
-    public void Finish() => _word = "";
+    public void Finish()
+    {
+        _done += _word;
+        _done = _done.Length > Remembered ? _done[^Remembered..] : _done;
+        _word = "";
+    }
+
+    /// <summary>The keyboard deletes this many UTF-16 units before the caret. An emoji is two of them and one Backspace.</summary>
+    public void Delete(int units)
+    {
+        Finish();
+        while (units > 0)
+        {
+            units -= DeleteOne();
+        }
+    }
+
+    /// <summary>The keyboard deletes this many characters before the caret, an emoji being one.</summary>
+    public void DeleteCharacters(int count)
+    {
+        Finish();
+        for (var i = 0; i < count; i++)
+        {
+            DeleteOne();
+        }
+    }
+
+    private int DeleteOne()
+    {
+        var units = _done.Length > 1 && char.IsLowSurrogate(_done[^1]) ? 2 : 1;
+        _done = _done[..Math.Max(0, _done.Length - units)];
+        backspace();
+        return units;
+    }
 }

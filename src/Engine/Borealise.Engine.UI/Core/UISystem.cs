@@ -130,7 +130,8 @@ public sealed class UISystem : GameSystem
         var pressed = view.WasMouseButtonPressed(MouseButton.Left);
         _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
         var blocked = _worldHoldsPointer;
-        foreach (var context in _contexts.Where(c => c.Visible).OrderByDescending(c => c.Modal).ThenByDescending(c => c.SortOrder).ToList())
+        // The last drawn first: of two contexts with one order, the one seen on top gets the click.
+        foreach (var context in _contexts.AsEnumerable().Reverse().Where(c => c.Visible).OrderByDescending(c => c.Modal).ThenByDescending(c => c.SortOrder).ToList())
         {
             context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;

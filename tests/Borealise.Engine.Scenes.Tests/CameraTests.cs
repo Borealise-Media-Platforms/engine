@@ -54,6 +54,17 @@ public sealed class CameraTests
     }
 
     [Fact]
+    public void TheCursorIsInWindowPixels_OnADenseScreenToo()
+    {
+        var camera = Perspective(new Vector3(1f, 1f, 5f), new Vector3(1f, 1f, 0f)); // 800 x 400 pixels
+        camera.PixelsPerPoint = 2f; // a window of 400 x 200
+        Near(Vector3.Forward, camera.ScreenPointToRay(new Vector2(200f, 100f)).Direction);
+
+        camera.Projection = CameraProjection.Orthographic;
+        Assert.True(Vector2.Approximately(new Vector2(1f, 1f), camera.ScreenToWorld(new Vector2(200f, 100f)), 1e-3f));
+    }
+
+    [Fact]
     public void Frustum_FollowsTheCamera_AndOrthographicUsesTheSize()
     {
         var camera = Perspective(Vector3.Zero, Vector3.Forward);

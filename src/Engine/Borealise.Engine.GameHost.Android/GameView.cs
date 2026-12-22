@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Android.Content;
 using Android.Text;
@@ -87,6 +87,7 @@ internal sealed class GameView : SurfaceView
     {
         if (_keyboard)
         {
+            Keyboard?.RestartInput(this); // another field, or the caret elsewhere in this one: the open word is no longer before it
             Keyboard?.ShowSoftInput(this, ShowFlags.Implicit);
         }
     }
@@ -100,6 +101,15 @@ internal sealed class GameView : SurfaceView
             Reveal();
         }
     }
+
+    /// <summary>Puts what the game copied on the phone's clipboard. Any thread.</summary>
+    public void Copy(string text) => Post(() =>
+    {
+        if (Context!.GetSystemService(Context.ClipboardService) is ClipboardManager clipboard)
+        {
+            clipboard.PrimaryClip = ClipData.NewPlainText("", text);
+        }
+    });
 
     private InputMethodManager? Keyboard => (InputMethodManager?)Context!.GetSystemService(Context.InputMethodService);
 
@@ -137,12 +147,19 @@ internal sealed class GameView : SurfaceView
 
         public override bool DeleteSurroundingText(int beforeLength, int afterLength)
         {
-            for (var i = 0; i < beforeLength; i++)
-            {
-                input.Press(Key.Backspace);
-            }
+            _word.Delete(beforeLength);
+            return DeleteAfter(afterLength);
+        }
 
-            for (var i = 0; i < afterLength; i++)
+        public override bool DeleteSurroundingTextInCodePoints(int beforeLength, int afterLength)
+        {
+            _word.DeleteCharacters(beforeLength);
+            return DeleteAfter(afterLength);
+        }
+
+        private bool DeleteAfter(int count)
+        {
+            for (var i = 0; i < count; i++)
             {
                 input.Press(Key.Delete);
             }

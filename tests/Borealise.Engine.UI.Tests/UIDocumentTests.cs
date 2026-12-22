@@ -57,6 +57,28 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void OfContextsWithOneOrder_TheOneDrawnOnTopIsClicked()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var clicked = "";
+        foreach (var name in new[] { "under", "top" }) // drawn in the order they were made
+        {
+            system.CreateContext().Root.AddChild(new Panel { HitTestVisible = true, Width = 200, Height = 100 }).PointerClicked += (_, _) => clicked += name;
+        }
+
+        var input = new InputState();
+        input.SetMousePosition(new Vector2(50, 50));
+        foreach (var down in new[] { true, false })
+        {
+            input.BeginFrame();
+            input.SetMouseButton(MouseButton.Left, down);
+            system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+        }
+
+        Assert.Equal("top", clicked);
+    }
+
+    [Fact]
     public void APressBesideTheUI_StaysGameplays_WhereverItMoves()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
