@@ -27,7 +27,22 @@ Every build starts with an empty `artifacts-android` folder: a kept one let the 
 stale after an engine change, and the APK came out without its JNI marshal methods — the game then died at `onCreate`
 (`UnsatisfiedLinkError`) instead of starting.
 
-A build takes several minutes and makes a debug-signed APK. Sign it yourself before uploading it to a store.
+A build takes several minutes. The APK carries the game's version (the scripts assembly's: `0.1.886` is version code
+100886), so Android installs a newer build over an older one.
+
+### Signing
+
+Without a key the APK has the SDK's debug signature. The build's environment names the game's own (`AndroidSigning`;
+a half-set one fails with `BRLB131`, apksigner's errors are `BRLB132`):
+
+| Variable | |
+|---|---|
+| `BRLS_ANDROID_KEYSTORE`, `BRLS_ANDROID_KEYSTORE_PASSWORD` | the keystore with the game's key |
+| `BRLS_ANDROID_OLD_KEYSTORE`, `BRLS_ANDROID_LINEAGE` | the key players' installs have and the file in which it hands over to the new one, for a game already out with another key. Its password is `BRLS_ANDROID_OLD_KEYSTORE_PASSWORD`, or the debug keystore's |
+
+Android refuses an update signed with another key, so keep the keystore and its password backed up: losing them means
+every player installs again. `apksigner rotate --out lineage --old-signer --ks old --new-signer --ks new` makes a lineage.
+Android 13 and later then know the app by the new key, older versions by the old one.
 
 ## What the APK contains
 

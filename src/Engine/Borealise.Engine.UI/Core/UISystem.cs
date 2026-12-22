@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
@@ -21,12 +21,14 @@ public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<As
 /// <summary>
 /// The UI of one scene: its contexts (created with <see cref="UI.CreateContext"/>), input routing in
 /// <see cref="UIContext.SortOrder"/> order (a context under the pointer blocks the ones below), keyboard and mouse
-/// capture from gameplay, rendering after the scene, and a font cache. The host attaches it when a scene loads and
-/// calls <see cref="Update"/> before gameplay updates, so gameplay sees input the UI took as released.
+/// capture from gameplay (a press that began beside the UI stays gameplay's until it is let go, wherever it moves:
+/// a finger steering a player does not lose them on a label), rendering after the scene, and a font cache. The host
+/// attaches it when a scene loads and calls <see cref="Update"/> before gameplay updates, so gameplay sees input the UI took as released.
 /// </summary>
 public sealed class UISystem : GameSystem
 {
     private readonly List<UIContext> _contexts = [];
+    private bool _worldHoldsPointer;
     private static readonly GameLog Log = GameLog.For<UISystem>();
     private readonly Dictionary<AssetRef, Task<Font>> _fonts = [];
     private readonly List<Task<Font>> _adoptedFonts = [];
@@ -124,10 +126,13 @@ public sealed class UISystem : GameSystem
     {
         ArgumentNullException.ThrowIfNull(input);
         CompleteLoads();
-        var blocked = false;
+        var view = input.ForUI;
+        var pressed = view.WasMouseButtonPressed(MouseButton.Left);
+        _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
+        var blocked = _worldHoldsPointer;
         foreach (var context in _contexts.Where(c => c.Visible).OrderByDescending(c => c.Modal).ThenByDescending(c => c.SortOrder).ToList())
         {
-            context.Update(input.ForUI, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
+            context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
             if (context.WantsKeyboard && context.Focused is Widgets.TextInputBase field)
@@ -141,6 +146,8 @@ public sealed class UISystem : GameSystem
                 input.TakeForUI(key);
             }
         }
+
+        _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
     }
 
     /// <summary>Draws all visible contexts, bottom to top, into the current target.</summary>

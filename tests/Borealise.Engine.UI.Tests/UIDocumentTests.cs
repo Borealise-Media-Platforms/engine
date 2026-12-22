@@ -57,6 +57,42 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void APressBesideTheUI_StaysGameplays_WhereverItMoves()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var clicks = 0;
+        var hud = system.CreateContext();
+        hud.Root.AddChild(new Panel { HitTestVisible = true, Width = 200, Height = 100 }).PointerClicked += (_, _) => clicks++;
+        var input = new InputState();
+        void Frame(Vector2 at, bool? down = null)
+        {
+            input.BeginFrame();
+            input.SetMousePosition(at);
+            if (down is { } held)
+            {
+                input.SetMouseButton(MouseButton.Left, held);
+            }
+
+            system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+        }
+
+        var (world, label) = (new Vector2(400, 400), new Vector2(50, 50));
+        Frame(world, down: true); // a finger starts steering
+        Frame(label);
+        Assert.True(input.IsMouseButtonDown(MouseButton.Left));
+        Frame(label, down: false);
+        Assert.True(input.WasMouseButtonReleased(MouseButton.Left));
+        Assert.Equal(0, clicks);
+
+        Frame(label, down: true); // a press on the UI is the UI's again, and stays so off it
+        Assert.False(input.IsMouseButtonDown(MouseButton.Left));
+        Frame(world);
+        Assert.False(input.IsMouseButtonDown(MouseButton.Left));
+        Frame(label, down: false);
+        Assert.Equal(1, clicks);
+    }
+
+    [Fact]
     public void AnOpenDropdown_TakesClicksFromAContextSortedAboveIt()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));

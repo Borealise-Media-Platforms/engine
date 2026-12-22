@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
@@ -50,10 +50,11 @@ public static class AndroidExport
 
     /// <summary>
     /// Publishes the Android host with the game's data folder (<paramref name="dataDirectory"/>) in its assets and
-    /// copies the signed APK to <paramref name="packageDirectory"/>. Release builds are signed with the SDK's debug key.
+    /// copies the signed APK to <paramref name="packageDirectory"/>. It is signed with the game's key when the environment
+    /// names one (<see cref="AndroidSigning"/>), otherwise with the SDK's debug key.
     /// </summary>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -61,6 +62,13 @@ public static class AndroidExport
         if (!File.Exists(hostProject))
         {
             return [BuildDiagnostic.Error("BRLB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
+        }
+
+        List<BuildDiagnostic> signingProblems = [];
+        var signing = AndroidSigning.FromEnvironment(Environment.GetEnvironmentVariable, signingProblems);
+        if (signingProblems.HasErrors())
+        {
+            return signingProblems; // before the minutes of building
         }
 
         // A kept artifacts folder let the SDK's Java-callable-wrapper pass go stale: after an engine change the APK
@@ -87,6 +95,8 @@ public static class AndroidExport
             $"-p:BrlsPackageKey={packageKey}",
             $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
             $"-p:BrlsBootstrap={bootstrap}",
+            $"-p:ApplicationVersion={VersionCode(gameVersion)}",
+            $"-p:ApplicationDisplayVersion={(gameVersion is null ? "1.0" : gameVersion.ToString(3))}",
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
         arguments.AddRange(ToolchainProperties());
@@ -122,9 +132,26 @@ public static class AndroidExport
             return [BuildDiagnostic.Error("BRLB403", $"dotnet publish made no signed APK in {publish}.")];
         }
 
-        File.Copy(apk, Path.Combine(packageDirectory, ApkFile(executableName)), overwrite: true);
+        var target = Path.Combine(packageDirectory, ApkFile(executableName));
+        if (signing is null)
+        {
+            File.Copy(apk, target, overwrite: true);
+        }
+        else
+        {
+            diagnostics.AddRange(await signing.SignAsync(apk, target, cancellationToken).ConfigureAwait(false));
+            File.Delete(target + ".idsig"); // apksigner's file for adb's incremental installs
+        }
+
         return diagnostics;
     }
+
+    /// <summary>
+    /// Android's own version number, which must grow for an update to install over the last one: 0.1.886 is 100886.
+    /// 1 for a game without a version.
+    /// </summary>
+    public static int VersionCode(Version? version) =>
+        version is null ? 1 : Math.Max(1, (Math.Clamp(version.Major, 0, 200) * 10_000_000) + (Math.Clamp(version.Minor, 0, 99) * 100_000) + Math.Clamp(version.Build, 0, 99_999));
 
     /// <summary>
     /// The Android SDK and JDK: ANDROID_HOME and JAVA_HOME when set, otherwise where the workload's

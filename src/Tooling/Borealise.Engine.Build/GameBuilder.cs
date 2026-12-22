@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -484,7 +484,8 @@ public sealed partial class GameBuilder(ILogger logger)
         if (android)
         {
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
-                work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile)).ConfigureAwait(false));
+                work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile),
+                scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
