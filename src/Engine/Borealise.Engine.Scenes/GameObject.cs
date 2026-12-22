@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Scenes;
@@ -49,6 +49,8 @@ public sealed class GameObject
 
     /// <summary>All components in attach order, starting with the Transform.</summary>
     public IReadOnlyList<Component> Components => _components;
+
+    internal List<Component> ComponentList => _components;
 
     public void SetActive(bool active)
     {

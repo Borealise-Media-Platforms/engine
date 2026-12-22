@@ -123,7 +123,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         _additive ??= new Material(renderer.DefaultMaterial.Shader, BlendMode.Additive, "Lighting/Additive");
         _multiply ??= new Material(renderer.DefaultMaterial.Shader, BlendMode.Multiply, "Lighting/Multiply");
 
-        var global = context.Scene.FindObjectsOfType<GlobalLight2D>().FirstOrDefault(g => g.IsActiveAndEnabled);
+        var global = context.Scene.FindActive<GlobalLight2D>();
         var ambient = global is null ? DefaultAmbient : global.Color * global.Intensity;
         var lightsBatch = renderer.Begin(context.View, SpriteSortMode.Deferred, _additive, lightBuffer);
         device.Clear(new Color(ambient.R, ambient.G, ambient.B, 1f));

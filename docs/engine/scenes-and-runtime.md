@@ -157,5 +157,8 @@ return GameApplication.Run(args,
   - Loading a scene that contains the same object again gives the carried one a new id. Avoid duplicates as in Unity:
     a singleton that destroys the newcomer.
   - The flag is runtime state: it is not saved in scene files. Play Mode keeps it across a C# code reload.
+- **Finding components:** `FindObjectsOfType<T>()` walks every object of the scene: for `Start`, not for every frame.
+  `Scene.FindActive<T>()` (and `Scene.MainCamera`, which uses it) gives the first active one, in creation order; for a
+  sealed component type with a single active instance it does not walk the scene, so it is fine to ask every frame.
 - **Missing textures:** each missing or corrupt texture is logged once and drawn as a magenta checkerboard.
 - **Rendering:** `SceneRenderer` draws every active `SpriteRenderer` through `Scene.MainCamera` (the first active camera). Sprites are sorted by `SortingOrder`, higher on top. Off-screen sprites are culled with a conservative bounding circle.

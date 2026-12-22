@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -116,7 +116,7 @@ public sealed partial class Scene
     public IReadOnlyList<GameObject> RootObjects => _roots;
 
     /// <summary>First enabled <see cref="Camera"/> on an active object, in creation order.</summary>
-    public Camera? MainCamera => FindObjectsOfType<Camera>().FirstOrDefault(c => c.IsActiveAndEnabled);
+    public Camera? MainCamera => FindActive<Camera>();
 
     internal FrameTime FrameTime { get; private set; }
 
@@ -148,7 +148,63 @@ public sealed partial class Scene
     public GameObject? FindById(Guid id) => _byId.GetValueOrDefault(id);
 
     public IEnumerable<T> FindObjectsOfType<T>()
-        where T : class => _gameObjects.SelectMany(g => g.GetComponents<T>());
+        where T : class
+    {
+        foreach (var gameObject in _gameObjects) // loops, not LINQ: that made two iterators for every object of the scene
+        {
+            foreach (var component in gameObject.ComponentList)
+            {
+                if (component is T match && !component.IsDestroyed)
+                {
+                    yield return match;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// First enabled <typeparamref name="T"/> on an active object, in creation order, or null. Cheap enough to ask every
+    /// frame: a sealed type with one such component is found without walking the scene.
+    /// </summary>
+    public T? FindActive<T>()
+        where T : Component
+    {
+        if (typeof(T).IsSealed) // the pool holds exactly this type, not the ones derived from it
+        {
+            T? found = null;
+            var several = false;
+            foreach (var component in World.Pool<T>().Components)
+            {
+                if (component.IsActiveAndEnabled)
+                {
+                    several = found is not null;
+                    found = component;
+                    if (several)
+                    {
+                        break; // the pool does not keep creation order
+                    }
+                }
+            }
+
+            if (!several)
+            {
+                return found;
+            }
+        }
+
+        foreach (var gameObject in _gameObjects)
+        {
+            foreach (var component in gameObject.ComponentList)
+            {
+                if (component is T { IsActiveAndEnabled: true } match)
+                {
+                    return match;
+                }
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Destroys at the end of the frame while running; immediately in edit mode.</summary>
     public void Destroy(GameObject gameObject)
