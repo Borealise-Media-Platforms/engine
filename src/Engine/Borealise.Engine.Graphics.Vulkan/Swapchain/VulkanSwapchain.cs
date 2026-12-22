@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Graphics.Vulkan.Device;
@@ -15,8 +15,9 @@ namespace Borealise.Engine.Graphics.Vulkan.Swapchain;
 /// <summary>
 /// The window's swapchain. Format: B8G8R8A8 or R8G8B8A8 UNORM in sRGB-nonlinear color space (values are written as is,
 /// like GL's default framebuffer). Present mode: FIFO (always supported); without VSync IMMEDIATE when the surface offers
-/// it. Never MAILBOX: it renders frames only to throw them away, burning power for no visible gain. Each image has its
-/// own render-finished semaphore.
+/// it, on Linux else MAILBOX: Wayland compositors without tearing offer no IMMEDIATE, and FIFO there blocks the game for as
+/// long as its window is hidden. Not MAILBOX elsewhere: it renders frames only to throw them away. Each image has its own
+/// render-finished semaphore.
 /// </summary>
 internal sealed unsafe partial class VulkanSwapchain : IDisposable
 {
@@ -64,7 +65,7 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
         }
 
         var format = ChooseFormat(Formats(khr, context.PhysicalDevice, surface));
-        var mode = ChoosePresentMode(PresentModes(khr, context.PhysicalDevice, surface), vsync);
+        var mode = ChoosePresentMode(PresentModes(khr, context.PhysicalDevice, surface), vsync, OperatingSystem.IsLinux());
         var imageCount = caps.MinImageCount + 1;
         if (caps.MaxImageCount > 0)
         {
@@ -158,11 +159,17 @@ internal sealed unsafe partial class VulkanSwapchain : IDisposable
         return formats.Count > 0 ? formats[0] : throw new GraphicsInitializationException("The window surface reports no formats.");
     }
 
-    internal static PresentModeKHR ChoosePresentMode(IReadOnlyList<PresentModeKHR> modes, bool vsync)
+    /// <param name="mailbox">Without VSync and IMMEDIATE, take MAILBOX, which never blocks, rather than FIFO.</param>
+    internal static PresentModeKHR ChoosePresentMode(IReadOnlyList<PresentModeKHR> modes, bool vsync, bool mailbox = false)
     {
         if (!vsync && modes.Contains(PresentModeKHR.ImmediateKhr))
         {
             return PresentModeKHR.ImmediateKhr;
+        }
+
+        if (!vsync && mailbox && modes.Contains(PresentModeKHR.MailboxKhr))
+        {
+            return PresentModeKHR.MailboxKhr;
         }
 
         return PresentModeKHR.FifoKhr; // the only mode every implementation must support
