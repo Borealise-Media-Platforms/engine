@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Core.Timing;
 
@@ -69,4 +69,25 @@ public interface IGameWindow
 
     /// <summary>Size limits in screen coordinates while resizable (0 = no limit).</summary>
     void SetSizeLimits(int minWidth, int minHeight, int maxWidth, int maxHeight);
+
+    /// <summary>
+    /// Most frames a second: a number, <see cref="FrameRate.Unlimited"/> (the default) or <see cref="FrameRate.Display"/>.
+    /// Only a window that runs its own loop (<see cref="GameWindow"/>) follows it; elsewhere the host paces the frames.
+    /// </summary>
+    int FrameRateLimit
+    {
+        get => FrameRate.Unlimited;
+        set
+        {
+        }
+    }
+
+    /// <summary>Most frames a second while another window has the focus, on top of <see cref="FrameRateLimit"/>; 0 (the default) for no difference.</summary>
+    int UnfocusedFrameRateLimit
+    {
+        get => 0;
+        set
+        {
+        }
+    }
 }

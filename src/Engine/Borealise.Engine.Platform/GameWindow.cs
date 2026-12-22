@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Timing;
@@ -86,6 +86,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private SilkInputBridge? _input;
     private bool _running;
     private bool _closeFromCode;
+    private bool _focused = true;
 
     public GameWindow(GameWindowOptions options)
     {
@@ -187,6 +188,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         _input = new SilkInputBridge(_window.CreateInput(), Input);
         _window.FocusChanged += focused =>
         {
+            _focused = focused;
             if (!focused)
             {
                 Input.ReleaseAll();
@@ -205,6 +207,9 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         {
             var stopwatch = Stopwatch.StartNew();
             var frames = new GameFrames(this, game);
+            using var sleep = new PreciseSleep();
+            var pacer = new FramePacer(() => stopwatch.Elapsed.TotalSeconds, sleep.Sleep);
+            var hidden = false;
             if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
             {
                 // Dragging or resizing the window holds DoEvents in Windows' modal loop: frames go on from inside it.
@@ -217,6 +222,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
             while (!_window.IsClosing)
             {
+                pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, DisplayRate())); // before the events, so the frame acts on fresh input
                 Input.BeginFrame();
                 _window.DoEvents();
                 WindowsMoveLoop.ThrowIfFailed();
@@ -230,11 +236,8 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                     break;
                 }
 
-                if (!frames.Run(stopwatch.Elapsed.TotalSeconds))
-                {
-                    // Minimized: nothing to present, avoid spinning a core.
-                    Thread.Sleep(16);
-                }
+                // X11 leaves a minimized window its size, so the framebuffer alone does not tell.
+                hidden = !frames.Run(stopwatch.Elapsed.TotalSeconds, visible: _window.WindowState != WindowState.Minimized);
             }
         }
         finally

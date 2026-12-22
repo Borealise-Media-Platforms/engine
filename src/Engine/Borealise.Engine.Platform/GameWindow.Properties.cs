@@ -1,6 +1,6 @@
 ﻿// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Silk.NET.Core;
 using Silk.NET.GLFW;
@@ -14,6 +14,29 @@ public sealed partial class GameWindow
 {
     private WindowMode _mode;
     private Vector2D<int> _windowedPosition, _windowedSize;
+    private int _frameRateLimit, _unfocusedFrameRateLimit;
+    private int _displayRate;
+    private long _displayRateAt = long.MinValue;
+
+    public int FrameRateLimit
+    {
+        get => _frameRateLimit;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, FrameRate.Display);
+            _frameRateLimit = value;
+        }
+    }
+
+    public int UnfocusedFrameRateLimit
+    {
+        get => _unfocusedFrameRateLimit;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            _unfocusedFrameRateLimit = value;
+        }
+    }
 
     /// <summary>
     /// Changes how the window occupies the screen. Leaving a fullscreen mode restores the last windowed position and size.
@@ -137,6 +160,18 @@ public sealed partial class GameWindow
             minHeight > 0 ? minHeight : DontCare,
             maxWidth > 0 ? maxWidth : DontCare,
             maxHeight > 0 ? maxHeight : DontCare);
+    }
+
+    /// <summary>The refresh rate of the monitor the window is on (0: unknown), asked once a second: windows move and modes change.</summary>
+    private int DisplayRate()
+    {
+        if (FrameRateLimit == FrameRate.Display && Environment.TickCount64 >= _displayRateAt)
+        {
+            _displayRateAt = Environment.TickCount64 + 1000;
+            _displayRate = _window.Monitor?.VideoMode.RefreshRate ?? 0;
+        }
+
+        return _displayRate;
     }
 
     private void ApplyInitialState()

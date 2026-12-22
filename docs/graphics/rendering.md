@@ -26,7 +26,7 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 3. `FixedTimestep.Accumulate` runs zero or more `FixedUpdate(step)` calls (default 60 Hz, max 8 steps per frame).
 4. `Update(FrameTime)`, then `Render(FrameTime, interpolation)`. `Render` ends with `device.Present()`.
 
-`Present` submits the frame and presents it, then waits until the frame two back has finished on the GPU (2 frames in flight). With VSync the wait is where the frame rate is limited, as a GL buffer swap was, so it is not counted as CPU time. When the window is minimized, rendering is skipped and the loop sleeps. Exceptions from game callbacks are not caught: `Unload` still runs, then the exception propagates.
+`Present` submits the frame and presents it, then waits until the frame two back has finished on the GPU (2 frames in flight). With VSync the wait is where the frame rate is limited, as a GL buffer swap was, so it is not counted as CPU time. Without VSync frames are limited by `Application.Window.FrameRateLimit` ([window](../ui/ui-system.md#window)). The present mode is then IMMEDIATE; on Linux, where Wayland may not offer it, MAILBOX, because FIFO blocks while the window is hidden. When the window is minimized, rendering is skipped and the loop updates 30 times a second. Exceptions from game callbacks are not caught: `Unload` still runs, then the exception propagates.
 
 ## Resource ownership
 

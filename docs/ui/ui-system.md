@@ -170,9 +170,18 @@ Settings in the project's `window` section:
 
 They are validated when the project loads. At runtime, `Application.Window` exposes:
 
-- `Title`, `Mode`, `VSync`, `Resizable`, `TopMost`, `Position`;
+- `Title`, `Mode`, `VSync`, `FrameRateLimit`, `UnfocusedFrameRateLimit`, `Resizable`, `TopMost`, `Position`;
 - `Width`/`Height` and `FramebufferWidth`/`FramebufferHeight`;
 - `SetSize`, `Center` and `SetIcon(asset)`.
+
+Frame rate on a desktop:
+
+- `FrameRateLimit` is the most frames a second: a number, `FrameRate.Display` (the rate of the monitor the window is on) or `FrameRate.Unlimited`, the default. The loop sleeps until the next frame is due.
+- `UnfocusedFrameRateLimit` lowers it while another window has the focus (0, the default, does not).
+- A minimized window draws nothing and updates 30 times a second, so music, voice and the network go on.
+- `VSync` leaves the pace to the display. On Wayland a hidden window then gets no frames at all and the whole game loop waits, so a game that must keep running limits its frames instead.
+
+Android and browsers ignore both limits: the display paces the frames there.
 
 `Application.OpenUrl(uri)` opens an http or https page in the player's default browser (anything else is refused and returns false).
 

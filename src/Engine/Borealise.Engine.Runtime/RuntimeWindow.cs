@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Graphics;
@@ -42,6 +42,18 @@ public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, As
     {
         get => device.VSync;
         set => device.VSync = value;
+    }
+
+    public int FrameRateLimit
+    {
+        get => window.FrameRateLimit;
+        set => window.FrameRateLimit = value;
+    }
+
+    public int UnfocusedFrameRateLimit
+    {
+        get => window.UnfocusedFrameRateLimit;
+        set => window.UnfocusedFrameRateLimit = value;
     }
 
     public bool Resizable

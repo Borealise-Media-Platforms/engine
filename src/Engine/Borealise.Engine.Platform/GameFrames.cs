@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 namespace Borealise.Engine.Platform;
 
@@ -13,8 +13,8 @@ public sealed class GameFrames(IGameWindow window, IGameLoop game)
 {
     private double? _last;
 
-    /// <summary>Runs one frame at <paramref name="nowSeconds"/> (any monotonic clock); false when it was not rendered (the window has no area: minimized).</summary>
-    public bool Run(double nowSeconds)
+    /// <summary>Runs one frame at <paramref name="nowSeconds"/> (any monotonic clock); false when it was not rendered (the window has no area, or is not <paramref name="visible"/>: minimized).</summary>
+    public bool Run(double nowSeconds, bool visible = true)
     {
         var elapsed = _last is { } last ? nowSeconds - last : 0d;
         _last = nowSeconds;
@@ -26,7 +26,7 @@ public sealed class GameFrames(IGameWindow window, IGameLoop game)
         }
 
         game.Update(time);
-        if (window.FramebufferWidth == 0 || window.FramebufferHeight == 0)
+        if (!visible || window.FramebufferWidth == 0 || window.FramebufferHeight == 0)
         {
             return false;
         }
