@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -10,11 +10,14 @@ namespace Borealise.Engine.UI;
 /// <summary>
 /// A widget's cached text layout. Text is laid out at the exact framebuffer pixel size it is drawn at (font size x UI
 /// scale x DPI), so glyphs are rasterized sharp; logical sizes are that divided by the pixel scale. The layout is
-/// rebuilt only when the text, style, width or scale changes.
+/// rebuilt only when the text, style, width or scale changes. The layout before the last one is kept too: wrapped text
+/// in a row is measured at the row's width and at its own on every layout pass, and would push itself out each time.
 /// </summary>
 public sealed class TextBlock
 {
-    private (string Text, Font Font, float Size, float Width, TextAlign Align, bool Wrap, float LineHeight, float LetterSpacing, float Scale) _key;
+    private (string Text, Font Font, float Size, float Width, TextAlign Align, bool Wrap, float LineHeight, float LetterSpacing, float Scale) _key, _otherKey;
+
+    private TextLayout? _other;
 
     public TextLayout? Layout { get; private set; }
 
@@ -33,8 +36,15 @@ public sealed class TextBlock
         var key = (text, font, style.FontSize, maxWidth, align, wrap, lineHeight, letterSpacing, scale);
         if (Layout is null || key != _key)
         {
+            var known = _other is not null && key == _otherKey ? _other : null;
+            (_other, _otherKey) = _key.Text == text ? (Layout, _key) : (null, default); // the layout of a text that is gone is only memory
             _key = key;
             PixelScale = scale;
+            if (known is not null)
+            {
+                return Layout = known;
+            }
+
             Layout = TextLayout.Create(text, new TextStyle(font, style.FontSize * scale, align, wrap, lineHeight, letterSpacing * scale), maxWidth * scale);
             Builds++;
         }
