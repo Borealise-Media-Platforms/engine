@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using Borealise.Engine.Mathematics;
 
@@ -76,7 +76,10 @@ public sealed class InputState
     public bool TextEntryPassword { get; private set; }
 
     /// <summary>The game UI names the focused text field this frame (<see cref="TextEntryName"/>). Cleared by <see cref="BeginFrame"/>.</summary>
-    public void DescribeTextEntry(string name, bool password) => (TextEntryName, TextEntryPassword) = (name ?? "", password);
+    public void DescribeTextEntry(string name, bool password, Rect bounds = default) => (TextEntryName, TextEntryPassword, TextEntryBounds) = (name ?? "", password, bounds);
+
+    /// <summary>Where the focused text field is, in window pixels, for hosts whose on-screen keyboard covers part of the window.</summary>
+    public Rect TextEntryBounds { get; private set; }
 
     /// <summary>True while the debug UI or the game UI owns the mouse: button and wheel queries read as idle (the position stays visible).</summary>
     public bool MouseCaptured => MouseHidden;
@@ -197,7 +200,7 @@ public sealed class InputState
         _scroll = Vector2.Zero;
         _text.Clear();
         (_uiKeyboard, _uiMouse) = (false, false);
-        (TextEntryName, TextEntryPassword) = ("", false);
+        (TextEntryName, TextEntryPassword, TextEntryBounds) = ("", false, default);
         for (var i = 0; i < _keySuppressed.Length; i++)
         {
             _keySuppressed[i] &= _keyDown[i]; // a suppressed key stays hidden until released

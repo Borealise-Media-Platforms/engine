@@ -38,6 +38,8 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 - `<Game>_Data` (package.json, package.sig, the packages) goes into the APK's assets. On the first start, and after an
   update changes package.json, the host copies the folder to the app's files directory and loads it from there
   (`GameData`).
+- The copy is made on the game's thread, so the first start does not block Android's. The process ends with the activity:
+  the game's statics would outlive it otherwise.
 - `GameActivity` is a full-screen landscape activity holding one `GameView` (a `SurfaceView`). The game runs on its own
   thread (`GameThread`) inside a `HostedWindow`. The activity gives that thread the `ANativeWindow` whenever Android
   creates one, and takes it away when Android destroys it.
@@ -47,7 +49,8 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   updates 20 times a second with a framebuffer of no area, as a minimized desktop window, so nothing renders. The
   host then runs `BackgroundService`, a media-playback foreground service with a "running in the background"
   notification, because Android freezes the process of an app with nothing on the screen. It starts as the activity
-  stops and ends when it starts again. The APK asks for the microphone and, on Android 13 and later, for notifications
+  stops and ends when it starts again. Where the player allowed the microphone, the service has its type too, or Android
+  11 and later would silence it. The APK asks for the microphone and, on Android 13 and later, for notifications
   at start. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
 - Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/armeabi-v7a`, `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built for Android 8 (API 26)
@@ -71,10 +74,15 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 
 ## Input
 
-- The first finger acts as the mouse: the left button, at the finger's position.
+- The first finger acts as the mouse: the left button, at the finger's position. Others are ignored until it lifts.
+- Input goes to the game through `HostInputEvents`: one press of a key a frame and text apart from keys, in the order they
+  came, and a tap's press and release in two frames, so nothing is lost at a low frame rate.
 - Keys from a hardware keyboard, or the emulator's, map to `Key`. Back is Escape.
 - While a UI text field has focus (`InputState.TextEntry`), the on-screen keyboard is shown. Its text arrives as typed
-  text. Its delete arrives as Backspace and its action key as Enter.
+  text. Its delete arrives as Backspace and its action key as Enter. A word the keyboard is still changing (suggestions,
+  swiping, accents) is typed as it changes (`TextComposition`). A password field asks for a password keyboard.
+- The keyboard covers the bottom of the screen: the picture moves up until the focused field
+  (`InputState.TextEntryBounds`) shows above it. A tap brings back a keyboard the player put away.
 
 ## Not available
 

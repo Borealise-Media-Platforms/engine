@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
-using System.Collections.Concurrent;
 using Android.Views;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Platform;
@@ -18,43 +17,54 @@ namespace Borealise.Engine.GameHost;
 internal sealed class AndroidInput
 {
     private static readonly Dictionary<Keycode, Key> Keys = BuildKeys();
-    private readonly ConcurrentQueue<Action<InputState>> _events = new();
+    private readonly HostInputEvents _queue = new();
 
     /// <summary>Screen pixels per density-independent pixel: touch positions are divided by it to match the window.</summary>
     public float Density { get; set; } = 1f;
 
     public bool OnTouch(MotionEvent e)
     {
-        var position = new Vector2(e.GetX(0), e.GetY(0)) / Density;
+        var index = e.ActionIndex;
         switch (e.ActionMasked)
         {
-            case MotionEventActions.Down:
-                _events.Enqueue(s =>
-                {
-                    s.SetMousePosition(position);
-                    s.SetMouseButton(MouseButton.Left, true);
-                    s.PointerIsTouch = true;
-                });
+            case MotionEventActions.Down or MotionEventActions.PointerDown:
+                _queue.FingerDown(e.GetPointerId(index), At(e, index));
                 return true;
             case MotionEventActions.Move:
-                _events.Enqueue(s => s.SetMousePosition(position));
-                return true;
-            case MotionEventActions.Up or MotionEventActions.Cancel:
-                _events.Enqueue(s =>
+                if (_queue.Finger is { } moved && e.FindPointerIndex(moved) is >= 0 and var at)
                 {
-                    s.SetMousePosition(position);
-                    s.SetMouseButton(MouseButton.Left, false);
-                });
+                    _queue.FingerMoved(moved, At(e, at));
+                }
+
+                return true;
+            case MotionEventActions.Up or MotionEventActions.PointerUp:
+                _queue.FingerUp(e.GetPointerId(index), At(e, index));
+                return true;
+            case MotionEventActions.Cancel:
+                if (_queue.Finger is { } held)
+                {
+                    _queue.FingerUp(held, At(e, Math.Max(0, e.FindPointerIndex(held))));
+                }
+
                 return true;
             default:
                 return false;
         }
     }
 
+    /// <summary>A key event; false when the game has no use for it (volume and the like stay the system's).</summary>
     public bool OnKey(KeyEvent e)
     {
+#pragma warning disable CA1422 // how some keyboards still send letters no key has (ż, emoji)
+        if (e.Action == KeyEventActions.Multiple && e.KeyCode == Keycode.Unknown && e.Characters is { Length: > 0 } characters)
+        {
+            _queue.Type(characters);
+            return true;
+        }
+#pragma warning restore CA1422
+
         var down = e.Action == KeyEventActions.Down;
-        if (e.Action is not (KeyEventActions.Down or KeyEventActions.Up))
+        if (!down && e.Action != KeyEventActions.Up)
         {
             return false;
         }
@@ -66,45 +76,34 @@ internal sealed class AndroidInput
             return false;
         }
 
-        _events.Enqueue(s =>
+        if (key != Key.Unknown)
         {
-            if (key != Key.Unknown)
+            if (down)
             {
-                s.SetKey(key, down);
+                _queue.KeyDown(key);
             }
+            else
+            {
+                _queue.KeyUp(key);
+            }
+        }
 
-            if (character is > 0 and < 0x10000 && !char.IsControl((char)character))
-            {
-                s.AddText((char)character);
-            }
-        });
+        if (character is > 0 and < 0x10000)
+        {
+            _queue.Type(((char)character).ToString());
+        }
+
         return true;
     }
 
-    /// <summary>Text from the on-screen keyboard.</summary>
-    public void Type(string text)
-    {
-        foreach (var character in text.Where(c => !char.IsControl(c)))
-        {
-            _events.Enqueue(s => s.AddText(character));
-        }
-    }
+    public void Type(string text) => _queue.Type(text);
 
-    /// <summary>A key pressed and let go (the on-screen keyboard's Backspace, Enter).</summary>
-    public void Press(Key key)
-    {
-        _events.Enqueue(s => s.SetKey(key, true));
-        _events.Enqueue(s => s.SetKey(key, false));
-    }
+    public void Press(Key key) => _queue.Press(key);
 
-    /// <summary>Hands the events so far to <paramref name="window"/> (on the game thread).</summary>
-    public void Drain(HostedWindow window)
-    {
-        while (_events.TryDequeue(out var e))
-        {
-            window.Post(e);
-        }
-    }
+    /// <summary>Game thread: hands the window the next frame's input.</summary>
+    public void Drain(HostedWindow window) => _queue.Drain(window.Post);
+
+    private Vector2 At(MotionEvent e, int index) => new Vector2(e.GetX(index), e.GetY(index)) / Density;
 
     private static Dictionary<Keycode, Key> BuildKeys()
     {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using Android.App;
 using Android.Content;
@@ -14,7 +14,7 @@ namespace Borealise.Engine.GameHost;
 /// <see cref="Borealise.Engine.Application.RunInBackground"/>: without one Android freezes the process of an app nobody sees, which
 /// would stop its music and drop it from the network. Its notification brings the game back.
 /// </summary>
-[Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback)]
+[Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback | ForegroundService.TypeMicrophone)]
 public sealed class BackgroundService : Service
 {
     private const string Channel = "background";
@@ -37,13 +37,33 @@ public sealed class BackgroundService : Service
             .Build();
         if (OperatingSystem.IsAndroidVersionAtLeast(29))
         {
-            StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
+            StartTyped(notification);
         }
         else
         {
             StartForeground(NotificationId, notification); // Android 8 and 9 have no service types
         }
         return StartCommandResult.NotSticky; // a killed game is not restarted from here
+    }
+
+    /// <summary>With the microphone where the player allowed it: from Android 11 it is silent in the background otherwise.</summary>
+    private void StartTyped(Notification notification)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30) && CheckSelfPermission(Android.Manifest.Permission.RecordAudio) == Android.Content.PM.Permission.Granted)
+        {
+            try
+            {
+                StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback | ForegroundService.TypeMicrophone);
+                return;
+            }
+            catch (Java.Lang.SecurityException ex)
+            {
+                // Android 14 refuses the microphone once the game is already off the screen: the music goes on without it.
+                Android.Util.Log.Warn(LogcatSink.Tag, $"No microphone in the background: {ex.Message}");
+            }
+        }
+
+        StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
     }
 
     /// <summary>Starts the service when the game asked to run in the background; false when Android refused.</summary>

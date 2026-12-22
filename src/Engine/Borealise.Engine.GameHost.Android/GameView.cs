@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using Android.Content;
 using Android.Text;
 using Android.Views;
 using Android.Views.InputMethods;
+using Borealise.Engine.Platform;
 using Java.Lang;
 
 namespace Borealise.Engine.GameHost;
@@ -19,6 +20,9 @@ internal sealed class GameView : SurfaceView
 {
     private readonly AndroidInput _input;
     private bool _keyboard;
+    private volatile bool _password; // set by the game thread, read as the keyboard connects
+    private int _keyboardHeight; // screen pixels it covers, UI thread
+    private volatile float _fieldBottom; // screen pixels from the view's top
 
     public GameView(Context context, AndroidInput input)
         : base(context)
@@ -34,43 +38,100 @@ internal sealed class GameView : SurfaceView
     {
         if (outAttrs is not null)
         {
-            outAttrs.InputType = InputTypes.ClassText | InputTypes.TextFlagNoSuggestions;
+            outAttrs.InputType = InputTypes.ClassText | (_password ? InputTypes.TextVariationPassword : InputTypes.TextFlagNoSuggestions);
             outAttrs.ImeOptions = (ImeFlags)ImeAction.Done | ImeFlags.NoExtractUi | ImeFlags.NoFullscreen;
         }
 
         return new Connection(this, _input);
     }
 
-    /// <summary>Shows or hides the on-screen keyboard (from any thread; applied on the UI thread).</summary>
-    public void ShowKeyboard(bool show)
+    /// <summary>Game thread, every frame: the keyboard follows the focused text field.</summary>
+    public void ShowKeyboard(bool show, bool password, float fieldBottom)
     {
-        if (show == _keyboard)
+        var moved = show && MathF.Abs(fieldBottom - _fieldBottom) > 1f;
+        if (moved)
         {
+            _fieldBottom = fieldBottom;
+        }
+
+        if (show == _keyboard && password == _password)
+        {
+            if (moved)
+            {
+                Post(Reveal);
+            }
+
             return;
         }
 
-        _keyboard = show;
+        (_keyboard, _password) = (show, password);
         Post(() =>
         {
-            var manager = (InputMethodManager?)Context!.GetSystemService(Context.InputMethodService);
             if (show)
             {
                 RequestFocus();
-                manager?.ShowSoftInput(this, ShowFlags.Implicit);
+                Keyboard?.RestartInput(this); // another field: a password is no word to suggest or learn
+                Keyboard?.ShowSoftInput(this, ShowFlags.Implicit);
             }
             else
             {
-                manager?.HideSoftInputFromWindow(WindowToken, HideSoftInputFlags.None);
+                Keyboard?.HideSoftInputFromWindow(WindowToken, HideSoftInputFlags.None);
             }
+
+            Reveal();
         });
     }
 
-    /// <summary>The keyboard's edits: no text is kept here (the game's field holds it), only passed on.</summary>
+    /// <summary>A tap: brings back a keyboard the player put away while its field kept the focus.</summary>
+    public void Tapped()
+    {
+        if (_keyboard)
+        {
+            Keyboard?.ShowSoftInput(this, ShowFlags.Implicit);
+        }
+    }
+
+    /// <summary>The keyboard covers this many screen pixels from the bottom now (0: it is away).</summary>
+    public void KeyboardCovers(int height)
+    {
+        if (height != _keyboardHeight)
+        {
+            _keyboardHeight = height;
+            Reveal();
+        }
+    }
+
+    private InputMethodManager? Keyboard => (InputMethodManager?)Context!.GetSystemService(Context.InputMethodService);
+
+    /// <summary>
+    /// Moves the picture up until the field shows above the keyboard. Moved, not resized: what a keyboard leaves of a
+    /// phone on its side is too low to lay the game out in. Touches stay right, they are in the view's own space.
+    /// </summary>
+    private void Reveal()
+    {
+        var hidden = _keyboard && _keyboardHeight > 0 ? _fieldBottom + (12f * Resources!.DisplayMetrics!.Density) - (Height - _keyboardHeight) : 0f;
+        TranslationY = -System.Math.Clamp(hidden, 0f, (float)_keyboardHeight);
+    }
+
     private sealed class Connection(View view, AndroidInput input) : BaseInputConnection(view, false)
     {
+        private readonly TextComposition _word = new(input.Type, () => input.Press(Key.Backspace));
+
+        public override bool SetComposingText(ICharSequence? text, int newCursorPosition)
+        {
+            _word.Set(text?.ToString() ?? "");
+            return true;
+        }
+
+        public override bool FinishComposingText()
+        {
+            _word.Finish();
+            return true;
+        }
+
         public override bool CommitText(ICharSequence? text, int newCursorPosition)
         {
-            input.Type(text?.ToString() ?? "");
+            _word.Commit(text?.ToString() ?? "");
             return true;
         }
 
@@ -91,6 +152,7 @@ internal sealed class GameView : SurfaceView
 
         public override bool PerformEditorAction(ImeAction actionCode)
         {
+            _word.Finish();
             input.Press(Key.Enter);
             return true;
         }

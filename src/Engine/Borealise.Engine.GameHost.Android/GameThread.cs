@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Logging;
@@ -16,7 +16,7 @@ namespace Borealise.Engine.GameHost;
 /// let go of it (<see cref="VulkanGraphicsDevice.ReleaseSurface"/>, <see cref="EglContext.ReleaseWindow"/> on OpenGL ES), and the game pauses until the next window comes,
 /// or with <see cref="Application.RunInBackground"/> goes on updating without drawing (a framebuffer of no area).
 /// </summary>
-internal sealed class GameThread(string baseDirectory, AndroidInput input, GameView view, Action<int> exited)
+internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameView view, Action<int> exited)
 {
     private readonly object _lock = new(); // with Monitor.Wait, so not a Lock
     private readonly Thread _thread = new(static state => ((GameThread)state!).Run()) { Name = "Game", IsBackground = true };
@@ -63,6 +63,9 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         }
     }
 
+    /// <summary>Waits for the game to end after <see cref="Quit"/>.</summary>
+    public void Join(TimeSpan timeout) => _thread.Join(timeout);
+
     public void Quit()
     {
         lock (_lock)
@@ -100,6 +103,8 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
         Task<int>? game = null;
         try
         {
+            // Here, not on the UI thread: the first start and every update copy the whole game out of the APK.
+            var baseDirectory = prepare();
             game = GameStartup.RunAsync([], baseDirectory, hub, tools: null, _ => surface,
                 options =>
                 {
@@ -189,7 +194,7 @@ internal sealed class GameThread(string baseDirectory, AndroidInput input, GameV
 
             input.Drain(hosted);
             hosted.Frame(clock.Elapsed.TotalSeconds);
-            view.ShowKeyboard(hosted.Input.TextEntry);
+            view.ShowKeyboard(hosted.Input.TextEntry, hosted.Input.TextEntryPassword, (hosted.Input.TextEntryBounds.Y + hosted.Input.TextEntryBounds.Height) * input.Density);
         }
     }
 }

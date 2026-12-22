@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using System.Runtime.InteropServices;
 using Android.App;
@@ -8,6 +8,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Runtime;
 using Android.Views;
+using Android.Widget;
 
 namespace Borealise.Engine.GameHost;
 
@@ -17,7 +18,9 @@ namespace Borealise.Engine.GameHost;
 /// window as Android creates and destroys it.
 /// </summary>
 [Activity(MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen", ScreenOrientation = ScreenOrientation.SensorLandscape,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation,
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation
+        | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Locale | ConfigChanges.LayoutDirection,
+    WindowSoftInputMode = SoftInput.AdjustResize, // for the keyboard's size; the picture moves by itself (GameView.Reveal)
     LaunchMode = LaunchMode.SingleTask)]
 public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 {
@@ -32,8 +35,19 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         _input.Density = Math.Max(1f, Resources!.DisplayMetrics!.Density);
         var view = new GameView(this, _input);
         view.Holder!.AddCallback(this);
-        view.Touch += (_, e) => e.Handled = _input.OnTouch(e.Event!);
-        SetContentView(view);
+        view.Touch += (_, e) =>
+        {
+            e.Handled = _input.OnTouch(e.Event!);
+            if (e.Event!.ActionMasked == MotionEventActions.Up)
+            {
+                view.Tapped();
+            }
+        };
+        var root = new FrameLayout(this);
+        root.SetBackgroundColor(Android.Graphics.Color.Black);
+        root.AddView(view);
+        SetContentView(root);
+        WatchKeyboard(root, view);
         HideSystemBars(); // needs the content view: the window's insets controller is on its decor
         // The manifest's RECORD_AUDIO is a dangerous permission: without asking at run time the microphone (voice chat)
         // never opens. Asked once at start; a refusal leaves the game without a microphone, as on a PC without one.
@@ -48,8 +62,8 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 
         view.RequestFocus();
 
-        var baseDirectory = GameData.Prepare(Assets!, FilesDir!.AbsolutePath);
-        _game = new GameThread(baseDirectory, _input, view, code => RunOnUiThread(() =>
+        var baseDirectory = FilesDir!.AbsolutePath;
+        _game = new GameThread(() => GameData.Prepare(Assets!, baseDirectory), _input, view, code => RunOnUiThread(() =>
         {
             if (code != 0)
             {
@@ -88,7 +102,14 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
     {
         BackgroundService.Stop(this);
         _game?.Quit();
+        var finishing = IsFinishing;
         base.OnDestroy();
+        if (finishing)
+        {
+            // The game's statics live as long as the process: started again in it, the game would find the last run's.
+            _game?.Join(TimeSpan.FromSeconds(3));
+            Process.KillProcess(Process.MyPid());
+        }
     }
 
     public void SurfaceCreated(ISurfaceHolder holder)
@@ -107,6 +128,42 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
             ANativeWindow_release(_window);
             _window = 0;
         }
+    }
+
+    /// <summary>Android tells how much of the window the keyboard covers from version 11; before, by what is left visible.</summary>
+    private void WatchKeyboard(FrameLayout root, GameView view)
+    {
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
+        {
+#pragma warning disable CA1422 // from Android 15 windows are always like this; 11 to 14 have to be told
+            Window!.SetDecorFitsSystemWindows(false);
+#pragma warning restore CA1422
+            root.SetOnApplyWindowInsetsListener(new KeyboardInsets(view));
+            return;
+        }
+
+        root.ViewTreeObserver!.GlobalLayout += (_, _) =>
+        {
+            using var visible = new Android.Graphics.Rect();
+            root.GetWindowVisibleDisplayFrame(visible);
+            var covered = root.RootView!.Height - visible.Bottom;
+            view.KeyboardCovers(covered > root.RootView.Height / 5 ? covered : 0); // less is a system bar
+        };
+    }
+
+    private sealed class KeyboardInsets(GameView view) : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsets OnApplyWindowInsets(View v, WindowInsets insets)
+        {
+            view.KeyboardCovers(insets.GetInsets(WindowInsets.Type.Ime()).Bottom);
+            return insets;
+        }
+    }
+
+    public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        _input.Density = Math.Max(1f, Resources!.DisplayMetrics!.Density); // another display size setting, or a fold's other screen
     }
 
     private void HideSystemBars()

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-22.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
@@ -132,7 +132,8 @@ public sealed class UISystem : GameSystem
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
             if (context.WantsKeyboard && context.Focused is Widgets.TextInputBase field)
             {
-                input.DescribeTextEntry(field.Placeholder, field is Widgets.TextField { Password: true });
+                input.DescribeTextEntry(field.Placeholder, field is Widgets.TextField { Password: true },
+                    new Rect(field.Bounds.X * context.Scale, field.Bounds.Y * context.Scale, field.Bounds.Width * context.Scale, field.Bounds.Height * context.Scale));
             }
 
             foreach (var key in context.TakenKeys)
