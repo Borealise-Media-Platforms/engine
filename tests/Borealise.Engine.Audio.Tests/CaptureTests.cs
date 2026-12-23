@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Audio.OpenAL;
@@ -27,6 +27,7 @@ public sealed class CaptureTests
 
         using var capture = source.Open(null, 48000);
         capture.Start();
+        Assert.True(capture.IsConnected);
         var samples = new short[4800];
         var read = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
