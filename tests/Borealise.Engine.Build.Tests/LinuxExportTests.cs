@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Modules;
@@ -81,5 +81,21 @@ public sealed class LinuxExportTests : IDisposable
 
         Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(output, GamePackage.RuntimeFolder), "libcoreclr.so", SearchOption.AllDirectories));
         Assert.Empty(Directory.EnumerateFiles(output, "*.exe", SearchOption.AllDirectories));
+
+        // Release code is compiled ahead of time, the merged game too; signed after that, so the finished game still validates.
+        Assert.DoesNotContain(result.Diagnostics, d => d.Code == "BRLB415");
+        Assert.Empty(ReadyToRunCode.Inputs(output, "LinuxTest"));
+        Assert.Empty(Directory.EnumerateFiles(output, "*.ni.dll", SearchOption.AllDirectories));
     }
+
+    [Theory]
+    [InlineData(GameTargets.Windows, "Release", "jit", true, true)]
+    [InlineData(GameTargets.Linux, "Release", "jit", true, true)]
+    [InlineData(GameTargets.Linux, "Release", "jit", false, false)]
+    [InlineData(GameTargets.Linux, "Debug", "jit", true, false)]
+    [InlineData(GameTargets.Windows, "Release", "aot", true, false)]
+    [InlineData(GameTargets.Android, "Release", "jit", true, false)]
+    [InlineData("browser-wasm", "Release", "jit", true, false)]
+    public void OnlyDesktopReleases_GetNativeCode(string target, string configuration, string backend, bool allowed, bool wanted) =>
+        Assert.Equal(wanted, ReadyToRunCode.Wanted(new BuildProfile { Target = target, Configuration = configuration, ScriptingBackend = backend, ReadyToRun = allowed }));
 }
