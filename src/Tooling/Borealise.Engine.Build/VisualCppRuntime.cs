@@ -10,8 +10,8 @@ namespace Borealise.Engine.Build;
 
 /// <summary>
 /// Microsoft's C++ runtime (<c>vcruntime140.dll</c>, <c>msvcp140.dll</c>): GLFW, OpenAL Soft and CefSharp import it and
-/// a fresh Windows does not have it, so without it next to them the game does not start there. It is not in any NuGet
-/// package: whoever builds puts the files of the Visual C++ Redistributable in a folder (<see cref="FolderVariable"/>).
+/// a fresh Windows does not have it, so without it next to them the game does not start there. Their NuGet packages
+/// do not bring it: whoever builds puts the files of the Visual C++ Redistributable in a folder (<see cref="FolderVariable"/>).
 /// </summary>
 public static partial class VisualCppRuntime
 {
