@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
+using Borealise.Engine.Core.Timing;
 using Borealise.Engine.Scenes;
 
 namespace Borealise.Engine.Audio.Tests;
@@ -217,7 +218,7 @@ public class AudioStreamingTests
         assets.Deferred = true;
         var scene = new Scene();
         var system = AudioSystem.Attach(scene, device, assets);
-        AudioSource[] sources = [.. new[] { "Menu", "Stopped" }.Select(name => scene.CreateGameObject(name).AddComponent<AudioSource>())];
+        AudioSource[] sources = [scene.CreateGameObject("Menu").AddComponent<AudioSource>(), scene.CreateGameObject("Stopped").AddComponent<AudioSource>()];
         foreach (var source in sources)
         {
             source.Clip = clip;

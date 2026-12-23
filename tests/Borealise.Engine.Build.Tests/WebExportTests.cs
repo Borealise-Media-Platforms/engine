@@ -125,7 +125,7 @@ public sealed class WebExportTests : IDisposable
         Assert.Contains("src=\"loading-logo.svg\"", page, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(site, "loading-logo.svg")));
         Assert.False(File.Exists(Path.Combine(site, "index.html.br")));
-        Assert.Contains("data-en=\"Take care\" data-pl=\"Uwa&#380;aj &amp; graj\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-en=\"Take care\" data-pl=\"Uważaj &amp; graj\"", page, StringComparison.Ordinal);
         Assert.Matches("<html lang=\"en\" data-content=\"Cats_Data/\" data-build=\"[0-9a-f]{10}\">", page);
         Assert.Equal(3, page.Split("rel=\"modulepreload\"").Length - 1); // the runtime's scripts, not their packed copies
     }

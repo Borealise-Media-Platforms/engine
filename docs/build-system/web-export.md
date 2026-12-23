@@ -59,13 +59,19 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
   every cache and imports `dotnet.js?build=<ETag>`; .NET passes that query on to every file it loads. A new build is
   all new addresses, an unchanged one stays cached, and an old `dotnet.js` never meets a new runtime (Mono's "runtime
   and class libraries are out of sync").
+- **Content**: the page starts downloading the packages as it opens (`web/src/host/content.ts`), beside the runtime,
+  and `WebContent` takes them when .NET runs. Audio with `"loadType": "streaming"` goes into a package of its own,
+  `deferred.brlspack`, which the game starts without: it is downloaded once a source has wanted it for a few seconds
+  with the sound on, and that source then plays (`GameContent.Deferred`, `IAssetReader.IsDeferred`).
 - **Builds without SIMD**: browsers turn WebAssembly SIMD off on CPUs without SSE4.1, so the host is built with
   `WasmEnableSIMD=false`, one build for every browser.
 
 ## The start screen
 
 Until the game runs, the page shows its logo, a bar and a line of text, in the colours of the project's `loadingScreen`
-(`WebExport.DressPage`); the tab has the project's name. The bar counts the runtime's files, then the content's bytes. A
+(`WebExport.DressPage`); the tab has the project's name. The bar counts the runtime's files and the content's bytes.
+`loadingScreen.webNotice` (a text by language, `"en"`, `"pl"`) stands under it. The page stays until the first scene runs
+(`IGameWindow.Started`). An exported page names its runtime itself (`data-build`) and preloads its scripts. A
 start that fails says why, in English or Polish by the browser's language, with a button that loads the page again.
 
 ## The game's own site files
