@@ -52,6 +52,26 @@ public sealed class TextBlock
         return Layout;
     }
 
+    /// <summary>As much of a one-line layout's text as fits <paramref name="width"/> (framebuffer pixels) with an ellipsis after it.</summary>
+    public static string Shorten(TextLayout layout, float width)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        var dots = layout.Style.Font.HasGlyph('…') ? "…" : "...";
+        var room = width - TextLayout.Measure(dots, layout.Style).X;
+        var end = 0;
+        foreach (var glyph in layout.Glyphs)
+        {
+            if (glyph.X > room)
+            {
+                break; // the one before it does not end in time
+            }
+
+            end = glyph.CharIndex;
+        }
+
+        return string.Concat(layout.Text.AsSpan(0, end).TrimEnd(), dots);
+    }
+
     /// <summary>Size of the current layout in logical pixels.</summary>
     public Vector2 Size => Layout is null ? Vector2.Zero : Layout.Size / PixelScale;
 }

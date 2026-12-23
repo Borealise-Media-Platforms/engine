@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -10,7 +10,7 @@ namespace Borealise.Engine.UI.Widgets;
 /// <summary>An icon-font glyph (see <see cref="Icons"/>) drawn like text; the theme's <c>Icon</c> style sets the face and size.</summary>
 public class Icon : Label
 {
-    public Icon() => HitTestVisible = false;
+    public Icon() => (HitTestVisible, Ellipsis) = (false, false);
 }
 
 /// <summary>Three pulsing dots in the foreground color (<c>Spinner</c> style): work in progress.</summary>
