@@ -118,7 +118,7 @@ public sealed unsafe partial class OpenALCaptureSource : IAudioCaptureSource
             get
             {
                 ObjectDisposedException.ThrowIf(_device == 0, this);
-                int connected;
+                var connected = 1; // an OpenAL that does not know the question leaves it
                 api._getInteger(_device, Connected, 1, &connected);
                 return connected != 0;
             }

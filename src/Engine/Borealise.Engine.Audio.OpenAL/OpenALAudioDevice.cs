@@ -188,7 +188,7 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
 
     private bool IsConnected()
     {
-        int connected;
+        var connected = 1; // an OpenAL that does not know the question leaves it
         _alc.GetContextProperty(_device, Connected, 1, &connected);
         return connected != 0;
     }
@@ -207,7 +207,8 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
         {
             if (clock.Elapsed >= nextTry)
             {
-                if (_reopen != null && _reopen(_device, null, null) != 0)
+                // It says yes to a device it opened but could not start (another program holds it): lost again at once.
+                if (_reopen != null && _reopen(_device, null, null) != 0 && IsConnected())
                 {
                     LogDeviceReopened(_logger);
                     return true;
@@ -216,7 +217,9 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
                 nextTry = clock.Elapsed + ReopenInterval;
             }
 
-            for (; frames < clock.Elapsed.TotalSeconds * SampleRate; frames += BufferFrames)
+            var due = (long)(clock.Elapsed.TotalSeconds * SampleRate);
+            frames = Math.Max(frames, due - SampleRate); // a computer that slept is not owed hours of sound
+            for (; frames < due; frames += BufferFrames)
             {
                 render(mix);
             }
