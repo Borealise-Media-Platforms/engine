@@ -58,8 +58,11 @@ public interface IApplicationWindow
     /// <summary>Top-left corner in screen coordinates.</summary>
     (int X, int Y) Position { get; set; }
 
-    /// <summary>The device's main pointer is a finger: a phone or a tablet, in the Android app or a browser.</summary>
-    bool TouchScreen { get; }
+    /// <summary>
+    /// The device's main pointer is a finger: a phone or a tablet, in the Android app or a browser. Setting it makes a
+    /// desktop window act as one (the mouse is then the finger), to try a phone's interface without a phone.
+    /// </summary>
+    bool TouchScreen { get; set; }
 
     /// <summary>Resizes the client area (windowed and borderless modes).</summary>
     void SetSize(int width, int height);

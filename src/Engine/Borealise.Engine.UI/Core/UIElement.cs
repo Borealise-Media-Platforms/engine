@@ -65,6 +65,13 @@ public partial class UIElement
 
     public float MaxHeight { get => _maxHeight; set => SetLayout(ref _maxHeight, value); }
 
+    /// <summary><see cref="MinWidth"/> and <see cref="MinHeight"/>, or <see cref="UIContext.TouchTarget"/> for a control if that is more.</summary>
+    internal float LeastWidth => MathF.Max(_minWidth, TouchTarget);
+
+    internal float LeastHeight => MathF.Max(_minHeight, TouchTarget);
+
+    private float TouchTarget => Context is { TouchTarget: > 0f and var target } && Focusable ? target : 0f;
+
     public Thickness Margin { get => _margin; set => SetLayout(ref _margin, value); }
 
     /// <summary>Offset from the anchor point, for children of <see cref="LayoutMode.Absolute"/> parents.</summary>

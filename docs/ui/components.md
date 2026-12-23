@@ -181,6 +181,7 @@ Skeletons are placeholders in the shape of what is coming:
   - While it is open, `UIContext.FocusScope` keeps Tab inside the dialog.
   - Focus starts on the first focusable action.
   - Escape and a click on the scrim close it when it is dismissible.
+  - It never outgrows the window: a body too tall scrolls between the title and the buttons.
   - `Close()` returns focus to where it was, fades out and disposes the dialog. Action buttons call `Close()` themselves.
 - **`Toasts.Show(context, message, kind, seconds)`** shows a short message at the bottom centre with an icon for its
   kind: info, success, warning or error.

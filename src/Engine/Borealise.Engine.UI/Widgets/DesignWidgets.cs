@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -10,7 +10,7 @@ namespace Borealise.Engine.UI.Widgets;
 /// <summary>An icon-font glyph (see <see cref="Icons"/>) drawn like text; the theme's <c>Icon</c> style sets the face and size.</summary>
 public class Icon : Label
 {
-    public Icon() => HitTestVisible = false;
+    public Icon() => (HitTestVisible, Ellipsis) = (false, false);
 }
 
 /// <summary>Three pulsing dots in the foreground color (<c>Spinner</c> style): work in progress.</summary>
@@ -220,7 +220,8 @@ public sealed class Dialog : UIElement
         dialog.AddChild(new Label { Name = "Title", Text = title, StyleClass = "heading", Wrap = true });
         if (body is not null)
         {
-            dialog.AddChild(body);
+            // The title and the buttons stay; a body too tall for the window scrolls between them.
+            dialog.AddChild(new ScrollView { Name = "Body", HugsContent = true, FlexGrow = 1f }).Content.AddChild(body);
         }
 
         if (actions.Length > 0)
@@ -241,6 +242,14 @@ public sealed class Dialog : UIElement
         dialog.RenderScale = 0.96f;
         dialog.AnimateScale(1f, dialog._tokens.Open);
         return dialog;
+    }
+
+    /// <summary>As large as its content, but never larger than the window with a margin.</summary>
+    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
+    {
+        var margin = 2f * _tokens.Space2;
+        var size = base.MeasureContent(MathF.Max(0f, availableWidth - margin), availableHeight);
+        return Vector2.Min(size, new Vector2(MathF.Max(0f, availableWidth - margin), MathF.Max(0f, availableHeight - margin)));
     }
 
     /// <summary>Closes the dialog (fading out, then removed); returns focus to where it was. Safe to call twice.</summary>
