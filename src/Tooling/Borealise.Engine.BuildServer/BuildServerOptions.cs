@@ -80,6 +80,9 @@ public sealed class TriggerOptions
     public string Ref { get; set; } = "";
 
     public List<ProfileOptions> Profiles { get; set; } = [];
+
+    /// <summary>After a profile that failed the ones left are not built: the last one's hook announces a release that must be whole.</summary>
+    public bool StopOnFailure { get; set; }
 }
 
 /// <summary>One profile of the game built by a trigger, and the game's step after it.</summary>

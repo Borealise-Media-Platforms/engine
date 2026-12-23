@@ -184,6 +184,11 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Seconds of UI time since the context was made: one clock for effects that must stay in step (skeleton shimmer).</summary>
     public double Time { get; private set; }
 
+    /// <summary>Whether Tab moves the focus here this frame (<see cref="UISystem"/> picks one context).</summary>
+    internal bool MovesFocusOnTab { get; set; } = true;
+
+    internal bool HasFocusable => _input.HasFocusable;
+
     /// <param name="pointerBlocked">A context above already took the pointer: hover and clicks are off for this one.</param>
     internal void Update(InputView input, Vector2 windowSize, float framebufferScale, float deltaSeconds, bool pointerBlocked)
     {

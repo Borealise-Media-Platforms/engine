@@ -122,6 +122,47 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void Tab_MovesTheFocusInOneContextOnly()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var (hud, sheet) = (system.CreateContext(), system.CreateContext());
+        sheet.SortOrder = 40;
+        var below = hud.Root.AddChild(new Button { Width = 100, Height = 40 });
+        var field = sheet.Root.AddChild(new TextField { Width = 100, Height = 40 });
+        var result = sheet.Root.AddChild(new Button { Width = 100, Height = 40, Top = 60 });
+        var input = new InputState();
+        void Tab()
+        {
+            input.BeginFrame();
+            input.SetKey(Key.Tab, true);
+            system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+            input.SetKey(Key.Tab, false);
+        }
+
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+        field.Focus();
+        Tab();
+        Assert.Same(result, sheet.Focused);
+        Assert.Null(hud.Focused);
+
+        below.Focus(); // the layer that has the focus keeps it, though another lies above
+        Tab();
+        Assert.Same(below, hud.Focused);
+        Assert.Null(sheet.Focused);
+    }
+
+    [Fact]
+    public void AMinimizedWindow_KeepsTheLastSize()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var context = system.CreateContext();
+        system.Update(new InputState(), new Vector2(800, 600), 1f, 1f / 60f);
+        var size = context.Size;
+        system.Update(new InputState(), Vector2.Zero, 1f, 1f / 60f);
+        Assert.Equal(size, context.Size);
+    }
+
+    [Fact]
     public void AHiddenSpinner_RepaintsNothing()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));

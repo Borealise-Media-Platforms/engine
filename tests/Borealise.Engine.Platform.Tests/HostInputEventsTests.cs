@@ -60,6 +60,24 @@ public class HostInputEventsTests
     }
 
     [Fact]
+    public void TwoQuickTapsStayTwo()
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            _queue.FingerDown(0, new Vector2(5 + i, 6));
+            _queue.FingerUp(0, new Vector2(5 + i, 6));
+        }
+
+        Frame();
+        Assert.True(_input.WasMouseButtonPressed(MouseButton.Left));
+        Frame();
+        Assert.True(_input.WasMouseButtonReleased(MouseButton.Left) && !_input.WasMouseButtonPressed(MouseButton.Left));
+        Assert.Equal(new Vector2(5, 6), _input.MousePosition);
+        Frame();
+        Assert.True(_input.WasMouseButtonPressed(MouseButton.Left) && _input.IsMouseButtonDown(MouseButton.Left));
+    }
+
+    [Fact]
     public void ASecondFingerNeverMovesThePointer()
     {
         Assert.True(_queue.FingerDown(0, new Vector2(10, 10)));

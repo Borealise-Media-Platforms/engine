@@ -68,6 +68,20 @@ public sealed class BuildRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task StopOnFailure_LeavesOutTheProfilesAfterAFailedOne()
+    {
+        var (options, store, runner, processes) = Server(failBuild: true);
+        options.Triggers.ForEach(t => t.StopOnFailure = true);
+        var job = BuildPlanner.Manual(options, "master", DateTimeOffset.UtcNow)!;
+        store.Add(job);
+
+        await runner.RunAsync(job, null, TestContext.Current.CancellationToken);
+
+        Assert.Single(processes.Commands, c => c.File == "dotnet" && c.Arguments.Contains("--profile"));
+        Assert.All(job.Profiles, p => Assert.Equal(BuildState.Failed, p.State));
+    }
+
+    [Fact]
     public void TheStore_SupersedesWaitingBuildsOfABranch_KeepsTags_AndDropsOldBuilds()
     {
         var (options, store, _, _) = Server();

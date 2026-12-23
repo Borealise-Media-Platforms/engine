@@ -82,7 +82,23 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 
             FinishAndRemoveTask();
         }));
+        Borealise.Engine.Application.UrlOpener = OpenInBrowser;
         _game.Start();
+    }
+
+    private bool OpenInBrowser(Uri url)
+    {
+        try
+        {
+            using var intent = new Android.Content.Intent(Android.Content.Intent.ActionView, Android.Net.Uri.Parse(url.AbsoluteUri));
+            intent.AddFlags(Android.Content.ActivityFlags.NewTask);
+            StartActivity(intent);
+            return true;
+        }
+        catch (Android.Content.ActivityNotFoundException)
+        {
+            return false; // a phone without a browser
+        }
     }
 
     public override bool DispatchKeyEvent(KeyEvent? e) => (e is not null && _input.OnKey(e)) || base.DispatchKeyEvent(e);

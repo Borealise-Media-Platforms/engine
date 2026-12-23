@@ -29,6 +29,9 @@ public sealed class HostInputEvents
 
         /// <summary>The pointer going down: the last of its frame.</summary>
         Press,
+
+        /// <summary>The pointer let go: the next press waits a frame, or the two taps would be one.</summary>
+        Release,
     }
 
     /// <summary>A finger came down. True when it is the pointer now.</summary>
@@ -68,7 +71,7 @@ public sealed class HostInputEvents
         }
 
         _finger = null;
-        _events.Enqueue((Kind.Any, s =>
+        _events.Enqueue((Kind.Release, s =>
         {
             s.SetMousePosition(position);
             s.SetMouseButton(MouseButton.Left, false);
@@ -107,9 +110,15 @@ public sealed class HostInputEvents
     {
         ArgumentNullException.ThrowIfNull(post);
         var last = Kind.Any; // the key or text this frame has
+        var released = false;
         while (_events.TryPeek(out var next))
         {
             if (last == Kind.Key ? next.Kind is Kind.Key or Kind.Text : last == Kind.Text && next.Kind == Kind.Key)
+            {
+                return;
+            }
+
+            if (released && next.Kind == Kind.Press)
             {
                 return;
             }
@@ -121,7 +130,8 @@ public sealed class HostInputEvents
                 return;
             }
 
-            last = next.Kind == Kind.Any ? last : next.Kind;
+            released |= next.Kind == Kind.Release;
+            last = next.Kind is Kind.Any or Kind.Release ? last : next.Kind;
         }
     }
 }

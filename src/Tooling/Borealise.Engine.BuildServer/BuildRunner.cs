@@ -61,6 +61,14 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         var trigger = options.Triggers.First(t => t.Name == job.Trigger);
         foreach (var result in job.Profiles)
         {
+            if (trigger.StopOnFailure && job.Profiles.Any(p => p.State == BuildState.Failed))
+            {
+                result.State = BuildState.Failed;
+                await log.WriteLineAsync($"{result.Profile}: not built, a profile before it failed.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                store.Save(job);
+                continue;
+            }
+
             var profile = trigger.Profiles.First(p => p.Profile == result.Profile);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(options.ProfileTimeout);
