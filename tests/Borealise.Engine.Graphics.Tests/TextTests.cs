@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -60,6 +60,35 @@ public sealed class TextTests : IDisposable
         var again = atlas.GetGlyph(_ttf, _ttf.Resolve('ż').Glyph, 32f);
         Assert.Equal(3, atlas.GlyphsRasterized); // cached: not rasterized twice
         Assert.Equal(again, atlas.GetGlyph(_ttf, _ttf.Resolve('ż').Glyph, 32.1f)); // quarter-pixel size buckets
+    }
+
+    [Fact]
+    public void AFullPage_IsUploadedBeforeTheNextTakesItsPlace()
+    {
+        using var device = new FakeGraphicsDevice();
+        using var atlas = new GlyphAtlas(device);
+        atlas.Flush();
+        device.Updates.Clear();
+        AtlasRegion Fill(long key, byte value) => atlas.GetImage(key, 1000, 600, (pixels, stride) =>
+        {
+            for (var y = 0; y < 600; y++)
+            {
+                pixels.Slice(y * stride, 4000).Fill(value);
+            }
+        });
+
+        var first = Fill(1, 10);
+        var second = Fill(2, 20); // does not fit beside the first
+        Assert.Equal(2, atlas.PageCount);
+        atlas.Flush();
+
+        Assert.Equal([first.Page, second.Page], device.Updates.Select(u => u.Texture));
+        foreach (var (region, value) in new[] { (first, 10), (second, 20) })
+        {
+            var (_, top, pixels) = device.Updates.Single(u => u.Texture == region.Page);
+            var row = ((int)region.Source.Y - top) * GlyphAtlas.PageSize * 4;
+            Assert.All(pixels.Skip(row).Take(4000), p => Assert.Equal(value, p));
+        }
     }
 
     [Fact]

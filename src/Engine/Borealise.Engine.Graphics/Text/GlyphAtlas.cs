@@ -26,6 +26,10 @@ public sealed class GlyphAtlas : IDisposable
     private const int Padding = 1;
     private readonly IGraphicsDevice _device;
     private readonly List<Page> _pages = [];
+
+    /// <summary>The last page's image: only that page still takes glyphs, so the full ones live on the GPU alone.</summary>
+    private readonly byte[] _pixels = new byte[PageSize * PageSize * 4];
+
     private readonly Dictionary<(int Font, int Glyph, int Size), AtlasRegion> _glyphs = [];
     private readonly Dictionary<long, AtlasRegion> _images = [];
 
@@ -109,7 +113,7 @@ public sealed class GlyphAtlas : IDisposable
             }
 
             int top = page.DirtyTop, height = page.DirtyBottom - page.DirtyTop;
-            _device.UpdateTexture(page.Texture, 0, top, PageSize, height, page.Pixels.AsSpan(top * PageSize * 4, height * PageSize * 4));
+            _device.UpdateTexture(page.Texture, 0, top, PageSize, height, _pixels.AsSpan(top * PageSize * 4, height * PageSize * 4));
             (page.DirtyTop, page.DirtyBottom) = (PageSize, 0);
         }
     }
@@ -152,6 +156,7 @@ public sealed class GlyphAtlas : IDisposable
             }
             else
             {
+                Flush(); // the full page's last glyphs go up before the next page takes over the image
                 _pages.Add(NewPage());
             }
 
@@ -159,7 +164,7 @@ public sealed class GlyphAtlas : IDisposable
         }
 
         var page = _pages[^1];
-        draw(page.Pixels.AsSpan(((y * PageSize) + x) * 4), PageSize * 4);
+        draw(_pixels.AsSpan(((y * PageSize) + x) * 4), PageSize * 4);
         page.DirtyTop = Math.Min(page.DirtyTop, y);
         page.DirtyBottom = Math.Max(page.DirtyBottom, y + height);
         return new AtlasRegion(page.Texture, new Rect(x, y, width, height), offset, new Vector2(width, height));
@@ -210,7 +215,11 @@ public sealed class GlyphAtlas : IDisposable
         White = White with { Source = new Rect(White.Source.X + 1, White.Source.Y + 1, 2, 2) }; // inner texels: no bleeding when filtered
     }
 
-    private Page NewPage() => new(_device.CreateTexture(PageSize, PageSize, new byte[PageSize * PageSize * 4], SamplerState.LinearClamp, $"GlyphAtlas[{_pages.Count}]"));
+    private Page NewPage()
+    {
+        Array.Clear(_pixels);
+        return new Page(_device.CreateTexture(PageSize, PageSize, _pixels, SamplerState.LinearClamp, $"GlyphAtlas[{_pages.Count}]"));
+    }
 
     private sealed class Shelf
     {
@@ -224,8 +233,6 @@ public sealed class GlyphAtlas : IDisposable
     private sealed class Page(Texture2D texture)
     {
         public Texture2D Texture { get; } = texture;
-
-        public byte[] Pixels { get; } = new byte[PageSize * PageSize * 4];
 
         public List<Shelf> Shelves { get; } = [];
 
