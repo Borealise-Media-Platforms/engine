@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -16,8 +16,8 @@ public sealed partial class UIPainter
     /// <summary>Backdrop texels per framebuffer pixel.</summary>
     internal float BackdropScale { get; init; }
 
-    /// <summary>Whether anything was drawn from the backdrop (the renderer then refreshes it before drawing).</summary>
-    internal bool UsedBackdrop { get; private set; }
+    /// <summary>The boxes drawn from the backdrop, in framebuffer pixels (the renderer refreshes it before drawing them); null collects none.</summary>
+    internal List<Rect>? BackdropAreas { get; init; }
 
     /// <summary>
     /// Fills a rounded box with what is behind it, blurred. The corners are cut in horizontal strips (no anti-aliasing):
@@ -31,12 +31,13 @@ public sealed partial class UIPainter
         }
 
         var r = Snap(Scale(logical));
-        if (r.Width <= 0 || r.Height <= 0)
+        var seen = LayoutEngine.Intersect(_clip, Transform(r));
+        if (seen.Width <= 0 || seen.Height <= 0 || _alpha <= 0f)
         {
-            return;
+            return; // nothing shows: a faded-out panel asks for no copy of the screen
         }
 
-        UsedBackdrop = true;
+        BackdropAreas?.Add(seen);
         var radius = MathF.Max(0f, MathF.Min(MathF.Round(cornerRadius * PixelScale), MathF.Floor(MathF.Min(r.Width, r.Height) / 2f)));
         var (right, bottom) = (r.X + r.Width, r.Y + r.Height);
         Strip(texture, r.X, r.Y + radius, right, bottom - radius);

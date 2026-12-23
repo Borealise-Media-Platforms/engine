@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.Graphics;
@@ -24,6 +24,9 @@ public sealed class UIRenderer : IDisposable
     private readonly IndexBuffer _indices;
     private readonly ConditionalWeakTable<UIContext, Mesh> _meshes = [];
     private readonly UIBackdrop _backdrop = new();
+    private readonly List<Mesh> _sinceCapture = [];
+    private bool _inFrame;
+    private bool _captured;
 
     public UIRenderer(IGraphicsDevice device, Material material)
     {
@@ -44,6 +47,19 @@ public sealed class UIRenderer : IDisposable
     }
 
     public GlyphAtlas Atlas { get; }
+
+    /// <summary>
+    /// Until <see cref="EndFrame"/>, contexts are drawn one after another over the same picture, with nothing else in
+    /// between: glass then blurs the screen again only when something was drawn under it since the last time. Without
+    /// this every context with glass copies the whole screen.
+    /// </summary>
+    internal void BeginFrame() => (_inFrame, _captured) = (true, false);
+
+    internal void EndFrame()
+    {
+        (_inFrame, _captured) = (false, false);
+        _sinceCapture.Clear();
+    }
 
     /// <summary>Draws one context into the current render target, whose size is <paramref name="framebufferWidth"/> x <paramref name="framebufferHeight"/>.</summary>
     public void Render(UIContext context, int framebufferWidth, int framebufferHeight)
@@ -68,9 +84,16 @@ public sealed class UIRenderer : IDisposable
             Rebuild(context, mesh, pixelScale, backdrop);
         }
 
-        if (mesh.UsesBackdrop && backdrop is not null)
+        if (mesh.Glass.Count > 0 && backdrop is not null && !(_captured && _sinceCapture.TrueForAll(m => !m.Reaches(mesh.Glass))))
         {
             _backdrop.Capture(_device); // what lies under this context now: the world and the contexts drawn before it
+            _captured = _inFrame;
+            _sinceCapture.Clear();
+        }
+
+        if (_captured && mesh.Quads > 0)
+        {
+            _sinceCapture.Add(mesh);
         }
 
         Atlas.Flush();
@@ -120,18 +143,20 @@ public sealed class UIRenderer : IDisposable
         {
             mesh.Vertices.Clear();
             mesh.Runs.Clear();
+            mesh.Glass.Clear();
             var generation = Atlas.Generation;
             var painter = new UIPainter(Atlas, pixelScale, mesh.Vertices, mesh.Runs, new Rect(0, 0, context.Size.X, context.Size.Y))
             {
                 Backdrop = backdrop,
                 BackdropScale = _backdrop.Scale,
+                BackdropAreas = mesh.Glass,
             };
             var visible = 0;
             Paint(context.Root, painter, ref visible);
             Paint(context.Overlay, painter, ref visible);
             if (Atlas.Generation == generation)
             {
-                (mesh.Generation, mesh.PixelScale, mesh.Backdrop, mesh.UsesBackdrop) = (generation, pixelScale, backdrop, painter.UsedBackdrop);
+                (mesh.Generation, mesh.PixelScale, mesh.Backdrop) = (generation, pixelScale, backdrop);
                 context.Statistics.VisibleElements = visible;
                 break; // otherwise the atlas was cleared while painting: quads point at old pages, paint again
             }
@@ -211,9 +236,32 @@ public sealed class UIRenderer : IDisposable
 
         public Texture2D? Backdrop { get; set; }
 
-        public bool UsesBackdrop { get; set; }
+        /// <summary>The boxes of frosted glass.</summary>
+        public List<Rect> Glass { get; } = [];
 
         public int Quads => Vertices.Count / 4;
+
+        /// <summary>Whether any quad lies under one of <paramref name="glass"/>, or so near that its blur takes it in.</summary>
+        public bool Reaches(List<Rect> glass)
+        {
+            const float Blur = 2 << UIBackdrop.Steps; // two texels of the blurred picture
+            var vertices = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Vertices);
+            foreach (var box in glass)
+            {
+                var (left, top, right, bottom) = (box.X - Blur, box.Y - Blur, box.X + box.Width + Blur, box.Y + box.Height + Blur);
+                for (var i = 0; i + 3 < vertices.Length; i += 4)
+                {
+                    var (a, b, c, d) = (vertices[i].Position, vertices[i + 1].Position, vertices[i + 2].Position, vertices[i + 3].Position); // a line's quad is slanted
+                    if (MathF.Min(MathF.Min(a.X, b.X), MathF.Min(c.X, d.X)) < right && MathF.Max(MathF.Max(a.X, b.X), MathF.Max(c.X, d.X)) > left
+                        && MathF.Min(MathF.Min(a.Y, b.Y), MathF.Min(c.Y, d.Y)) < bottom && MathF.Max(MathF.Max(a.Y, b.Y), MathF.Max(c.Y, d.Y)) > top)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
     }
 }
 
