@@ -228,10 +228,11 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
             while (!_window.IsClosing)
             {
-                pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, DisplayRate())); // before the events, so the frame acts on fresh input
+                pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate)); // before the events, so the frame acts on fresh input
                 Input.BeginFrame();
                 _window.DoEvents();
                 WindowsMoveLoop.ThrowIfFailed();
+                ReadDisplayRate();
                 if (_terminated)
                 {
                     Close();

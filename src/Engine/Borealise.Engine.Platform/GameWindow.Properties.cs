@@ -162,16 +162,27 @@ public sealed partial class GameWindow
             maxHeight > 0 ? maxHeight : DontCare);
     }
 
-    /// <summary>The refresh rate of the monitor the window is on (0: unknown), asked once a second: windows move and modes change.</summary>
-    private int DisplayRate()
+    /// <summary>
+    /// Reads the refresh rate of the monitor the window is on (0: unknown), once a second: windows move and modes change.
+    /// Only right after the events: GLFW drops an unplugged monitor there, and asked about one it has not dropped yet it
+    /// crashes in native code on X11 and fails on Windows.
+    /// </summary>
+    private void ReadDisplayRate()
     {
-        if (FrameRateLimit == FrameRate.Display && Environment.TickCount64 >= _displayRateAt)
+        if (FrameRateLimit != FrameRate.Display || Environment.TickCount64 < _displayRateAt)
         {
-            _displayRateAt = Environment.TickCount64 + 1000;
-            _displayRate = _window.Monitor?.VideoMode.RefreshRate ?? 0;
+            return;
         }
 
-        return _displayRate;
+        _displayRateAt = Environment.TickCount64 + 1000;
+        try
+        {
+            _displayRate = _window.Monitor?.VideoMode.RefreshRate ?? 0;
+        }
+        catch (GlfwException)
+        {
+            // The monitor went away just now: the last rate stands until the next look.
+        }
     }
 
     private void ApplyInitialState()
