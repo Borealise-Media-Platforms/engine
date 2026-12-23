@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Silk.NET.OpenGL;
 
@@ -149,7 +149,9 @@ internal sealed unsafe partial class DesktopGl
         gl.BindBuffer(target, handle);
         fixed (byte* p = data)
         {
-            gl.BufferSubData(target, 0, (nuint)data.Length, p);
+            // New storage each time, not a write into the old: the same buffer is filled several times a frame, and a
+            // driver would wait for the draws before (or copy megabytes) to keep what they read.
+            gl.BufferData(target, (nuint)data.Length, p, BufferUsageARB.StreamDraw);
         }
     }
 }
