@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using System.IO.Compression;
@@ -121,7 +121,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         result.Package = $"{profile.Profile}.zip";
         var package = Path.Combine(folder, result.Package);
         File.Delete(package);
-        await ZipFile.CreateFromDirectoryAsync(output, package, CompressionLevel.Fastest, includeBaseDirectory: false, cancellationToken).ConfigureAwait(false);
+        await ZipFile.CreateFromDirectoryAsync(output, package, CompressionLevel.SmallestSize, includeBaseDirectory: false, cancellationToken).ConfigureAwait(false);
         try
         {
             if (profile.Hook is not { Length: > 0 } hook)

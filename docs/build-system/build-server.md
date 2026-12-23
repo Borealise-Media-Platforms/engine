@@ -17,7 +17,8 @@ between them, so a build redoes only what changed.
 4. The build checks out the engine's branch and the game's commit under `<workspace>/src`, builds the engine's CLI
    once into `<workspace>/cli`, then for each profile runs `dotnet <workspace>/cli/brls.dll build <game>/<project>
    --profile <name> --output ...` (with `--obfuscate` and `--signing-key` when the profile asks), zips the output
-   (fastest compression: the packages are already compressed) to `<workspace>/builds/<id>/<profile>.zip` and runs
+   (smallest size: every player downloads it, and the embedded browser alone shrinks by some 60 MB more than with the
+   fastest) to `<workspace>/builds/<id>/<profile>.zip` and runs
    the profile's hook.
    The builds version the engine from its commit alone (`BRLS_REPRODUCIBLE=true`, `SOURCE_DATE_EPOCH` the engine
    commit's time, `BRLS_BUILD_NUMBER=1`), so its assemblies stay identical, and are not compiled again, until the
