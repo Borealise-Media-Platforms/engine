@@ -100,6 +100,7 @@ public sealed class WebExportTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "Assets", "Brand"));
         Directory.CreateDirectory(site);
         File.WriteAllText(Path.Combine(root, "Assets", "Brand", "Logo.svg"), "<svg/>");
+        File.WriteAllText(Path.Combine(root, "Assets", "Main.brls"), "{}");
         File.WriteAllText(Path.Combine(root, "Game.brlsproj"), """
             { "schemaVersion": 2, "name": "Cats & Dogs", "profile": "2d", "startupScene": "Main.brls",
               "loadingScreen": { "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 } } }
