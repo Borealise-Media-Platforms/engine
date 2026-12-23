@@ -248,7 +248,8 @@ public sealed class Dialog : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var margin = 2f * _tokens.Space2;
-        var size = base.MeasureContent(MathF.Max(0f, availableWidth - margin), availableHeight);
+        var widest = MaxWidth - (2f * (_tokens.Space5 + _tokens.BorderWidth)); // a text that wraps in the dialog but not in the window was measured a line too low
+        var size = base.MeasureContent(MathF.Max(0f, MathF.Min(availableWidth - margin, widest)), availableHeight);
         return Vector2.Min(size, new Vector2(MathF.Max(0f, availableWidth - margin), MathF.Max(0f, availableHeight - margin)));
     }
 
@@ -327,7 +328,7 @@ public static class Toasts
         };
         var toast = host.AddChild(new Toast { Name = "Toast", Layout = LayoutMode.Row, AlignItems = Align.Center, Gap = tokens.Space2, HitTestVisible = false });
         toast.AddChild(new Icon { Text = glyph, TextColor = color });
-        toast.AddChild(new Label { Text = message, MaxWidth = 480f, Wrap = true });
+        toast.AddChild(new Label { Text = message, MaxWidth = context.Size.X > 0f ? MathF.Min(480f, MathF.Max(160f, context.Size.X - 96f)) : 360f, Wrap = true });
         toast.Opacity = 0f;
         toast.Translate = new Vector2(0f, 12f);
         toast.AnimateOpacity(1f, tokens.Fade).AnimateTranslate(Vector2.Zero, tokens.Slide);

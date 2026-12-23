@@ -2,18 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
   <title>Borealise.Engine</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; }
+    :root { --brls-background: #000; --brls-foreground: #ccc; --brls-accent: #ccc; } /* a build writes the game's loadingScreen colours here */
+    html, body { margin: 0; height: 100%; background: var(--brls-background); overflow: hidden; touch-action: none; }
     body { position: fixed; inset: 0; } /* iOS scrolls the page for the keyboard; a fixed body has nothing to scroll */
     #brls-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    #brls-status { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #ccc; font: 16px system-ui, sans-serif; pointer-events: none; white-space: pre-wrap; text-align: center; padding: 16px; }
+    #brls-status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; box-sizing: border-box; padding: 24px; background: var(--brls-background); color: var(--brls-foreground); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+    #brls-status[hidden], #brls-status [hidden] { display: none; }
+    #brls-logo { width: min(240px, 60vw); height: auto; }
+    #brls-bar { width: min(240px, 60vw); height: 4px; background: color-mix(in srgb, var(--brls-foreground) 18%, transparent); }
+    #brls-fill { width: 0; height: 100%; background: var(--brls-accent); }
+    #brls-text { max-width: 34em; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #brls-retry { min-width: 160px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 0; background: var(--brls-foreground); color: var(--brls-background); font: 600 16px system-ui, sans-serif; cursor: pointer; }
   </style>
 </head>
 <body>
   <canvas id="brls-canvas" tabindex="0"></canvas>
-  <div id="brls-status">Loading…</div>
+  <div id="brls-status" role="status">
+    <!-- brls-logo -->
+    <div id="brls-text">Loading…</div>
+    <div id="brls-bar"><div id="brls-fill"></div></div>
+    <button id="brls-retry" type="button" hidden>Try again</button>
+  </div>
   <script type="module" src="brls.js"></script>
 </body>
 </html>

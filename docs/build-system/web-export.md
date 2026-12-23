@@ -14,7 +14,8 @@ signature, only there.
 ## What the build contains
 
 ```text
-index.html     the page: a full-window canvas and a status line
+index.html     the page: a full-window canvas and the start screen over it
+loading-logo.* the game's logo on that screen, if its loadingScreen has one
 brls.<hash>.js the one script: the .NET start-up, the WebGL2 backend, the canvas window, audio, storage, signatures
 _framework/    .NET for WebAssembly, the engine and the game's code, trimmed
 <Game>_Data/   package.json, package.sig and the .brlspack packages
@@ -60,6 +61,12 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
   and class libraries are out of sync").
 - **Builds without SIMD**: browsers turn WebAssembly SIMD off on CPUs without SSE4.1, so the host is built with
   `WasmEnableSIMD=false`, one build for every browser.
+
+## The start screen
+
+Until the game runs, the page shows its logo, a bar and a line of text, in the colours of the project's `loadingScreen`
+(`WebExport.DressPage`); the tab has the project's name. The bar counts the runtime's files, then the content's bytes. A
+start that fails says why, in English or Polish by the browser's language, with a button that loads the page again.
 
 ## The game's own site files
 

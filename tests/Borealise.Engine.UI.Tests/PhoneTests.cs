@@ -169,6 +169,19 @@ public sealed class PhoneTests
     }
 
     [Fact]
+    public void Dialog_ShowsAllOfATextThatWrapsInIt_WhenTheWindowHasTheHeight()
+    {
+        using var ui = new UIHarness(1040, 480);
+        var text = string.Join(' ', Enumerable.Repeat("word", 16)); // one line in the window, more in the dialog
+        var dialog = Dialog.Open(ui.Context, "Disconnected", V.Column(V.Text(text).Wrap(), V.Text("Trying again in 5 s")).Gap(6), true, V.Button("OK"));
+        ui.Frame();
+        ui.Frame(1f);
+        ui.Frame(1f);
+
+        Assert.Equal(0f, dialog.Children.OfType<ScrollView>().Single().MaxOffset, 1);
+    }
+
+    [Fact]
     public void Shorten_EndsInAnEllipsis_AndFits()
     {
         var style = new TextStyle(UIHarness.Font, 16f);

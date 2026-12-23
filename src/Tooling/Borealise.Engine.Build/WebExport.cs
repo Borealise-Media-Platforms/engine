@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
+using System.Net;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -144,6 +145,40 @@ public static class WebExport
             File.Copy(file, target);
         }
     }
+
+    /// <summary>
+    /// The page before the game runs, which on a phone's network is most of a minute, in the game's own look: its name as
+    /// the title, its loading screen's colours and its logo instead of a bare "Loading" on black.
+    /// </summary>
+    public static void DressPage(GameProject project, string packageDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var page = Path.Combine(packageDirectory, "index.html");
+        if (!File.Exists(page))
+        {
+            return; // ValidateSite reports it
+        }
+
+        var look = project.LoadingScreen;
+        var logo = "";
+        if (look.Logo is { Length: > 0 } asset && Path.Combine(project.AssetsDirectory, asset) is var source && File.Exists(source))
+        {
+            var name = "loading-logo" + Path.GetExtension(source).ToLowerInvariant();
+            File.Copy(source, Path.Combine(packageDirectory, name), overwrite: true);
+            logo = $"<img id=\"brls-logo\" src=\"{name}\" alt=\"{WebUtility.HtmlEncode(project.Name)}\">";
+        }
+
+        var html = File.ReadAllText(page)
+            .Replace("<title>Borealise.Engine</title>", $"<title>{WebUtility.HtmlEncode(project.Name)}</title>", StringComparison.Ordinal)
+            .Replace("--brls-background: #000; --brls-foreground: #ccc; --brls-accent: #ccc;",
+                $"--brls-background: {Css(look.Background)}; --brls-foreground: {Css(look.Foreground)}; --brls-accent: {Css(look.Accent)};", StringComparison.Ordinal)
+            .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal);
+        File.WriteAllText(page, html);
+        File.Delete(page + ".br"); // the packed copies are of the page as it was
+        File.Delete(page + ".gz");
+    }
+
+    private static string Css(Mathematics.Color color) => (color with { A = 1f }).ToHex()[..7];
 
     /// <summary>BRLB521: the site is incomplete; BRLB522: it carries desktop-only or native engine code.</summary>
     public static void ValidateSite(string gameDirectory, List<BuildDiagnostic> diagnostics)

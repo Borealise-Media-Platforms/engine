@@ -18,14 +18,17 @@ export function createTextInput(): HTMLInputElement {
     document.body.appendChild(input);
     // Safari still scrolls toward a focused field and keeps the offset after the keyboard closes: half the screen black.
     const unscroll = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
-    // Phone keyboards cover the bottom of the page (Chrome and Safari shrink only the visual viewport): while the field
-    // has focus the page takes the part above the keyboard, so the game lays its field out where it can be seen.
+    // Phone keyboards cover the bottom of the page (they shrink only the visual viewport). Upright the page takes the part
+    // above, so the game lays itself out in it. On its side what is left is too low to lay a game out in (it came out at
+    // half its size): there the page keeps its height and moves up until the field shows, as the Android app does.
     const fit = () => {
         const view = window.visualViewport, body = document.body.style;
         const on = view && document.activeElement === input;
-        body.top = on ? view.offsetTop + 'px' : '';
-        body.height = on ? view.height + 'px' : '';
+        const upright = view !== null && view.height > view.width;
+        body.top = on ? view.offsetTop - (upright ? 0 : reveal(page.fieldBottom, window.innerHeight, view.height)) + 'px' : '';
+        body.height = on ? (upright ? view.height : window.innerHeight) + 'px' : '';
     };
+    page.fitKeyboard = fit;
     const settle = () => { unscroll(); fit(); };
     input.addEventListener('focus', fit);
     input.addEventListener('blur', settle);
@@ -46,6 +49,11 @@ export function createTextInput(): HTMLInputElement {
     return input;
 }
 
+/** How far up a page `height` tall moves so a field ending at `bottom` clears a keyboard that leaves `left` of it. */
+export function reveal(bottom: number, height: number, left: number): number {
+    return Math.max(0, Math.min(height - left, bottom + 12 - left));
+}
+
 /** Called from a touch's own event: the phone keyboard follows the text field. */
 export function syncKeyboard(): void {
     if (!page.wantsText && page.frameNow) page.frameNow(performance.now());
@@ -53,9 +61,15 @@ export function syncKeyboard(): void {
     else page.textInput.blur();
 }
 
-export function setTextEntry(on: boolean, name: string, password: boolean): void {
+/** `bottom`: where the focused field ends, in CSS pixels from the canvas's top. */
+export function setTextEntry(on: boolean, name: string, password: boolean, bottom: number): void {
     const input = page.textInput;
     page.wantsText = on;
+    if (on && Math.abs(bottom - page.fieldBottom) > 1) {
+        page.fieldBottom = bottom;
+        page.fitKeyboard();
+    }
+
     input.type = on && password ? 'password' : 'text';
     input.placeholder = on ? name : '';
     input.setAttribute('aria-label', on && name ? name : 'Game text input');
