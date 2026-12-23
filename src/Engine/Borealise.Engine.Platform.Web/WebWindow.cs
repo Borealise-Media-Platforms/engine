@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -159,7 +159,7 @@ public sealed class WebWindow : IGameWindow
             }
 
             _frames!.Run(nowMilliseconds / 1000.0);
-            WebInterop.SetTextEntry(Input.TextEntry, Input.TextEntryName, Input.TextEntryPassword); // set after the UI decided this frame; a tap then opens the keyboard
+            WebInterop.SetTextEntry(Input.TextEntry, Input.TextEntryName, Input.TextEntryPassword, Input.TextEntryBounds.Y + Input.TextEntryBounds.Height); // set after the UI decided this frame; a tap then opens the keyboard
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

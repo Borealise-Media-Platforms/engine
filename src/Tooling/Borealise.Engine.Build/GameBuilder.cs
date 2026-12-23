@@ -357,6 +357,7 @@ public sealed partial class GameBuilder(ILogger logger)
             if (web && !diagnostics.HasErrors())
             {
                 WebExport.CopyGameSite(project.RootDirectory, stage, diagnostics);
+                WebExport.DressPage(project, stage);
             }
 
             if (diagnostics.HasErrors())

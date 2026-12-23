@@ -101,6 +101,27 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void LettersOfTheSameFrame_AreTypedBeforeEnterSendsThem()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var field = system.CreateContext().Root.AddChild(new TextField { Width = 100, Height = 40 });
+        var sent = "";
+        field.Submitted += text => sent = text;
+        var input = new InputState();
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+        field.Focus();
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f); // the field has the keyboard now
+
+        input.BeginFrame();
+        input.AddText('h');
+        input.AddText('i');
+        input.SetKey(Key.Enter, true);
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+
+        Assert.Equal("hi", sent);
+    }
+
+    [Fact]
     public void AHiddenSpinner_RepaintsNothing()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
