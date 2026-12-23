@@ -6,6 +6,8 @@
 // exit code. Not awaited at the top level: .NET imports this same module while the game starts, and an import waits
 // for the module's evaluation to end.
 
+import { prefetchContent } from './host/content';
+
 const element = (id: string) => document.getElementById(id)!;
 
 /** What the page itself says, before the game has its own words: English, or the browser's language if it is here. */
@@ -31,7 +33,7 @@ const language = navigator.language.slice(0, 2) === 'pl' ? 'pl' : 'en';
 const say = words[language];
 const messages: Record<number, string> = { 2: say.content, 3: say.code, 4: say.webgl };
 
-/** Shows `text` over the canvas, or hides the status with "" (the game calls it while loading). */
+/** Shows `text` over the canvas, or hides the status with ""; the running game hides it itself (platform/window.ts, started). */
 const brlsStatus = (text: string) => { element('brls-text').textContent = text; element('brls-status').hidden = !text; };
 
 /** The bar under the status, 0 to 1. It only grows: the runtime and the game's content each report their own part. */
@@ -42,6 +44,7 @@ const brlsProgress = (part: number) => { shown = Math.max(shown, Math.min(1, par
 function fail(text: string): void {
     brlsStatus(text);
     element('brls-bar').hidden = true;
+    if (notice) notice.hidden = true;
     const retry = element('brls-retry');
     retry.textContent = say.retry;
     retry.hidden = false;
@@ -53,21 +56,33 @@ function fail(text: string): void {
 Object.assign(globalThis, { brlsStatus, brlsProgress, brlsScript: import.meta.url });
 document.documentElement.lang = language;
 brlsStatus(say.loading);
+const notice = document.getElementById('brls-notice');
+if (notice) notice.textContent = notice.dataset[language] ?? notice.dataset.en ?? '';
 
-const RUNTIME_PART = 0.5; // about half of what downloads is the runtime, the rest is the game's content (WebContent)
+const RUNTIME_PART = 0.85; // most of what downloads is the runtime, the rest is the game's content; both at once
+let runtimePart = 0, contentPart = 0;
+const downloaded = () => brlsProgress(RUNTIME_PART * runtimePart + (1 - RUNTIME_PART) * contentPart);
+
+/** What the build wrote on the page (WebExport.DressPage): the content's folder, and the runtime's hash. */
+const { content: contentFolder, build: runtimeHash } = document.documentElement.dataset;
+if (contentFolder) prefetchContent(contentFolder, part => { contentPart = part; downloaded(); });
+
+async function runtimeTag(): Promise<string> {
+    const head = await fetch('./_framework/dotnet.js', { method: 'HEAD', cache: 'no-store' });
+    return head.headers.get('etag') ?? head.headers.get('last-modified') ?? String(Date.now());
+}
 
 async function run(): Promise<void> {
     try {
         // dotnet.js names the runtime's files under a fixed name of its own, which a CDN may keep for hours (Cloudflare's
         // browser TTL overrides no-cache on .js): a stale one pairs an old runtime with a new library. Its ETag, asked
         // past every cache, names this build; .NET passes the query on to every file it loads, so a new build is all
-        // new addresses and an unchanged one stays cached.
-        const head = await fetch('./_framework/dotnet.js', { method: 'HEAD', cache: 'no-store' });
-        const build = encodeURIComponent(head.headers.get('etag') ?? head.headers.get('last-modified') ?? String(Date.now()));
+        // new addresses and an unchanged one stays cached. An exported page, which is never cached, already names it.
+        const build = runtimeHash ?? encodeURIComponent(await runtimeTag());
         // The .NET runtime, published next to this script in _framework/ (external to the bundle).
         const { dotnet } = await import(`./_framework/dotnet.js?build=${build}`);
         const { runMain } = await dotnet
-            .withModuleConfig({ onDownloadResourceProgress: (loaded: number, total: number) => brlsProgress(RUNTIME_PART * loaded / Math.max(1, total)) })
+            .withModuleConfig({ onDownloadResourceProgress: (loaded: number, total: number) => { runtimePart = loaded / Math.max(1, total); downloaded(); } })
             .create();
         const exit: number = await runMain();
         if (exit !== 0) fail(messages[exit] ?? `${say.stopped} (${exit})\n${say.details}`);

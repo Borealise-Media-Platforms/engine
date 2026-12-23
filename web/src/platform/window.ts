@@ -19,6 +19,15 @@ export function setSize(w: number, h: number): void {
     page.canvas.style.height = h + 'px';
 }
 
+/** The first scene runs: the page's start screen (index.html) goes, once a frame of the game is behind it. */
+export function started(): void {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        const status = document.getElementById('brls-status')!;
+        status.classList.add('leaving');
+        setTimeout(() => { status.hidden = true; status.classList.remove('leaving'); }, 250);
+    }));
+}
+
 /** A phone or a tablet: the game shows its touch controls. */
 export function touchScreen(): boolean { return matchMedia('(pointer: coarse)').matches; }
 

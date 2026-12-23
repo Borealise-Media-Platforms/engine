@@ -28,7 +28,7 @@ public sealed record ContentPackageOptions(
 /// </summary>
 public sealed class ContentPackageWriter : IDisposable
 {
-    private static readonly string[] KindOrder = [ContentPackageKinds.Globals, ContentPackageKinds.DefaultResources, ContentPackageKinds.Level, ContentPackageKinds.SharedAssets, ContentPackageKinds.Resources];
+    private static readonly string[] KindOrder = [ContentPackageKinds.Globals, ContentPackageKinds.DefaultResources, ContentPackageKinds.Level, ContentPackageKinds.SharedAssets, ContentPackageKinds.Resources, ContentPackageKinds.Deferred];
 
     private readonly string _directory;
     private readonly ContentPackageOptions _options;
@@ -67,7 +67,7 @@ public sealed class ContentPackageWriter : IDisposable
 
     public PackageWriter DefaultResources => _open[GamePackage.DefaultResourcesPackage].Writer;
 
-    /// <summary>The writer of a package named by <see cref="ContentLayout.PackageOf"/>; shared assets and resources open on demand.</summary>
+    /// <summary>The writer of a package named by <see cref="ContentLayout.PackageOf"/>; the others open on demand.</summary>
     public PackageWriter For(string file)
     {
         if (_open.TryGetValue(file, out var open))
@@ -77,6 +77,7 @@ public sealed class ContentPackageWriter : IDisposable
 
         var kind = file == GamePackage.SharedAssetsPackage ? ContentPackageKinds.SharedAssets
             : file == GamePackage.ResourcesPackage ? ContentPackageKinds.Resources
+            : file == GamePackage.DeferredPackage ? ContentPackageKinds.Deferred
             : throw new ArgumentException($"'{file}' is not a package of this layout.", nameof(file));
         return Open(new ContentPackage(file, kind));
     }

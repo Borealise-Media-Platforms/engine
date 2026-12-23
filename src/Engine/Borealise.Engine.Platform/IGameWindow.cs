@@ -88,6 +88,11 @@ public interface IGameWindow
     /// </summary>
     double FrameWorkSeconds => 0d;
 
+    /// <summary>The game's first scene runs from this frame on: a host that covers the window while the game starts uncovers it.</summary>
+    void Started()
+    {
+    }
+
     /// <summary>Most frames a second while another window has the focus, on top of <see cref="FrameRateLimit"/>; 0 (the default) for no difference.</summary>
     int UnfocusedFrameRateLimit
     {

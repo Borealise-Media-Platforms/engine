@@ -125,6 +125,9 @@ public sealed class LoadingScreenSettings
     public List<string> Tips { get; set; } = [];
 
     public float TipSeconds { get; set; } = 5f;
+
+    /// <summary>What a browser build's page says under its bar while the game downloads (a health notice), by language: "en", "pl".</summary>
+    public Dictionary<string, string> WebNotice { get; set; } = [];
 }
 
 /// <summary>Texture streaming and asset memory (<c>"streaming"</c> in the project file).</summary>

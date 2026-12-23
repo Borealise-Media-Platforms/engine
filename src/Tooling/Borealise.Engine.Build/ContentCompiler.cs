@@ -187,7 +187,8 @@ public static class ContentCompiler
         }
 
         // Pass 2: every shipped asset (and its bytecode) into its level, shared assets or resources package.
-        var layout = ContentLayout.Plan(assets, project.StartupScene, dependencies, usage.Includes);
+        // A browser downloads before it plays: music streams from a package of its own, fetched once the game runs.
+        var layout = ContentLayout.Plan(assets, project.StartupScene, dependencies, usage.Includes, target == WebExport.Target ? guid => IsStreamedAudio(assets, guid) : null);
         if (output is not null)
         {
             output.DeclareLevels(layout.Levels);
@@ -299,6 +300,9 @@ public static class ContentCompiler
 
         return precompiler.Entries.Count;
     }
+
+    private static bool IsStreamedAudio(AssetDatabase assets, Guid guid) =>
+        assets.Get(guid) is { Type: AssetTypes.Audio } && assets.GetSettings(guid).Value<string>("loadType") == "streaming";
 
     /// <summary>
     /// The streaming artifacts of a texture large enough to stream (<see cref="TextureProxy"/>): its proxy and its reduced

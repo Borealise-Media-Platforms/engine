@@ -27,6 +27,10 @@ internal static partial class WebInterop
     [JSImport("web.stop", Module)]
     public static partial void Stop();
 
+    /// <summary>The first scene runs: the page's start screen goes.</summary>
+    [JSImport("web.started", Module)]
+    public static partial void Started();
+
     [JSImport("web.setTitle", Module)]
     public static partial void SetTitle(string title);
 

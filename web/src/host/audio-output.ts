@@ -67,6 +67,9 @@ export function audioOpen(fill: Fill): number {
 /** The block the game mixed, interleaved stereo floats; called from inside `fill`. */
 export function audioPush(view: MemoryView): void { block = new Float32Array(view.slice().buffer); }
 
+/** False until the browser lets the page sound: after the first touch, click or key. */
+export function audioRunning(): boolean { return audio?.context.state === 'running'; }
+
 export function audioClose(): void {
     if (!audio) return;
     audio.stop();

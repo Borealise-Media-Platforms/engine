@@ -99,6 +99,12 @@ public interface IAssetReader
 
     /// <summary>An import setting of the asset (from its .meta, or the packaged asset index) as text; null when not set.</summary>
     string? GetImportSetting(AssetRef asset, string name) => null;
+
+    /// <summary>
+    /// True while the asset is still to be downloaded: a browser game starts without its streamed audio. Asking says it
+    /// is wanted; ask again now and then instead of reading it.
+    /// </summary>
+    bool IsDeferred(AssetRef asset) => false;
 }
 
 public interface ITextAssetReader

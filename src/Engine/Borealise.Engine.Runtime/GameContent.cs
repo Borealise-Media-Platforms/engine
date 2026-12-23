@@ -192,6 +192,66 @@ public sealed class GameContent : IDisposable
     /// <summary>Package property with the file name of a DLC's C# assembly in <c>Scripts/</c>.</summary>
     public const string ScriptsProperty = "scripts";
 
+    private readonly List<ContentPackage> _deferred = [];
+    private Action<ContentPackage, BrlsPackage>? _checkDeferred;
+    private bool _deferredWanted;
+
+    /// <summary>The game's own packages that are not here yet: a browser starts without them (<see cref="MountDeferred"/>).</summary>
+    public IReadOnlyList<ContentPackage> Deferred => _deferred;
+
+    /// <summary>Leaves <paramref name="packages"/> for later; <paramref name="check"/> refuses a file that is not the listed one.</summary>
+    internal void Defer(IEnumerable<ContentPackage> packages, Action<ContentPackage, BrlsPackage> check)
+    {
+        _deferred.AddRange(packages);
+        _checkDeferred = check;
+    }
+
+    /// <summary>True when <paramref name="path"/> is not in the content so far and may be in a <see cref="Deferred"/> package; asking says it is wanted.</summary>
+    public bool IsDeferred(string path)
+    {
+        if (_deferred.Count == 0 || Files.FileExists(path))
+        {
+            return false;
+        }
+
+        return _deferredWanted = true;
+    }
+
+    /// <summary>Whether anything asked for deferred content (<see cref="IsDeferred"/>) since the last call.</summary>
+    public bool TakeDeferredWanted()
+    {
+        var wanted = _deferredWanted;
+        _deferredWanted = false;
+        return wanted;
+    }
+
+    /// <summary>Mounts a <see cref="Deferred"/> package whose file is in <see cref="Directory"/> now.</summary>
+    /// <exception cref="PackageException">The file is damaged, or not the package this build shipped.</exception>
+    /// <exception cref="IOException">The file is missing or unreadable.</exception>
+    public void MountDeferred(ContentPackage listed)
+    {
+        ArgumentNullException.ThrowIfNull(listed);
+        if (!_deferred.Contains(listed))
+        {
+            throw new ArgumentException($"{listed.File} is not a package this game waits for.", nameof(listed));
+        }
+
+        var package = BrlsPackage.Open(Path.Combine(Directory, listed.File), _options with { Statistics = Files.Statistics });
+        try
+        {
+            _checkDeferred!(listed, package);
+            Files.Mount(new PackageFileSystemProvider(package), new MountOptions(Name: listed.File));
+        }
+        catch
+        {
+            package.Dispose();
+            throw;
+        }
+
+        _packages.Add(package);
+        _deferred.Remove(listed);
+    }
+
     /// <summary>Every extra content package tried so far (<see cref="MountExtraContent"/>, <see cref="MountDlc"/>), in order.</summary>
     public IReadOnlyList<ExtraContentResult> ExtraContent => _extraContent;
 

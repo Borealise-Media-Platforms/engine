@@ -148,9 +148,11 @@ public static class WebExport
 
     /// <summary>
     /// The page before the game runs, which on a phone's network is most of a minute, in the game's own look: its name as
-    /// the title, its loading screen's colours and its logo instead of a bare "Loading" on black.
+    /// the title, its loading screen's colours, logo and notice instead of a bare "Loading" on black. It also learns what
+    /// the start downloads, so the script asks for the runtime and the content at once instead of one after the other.
     /// </summary>
-    public static void DressPage(GameProject project, string packageDirectory)
+    /// <param name="dataFolder">The folder of the game's packages, <c>&lt;Game&gt;_Data</c>.</param>
+    public static void DressPage(GameProject project, string packageDirectory, string dataFolder)
     {
         ArgumentNullException.ThrowIfNull(project);
         var page = Path.Combine(packageDirectory, "index.html");
@@ -172,10 +174,40 @@ public static class WebExport
             .Replace("<title>Borealise.Engine</title>", $"<title>{WebUtility.HtmlEncode(project.Name)}</title>", StringComparison.Ordinal)
             .Replace("--brls-background: #000; --brls-foreground: #ccc; --brls-accent: #ccc;",
                 $"--brls-background: {Css(look.Background)}; --brls-foreground: {Css(look.Foreground)}; --brls-accent: {Css(look.Accent)};", StringComparison.Ordinal)
-            .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal);
+            .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal)
+            .Replace("<div id=\"brls-notice\"></div>", Notice(look.WebNotice), StringComparison.Ordinal)
+            .Replace("<html lang=\"en\">", $"<html lang=\"en\" data-content=\"{WebUtility.HtmlEncode(dataFolder)}/\"{(RuntimeBuild(packageDirectory) is { } build ? $" data-build=\"{build}\"" : "")}>", StringComparison.Ordinal)
+            .Replace("<!-- brls-preload -->", Preloads(packageDirectory), StringComparison.Ordinal);
         File.WriteAllText(page, html);
         File.Delete(page + ".br"); // the packed copies are of the page as it was
         File.Delete(page + ".gz");
+    }
+
+    private static string Notice(Dictionary<string, string> texts) =>
+        texts.Count == 0 ? "" : $"<div id=\"brls-notice\"{string.Concat(texts.Where(t => t.Key.Length == 2 && t.Key.All(char.IsAsciiLetterLower)).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $" data-{t.Key}=\"{WebUtility.HtmlEncode(t.Value)}\""))}></div>";
+
+    /// <summary>
+    /// Names this build's runtime: <c>_framework/dotnet.js</c> has a fixed name, which a CDN or a browser may keep, so the
+    /// page loads it as <c>dotnet.js?build=...</c> (web/src/main.ts).
+    /// </summary>
+    private static string? RuntimeBuild(string packageDirectory)
+    {
+        var file = Path.Combine(packageDirectory, "_framework", "dotnet.js");
+        return File.Exists(file) ? Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))[..10] : null;
+    }
+
+    /// <summary>The runtime's scripts, which would otherwise wait for one another: each names the next.</summary>
+    private static string Preloads(string packageDirectory)
+    {
+        if (RuntimeBuild(packageDirectory) is not { } build)
+        {
+            return "";
+        }
+
+        var scripts = Directory.EnumerateFiles(Path.Combine(packageDirectory, "_framework"), "dotnet*.js").Select(f => Path.GetFileName(f))
+            .Where(f => f == "dotnet.js" || f.StartsWith("dotnet.runtime.", StringComparison.Ordinal) || f.StartsWith("dotnet.native.", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+        return string.Concat(scripts.Select(f => $"<link rel=\"modulepreload\" href=\"./_framework/{f}?build={build}\">"));
     }
 
     private static string Css(Mathematics.Color color) => (color with { A = 1f }).ToHex()[..7];

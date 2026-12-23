@@ -23,6 +23,7 @@ public sealed class AudioSource : Component
     private float _volume = 1f;
     private float _pitch = 1f;
     private bool _loop;
+    private bool _waiting; // for a clip still to be downloaded
 
     [SerializeField]
     [AssetType(AssetTypes.Audio)]
@@ -75,9 +76,22 @@ public sealed class AudioSource : Component
         }
     }
 
+    /// <summary>Plays from the start; a clip that is still to be downloaded (<see cref="IAssetReader.IsDeferred"/>) once it is here.</summary>
     public void Play()
     {
-        if (System is not { } system || system.GetBuffer(Clip) is not { } buffer)
+        _waiting = false;
+        if (System is not { } system)
+        {
+            return;
+        }
+
+        if (system.IsDeferred(Clip))
+        {
+            _waiting = true;
+            return;
+        }
+
+        if (system.GetBuffer(Clip) is not { } buffer)
         {
             return;
         }
@@ -92,7 +106,11 @@ public sealed class AudioSource : Component
 
     public void Resume() => _voice?.Resume();
 
-    public void Stop() => _voice?.Stop();
+    public void Stop()
+    {
+        _waiting = false;
+        _voice?.Stop();
+    }
 
     /// <summary>Fire-and-forget sound (footsteps, hits) that may overlap this source's own playback.</summary>
     public void PlayOneShot(AssetRef clip, float volumeScale = 1f) =>
@@ -106,7 +124,7 @@ public sealed class AudioSource : Component
         }
     }
 
-    public override void OnDisable() => _voice?.Stop();
+    public override void OnDisable() => Stop();
 
     public override void OnDestroy()
     {
@@ -139,6 +157,11 @@ public sealed class AudioSource : Component
     /// <summary>Keeps spatial voices at the GameObject's position and applies the mixer (called each frame).</summary>
     internal void Follow(AudioSystem system)
     {
+        if (_waiting && system.LooksForDeferred)
+        {
+            Play();
+        }
+
         if (_voice is null)
         {
             return;
@@ -200,6 +223,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
     private AudioMixer? _mixer;
     private int? _layout;
     private float _quitFadeSeconds, _quitFadeFrom, _quitFadeElapsed;
+    private float _sinceDeferredLook;
 
     private AudioSystem(Scene scene, IAudioDevice device, IAssetReader assets)
     {
@@ -294,6 +318,8 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
             LogStreamFailed(_scene.Logger, error);
         }
 
+        _sinceDeferredLook = LooksForDeferred ? 0f : _sinceDeferredLook + time.UnscaledDeltaTime;
+        LooksForDeferred = _sinceDeferredLook >= DeferredLookSeconds;
         Core.Diagnostics.Profiler.Count("Audio voices", _voices.Count);
         var listener = _scene.FindActive<AudioListener>()?.Transform ?? _scene.MainCamera?.Transform;
         Device.ListenerPosition = listener is null ? Vector2.Zero : (Vector2)listener.Position;
@@ -367,6 +393,13 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
         }
     }
 
+    private const float DeferredLookSeconds = 0.5f;
+
+    /// <summary>This frame, sources waiting for a clip look whether it is here.</summary>
+    internal bool LooksForDeferred { get; private set; }
+
+    internal bool IsDeferred(AssetRef clip) => !clip.IsNone && !_buffers.ContainsKey(clip.Guid) && _assets.IsDeferred(clip);
+
     /// <summary>The uploaded clip, or null (logged once) when it is missing or cannot be decoded.</summary>
     internal IAudioBuffer? GetBuffer(AssetRef clip)
     {
@@ -410,7 +443,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
 
     internal void PlayOneShot(AssetRef clip, float volume, string group, float pitch, Vector2? position, float referenceDistance, float maxDistance)
     {
-        if (GetBuffer(clip) is not { } buffer)
+        if (IsDeferred(clip) || GetBuffer(clip) is not { } buffer)
         {
             return;
         }

@@ -126,6 +126,9 @@ public sealed class WebWindow : IGameWindow
 
     public void Close() => End(null);
 
+    /// <summary>Uncovers the canvas: until now the page showed its own start screen over it.</summary>
+    public void Started() => WebInterop.Started();
+
     /// <summary>Sets the canvas's CSS size; the page's layout may override it.</summary>
     public void SetSize(int width, int height) => WebInterop.SetSize(width, height);
 
