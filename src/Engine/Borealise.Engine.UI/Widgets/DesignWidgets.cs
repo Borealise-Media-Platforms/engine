@@ -244,11 +244,12 @@ public sealed class Dialog : UIElement
         return dialog;
     }
 
-    /// <summary>As tall as its content, but never taller than the window with a margin.</summary>
+    /// <summary>As large as its content, but never larger than the window with a margin.</summary>
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
-        var size = base.MeasureContent(availableWidth, availableHeight);
-        return size with { Y = MathF.Min(size.Y, MathF.Max(0f, availableHeight - (2f * _tokens.Space2))) };
+        var margin = 2f * _tokens.Space2;
+        var size = base.MeasureContent(MathF.Max(0f, availableWidth - margin), availableHeight);
+        return Vector2.Min(size, new Vector2(MathF.Max(0f, availableWidth - margin), MathF.Max(0f, availableHeight - margin)));
     }
 
     /// <summary>Closes the dialog (fading out, then removed); returns focus to where it was. Safe to call twice.</summary>

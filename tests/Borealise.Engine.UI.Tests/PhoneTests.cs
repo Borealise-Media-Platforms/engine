@@ -158,6 +158,17 @@ public sealed class PhoneTests
     }
 
     [Fact]
+    public void Dialog_KeepsAMargin_WhenItsBodyTakesAllItCanGet()
+    {
+        using var ui = new UIHarness(480, 900);
+        var dialog = Dialog.Open(ui.Context, "Add tracks", V.Column(V.Text("body")).FillWidth(), true, V.Button("Done"));
+        ui.Frame();
+        ui.Frame(1f);
+
+        Assert.Equal((8f, 464f), (dialog.Bounds.X, dialog.Bounds.Width));
+    }
+
+    [Fact]
     public void Shorten_EndsInAnEllipsis_AndFits()
     {
         var style = new TextStyle(UIHarness.Font, 16f);
