@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -65,19 +65,23 @@ public sealed class GlyphAtlas : IDisposable
     {
         ArgumentNullException.ThrowIfNull(font);
         var key = (font.Id, glyph, QuantizeSize(pixelSize));
-        if (_glyphs.TryGetValue(key, out var region))
-        {
-            return region;
-        }
+        return _glyphs.TryGetValue(key, out var region) ? region : Rasterize(font, key);
+    }
 
-        var bitmap = font.Rasterize(glyph, key.Item3 / 4f);
+    /// <summary>Apart from the lookup, whose every hit would pay for the closure below.</summary>
+    private AtlasRegion Rasterize(Font font, (int Font, int Glyph, int Size) key)
+    {
+        var bitmap = font.Rasterize(key.Glyph, key.Size / 4f);
         GlyphsRasterized++;
-        region = bitmap.Width == 0
+        var region = bitmap.Width == 0
             ? new AtlasRegion(_pages[0].Texture, default, default, default)
             : Place(bitmap.Width, bitmap.Height, new Vector2(bitmap.OffsetX, bitmap.OffsetY), (pixels, stride) => Coverage(bitmap, pixels, stride));
         _glyphs[key] = region;
         return region;
     }
+
+    /// <summary>An image already drawn by <see cref="GetImage"/>: per-frame callers look here first, without making its writer.</summary>
+    public bool TryGetImage(long key, out AtlasRegion region) => _images.TryGetValue(key, out region);
 
     /// <summary>A generated image (e.g. a rounded-corner piece) identified by <paramref name="key"/>, drawn by <paramref name="draw"/> on first use.</summary>
     /// <param name="draw">Fills RGBA8 pixels: the span starts at the image's top-left; rows are <c>stride</c> bytes apart.</param>

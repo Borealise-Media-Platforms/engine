@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -216,8 +216,10 @@ public sealed partial class UIPainter
     {
         ArgumentNullException.ThrowIfNull(layout);
         var origin = new Vector2(MathF.Round(logicalTopLeft.X * PixelScale), MathF.Round(logicalTopLeft.Y * PixelScale));
-        foreach (var glyph in layout.Glyphs)
+        var glyphs = layout.Glyphs;
+        for (var i = 0; i < glyphs.Count; i++) // indexed: no enumerator per text per repaint
         {
+            var glyph = glyphs[i];
             var region = _atlas.GetGlyph(glyph.Font, glyph.Glyph, layout.Style.Size);
             if (region.IsEmpty)
             {
@@ -268,8 +270,14 @@ public sealed partial class UIPainter
         (int)MathF.Max(0f, MathF.Min(MathF.Min(MathF.Round(cornerRadius * PixelScale), MathF.Floor(MathF.Min(r.Width, r.Height) / 2f)), MaxCornerPixels));
 
     /// <summary>An anti-aliased disc (thickness 0) or ring of a pixel radius, generated once into the atlas.</summary>
-    private AtlasRegion Circle(int radius, int thickness) =>
-        _atlas.GetImage(((long)radius << 16) | (uint)thickness, 2 * radius, 2 * radius, (pixels, stride) =>
+    private AtlasRegion Circle(int radius, int thickness)
+    {
+        var key = ((long)radius << 16) | (uint)thickness;
+        return _atlas.TryGetImage(key, out var region) ? region : DrawCircle(key, radius, thickness);
+    }
+
+    private AtlasRegion DrawCircle(long key, int radius, int thickness) =>
+        _atlas.GetImage(key, 2 * radius, 2 * radius, (pixels, stride) =>
         {
             for (var y = 0; y < 2 * radius; y++)
             {

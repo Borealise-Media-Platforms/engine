@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -22,15 +22,24 @@ namespace Borealise.Engine.UI;
 /// </summary>
 public static class LayoutEngine
 {
+    /// <summary>Sizes measured in this pass that did not fit on their elements (<see cref="UIElement.Measured"/>).</summary>
     [ThreadStatic]
     private static Dictionary<(UIElement, float, float), Vector2>? _measureCache;
+
+    /// <summary>Names the pass running on this thread, for the sizes kept on elements; never the same on two threads.</summary>
+    [ThreadStatic]
+    private static long _pass;
+
+    private static long _passes;
+
+    [ThreadStatic]
+    private static Stack<List<UIElement>>? _childLists; // containers nest, so a few are in use at once
 
     /// <summary>Lays out a whole tree in <paramref name="viewport"/> (the root fills it unless sized otherwise).</summary>
     public static void Layout(UIElement root, Rect viewport)
     {
         ArgumentNullException.ThrowIfNull(root);
-        _measureCache ??= [];
-        _measureCache.Clear();
+        ForgetSizes();
         try
         {
             var size = Size(root, viewport.Width, viewport.Height, stretchWidth: root.Width.IsAuto, stretchHeight: root.Height.IsAuto);
@@ -38,8 +47,14 @@ public static class LayoutEngine
         }
         finally
         {
-            _measureCache.Clear();
+            ForgetSizes();
         }
+    }
+
+    private static void ForgetSizes()
+    {
+        _pass = Interlocked.Increment(ref _passes);
+        _measureCache?.Clear();
     }
 
     /// <summary>Outer size (margin box) an element wants in the given parent content size.</summary>
@@ -53,7 +68,7 @@ public static class LayoutEngine
     public static Vector2 MeasureChildren(UIElement element, float availableWidth, float availableHeight)
     {
         // Loops, not LINQ: this runs for every container on every layout pass.
-        var children = element.Children;
+        var children = element.ChildList;
         var count = 0;
         foreach (var child in children)
         {
@@ -167,8 +182,9 @@ public static class LayoutEngine
     public static void ArrangeChildren(UIElement element)
     {
         var content = element.ContentBounds;
-        var children = new List<UIElement>(element.Children.Count);
-        foreach (var child in element.Children)
+        var lists = _childLists ??= new();
+        var children = lists.TryPop(out var list) ? list : [];
+        foreach (var child in element.ChildList)
         {
             if (child.Visible)
             {
@@ -197,16 +213,33 @@ public static class LayoutEngine
 
                 break;
         }
+
+        children.Clear();
+        lists.Push(children);
     }
 
     /// <summary>Border-box size: resolved width/height, or content + padding + border when auto; stretch fills the cell.</summary>
     internal static Vector2 Size(UIElement element, float parentWidth, float parentHeight, bool stretchWidth, bool stretchHeight)
     {
-        var key = (element, stretchWidth ? -parentWidth - 1f : parentWidth, stretchHeight ? -parentHeight - 1f : parentHeight);
-        var cache = _measureCache ??= [];
-        if (cache.TryGetValue(key, out var cached))
+        var key = new Vector2(stretchWidth ? -parentWidth - 1f : parentWidth, stretchHeight ? -parentHeight - 1f : parentHeight);
+        var pass = _pass != 0 ? _pass : _pass = Interlocked.Increment(ref _passes); // measured before this thread ran any pass
+        ref var measured = ref element.Measured;
+        if (measured.Pass == pass)
         {
-            return cached;
+            if (measured.Count > 0 && measured.First.Key == key)
+            {
+                return measured.First.Size;
+            }
+
+            if (measured.Count > 1 && measured.Second.Key == key)
+            {
+                return measured.Second.Size;
+            }
+
+            if (measured.Count > 2 && _measureCache!.TryGetValue((element, key.X, key.Y), out var cached))
+            {
+                return cached;
+            }
         }
 
         var style = element.ResolveStyle();
@@ -229,8 +262,37 @@ public static class LayoutEngine
         var size = new Vector2(
             Math.Clamp(width.Value, element.MinWidth, Math.Max(element.MinWidth, element.MaxWidth)),
             Math.Clamp(height.Value, element.MinHeight, Math.Max(element.MinHeight, element.MaxHeight)));
-        cache[key] = size;
+        if (measured.Pass != pass)
+        {
+            (measured.Pass, measured.Count) = (pass, 0);
+        }
+
+        switch (measured.Count++)
+        {
+            case 0:
+                measured.First = (key, size);
+                break;
+            case 1:
+                measured.Second = (key, size);
+                break;
+            default:
+                (_measureCache ??= [])[(element, key.X, key.Y)] = size;
+                break;
+        }
+
         return size;
+    }
+
+    /// <summary>
+    /// The sizes one element was measured at in one pass. Most are asked for one or two, so they live on the element;
+    /// a dictionary of all of them cost more than the measuring.
+    /// </summary>
+    internal struct Sizes
+    {
+        public long Pass;
+        public int Count;
+        public (Vector2 Key, Vector2 Size) First;
+        public (Vector2 Key, Vector2 Size) Second;
     }
 
     /// <summary>Gives an element its border box, computes content and clip boxes, then arranges its children.</summary>

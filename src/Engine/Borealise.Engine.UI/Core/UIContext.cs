@@ -26,7 +26,8 @@ public sealed partial class UIContext : IDisposable
     private readonly UIInputRouter _input;
     private UITheme _theme = UITheme.Dark;
     private float _scale = 1f;
-    private readonly List<UIElement> _ticking = [];
+    private readonly List<UIElement> _ticking = []; // every element, gathered again only after the tree changed
+    private bool _treeChanged = true, _walking;
     private bool _layoutDirty = true;
     private ReactiveScope? _mountScope;
     private UIElement? _mounted;
@@ -101,7 +102,21 @@ public sealed partial class UIContext : IDisposable
     /// A modal layer is open in the overlay (<see cref="UIElement.ModalLayer"/>): a list or a dialog the player is
     /// answering. Such a context goes above every other, so a context drawn above it cannot take the clicks meant for it.
     /// </summary>
-    public bool Modal => Overlay.Children.Any(c => c.ModalLayer && c.Visible);
+    public bool Modal
+    {
+        get
+        {
+            foreach (var layer in Overlay.ChildList) // asked for twice a frame
+            {
+                if (layer.ModalLayer && layer.Visible)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     /// <summary>Hidden contexts are neither drawn nor given input.</summary>
     public bool Visible { get; set; } = true;
@@ -176,9 +191,15 @@ public sealed partial class UIContext : IDisposable
             LayoutIfDirty(); // input may have changed the tree (opened a dropdown, typed text)
         }
 
-        _ticking.Clear(); // one list kept across frames: animations and ticks may change the tree while it runs
-        Collect(Root, _ticking);
-        Collect(Overlay, _ticking);
+        if (_treeChanged)
+        {
+            _treeChanged = false;
+            _ticking.Clear();
+            Collect(Root, _ticking);
+            Collect(Overlay, _ticking);
+        }
+
+        _walking = true; // animations and ticks may change the tree: the walk goes on over what was there
         foreach (var element in _ticking)
         {
             if ((element.Tick(deltaSeconds) | element.StepAnimations(deltaSeconds)) && IsShown(element)) // a hidden spinner turns for nobody
@@ -187,14 +208,28 @@ public sealed partial class UIContext : IDisposable
             }
         }
 
-        _ticking.Clear(); // let removed elements go
+        _walking = false;
+        if (_treeChanged)
+        {
+            _ticking.Clear(); // let removed elements go
+        }
+    }
+
+    /// <summary>An element joined, left or moved: the list of them is stale, and must not keep the removed ones alive.</summary>
+    internal void MarkTreeChanged()
+    {
+        _treeChanged = true;
+        if (!_walking)
+        {
+            _ticking.Clear();
+        }
     }
 
     /// <summary>The element and everything under it, like <see cref="UIElement.Descendants"/> without its iterators.</summary>
     private static void Collect(UIElement element, List<UIElement> into)
     {
         into.Add(element);
-        foreach (var child in element.Children)
+        foreach (var child in element.ChildList)
         {
             Collect(child, into);
         }
@@ -203,7 +238,7 @@ public sealed partial class UIContext : IDisposable
     private static int CountTree(UIElement element)
     {
         var count = 1;
-        foreach (var child in element.Children)
+        foreach (var child in element.ChildList)
         {
             count += CountTree(child);
         }
@@ -284,6 +319,7 @@ public sealed partial class UIContext : IDisposable
         _system?.Remove(this);
         Root.Attach(null);
         Overlay.Attach(null);
+        MarkTreeChanged();
         Root.Dispose(); // stops every binding, effect and animation in the trees
         Overlay.Dispose();
     }

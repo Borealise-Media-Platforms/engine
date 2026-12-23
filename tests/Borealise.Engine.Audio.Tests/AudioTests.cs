@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Buffers.Binary;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -196,6 +196,23 @@ public class AudioTests
         Assert.Equal((0, 0), (device.LiveBuffers, device.LiveVoices));
         Assert.Null(AudioSystem.For(scene));
         Assert.Equal(0, system.VoiceCount);
+    }
+
+    [Fact]
+    public void OfSeveralListeners_TheFirstCreatedIsHeard_WhateverWasRemovedBefore()
+    {
+        var (scene, device, _, _) = NewScene();
+        var ears = Enumerable.Range(0, 3).Select(i => scene.CreateGameObject($"Ears {i}")).ToList();
+        for (var i = 0; i < ears.Count; i++)
+        {
+            ears[i].AddComponent<AudioListener>();
+            ears[i].Transform.Position = new Vector2(i, 0);
+        }
+
+        scene.Start();
+        ears[0].Destroy(); // the last one takes its place in the pool
+        Frames(scene, 2);
+        Assert.Equal(new Vector2(1, 0), device.ListenerPosition);
     }
 
     [Fact]

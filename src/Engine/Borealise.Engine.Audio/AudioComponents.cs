@@ -286,7 +286,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
 
     public override void Update(World world, FrameTime time)
     {
-        _mixer = FirstActive<AudioMixer>(world);
+        _mixer = _scene.FindActive<AudioMixer>();
         ApplyMixer(); // before rendering: this frame's sound already uses this frame's faders
         Device.Update(time.UnscaledDeltaTime);
         while (Device.TakeStreamError() is { } error)
@@ -295,7 +295,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
         }
 
         Core.Diagnostics.Profiler.Count("Audio voices", _voices.Count);
-        var listener = FirstActive<AudioListener>(world)?.Transform ?? _scene.MainCamera?.Transform;
+        var listener = _scene.FindActive<AudioListener>()?.Transform ?? _scene.MainCamera?.Transform;
         Device.ListenerPosition = listener is null ? Vector2.Zero : (Vector2)listener.Position;
         foreach (var source in world.Pool<AudioSource>().Components)
         {
@@ -312,21 +312,6 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
         }
     }
 
-    /// <summary>From the components' pool, not by walking every object of the scene: this runs every frame.</summary>
-    private static T? FirstActive<T>(World world)
-        where T : Component
-    {
-        foreach (var component in world.Pool<T>().Components)
-        {
-            if (component.IsActiveAndEnabled)
-            {
-                return component;
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>Hands the scene mixer's groups and effects to the device as buses, when they changed (or the mixer did).</summary>
     private void ApplyMixer()
     {
@@ -341,7 +326,7 @@ public sealed partial class AudioSystem : GameSystem, IQuitFade
     }
 
     /// <summary>The scene mixer used this frame, if any.</summary>
-    public AudioMixer? Mixer => _mixer ??= _scene.FindObjectsOfType<AudioMixer>().FirstOrDefault(m => m.IsActiveAndEnabled);
+    public AudioMixer? Mixer => _mixer ??= _scene.FindActive<AudioMixer>();
 
     /// <summary>Volume factor of a mixer group (1 without a mixer; unknown groups play through Master).</summary>
     public float Mix(string group) => Mixer?.EffectiveVolume(group) ?? 1f;
@@ -556,8 +541,7 @@ internal sealed class SceneAudio(Scene scene) : ISceneAudio
 
     private void WithMixer(Action<AudioMixer> action)
     {
-        var mixer = scene.FindObjectsOfType<AudioMixer>().FirstOrDefault(m => m.IsActiveAndEnabled)
-            ?? throw new InvalidOperationException("The scene has no AudioMixer.");
+        var mixer = scene.FindActive<AudioMixer>() ?? throw new InvalidOperationException("The scene has no AudioMixer.");
         try
         {
             action(mixer);

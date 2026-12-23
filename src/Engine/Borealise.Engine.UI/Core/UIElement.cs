@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -36,11 +36,17 @@ public partial class UIElement
     private bool _visible = true, _enabled = true;
     private string? _styleClass;
 
+    /// <summary>What the layout pass running now measured for this element.</summary>
+    internal LayoutEngine.Sizes Measured;
+
     public string Name { get; set; } = "";
 
     public UIElement? Parent { get; private set; }
 
     public IReadOnlyList<UIElement> Children => _children;
+
+    /// <summary><see cref="Children"/> for the loops of every frame: walking the interface makes an enumerator each time.</summary>
+    internal List<UIElement> ChildList => _children;
 
     /// <summary>The context whose tree contains this element; null while detached.</summary>
     public UIContext? Context { get; private set; }
@@ -140,14 +146,14 @@ public partial class UIElement
     public string? StyleClass { get => _styleClass; set => SetVisual(ref _styleClass, value); }
 
     /// <summary>This element's own style, over the theme.</summary>
-    public UIStyle Style { get; } = new();
+    public UIStyle Style { get; } = UIStyle.OfElement();
 
     /// <summary>This element's own style per state, over everything else.</summary>
     public Dictionary<UIState, UIStyle> StateStyles { get; } = [];
 
     private static readonly UITheme FallbackTheme = UITheme.Dark; // UITheme.Dark builds a new theme on every read
     private ResolvedStyle _resolved;
-    private (long Version, UITheme? Theme, UIState State, string? Class, Graphics.Text.Font? DefaultFont, int States) _resolvedKey;
+    private (long Version, long Own, UITheme? Theme, UIState State, string? Class, Graphics.Text.Font? DefaultFont, int States) _resolvedKey;
 
     public Color? BackgroundColor { get => Style.Background; set { Style.Background = value; InvalidateVisual(); } }
 
@@ -262,6 +268,7 @@ public partial class UIElement
         child.RemoveFromParent();
         _children.Insert(Math.Clamp(index, 0, _children.Count), child);
         child.Parent = this;
+        Context?.MarkTreeChanged();
         child.Attach(Context);
         InvalidateLayout();
         return child;
@@ -277,6 +284,7 @@ public partial class UIElement
 
         _children.Remove(child);
         child.Parent = null;
+        Context?.MarkTreeChanged();
         child.Attach(null);
         InvalidateLayout();
         return true;
@@ -299,6 +307,7 @@ public partial class UIElement
         {
             parent._children.Remove(this);
             parent._children.Insert(Math.Clamp(index, 0, parent._children.Count), this);
+            Context?.MarkTreeChanged();
             parent.InvalidateLayout();
         }
     }
@@ -345,10 +354,10 @@ public partial class UIElement
     public ResolvedStyle ResolveStyle()
     {
         var theme = Context?.Theme ?? FallbackTheme;
-        var key = (UIStyle.Version, theme, State, StyleClass, Context?.DefaultFont, StateStyles.Count);
+        var key = (UIStyle.Version, Style.Revision, theme, State, StyleClass, Context?.DefaultFont, StateStyles.Count);
         if (_resolvedKey != key)
         {
-            (_resolved, _resolvedKey) = (theme.Resolve(this, StyleType, State, key.DefaultFont), key);
+            (_resolved, _resolvedKey) = (theme.Resolve(this, StyleType, key.State, key.DefaultFont), key);
         }
 
         return _resolved;

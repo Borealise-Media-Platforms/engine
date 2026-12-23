@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 
@@ -179,6 +179,7 @@ public sealed partial class UITheme
         style.Layer(element.Style);
         foreach (var (flag, own) in element.StateStyles)
         {
+            own?.Shared();
             if (flag != UIState.Normal && (state & flag) == flag)
             {
                 style.Layer(own);

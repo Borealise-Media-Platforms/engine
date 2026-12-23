@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -54,6 +54,28 @@ public sealed class UIDocumentTests
         document.Destroy();
         scene.Update(new Core.Timing.FrameTime(0.016f, 0.016f, 0.016f, 0.016f, 1)); // destruction happens at the end of the frame
         Assert.Empty(system.Contexts);
+    }
+
+    [Fact]
+    public void ContextsAreDrawn_ModalLast_ThenByOrder_ThenAsCreated()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        int[] orders = [0, 10, -10, 0, 100, 10, -11, 0, 5, 10];
+        foreach (var order in orders)
+        {
+            system.CreateContext().SortOrder = order;
+        }
+
+        system.Contexts[2].Overlay.AddChild(new Panel { ModalLayer = true });
+        system.Contexts[7].Overlay.AddChild(new Panel { ModalLayer = true });
+        system.Contexts[1].Overlay.AddChild(new Panel { ModalLayer = true, Visible = false });
+        system.Contexts[3].Visible = false;
+
+        List<(UIContext Context, bool Modal, int Order)> drawn = [];
+        system.SortForDrawing(drawn);
+
+        Assert.Equal(system.Contexts.Where(c => c.Visible).OrderBy(c => c.Modal).ThenBy(c => c.SortOrder), drawn.Select(d => d.Context));
+        Assert.Equal([system.Contexts[2], system.Contexts[7]], drawn.TakeLast(2).Select(d => d.Context));
     }
 
     [Fact]

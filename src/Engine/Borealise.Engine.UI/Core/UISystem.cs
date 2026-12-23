@@ -28,6 +28,7 @@ public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<As
 public sealed class UISystem : GameSystem
 {
     private readonly List<UIContext> _contexts = [];
+    private readonly List<(UIContext Context, bool Modal, int Order)> _updating = [], _drawing = []; // this frame's order, kept as lists to fill again
     private bool _worldHoldsPointer;
     private static readonly GameLog Log = GameLog.For<UISystem>();
     private readonly Dictionary<AssetRef, Task<Font>> _fonts = [];
@@ -130,9 +131,10 @@ public sealed class UISystem : GameSystem
         var pressed = view.WasMouseButtonPressed(MouseButton.Left);
         _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
         var blocked = _worldHoldsPointer;
-        // The last drawn first: of two contexts with one order, the one seen on top gets the click.
-        foreach (var context in _contexts.AsEnumerable().Reverse().Where(c => c.Visible).OrderByDescending(c => c.Modal).ThenByDescending(c => c.SortOrder).ToList())
+        SortForDrawing(_updating);
+        for (var i = _updating.Count - 1; i >= 0; i--) // the last drawn first: of two contexts with one order, the one seen on top gets the click
         {
+            var context = _updating[i].Context;
             context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
@@ -148,6 +150,7 @@ public sealed class UISystem : GameSystem
             }
         }
 
+        _updating.Clear(); // let disposed contexts go
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
     }
 
@@ -155,9 +158,37 @@ public sealed class UISystem : GameSystem
     public void Render(UIRenderer renderer, int framebufferWidth, int framebufferHeight)
     {
         ArgumentNullException.ThrowIfNull(renderer);
-        foreach (var context in _contexts.Where(c => c.Visible).OrderBy(c => c.Modal).ThenBy(c => c.SortOrder).ToList())
+        SortForDrawing(_drawing);
+        foreach (var (context, _, _) in _drawing)
         {
             renderer.Render(context, framebufferWidth, framebufferHeight);
+        }
+
+        _drawing.Clear();
+    }
+
+    /// <summary>
+    /// The visible contexts bottom to top: modal ones above the rest, then by <see cref="UIContext.SortOrder"/>, then as
+    /// they were created. A snapshot, as handlers may create and dispose contexts while it is walked.
+    /// </summary>
+    internal void SortForDrawing(List<(UIContext Context, bool Modal, int Order)> into)
+    {
+        into.Clear();
+        foreach (var context in _contexts)
+        {
+            if (!context.Visible)
+            {
+                continue;
+            }
+
+            var (modal, order) = (context.Modal, context.SortOrder);
+            var at = into.Count; // a handful of contexts, mostly in order already
+            while (at > 0 && (into[at - 1].Modal == modal ? into[at - 1].Order > order : into[at - 1].Modal))
+            {
+                at--;
+            }
+
+            into.Insert(at, (context, modal, order));
         }
     }
 

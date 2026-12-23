@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.UI.Widgets;
@@ -40,6 +40,40 @@ public sealed class LayoutAndHierarchyTests
 
     [Fact]
     public void Units_RejectGarbage() => Assert.Throws<FormatException>(() => UIUnit.Parse("wide"));
+
+    [Fact]
+    public void ASizeMeasuredOnAThreadWithoutAPass_IsNotTakenForOneOfAnotherThread()
+    {
+        var panel = new Panel();
+        var child = panel.AddChild(new Panel { Width = 50, Height = UIUnit.Percent(10) });
+        Vector2 Measure()
+        {
+            var last = Vector2.Zero;
+            Exception? failed = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    foreach (var width in (float[])[300f, 200f, 100f])
+                    {
+                        last = LayoutEngine.MeasureOuter(panel, width, 100f);
+                    }
+                }
+                catch (Exception e)
+                {
+                    failed = e;
+                }
+            });
+            thread.Start();
+            thread.Join();
+            Assert.Null(failed);
+            return last;
+        }
+
+        Assert.Equal(50f, Measure().X);
+        child.Width = 80;
+        Assert.Equal(80f, Measure().X);
+    }
 
     [Fact]
     public void Absolute_AnchorsPivotsPercentAndMinMax()
