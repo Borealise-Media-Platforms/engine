@@ -14,8 +14,8 @@ namespace Borealise.Engine.Galaxy.Transport;
 /// <summary>
 /// A client's datagrams over one WebSocket (ws or wss), one binary message per datagram, for platforms without UDP
 /// (browsers). The handshake, encryption and reliability above it are unchanged. Receiving and sending run as async
-/// loops, without threads of their own, so it works in single-threaded WebAssembly too; a socket that fails or closes
-/// stops delivering, and the connection times out as a lost UDP link would.
+/// loops, without threads of their own, so it works in single-threaded WebAssembly too. A socket that failed or closed
+/// says so (<see cref="IsClosed"/>), and the client gives the connection up at once.
 /// </summary>
 internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
 {
@@ -30,6 +30,7 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
     private readonly Stopwatch _clock;
     private Task _sending = Task.CompletedTask;
     private int _disposed;
+    private volatile bool _ended;
 
     /// <param name="remote">The endpoint received datagrams report, the one the client knows the server by.</param>
     public WebSocketClientTransport(Uri address, IPEndPoint remote, Stopwatch clock)
@@ -37,6 +38,8 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
         (_remote, _clock) = (remote, clock);
         _ = RunAsync(address);
     }
+
+    public bool IsClosed => _ended && _received.IsEmpty;
 
     public IPEndPoint Bind(IPEndPoint local) => local;
 
@@ -82,6 +85,10 @@ internal sealed class WebSocketClientTransport : ITransport, IDatagramSource
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
         {
             _outgoing.Writer.TryComplete();
+        }
+        finally
+        {
+            _ended = true;
         }
     }
 

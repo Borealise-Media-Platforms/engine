@@ -23,6 +23,9 @@ public interface ITransport : IDisposable
     /// <summary>Sends one datagram. Best effort: UDP gives no delivery guarantee.</summary>
     void Send(ReadOnlySpan<byte> data, IPEndPoint remote);
 
+    /// <summary>The link is gone for good and everything it brought was taken: nothing will arrive. Never for UDP, which has no link.</summary>
+    bool IsClosed => false;
+
     /// <summary>
     /// Blocks up to <paramref name="timeoutMilliseconds"/> until a datagram may be waiting; true when one may be. The
     /// default only sleeps and returns true, so a transport without a way to wait is polled once per call.

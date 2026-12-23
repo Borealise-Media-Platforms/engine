@@ -32,6 +32,7 @@ public sealed partial class GalaxyClient : IDisposable
 {
     private const int ConnectResendMilliseconds = 250;
     private const int ConnectTimeoutMilliseconds = 5000;
+    private const int LongestTickMilliseconds = 500; // of silence: a longer pause was the client's own
 
     private static readonly List<GalaxyClient> Live = [];
     private readonly ILogger _logger;
@@ -49,6 +50,8 @@ public sealed partial class GalaxyClient : IDisposable
     private Connection? _connection;
     private long _connectStartedMs;
     private long _lastConnectSendMs;
+    private long _lastTickMs;
+    private long _silentMs;
 
     public GalaxyClient(ILogger<GalaxyClient>? logger = null) => _logger = logger ?? NullLogger<GalaxyClient>.Instance;
 
@@ -149,6 +152,7 @@ public sealed partial class GalaxyClient : IDisposable
         State = GalaxyClientState.Connecting;
         _connectStartedMs = _clock.ElapsedMilliseconds;
         _lastConnectSendMs = _connectStartedMs - ConnectResendMilliseconds; // So the first Tick sends immediately.
+        (_lastTickMs, _silentMs) = (_connectStartedMs, 0);
     }
 
     private void BuildConnectRequest()
@@ -174,7 +178,9 @@ public sealed partial class GalaxyClient : IDisposable
         }
 
         long now = _clock.ElapsedMilliseconds;
-        PumpReceive();
+        var heard = PumpReceive();
+        _silentMs = heard ? 0 : _silentMs + Math.Min(now - _lastTickMs, LongestTickMilliseconds);
+        _lastTickMs = now;
 
         if (State == GalaxyClientState.Connecting)
         {
@@ -188,17 +194,22 @@ public sealed partial class GalaxyClient : IDisposable
                 _lastConnectSendMs = now;
             }
         }
-        else if (State == GalaxyClientState.Connected && _connection is not null && !_connection.Tick(now))
+        else if (State == GalaxyClientState.Connected && _connection is not null && (LinkGone || !_connection.Tick(now)))
         {
             End(DisconnectReason.Timeout);
         }
     }
 
-    /// <summary>Handles what arrived since the last tick, each at its arrival time (a pong's round trip ends when it arrived).</summary>
-    private void PumpReceive()
+    /// <summary>A WebSocket that closed, or went quiet: no use waiting out the timeout, which leaves room for long frames.</summary>
+    private bool LinkGone => _transport!.IsClosed || (_transport is WebSocketClientTransport && _silentMs >= GalaxyConstants.WebSocketSilenceMilliseconds);
+
+    /// <summary>Handles what arrived since the last tick, each at its arrival time (a pong's round trip ends when it arrived); true when anything did.</summary>
+    private bool PumpReceive()
     {
+        var heard = false;
         for (int i = 0; i < 256 && _receiver!.TryTake(out ReceivedDatagram datagram); i++)
         {
+            heard = true;
             try
             {
                 if (datagram.Length >= 1 && datagram.Remote.Equals(_server))
@@ -213,9 +224,11 @@ public sealed partial class GalaxyClient : IDisposable
 
             if (State == GalaxyClientState.Disconnected)
             {
-                return;
+                return heard;
             }
         }
+
+        return heard;
     }
 
     private void HandleDatagram(ReadOnlySpan<byte> datagram, long now)
