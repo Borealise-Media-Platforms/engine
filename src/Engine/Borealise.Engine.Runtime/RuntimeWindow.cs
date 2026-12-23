@@ -30,7 +30,11 @@ public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, As
 
     public int FramebufferHeight => window.FramebufferHeight;
 
-    public bool TouchScreen => window.Input.TouchScreen;
+    public bool TouchScreen
+    {
+        get => window.Input.TouchScreen;
+        set => window.Input.TouchScreen = window.Input.PointerIsTouch = value;
+    }
 
     public WindowMode Mode
     {

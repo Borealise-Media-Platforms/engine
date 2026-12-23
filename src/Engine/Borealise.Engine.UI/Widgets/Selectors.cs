@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -10,7 +10,7 @@ namespace Borealise.Engine.UI.Widgets;
 /// <summary>Picks a value between <see cref="Minimum"/> and <see cref="Maximum"/> by dragging, clicking the track, or arrow keys when focused.</summary>
 public class Slider : UIElement
 {
-    private float _value, _minimum, _maximum = 1f, _step, _level;
+    private float _value, _minimum, _maximum = 1f, _step, _level, _before;
 
     public Slider() => Focusable = true;
 
@@ -58,11 +58,21 @@ public class Slider : UIElement
     protected internal override void OnPointerDown(PointerEventArgs e)
     {
         base.OnPointerDown(e);
+        _before = Value;
         SetFromPointer(e.Position);
         e.Handled = true;
     }
 
     protected internal override bool TakesDrag => true;
+
+    /// <summary>A finger going up or down over a slider scrolls the page it is on.</summary>
+    protected internal override bool TakesDragAlong(bool sideways) => sideways;
+
+    protected internal override void OnPressLost(PointerEventArgs e)
+    {
+        base.OnPressLost(e);
+        Value = _before;
+    }
 
     protected internal override void OnPointerDrag(PointerEventArgs e) => SetFromPointer(e.Position);
 
@@ -137,7 +147,7 @@ public class ScrollView : UIElement
     private const float BarRoom = 10f; // the strip the content leaves free for the bar
 
     private float _offset, _target;
-    private bool _horizontal;
+    private bool _horizontal, _still, _hugs, _noBar;
     private bool _draggingBar;
     private float _dragStart, _dragOffset;
 
@@ -167,6 +177,48 @@ public class ScrollView : UIElement
             }
         }
     }
+
+    /// <summary>
+    /// Does not scroll: <see cref="Content"/> takes the whole view, or gives it its height, as in a plain column. A page
+    /// with a scrolling list under a fixed header becomes one long page, or back, by which of the two views is still.
+    /// Vertical views only.
+    /// </summary>
+    public bool Still
+    {
+        get => _still;
+        set
+        {
+            if (value != _still)
+            {
+                (_still, _offset, _target) = (value, 0f, 0f);
+                InvalidateLayout();
+            }
+        }
+    }
+
+    /// <summary>Wants its content's height instead of a fixed one, and scrolls (with room for the bar) only when it gets less. Vertical views only.</summary>
+    public bool HugsContent
+    {
+        get => _hugs;
+        set
+        {
+            _hugs = value;
+            InvalidateLayout();
+        }
+    }
+
+    /// <summary>Shows the scroll bar, and leaves it its strip. A row of tabs under a finger needs neither.</summary>
+    public bool ShowsBar
+    {
+        get => !_noBar;
+        set
+        {
+            _noBar = !value;
+            InvalidateLayout();
+        }
+    }
+
+    private float Strip => _noBar ? 0f : BarRoom;
 
     /// <summary>Pixels scrolled from the top (or the left), 0..<see cref="MaxOffset"/>.</summary>
     public float ScrollOffset
@@ -225,21 +277,52 @@ public class ScrollView : UIElement
 
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
+        if (_still && !_horizontal)
+        {
+            return LayoutEngine.MeasureOuter(Content, availableWidth, availableHeight);
+        }
+
+        if (_hugs && !_horizontal)
+        {
+            var natural = LayoutEngine.MeasureChildren(Content, availableWidth, float.PositiveInfinity); // not Content itself, which is as wide as it is let
+            return new(natural.X, Math.Min(availableHeight, natural.Y));
+        }
+
         if (!_horizontal)
         {
             return new(LayoutEngine.MeasureOuter(Content, availableWidth, float.PositiveInfinity).X, Math.Min(availableHeight, 200f));
         }
 
         var content = LayoutEngine.MeasureOuter(Content, float.PositiveInfinity, availableHeight);
-        return new(Math.Min(availableWidth, content.X), content.Y + BarRoom);
+        return new(Math.Min(availableWidth, content.X), content.Y + Strip);
     }
 
     protected internal override void ArrangeChildren()
     {
         var view = ContentBounds;
+        if (_still && !_horizontal)
+        {
+            (ContentWidth, ContentHeight) = (view.Width, view.Height);
+            ChildClip = PaintClip; // like a plain column: a button that grows under the pointer is not cut at the page's edge
+            LayoutEngine.Arrange(Content, view, ChildClip);
+            return;
+        }
+
         var size = _horizontal
-            ? LayoutEngine.Size(Content, float.PositiveInfinity, view.Height - BarRoom, false, true)
-            : LayoutEngine.Size(Content, view.Width - BarRoom, float.PositiveInfinity, true, false);
+            ? LayoutEngine.Size(Content, float.PositiveInfinity, view.Height - Strip, false, true)
+            : LayoutEngine.Size(Content, view.Width - (_hugs ? 0f : Strip), float.PositiveInfinity, true, false);
+        if (_hugs && !_horizontal)
+        {
+            if (size.Y > view.Height + 0.5f)
+            {
+                size = LayoutEngine.Size(Content, view.Width - Strip, float.PositiveInfinity, true, false);
+            }
+            else
+            {
+                ChildClip = PaintClip;
+            }
+        }
+
         (ContentWidth, ContentHeight) = (size.X, size.Y);
         _offset = Math.Clamp(_offset, 0f, MaxOffset);
         _target = Math.Clamp(_target, 0f, MaxOffset);
@@ -322,7 +405,7 @@ public class ScrollView : UIElement
     {
         var view = ContentBounds;
         var (length, content) = _horizontal ? (view.Width, ContentWidth) : (view.Height, ContentHeight);
-        if (MaxOffset <= 0f || content <= 0f)
+        if (MaxOffset <= (_hugs ? 0.5f : 0f) || content <= 0f || _noBar)
         {
             return null;
         }
@@ -437,7 +520,7 @@ public class Dropdown : UIElement
         for (var i = 0; i < Options.Count; i++)
         {
             var index = i;
-            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100) });
+            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100), MinHeight = context.TouchTarget });
             item.PointerClicked += (_, _) =>
             {
                 SelectedIndex = index;

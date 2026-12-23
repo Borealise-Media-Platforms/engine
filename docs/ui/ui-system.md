@@ -115,7 +115,13 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Selection: `Slider`, `ScrollView` (wheel, drag, scrollbar; vertical, or sideways with `Horizontal` /
     `V.HorizontalScroll`), `Dropdown` (an image before each option with `OptionImages`, or `V.Dropdown(selected, [(text, image)])`: flags, logos). The wheel glides: each notch moves
     `TargetOffset` and the view eases toward it (`Smoothing` per second, 0 or `Design.ReducedMotion` jumps);
-    `ScrollOffset` and the bar move at once.
+    `ScrollOffset` and the bar move at once. `Still` lays the content out as a plain column: with a header and a list
+    in a still outer view the list scrolls, and swapping which of the two is still makes it one long page (a phone).
+    `HugsContent` asks for the content's height and scrolls only with less; `ShowsBar` off leaves no strip for the bar.
+  - Touch: a swipe belongs to the views under the finger when it went down, also after a refresh replaced the rows; up
+    and down over a `Slider` scrolls and leaves its value. `UIContext.TouchTarget` is the least size of every focusable
+    element (0: as laid out).
+  - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default).
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.
 - **Styling.**
   - Precedence: an element's own `Style`, then `StateStyles` (hover, pressed, focused, disabled, checked), then the context's `UITheme`.
