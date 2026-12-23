@@ -26,7 +26,7 @@ public sealed partial class GalaxyServer : IDisposable
     // cookies, per-IP limits — is future work; see docs/architecture/networking.md.)
     private const int MaxHandshakesPerSecond = 256;
 
-    private sealed record Peer(Connection Connection, byte[] AcceptDatagram, IPAddress? Counted);
+    private sealed record Peer(Connection Connection, byte[] AcceptDatagram, IPAddress? Counted, bool OverWebSocket);
 
     private readonly ILogger _logger;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -146,7 +146,8 @@ public sealed partial class GalaxyServer : IDisposable
         _scratchIds.Clear();
         foreach ((uint id, Peer peer) in _peers)
         {
-            if (!peer.Connection.Tick(now))
+            // a socket that closed says at once what silence says after half a minute: a closed browser tab, a lost goodbye
+            if (!peer.Connection.Tick(now) || (peer.OverWebSocket && !HasSocket(peer.Connection.Remote)))
             {
                 _scratchIds.Add(id);
             }
@@ -266,6 +267,13 @@ public sealed partial class GalaxyServer : IDisposable
         AcceptConnection(remote, clientPublicKey, now, counted);
     }
 
+    private bool HasSocket(IPEndPoint remote) => _transport switch
+    {
+        WebSocketServerTransport sockets => sockets.Owns(remote),
+        UdpWebSocketTransport mixed => mixed.Owns(remote),
+        _ => true,
+    };
+
     /// <summary>The address a new connection counts for; null for one that came through a proxy that names nobody.</summary>
     private IPAddress? CountedAddress(IPEndPoint remote) => _transport switch
     {
@@ -316,7 +324,7 @@ public sealed partial class GalaxyServer : IDisposable
         bool overWebSocket = _transport is WebSocketServerTransport || (_transport is UdpWebSocketTransport mixed && mixed.Owns(remote));
         var connection = new Connection(connectionId, remote, _transport!, crypto, now, _logger,
             overWebSocket ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds);
-        _peers[connectionId] = new Peer(connection, accept, counted);
+        _peers[connectionId] = new Peer(connection, accept, counted, overWebSocket);
         _byEndpoint[remote] = connectionId;
         if (counted is not null)
         {

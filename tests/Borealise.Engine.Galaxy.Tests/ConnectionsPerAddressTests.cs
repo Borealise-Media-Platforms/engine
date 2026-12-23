@@ -60,6 +60,22 @@ public sealed class ConnectionsPerAddressTests
         }
     }
 
+    [Fact]
+    public void ABrowserThatClosesItsTab_IsGoneAtOnce()
+    {
+        var port = FreeTcpPort();
+        using var server = new GalaxyServer();
+        server.Start(0, maxClients: 16, transport: new UdpWebSocketTransport(port));
+        var ended = new List<DisconnectReason>();
+        server.ClientDisconnected += (_, reason) => ended.Add(reason);
+        using var client = new GalaxyClient();
+        Assert.True(client.Connect(new Uri($"ws://127.0.0.1:{port}/")));
+        Pump(server, [client], () => client.State == GalaxyClientState.Connected);
+        client.Dispose(); // no goodbye
+        Pump(server, [], () => ended.Count > 0); // well under the 30 s of silence it may have
+        Assert.Equal([DisconnectReason.Timeout], ended); // lost, not left: a game may hold its place
+    }
+
     private static IPAddress V6(string address) => IPAddress.Parse(address) is { AddressFamily: AddressFamily.InterNetwork } v4 ? v4.MapToIPv6() : IPAddress.Parse(address);
 
     /// <summary>A proxy in front of <paramref name="target"/> that says the client is the address in the path.</summary>
