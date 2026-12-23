@@ -257,7 +257,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
   | 1 | GPU resources leaked |
   | 2 | Content missing, damaged or not decryptable |
   | 3 | The game's C# code failed to load |
-  | 4 | No window or no graphics device (no display, no usable driver); the log says which |
+  | 4 | No window or no graphics device (no display, no usable driver); the log says which. On Windows a window that cannot open is a crash instead: the crash window shows the reason |
 
 - The log goes to the console (Debug builds) and to `Logs/game.log`. If that folder is not writable (a game installed in `/opt`), the file is `<local application data>/<Game>/Logs/game.log` instead, and a warning says so.
 

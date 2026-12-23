@@ -152,7 +152,7 @@ public static partial class GameApplication
         {
             window = createWindow?.Invoke(options) ?? new GameWindow(options);
         }
-        catch (WindowCreationException ex)
+        catch (WindowCreationException ex) when (!OperatingSystem.IsWindows()) // there the crash window shows the reason
         {
             LogGraphicsFailed(logger, ex.Message);
             return 4;
@@ -201,7 +201,7 @@ public static partial class GameApplication
             LogLoadFailed(logger, ex);
             return 2;
         }
-        catch (Exception ex) when (ex is Graphics.GraphicsInitializationException or WindowCreationException)
+        catch (Exception ex) when (ex is Graphics.GraphicsInitializationException || (ex is WindowCreationException && !OperatingSystem.IsWindows()))
         {
             LogGraphicsFailed(logger, ex.Message);
             return 4;

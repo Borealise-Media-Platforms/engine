@@ -138,7 +138,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
     /// <summary>
     /// Creates the window's Vulkan surface and names the instance extensions it needs. Available from
-    /// <see cref="IGameLoop.Load"/>; null when GLFW finds no Vulkan loader (the graphics device reports that).
+    /// <see cref="IGameLoop.Load"/>; null for an OpenGL window.
     /// </summary>
     public IVkSurface? VulkanSurface => _window.VkSurface;
 
@@ -186,6 +186,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         _window.Close();
     }
 
+    /// <exception cref="WindowCreationException">The graphics driver has no OpenGL 3.3, or there is no Vulkan loader.</exception>
     public void Run(IGameLoop game)
     {
         ArgumentNullException.ThrowIfNull(game);
