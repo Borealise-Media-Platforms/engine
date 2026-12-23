@@ -104,6 +104,7 @@ internal sealed class UIInputRouter(UIContext context)
         if (!input.IsMouseButtonDown(MouseButton.Left))
         {
             _swipeable.Clear();
+            _swiped = null; // or it would go along with a swipe in a layer above
         }
         else if (input.PointerIsTouch && !input.WasMouseButtonPressed(MouseButton.Left))
         {
@@ -254,7 +255,7 @@ internal sealed class UIInputRouter(UIContext context)
 
         switch (key)
         {
-            case Key.Tab when !repeat:
+            case Key.Tab when !repeat && context.MovesFocusOnTab:
                 MoveFocus(shift ? -1 : 1);
                 break;
             case Key.Enter or Key.Space when context.Focused is { } target && !repeat:
@@ -269,11 +270,15 @@ internal sealed class UIInputRouter(UIContext context)
         }
     }
 
+    public bool HasFocusable => FocusableElements().Any();
+
+    private IEnumerable<UIElement> FocusableElements() => context.Overlay.Descendants().Concat(context.Root.Descendants())
+        .Where(e => e.Focusable && e.IsEnabledInHierarchy && e.IsInteractiveInHierarchy && UIContext.IsShown(e))
+        .Where(e => context.FocusScope is not { } scope || UIContext.IsSelfOrAncestor(scope, e));
+
     private void MoveFocus(int direction)
     {
-        var order = context.Overlay.Descendants().Concat(context.Root.Descendants())
-            .Where(e => e.Focusable && e.IsEnabledInHierarchy && e.IsInteractiveInHierarchy && UIContext.IsShown(e))
-            .Where(e => context.FocusScope is not { } scope || UIContext.IsSelfOrAncestor(scope, e))
+        var order = FocusableElements()
             .Select((e, i) => (Element: e, Index: i))
             .OrderBy(p => p.Element.TabIndex).ThenBy(p => p.Index)
             .Select(p => p.Element).ToList();

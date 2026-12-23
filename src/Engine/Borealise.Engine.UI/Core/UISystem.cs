@@ -30,6 +30,8 @@ public sealed class UISystem : GameSystem
     private readonly List<UIContext> _contexts = [];
     private readonly List<(UIContext Context, bool Modal, int Order)> _updating = [], _drawing = []; // this frame's order, kept as lists to fill again
     private bool _worldHoldsPointer;
+    private Vector2 _windowSize = Vector2.One; // the last with an area
+    private float _framebufferScale = 1f;
     private static readonly GameLog Log = GameLog.For<UISystem>();
     private readonly Dictionary<AssetRef, Task<Font>> _fonts = [];
     private readonly List<Task<Font>> _adoptedFonts = [];
@@ -142,14 +144,23 @@ public sealed class UISystem : GameSystem
     {
         ArgumentNullException.ThrowIfNull(input);
         CompleteLoads();
+        if (windowSize.X > 0f && windowSize.Y > 0f)
+        {
+            (_windowSize, _framebufferScale) = (windowSize, framebufferScale);
+        }
+
+        // A minimized window has no area on Windows: laid out for that, menus would turn into a phone's and lose their place.
+        (windowSize, framebufferScale) = (_windowSize, _framebufferScale);
         var view = input.ForUI;
         var pressed = view.WasMouseButtonPressed(MouseButton.Left);
         _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
         var blocked = _worldHoldsPointer;
         SortForDrawing(_updating);
+        var tabOwner = view.WasKeyPressed(Key.Tab) ? TabOwner() : null;
         for (var i = _updating.Count - 1; i >= 0; i--) // the last drawn first: of two contexts with one order, the one seen on top gets the click
         {
             var context = _updating[i].Context;
+            context.MovesFocusOnTab = tabOwner is null || tabOwner == context;
             context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
@@ -167,6 +178,28 @@ public sealed class UISystem : GameSystem
 
         _updating.Clear(); // let disposed contexts go
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
+    }
+
+    /// <summary>
+    /// The one context Tab moves the focus in: the modal one, else where the focus is, else the topmost that can take it.
+    /// With one focus for all of them, each moving its own would leave it in the layer handled last.
+    /// </summary>
+    private UIContext? TabOwner()
+    {
+        UIContext? focused = null, first = null;
+        for (var i = _updating.Count - 1; i >= 0; i--)
+        {
+            var (context, modal, _) = _updating[i];
+            if (modal)
+            {
+                return context;
+            }
+
+            focused ??= context.Focused is not null ? context : null;
+            first ??= focused is null && context.HasFocusable ? context : null;
+        }
+
+        return focused ?? first;
     }
 
     /// <summary>Draws all visible contexts, bottom to top, into the current target.</summary>
