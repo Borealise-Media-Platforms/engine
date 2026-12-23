@@ -40,13 +40,13 @@ internal static class HostLayout
         // loaded is reused by name, so loading the game's native libraries up front covers every loader.
         if (Directory.Exists(NativeDirectory))
         {
-            foreach (var library in Directory.EnumerateFiles(NativeDirectory, OperatingSystem.IsWindows() ? "*.dll" : "*.so*"))
+            foreach (var library in Directory.EnumerateFiles(NativeDirectory, OperatingSystem.IsWindows() ? "*.dll" : "*.so*").Where(IsLibrary))
             {
                 try
                 {
                     NativeLibrary.Load(library);
                 }
-                catch (DllNotFoundException ex)
+                catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
                 {
                     // Not every machine has what each of them needs (Discord's wants libatomic and PulseAudio), and the
                     // game may well do without: whatever uses it says so. The log is not open yet, so it is kept.
@@ -55,6 +55,10 @@ internal static class HostLayout
             }
         }
     }
+
+    // libglfw.so.3 is one, libglfw.so.3.old is what an update moved aside: loaded too, it could be the one that gets used.
+    private static bool IsLibrary(string file) =>
+        OperatingSystem.IsWindows() || file[(file.LastIndexOf(".so", StringComparison.Ordinal) + 3)..].All(c => c == '.' || char.IsAsciiDigit(c));
 
     // On Linux the message is a paragraph about strace and LD_DEBUG, with the missing library on its last line.
     private static string Reason(string message) => message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[^1];
