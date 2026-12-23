@@ -222,7 +222,7 @@ public static class LayoutEngine
     internal static Vector2 Size(UIElement element, float parentWidth, float parentHeight, bool stretchWidth, bool stretchHeight)
     {
         var key = new Vector2(stretchWidth ? -parentWidth - 1f : parentWidth, stretchHeight ? -parentHeight - 1f : parentHeight);
-        var pass = _pass;
+        var pass = _pass != 0 ? _pass : _pass = Interlocked.Increment(ref _passes); // measured before this thread ran any pass
         ref var measured = ref element.Measured;
         if (measured.Pass == pass)
         {
