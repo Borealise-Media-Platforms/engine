@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Modules;
@@ -204,6 +204,12 @@ public sealed class BuildProfile
     /// load framework assemblies by name at run time.
     /// </summary>
     public bool PruneFramework { get; set; } = true;
+
+    /// <summary>
+    /// Release builds for a desktop ship native code with the IL (default): the game starts much faster on a slow
+    /// computer, for about a fifth more on the disk. Ahead-of-time builds are native anyway.
+    /// </summary>
+    public bool ReadyToRun { get; set; } = true;
 
     /// <summary>See <see cref="ScriptingBackends"/>.</summary>
     public string ScriptingBackend { get; set; } = "jit";
