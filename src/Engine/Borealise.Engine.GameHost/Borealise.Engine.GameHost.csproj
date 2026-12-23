@@ -11,6 +11,7 @@
   <PropertyGroup>
     <!-- No XML docs: this host is published renamed to the game, so a GameHost.xml would not match the output name. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Exported games ship no documentation: keep the referenced engine assemblies' .xml out of the output
          (default copies .pdb and .xml next to each reference; an .xml in Dependencies/Managed fails an AOT build). -->
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
