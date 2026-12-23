@@ -257,8 +257,9 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
   | 1 | GPU resources leaked |
   | 2 | Content missing, damaged or not decryptable |
   | 3 | The game's C# code failed to load |
+  | 4 | No window or no graphics device (no display, no usable driver); the log says which |
 
-- The log goes to the console (Debug builds) and to `Logs/game.log`. If that folder is not writable, a warning is printed and there is no log file.
+- The log goes to the console (Debug builds) and to `Logs/game.log`. If that folder is not writable (a game installed in `/opt`), the file is `<local application data>/<Game>/Logs/game.log` instead, and a warning says so.
 
 ### Platform requirements
 
@@ -351,10 +352,23 @@ needed, and the first export restores the engine's third-party packages from nug
 `--target linux-x64` (or `"target": "linux-x64"` in a profile) builds a Linux game from Windows or Linux. The layout is
 the same as on Windows: the executable (the game's name, no extension) with its private .NET runtime in
 `Dependencies/Runtime`, and the native libraries as `lib*.so` in `Dependencies/Native` (`libglfw.so.3`,
-`libopenal.so`, `libvma.so`, `libcimgui.so` with dev tools), from the same NuGet packages. The player needs a Vulkan
-1.4 driver and X11 (or XWayland).
+`libopenal.so`, `libvma.so`, `libcimgui.so` with dev tools), from the same NuGet packages.
 
-- No crash handler: its report window is Win32. A crash is written to the console.
+What the player's system needs:
+
+| Needed | For |
+|---|---|
+| glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35) | GLFW, OpenAL Soft and VMA. An older system gets exit code 4 and the reason in the log |
+| X11 or Wayland, with libX11, libXcursor, libXi, libXinerama, libXrandr on X11 | The window. GLFW takes Wayland when the session has it. Every desktop has these |
+| A driver with Vulkan 1.3, or OpenGL 3.3 (the 2D fallback) | Drawing. With neither, exit code 4 |
+| OpenSSL (`libssl.so.3` or `1.1`) | Package signatures and HTTPS |
+| `libatomic.so.1`, `libpulse.so.0`, `libasound.so.2`, optional | The Discord SDK, in games that use it. Fedora and Debian often have no libatomic: the game then runs without Discord |
+| `libicu`, optional | Culture formats and sorting. Without it the game runs with invariant ones |
+
+- A native library that does not load never stops the start: the log names it and what it was missing.
+- Saves go where .NET puts local application data: `$XDG_DATA_HOME`, or `~/.local/share` (created when missing).
+- The zip must keep the executable bit: pack it on Linux (the build server does), not on Windows.
+- No crash handler: its report window is Win32. A crash is written to the console and to `game.log`.
 - The browser module is Windows only (`BRLB126`).
 - Ahead-of-time scripts (`"scriptingBackend": "aot"`) build only on Linux: NativeAOT compiles for the system it runs on (`BRLB127`).
 - `--test-run` is skipped when building for another system (`BRLB521`).
