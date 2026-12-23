@@ -266,8 +266,15 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
     private void Terminate(PosixSignalContext signal)
     {
-        signal.Cancel = !_terminated; // a second one ends a game that does not get to its next frame
+        if (_terminated)
+        {
+            return; // a second one ends the process at once
+        }
+
         _terminated = true;
+
+        // A loop stuck in a frame (VSync with its window hidden on Wayland) never gets to it: then the signal ends the process.
+        signal.Cancel = SpinWait.SpinUntil(() => Volatile.Read(ref _closeFromCode), TimeSpan.FromSeconds(3));
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>
