@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
 using Silk.NET.Input;
@@ -86,6 +87,8 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private SilkInputBridge? _input;
     private bool _running;
     private bool _closeFromCode;
+    private bool _focused = true;
+    private volatile bool _terminated;
 
     public GameWindow(GameWindowOptions options)
     {
@@ -187,6 +190,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         _input = new SilkInputBridge(_window.CreateInput(), Input);
         _window.FocusChanged += focused =>
         {
+            _focused = focused;
             if (!focused)
             {
                 Input.ReleaseAll();
@@ -205,6 +209,13 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         {
             var stopwatch = Stopwatch.StartNew();
             var frames = new GameFrames(this, game);
+            using var sleep = new PreciseSleep();
+            var pacer = new FramePacer(() => stopwatch.Elapsed.TotalSeconds, sleep.Sleep);
+            var hidden = false;
+
+            // A logout or `kill` ends the game as closing its window does: it saves and tells its server it left.
+            using var terminate = OperatingSystem.IsLinux() ? PosixSignalRegistration.Create(PosixSignal.SIGTERM, Terminate) : null;
+            using var interrupt = OperatingSystem.IsLinux() ? PosixSignalRegistration.Create(PosixSignal.SIGINT, Terminate) : null;
             if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
             {
                 // Dragging or resizing the window holds DoEvents in Windows' modal loop: frames go on from inside it.
@@ -217,9 +228,16 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
             while (!_window.IsClosing)
             {
+                pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate)); // before the events, so the frame acts on fresh input
                 Input.BeginFrame();
                 _window.DoEvents();
                 WindowsMoveLoop.ThrowIfFailed();
+                ReadDisplayRate();
+                if (_terminated)
+                {
+                    Close();
+                }
+
                 if (_window.IsClosing && !_closeFromCode && CloseRequested is { } ask && !ask())
                 {
                     _window.IsClosing = false;
@@ -230,11 +248,8 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                     break;
                 }
 
-                if (!frames.Run(stopwatch.Elapsed.TotalSeconds))
-                {
-                    // Minimized: nothing to present, avoid spinning a core.
-                    Thread.Sleep(16);
-                }
+                // X11 leaves a minimized window its size, so the framebuffer alone does not tell.
+                hidden = !frames.Run(stopwatch.Elapsed.TotalSeconds, visible: _window.WindowState != WindowState.Minimized);
             }
         }
         finally
@@ -247,6 +262,19 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             game.Unload();
             _running = false;
         }
+    }
+
+    private void Terminate(PosixSignalContext signal)
+    {
+        if (_terminated)
+        {
+            return; // a second one ends the process at once
+        }
+
+        _terminated = true;
+
+        // A loop stuck in a frame (VSync with its window hidden on Wayland) never gets to it: then the signal ends the process.
+        signal.Cancel = SpinWait.SpinUntil(() => Volatile.Read(ref _closeFromCode), TimeSpan.FromSeconds(3));
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>

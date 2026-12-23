@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 
@@ -24,7 +24,25 @@ public interface IApplicationWindow
 
     WindowMode Mode { get; set; }
 
+    /// <summary>
+    /// Frames wait for the display. On Linux with Wayland the system then stops the whole game loop while the window is
+    /// covered or on another workspace: a game with <see cref="Application.RunInBackground"/> limits its frames with
+    /// <see cref="FrameRateLimit"/> instead.
+    /// </summary>
     bool VSync { get; set; }
+
+    /// <summary>
+    /// Most frames a second on a desktop: a number, <see cref="FrameRate.Display"/> for the monitor's own rate, or
+    /// <see cref="FrameRate.Unlimited"/> (the default). The loop sleeps between frames. Does nothing on Android and in a
+    /// browser, where the display paces the frames.
+    /// </summary>
+    int FrameRateLimit { get; set; }
+
+    /// <summary>
+    /// Most frames a second on a desktop while another window has the focus; 0 (the default) to change nothing then. A
+    /// minimized window draws nothing whatever the limits, and updates 30 times a second.
+    /// </summary>
+    int UnfocusedFrameRateLimit { get; set; }
 
     bool Resizable { get; set; }
 

@@ -101,7 +101,7 @@ It records the decisions and is kept up to date as the phases land.
 | Relaxed GLSL rules differ subtly from GL (e.g. uniform arrays, `sampler2D` other than binding 0) | Reflection rejects unsupported uniform types with a `ShaderCompilationException` instead of drawing wrongly |
 | Swapchain behaviour on hidden windows (tests) | GPU tests use the headless device; window tests only check presentation |
 | Native size of exported games grows (`shaderc_shared.dll` 7 MB, `vma.dll`) | Resolved: shaders are precompiled at export time and games no longer ship shaderc ([rendering](rendering.md)) |
-| Driver differences in present modes and formats | Chosen from what the surface reports; FIFO (always available) when VSync is on |
+| Driver differences in present modes and formats | Chosen from what the surface reports; FIFO (always available) when VSync is on, else IMMEDIATE (on Linux MAILBOX without it) |
 
 ## Diagnostics (Phase 5)
 

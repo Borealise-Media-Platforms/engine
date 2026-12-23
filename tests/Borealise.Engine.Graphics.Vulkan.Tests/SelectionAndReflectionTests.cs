@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Graphics.Vulkan.Device;
@@ -68,6 +68,9 @@ public class SelectionAndReflectionTests
         Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.MailboxKhr], vsync: false));
         Assert.Equal(PresentModeKHR.ImmediateKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.ImmediateKhr], vsync: false));
         Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr], vsync: false));
+        Assert.Equal(PresentModeKHR.ImmediateKhr, VulkanSwapchain.ChoosePresentMode(all, vsync: false, mailbox: true));
+        Assert.Equal(PresentModeKHR.MailboxKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.MailboxKhr], vsync: false, mailbox: true));
+        Assert.Equal(PresentModeKHR.FifoKhr, VulkanSwapchain.ChoosePresentMode([PresentModeKHR.FifoKhr, PresentModeKHR.MailboxKhr], vsync: true, mailbox: true));
     }
 
     [Fact]
