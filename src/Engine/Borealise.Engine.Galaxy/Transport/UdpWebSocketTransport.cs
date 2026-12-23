@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using System.Net;
@@ -38,6 +38,13 @@ public sealed class UdpWebSocketTransport(int webSocketPort) : ITransport
 
     /// <summary>True when <paramref name="remote"/> is connected over WebSocket rather than UDP.</summary>
     public bool Owns(IPEndPoint remote) => _webSockets.Owns(remote);
+
+    /// <summary>The address a client is counted for (<see cref="WebSocketServerTransport.ClientOf"/>); a UDP one's own.</summary>
+    public IPAddress? ClientOf(IPEndPoint remote)
+    {
+        ArgumentNullException.ThrowIfNull(remote);
+        return _webSockets.Owns(remote) ? _webSockets.ClientOf(remote) : remote.Address;
+    }
 
     public void Send(ReadOnlySpan<byte> data, IPEndPoint remote)
     {

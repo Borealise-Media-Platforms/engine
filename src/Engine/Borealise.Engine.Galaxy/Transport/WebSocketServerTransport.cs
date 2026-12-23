@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -27,7 +27,7 @@ public sealed class WebSocketServerTransport : ITransport
     private static readonly TimeSpan UpgradeTimeout = TimeSpan.FromSeconds(10);
 
     private readonly ConcurrentQueue<(byte[] Buffer, int Length, IPEndPoint Remote)> _received = new();
-    private readonly ConcurrentDictionary<IPEndPoint, Channel<byte[]>> _peers = new();
+    private readonly ConcurrentDictionary<IPEndPoint, (Channel<byte[]> Outgoing, IPAddress? Client)> _peers = new();
     private readonly AutoResetEvent _arrived = new(false);
     private readonly CancellationTokenSource _stop = new();
     private TcpListener? _listener;
@@ -47,6 +47,13 @@ public sealed class WebSocketServerTransport : ITransport
 
     /// <summary>True for an endpoint this transport has a connection for.</summary>
     public bool Owns(IPEndPoint remote) => _peers.ContainsKey(remote);
+
+    /// <summary>
+    /// Whose connection it is: the peer's own address or, when it is a proxy on this machine or network, the client the
+    /// proxy names in <c>X-Forwarded-For</c>; null when it names none. Every browser player comes through one proxy, and
+    /// counted by its address they would share one address's few connections.
+    /// </summary>
+    public IPAddress? ClientOf(IPEndPoint remote) => _peers.TryGetValue(remote, out var peer) ? peer.Client : null;
 
     public bool TryReceive(Span<byte> buffer, out int length, out IPEndPoint remote)
     {
@@ -76,9 +83,9 @@ public sealed class WebSocketServerTransport : ITransport
     public void Send(ReadOnlySpan<byte> data, IPEndPoint remote)
     {
         ArgumentNullException.ThrowIfNull(remote);
-        if (_peers.TryGetValue(remote, out var outgoing))
+        if (_peers.TryGetValue(remote, out var peer))
         {
-            outgoing.Writer.TryWrite(data.ToArray());
+            peer.Outgoing.Writer.TryWrite(data.ToArray());
         }
     }
 
@@ -117,14 +124,14 @@ public sealed class WebSocketServerTransport : ITransport
             {
                 using var upgrade = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 upgrade.CancelAfter(UpgradeTimeout);
-                if (_peers.Count >= MaxPeers || !await UpgradeAsync(stream, upgrade.Token).ConfigureAwait(false))
+                if (_peers.Count >= MaxPeers || await UpgradeAsync(stream, upgrade.Token).ConfigureAwait(false) is not { } forwarded)
                 {
                     return;
                 }
 
                 using var socket = WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.FromSeconds(20) });
                 var outgoing = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(PeerQueue) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
-                if (!_peers.TryAdd(remote, outgoing))
+                if (!_peers.TryAdd(remote, (outgoing, ForwardedClient.Of(remote.Address, forwarded))))
                 {
                     return;
                 }
@@ -148,9 +155,9 @@ public sealed class WebSocketServerTransport : ITransport
         }
     }
 
-    /// <summary>Reads the HTTP upgrade request and answers it (RFC 6455); anything else gets a 400.</summary>
+    /// <summary>Reads the HTTP upgrade request and answers it (RFC 6455); its X-Forwarded-For, empty without one. Anything else gets a 400 and null.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5350", Justification = "RFC 6455 fixes SHA-1 for the handshake's accept key; it protects nothing.")]
-    private static async Task<bool> UpgradeAsync(NetworkStream stream, CancellationToken cancellation)
+    private static async Task<string?> UpgradeAsync(NetworkStream stream, CancellationToken cancellation)
     {
         var request = new byte[MaxRequestBytes];
         var length = 0;
@@ -159,13 +166,13 @@ public sealed class WebSocketServerTransport : ITransport
         {
             if (length == request.Length)
             {
-                return false;
+                return null;
             }
 
             var read = await stream.ReadAsync(request.AsMemory(length), cancellation).ConfigureAwait(false);
             if (read == 0)
             {
-                return false;
+                return null;
             }
 
             length += read;
@@ -173,10 +180,11 @@ public sealed class WebSocketServerTransport : ITransport
 
         if (end + 4 != length)
         {
-            return false;
+            return null;
         }
 
         string? key = null;
+        var forwarded = "";
         var upgrade = false;
         var lines = Encoding.ASCII.GetString(request, 0, end).Split("\r\n");
         foreach (var line in lines.Skip(1))
@@ -193,6 +201,10 @@ public sealed class WebSocketServerTransport : ITransport
             {
                 key = value;
             }
+            else if (name.Equals("X-Forwarded-For", StringComparison.OrdinalIgnoreCase))
+            {
+                forwarded = forwarded.Length == 0 ? value : $"{forwarded},{value}";
+            }
             else if (name.Equals("Upgrade", StringComparison.OrdinalIgnoreCase))
             {
                 upgrade = value.Equals("websocket", StringComparison.OrdinalIgnoreCase);
@@ -202,13 +214,13 @@ public sealed class WebSocketServerTransport : ITransport
         if (!lines[0].StartsWith("GET ", StringComparison.Ordinal) || !upgrade || key is not { Length: > 0 and <= 64 })
         {
             await stream.WriteAsync("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), cancellation).ConfigureAwait(false);
-            return false;
+            return null;
         }
 
         var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
         var response = $"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(response), cancellation).ConfigureAwait(false);
-        return true;
+        return forwarded;
     }
 
     private async Task ReceiveLoopAsync(WebSocket socket, IPEndPoint remote)
@@ -255,7 +267,7 @@ public sealed class WebSocketServerTransport : ITransport
         _listener = null;
         foreach (var peer in _peers.Values)
         {
-            peer.Writer.TryComplete();
+            peer.Outgoing.Writer.TryComplete();
         }
 
         while (_received.TryDequeue(out var datagram))
