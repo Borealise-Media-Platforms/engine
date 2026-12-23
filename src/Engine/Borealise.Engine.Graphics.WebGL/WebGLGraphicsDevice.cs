@@ -92,7 +92,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         var texture = new WebGLTexture(this, ++_nextId, width, height, sampler, debugName);
         _stream.Op(WebGLOp.CreateTexture);
         _stream.Ints(texture.Id, width, height, (int)sampler.Filter, (int)sampler.Wrap, sampler.GenerateMipmaps ? 1 : 0);
-        _stream.Data(rgba[..(width * height * 4)]);
+        Upload(rgba[..(width * height * 4)]);
         Resources.Statistics.RecordTextureUpload((long)width * height * 4);
         return texture;
     }
@@ -116,7 +116,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
 
         _stream.Op(WebGLOp.UpdateTexture);
         _stream.Ints(own.Id, x, y, width, height);
-        _stream.Data(rgba[..(width * height * 4)]);
+        Upload(rgba[..(width * height * 4)]);
         Resources.Statistics.RecordTextureUpload((long)width * height * 4);
     }
 
@@ -129,7 +129,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         texture.SetResident(width, height);
         _stream.Op(WebGLOp.CreateTexture);
         _stream.Ints(texture.Id, width, height, (int)sampler.Filter, (int)sampler.Wrap, sampler.GenerateMipmaps ? 1 : 0);
-        _stream.Data(rgba[..(width * height * 4)]);
+        Upload(rgba[..(width * height * 4)]);
         return texture;
     }
 
@@ -140,7 +140,7 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         own.SetResident(width, height);
         _stream.Op(WebGLOp.ReplaceTexture);
         _stream.Ints(own.Id, width, height);
-        _stream.Data(rgba[..(width * height * 4)]);
+        Upload(rgba[..(width * height * 4)]);
         Resources.Statistics.RecordTextureUpload((long)width * height * 4);
     }
 
@@ -194,6 +194,19 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         var buffer = new WebGLIndexBuffer(this, ++_nextId, capacity, debugName, isDynamic: true, IndexFormat.UInt16);
         CreateBuffer(buffer.Id, index: true, dynamic: true, capacity * 2, []);
         return buffer;
+    }
+
+    /// <summary>
+    /// Records an upload and, once a burst of them fills the stream, runs what is recorded: loading a scene then needs
+    /// memory for a few textures at a time, not for all of them at once.
+    /// </summary>
+    private void Upload(ReadOnlySpan<byte> pixels)
+    {
+        _stream.Data(pixels);
+        if (_stream.Count > WebGLStream.KeptWords)
+        {
+            Flush();
+        }
     }
 
     internal void BufferData(int id, bool index, ReadOnlySpan<byte> data)

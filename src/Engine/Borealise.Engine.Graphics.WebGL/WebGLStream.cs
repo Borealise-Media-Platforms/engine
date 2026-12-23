@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 
@@ -62,13 +62,28 @@ internal enum WebGLOp
 /// </summary>
 internal sealed class WebGLStream
 {
-    private int[] _words = new int[16 * 1024];
+    private const int StartWords = 16 * 1024;
+
+    /// <summary>What a busy frame needs (1 MB); more than that was a burst of uploads.</summary>
+    internal const int KeptWords = 256 * 1024;
+
+    private int[] _words = new int[StartWords];
 
     public int Count { get; private set; }
 
     public Span<byte> Bytes => MemoryMarshal.AsBytes(_words.AsSpan(0, Count));
 
-    public void Clear() => Count = 0;
+    internal int Capacity => _words.Length;
+
+    /// <summary>Starts over. An array grown by a burst of textures is let go: it would stay as large for the rest of the game.</summary>
+    public void Clear()
+    {
+        Count = 0;
+        if (_words.Length > KeptWords)
+        {
+            _words = new int[StartWords];
+        }
+    }
 
     public void Op(WebGLOp op) => Int((int)op);
 
@@ -105,7 +120,7 @@ internal sealed class WebGLStream
     {
         if (Count + words > _words.Length)
         {
-            Array.Resize(ref _words, Math.Max(_words.Length * 2, Count + words));
+            Array.Resize(ref _words, Math.Max(Math.Min(_words.Length * 2, KeptWords), Count + words)); // doubling a burst would only double the garbage
         }
     }
 }
