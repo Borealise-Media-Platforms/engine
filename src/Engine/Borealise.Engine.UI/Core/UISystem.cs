@@ -87,6 +87,21 @@ public sealed class UISystem : GameSystem
         return context;
     }
 
+    /// <summary>
+    /// One element of the whole UI has the keyboard, whichever context it is in: a button left focused in a layer below
+    /// would be pressed by the Enter meant for a field above it.
+    /// </summary>
+    internal void TakeFocusFromOthers(UIContext context)
+    {
+        foreach (var other in _contexts.ToArray()) // a field that loses focus may open or close a layer
+        {
+            if (other != context && !other.IsDisposed)
+            {
+                other.SetFocus(null);
+            }
+        }
+    }
+
     /// <summary>Loads a font asset on a worker thread (reading and parsing are CPU only); cached per asset.</summary>
     /// <exception cref="InvalidOperationException">The host provides no asset access.</exception>
     public Task<Font> LoadFontAsync(AssetRef font)
