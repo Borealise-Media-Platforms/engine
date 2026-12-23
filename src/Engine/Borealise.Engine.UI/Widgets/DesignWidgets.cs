@@ -248,7 +248,8 @@ public sealed class Dialog : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var margin = 2f * _tokens.Space2;
-        var size = base.MeasureContent(MathF.Max(0f, availableWidth - margin), availableHeight);
+        var widest = MaxWidth - (2f * (_tokens.Space5 + _tokens.BorderWidth)); // a text that wraps in the dialog but not in the window was measured a line too low
+        var size = base.MeasureContent(MathF.Max(0f, MathF.Min(availableWidth - margin, widest)), availableHeight);
         return Vector2.Min(size, new Vector2(MathF.Max(0f, availableWidth - margin), MathF.Max(0f, availableHeight - margin)));
     }
 
