@@ -95,6 +95,7 @@ to every listener, who decodes them into an `IStreamingVoice`.
 
 ## Limits
 
-- The capture device is fixed when opened; a microphone unplugged while recording stops delivering samples.
+- The capture device is fixed when opened; a microphone unplugged while recording stops delivering samples and says so
+  (`IAudioCapture.IsConnected` is false). Dispose it and open another.
 - No noise suppression: background noise is kept out only by the threshold of `VoiceActivity`.
 - Streaming voices are not positioned; a game attenuates a speaker by distance with the voice's `Volume`.

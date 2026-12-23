@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -17,6 +17,7 @@ public sealed unsafe partial class OpenALCaptureSource : IAudioCaptureSource
 {
     private const int CaptureDeviceSpecifier = 0x310;
     private const int CaptureSamples = 0x312;
+    private const int Connected = 0x313;
     private const int FormatMono16 = 0x1101;
 
     private readonly ILogger _logger;
@@ -112,6 +113,17 @@ public sealed unsafe partial class OpenALCaptureSource : IAudioCaptureSource
 
         public bool IsRecording { get; private set; }
 
+        public bool IsConnected
+        {
+            get
+            {
+                ObjectDisposedException.ThrowIf(_device == 0, this);
+                var connected = 1; // an OpenAL that does not know the question leaves it
+                api._getInteger(_device, Connected, 1, &connected);
+                return connected != 0;
+            }
+        }
+
         public int Available
         {
             get
@@ -155,6 +167,15 @@ public sealed unsafe partial class OpenALCaptureSource : IAudioCaptureSource
         {
             if (_device == 0)
             {
+                return;
+            }
+
+            if (!IsConnected)
+            {
+                // Stopping a lost microphone can block for good (PulseAudio gone): never on the caller's thread.
+                var lost = _device;
+                _device = 0;
+                ThreadPool.QueueUserWorkItem(_ => api._close(lost));
                 return;
             }
 

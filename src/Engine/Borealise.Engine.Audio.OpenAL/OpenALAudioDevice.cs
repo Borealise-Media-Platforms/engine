@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-23.
 
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Silk.NET.OpenAL;
 
@@ -27,12 +28,15 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
 {
     private const int Buffers = 4;
     private const int BufferFrames = 512; // 4 x 512 frames: about 43 ms queued at 48 kHz
+    private const GetContextInteger Connected = (GetContextInteger)0x313; // ALC_CONNECTED
+    private static readonly TimeSpan ReopenInterval = TimeSpan.FromSeconds(1);
 
     private readonly ALContext _alc;
     private readonly AL _al;
     private readonly ILogger _logger;
     private readonly uint _source;
     private readonly uint[] _buffers;
+    private readonly delegate* unmanaged[Cdecl]<Device*, byte*, int*, byte> _reopen; // alcReopenDeviceSOFT; null without it
     private Device* _device;
     private Context* _context;
     private Thread? _thread;
@@ -44,6 +48,7 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
         _device = device;
         _context = context;
         Name = alc.GetContextProperty(device, GetContextString.DeviceSpecifier) ?? "OpenAL";
+        _reopen = (delegate* unmanaged[Cdecl]<Device*, byte*, int*, byte>)alc.GetProcAddress(device, "alcReopenDeviceSOFT");
         _source = al.GenSource();
         _buffers = al.GenBuffers(Buffers);
         al.SetSourceProperty(_source, SourceBoolean.SourceRelative, true);
@@ -160,7 +165,16 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
                 _al.GetSourceProperty(_source, GetSourceInteger.SourceState, out var state);
                 if ((SourceState)state != SourceState.Playing)
                 {
-                    LogUnderrun(_logger);
+                    // A lost device stops the source and takes every buffer at once: playing on would spin.
+                    if (IsConnected())
+                    {
+                        LogUnderrun(_logger);
+                    }
+                    else if (!WaitForDevice(render, mix))
+                    {
+                        return;
+                    }
+
                     _al.SourcePlay(_source); // the queue ran dry (the thread was starved): restart
                 }
             }
@@ -170,6 +184,50 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
             // A failure in the mixer or the device ends the sound, not the game; it is logged once.
             LogOutputFailed(_logger, ex);
         }
+    }
+
+    private bool IsConnected()
+    {
+        var connected = 1; // an OpenAL that does not know the question leaves it
+        _alc.GetContextProperty(_device, Connected, 1, &connected);
+        return connected != 0;
+    }
+
+    /// <summary>
+    /// The device is gone (headphones unplugged): moves to the system's default, trying until there is one. Meanwhile
+    /// the mix runs on in real time, unheard, so sounds end when they should. False when the output is closed first.
+    /// </summary>
+    private bool WaitForDevice(AudioRenderCallback render, float[] mix)
+    {
+        LogDeviceLost(_logger, Name);
+        var clock = Stopwatch.StartNew();
+        var nextTry = TimeSpan.Zero;
+        long frames = 0;
+        while (_running)
+        {
+            if (clock.Elapsed >= nextTry)
+            {
+                // It says yes to a device it opened but could not start (another program holds it): lost again at once.
+                if (_reopen != null && _reopen(_device, null, null) != 0 && IsConnected())
+                {
+                    LogDeviceReopened(_logger);
+                    return true;
+                }
+
+                nextTry = clock.Elapsed + ReopenInterval;
+            }
+
+            var due = (long)(clock.Elapsed.TotalSeconds * SampleRate);
+            frames = Math.Max(frames, due - SampleRate); // a computer that slept is not owed hours of sound
+            for (; frames < due; frames += BufferFrames)
+            {
+                render(mix);
+            }
+
+            Thread.Sleep(5);
+        }
+
+        return false;
     }
 
     private void Fill(uint buffer, AudioRenderCallback render, float[] mix, short[] pcm)
@@ -194,4 +252,10 @@ public sealed unsafe partial class OpenALAudioOutput : IAudioOutput
 
     [LoggerMessage(EventId = 2502, Level = LogLevel.Error, Message = "Audio output stopped")]
     private static partial void LogOutputFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 2505, Level = LogLevel.Warning, Message = "Audio device lost: {Device}; looking for another")]
+    private static partial void LogDeviceLost(ILogger logger, string device);
+
+    [LoggerMessage(EventId = 2506, Level = LogLevel.Information, Message = "Audio plays again, on the system's default device")]
+    private static partial void LogDeviceReopened(ILogger logger);
 }

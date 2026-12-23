@@ -12,6 +12,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>BRLSBrowserHost</AssemblyName>
     <RootNamespace>Borealise.Engine.BrowserHosting.Host</RootNamespace>
+    <!-- Chromium asks Windows for its version; CefSharp's own BrowserSubprocess.exe, which this one replaces, says the same. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <SelfContained>false</SelfContained>

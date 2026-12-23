@@ -17,6 +17,8 @@ The host chooses the backend:
   everything keeps playing: the old output's thread stops, and the time until the new one starts is mixed silently.
   A device that cannot be opened falls back to the default, and the call throws to say why. `null` means the
   default; the silent device has no outputs (`NotSupportedException`).
+- When the output goes away (headphones unplugged), the sound moves to the system's default output; without one the mix
+  runs on unheard and an output is looked for every second. A new default while the old output still works is not followed.
 
 **The engine mixes the sound itself.** `MixingAudioDevice` mixes every voice into its mixer bus, runs each bus's
 insert effects, fader and meter, feeds the result to its parent bus and finally to Master. OpenAL only plays the

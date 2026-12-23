@@ -265,7 +265,8 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 
 - Windows 10/11 x64.
 - A GPU and driver with **Vulkan 1.3** (1.4 with push descriptors is used when present). `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. Without them the game logs the reason and exits with code 4.
-- Nothing else needs to be installed: the .NET runtime, `glfw3.dll` and `vma.dll` (and `soft_oal.dll` when the game uses audio) ship in `Dependencies/`. The shader compiler (shaderc) does not: games run on SPIR-V precompiled at build time, and the validator rejects shaderc in a package (BRLB507). Without an audio device the game runs silently.
+- The rest is in `Dependencies/`: the .NET runtime, `glfw3.dll` and `vma.dll` (and `soft_oal.dll` when the game uses audio). The shader compiler (shaderc) does not: games run on SPIR-V precompiled at build time, and the validator rejects shaderc in a package (BRLB507). Without an audio device the game runs silently.
+- `glfw3.dll`, `soft_oal.dll` and the embedded browser import Microsoft's C++ runtime (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`), which a fresh Windows does not have. The NuGet packages of these libraries do not bring it: put the three x64 files of the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) in a folder and set `BRLS_VC_RUNTIME` to it, and the build ships them next to the libraries that need them. Without it the build warns (BRLB414) and the game starts only where the redistributable is installed.
 - Shaders compile on first run and are cached with the driver's pipeline cache in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<game>`.
 
 ## Validation
@@ -302,7 +303,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 | BRLB2xx | Content (`209` created a missing `.meta`, `201` asset index, `202` unreadable, `203` import settings, `204`/`205` import errors and warnings, `206` missing referenced asset, `207`/`208` scene and prefab loading, `220`/`221` model import errors and warnings, `222` model without an artifact, `223` warning: an unreferenced scene, prefab or audio clip is not shipped, `224` warning: no streaming proxy for a texture) |
 | BRLB3xx, CSxxxx | C# scripts (`301` scripts project missing; compiler errors keep their `CS` codes and source positions) |
 | BRL1xxx–3xxx | `.brlss` errors from the compiler; see the [language reference](../scripting/language.md) |
-| BRLB4xx | Packaging (`401` host project missing, `402` dotnet not found, `403` publish failed, `404` native dependencies of game code not packaged, `405` crash handler not published, `409` previous build in use) |
+| BRLB4xx | Packaging (`401` host project missing, `402` dotnet not found, `403` publish failed, `404` native dependencies of game code not packaged, `405` crash handler not published, `409` previous build in use, `414` warning: the Visual C++ runtime is not shipped) |
 | BRLB5xx | Validation (table above) |
 | BRLB6xx | [Engine modules](../engine/modules.md#project-switches): `601`-`604`, `609` catalog errors, `605` module of the other profile, `606` unknown module, `607` required module disabled, `608` content of a module the project does not have, or a used module that is disabled or of the other profile, `610` info: enabled as a dependency |
 
@@ -376,4 +377,4 @@ What the player's system needs:
 - `.brlss` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
 - The Windows executable carries the project's window icon (`window.icon`, as an `.ico` at 16 to 256 pixels). A game
   without one, or whose icon cannot be read (warning BRLB410), gets the engine's icon, in the window too.
-- There is no installer or version resource, and no Authenticode signing of the executable (packages and the manifest are signed; see above).
+- The executable's version resource has the game's name and the engine's version. There is no installer, and no Authenticode signing of the executable (packages and the manifest are signed; see above).

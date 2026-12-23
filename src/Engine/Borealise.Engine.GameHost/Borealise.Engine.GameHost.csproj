@@ -19,6 +19,8 @@
     <OutputType Condition="'$(BrlsConsole)' != 'false'">Exe</OutputType>
     <AssemblyName Condition="'$(BrlsGameName)' != ''">$(BrlsGameName)</AssemblyName>
     <ApplicationIcon Condition="'$(BrlsIcon)' != ''">$(BrlsIcon)</ApplicationIcon>
+    <Product Condition="'$(BrlsGameName)' != ''">$(BrlsGameName)</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>Borealise.Engine.GameHost</RootNamespace>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

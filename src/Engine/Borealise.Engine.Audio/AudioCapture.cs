@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 namespace Borealise.Engine.Audio;
 
@@ -41,6 +41,9 @@ public interface IAudioCapture : IDisposable
     int SampleRate { get; }
 
     bool IsRecording { get; }
+
+    /// <summary>False once the microphone is gone (unplugged): it records nothing more; close it and open another.</summary>
+    bool IsConnected => true;
 
     void Start();
 

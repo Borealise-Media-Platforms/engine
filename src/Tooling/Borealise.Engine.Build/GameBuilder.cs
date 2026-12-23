@@ -420,6 +420,11 @@ public sealed partial class GameBuilder(ILogger logger)
                 browserHostBytes = browserBytes;
             }
 
+            if (GameTargets.IsWindows(profile.Target) && !diagnostics.HasErrors())
+            {
+                diagnostics.AddRange(VisualCppRuntime.Ship(stage, Environment.GetEnvironmentVariable(VisualCppRuntime.FolderVariable) is { Length: > 0 } vc ? vc : null));
+            }
+
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
