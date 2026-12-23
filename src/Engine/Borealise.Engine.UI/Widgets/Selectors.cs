@@ -10,7 +10,7 @@ namespace Borealise.Engine.UI.Widgets;
 /// <summary>Picks a value between <see cref="Minimum"/> and <see cref="Maximum"/> by dragging, clicking the track, or arrow keys when focused.</summary>
 public class Slider : UIElement
 {
-    private float _value, _minimum, _maximum = 1f, _step, _level;
+    private float _value, _minimum, _maximum = 1f, _step, _level, _before;
 
     public Slider() => Focusable = true;
 
@@ -58,11 +58,21 @@ public class Slider : UIElement
     protected internal override void OnPointerDown(PointerEventArgs e)
     {
         base.OnPointerDown(e);
+        _before = Value;
         SetFromPointer(e.Position);
         e.Handled = true;
     }
 
     protected internal override bool TakesDrag => true;
+
+    /// <summary>A finger going up or down over a slider scrolls the page it is on.</summary>
+    protected internal override bool TakesDragAlong(bool sideways) => sideways;
+
+    protected internal override void OnPressLost(PointerEventArgs e)
+    {
+        base.OnPressLost(e);
+        Value = _before;
+    }
 
     protected internal override void OnPointerDrag(PointerEventArgs e) => SetFromPointer(e.Position);
 
