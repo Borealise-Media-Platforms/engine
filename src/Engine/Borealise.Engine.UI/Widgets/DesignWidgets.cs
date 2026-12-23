@@ -220,7 +220,8 @@ public sealed class Dialog : UIElement
         dialog.AddChild(new Label { Name = "Title", Text = title, StyleClass = "heading", Wrap = true });
         if (body is not null)
         {
-            dialog.AddChild(body);
+            // The title and the buttons stay; a body too tall for the window scrolls between them.
+            dialog.AddChild(new ScrollView { Name = "Body", HugsContent = true, FlexGrow = 1f }).Content.AddChild(body);
         }
 
         if (actions.Length > 0)
@@ -241,6 +242,13 @@ public sealed class Dialog : UIElement
         dialog.RenderScale = 0.96f;
         dialog.AnimateScale(1f, dialog._tokens.Open);
         return dialog;
+    }
+
+    /// <summary>As tall as its content, but never taller than the window with a margin.</summary>
+    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
+    {
+        var size = base.MeasureContent(availableWidth, availableHeight);
+        return size with { Y = MathF.Min(size.Y, MathF.Max(0f, availableHeight - (2f * _tokens.Space2))) };
     }
 
     /// <summary>Closes the dialog (fading out, then removed); returns focus to where it was. Safe to call twice.</summary>
