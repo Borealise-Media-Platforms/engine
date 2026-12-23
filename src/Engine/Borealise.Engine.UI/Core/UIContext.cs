@@ -390,7 +390,7 @@ public sealed partial class UIContext : IDisposable
     }
 
     /// <summary>A texture asset through the scene's UI services (null without a UI system or when missing).</summary>
-    internal Texture2D? LoadTexture(AssetRef asset) => _system?.Services.LoadTexture?.Invoke(asset);
+    internal Texture2D? LoadTexture(AssetRef asset) => asset.IsNone ? null : _system?.Services.LoadTexture?.Invoke(asset); // no image is not a missing one
 
     internal void OnDetached(UIElement element)
     {
