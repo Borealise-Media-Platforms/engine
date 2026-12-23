@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Net;
 using System.Text;
@@ -208,7 +208,8 @@ public sealed class HttpApi : IDisposable
         progress?.Report(new HttpProgress(0, total));
 
         using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var buffer = new MemoryStream();
+        // Room for the whole body at once: growing towards a game's 290 MB update held three times that for a moment.
+        using var buffer = new MemoryStream((int)Math.Min(total ?? 0, Array.MaxLength));
         var chunk = new byte[81920];
         int read;
         while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
@@ -222,7 +223,7 @@ public sealed class HttpApi : IDisposable
             progress?.Report(new HttpProgress(buffer.Length, total));
         }
 
-        return buffer.ToArray();
+        return buffer.Length == buffer.Capacity ? buffer.GetBuffer() : buffer.ToArray();
     }
 
     private static Encoding Charset(string? name)
