@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Silk.NET.OpenGL;
 
@@ -18,6 +18,8 @@ internal sealed unsafe partial class DesktopGl
         [GLEnum.SrcAlpha, GLEnum.One, GLEnum.Zero, GLEnum.One],
         [GLEnum.DstColor, GLEnum.Zero, GLEnum.Zero, GLEnum.One],
     ];
+
+    private uint _attributes; // the vertex attributes switched on, a bit each: nearly every draw wants the same
 
     private void Draw(ref StreamReader s)
     {
@@ -58,18 +60,25 @@ internal sealed unsafe partial class DesktopGl
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, _buffers.GetValueOrDefault(s.Next()));
         var (stride, elements) = ((uint)s.Next(), s.Next());
-        for (uint i = 0; i < 16; i++)
-        {
-            gl.DisableVertexAttribArray(i);
-        }
-
+        var wanted = 0u;
         for (var i = 0; i < elements; i++)
         {
             var (location, components, type, offset) = ((uint)s.Next(), s.Next(), s.Next(), s.Next());
-            gl.EnableVertexAttribArray(location);
+            wanted |= 1u << (int)location;
+            if ((_attributes & (1u << (int)location)) == 0)
+            {
+                gl.EnableVertexAttribArray(location);
+            }
+
             gl.VertexAttribPointer(location, components, type == 0 ? GLEnum.Float : GLEnum.UnsignedByte, type != 0, stride, (void*)offset);
         }
 
+        for (var off = _attributes & ~wanted; off != 0; off &= off - 1)
+        {
+            gl.DisableVertexAttribArray((uint)System.Numerics.BitOperations.TrailingZeroCount(off));
+        }
+
+        _attributes = wanted;
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, _buffers.GetValueOrDefault(s.Next()));
         var (wide, first, count) = (s.Next() != 0, s.Next(), (uint)s.Next());
         if (s.Next() != 0)

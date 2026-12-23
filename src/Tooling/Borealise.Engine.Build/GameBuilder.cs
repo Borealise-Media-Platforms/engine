@@ -443,6 +443,12 @@ public sealed partial class GameBuilder(ILogger logger)
                 LogPruned(logger, pruned.Removed.Count, prunedSize, pruned.Kept);
             }
 
+            if (ReadyToRunCode.Wanted(profile))
+            {
+                LogReadyToRun(logger);
+                diagnostics.AddRange(await ReadyToRunCode.CompileAsync(engineRoot, profile, executableName, work, stage, cancellationToken).ConfigureAwait(false));
+            }
+
             packages = archive.Complete();
             foreach (var (package, result) in packages.Zip(archive.Results))
             {
@@ -1071,6 +1077,9 @@ public sealed partial class GameBuilder(ILogger logger)
 
     [LoggerMessage(EventId = 8011, Level = LogLevel.Information, Message = "Framework: {Removed} unreachable files removed ({Size}), {Kept} assemblies kept")]
     private static partial void LogPruned(ILogger logger, int removed, string size, int kept);
+
+    [LoggerMessage(EventId = 8013, Level = LogLevel.Information, Message = "Compiling the game's code ahead of time (ReadyToRun)")]
+    private static partial void LogReadyToRun(ILogger logger);
 
     [LoggerMessage(EventId = 8010, Level = LogLevel.Information, Message = "Modules: {Modules}; {Stripped} unused assets not shipped")]
     private static partial void LogModules(ILogger logger, string modules, int stripped);

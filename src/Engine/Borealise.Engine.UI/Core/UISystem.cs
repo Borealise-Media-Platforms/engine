@@ -207,11 +207,13 @@ public sealed class UISystem : GameSystem
     {
         ArgumentNullException.ThrowIfNull(renderer);
         SortForDrawing(_drawing);
+        renderer.BeginFrame();
         foreach (var (context, _, _) in _drawing)
         {
             renderer.Render(context, framebufferWidth, framebufferHeight);
         }
 
+        renderer.EndFrame();
         _drawing.Clear();
     }
 

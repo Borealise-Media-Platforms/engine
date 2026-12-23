@@ -80,7 +80,7 @@ public sealed partial class GameRuntime(
     private IGameWindow _window = null!;
     private IGraphicsDevice _device = null!;
     private Renderer2D _renderer = null!;
-    private StartupCanvas _startup = null!;
+    private StartupCanvas? _startup;
     private IReadOnlyList<IScreenLayer> _screenLayers = [];
     private InputActions.InputManager? _actions;
     private Graphics.Text.Font _uiFont = null!;
@@ -109,7 +109,6 @@ public sealed partial class GameRuntime(
         _renderer = new Renderer2D(_device);
         _uiFont = Graphics.Text.Font.LoadDefault();
         Application.QuitRequested += OnQuitRequested;
-        _startup = new StartupCanvas(_renderer);
         var waiting = new List<string>();
         if (_options.Content is { } extra)
         {

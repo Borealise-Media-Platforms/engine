@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Buffers.Binary;
 
@@ -297,10 +297,12 @@ internal sealed class WavSampleSource : IAudioSampleSource
 internal sealed class OggSampleSource : IAudioSampleSource
 {
     private readonly NVorbis.VorbisReader _reader;
+    private readonly long? _lastFrame;
     private float[] _float = [];
 
     public OggSampleSource(Stream stream)
     {
+        _lastFrame = OggLength.Of(stream); // the reader's own count reads and checks the whole file first: a tenth of the game's start for a menu track
         _reader = new NVorbis.VorbisReader(stream, closeOnDispose: true);
         try
         {
@@ -317,7 +319,7 @@ internal sealed class OggSampleSource : IAudioSampleSource
 
     public int SampleRate => _reader.SampleRate;
 
-    public long? Frames => _reader.TotalSamples > 0 ? _reader.TotalSamples : null;
+    public long? Frames => (_lastFrame ?? _reader.TotalSamples) is > 0 and var frames ? frames : null;
 
     public int Read(Span<short> interleaved)
     {

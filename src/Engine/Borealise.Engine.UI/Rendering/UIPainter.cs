@@ -115,8 +115,7 @@ public sealed partial class UIPainter
             return;
         }
 
-        var circle = Circle(radius, 0);
-        Corners(r, radius, circle, color);
+        Corners(r, radius, Circle(DiscPixels(radius), 0), color);
         Solid(new Rect(r.X + radius, r.Y, r.Width - (2 * radius), r.Height), color);
         Solid(new Rect(r.X, r.Y + radius, radius, r.Height - (2 * radius)), color);
         Solid(new Rect(r.X + r.Width - radius, r.Y + radius, radius, r.Height - (2 * radius)), color);
@@ -256,10 +255,11 @@ public sealed partial class UIPainter
     private void Corners(Rect r, int radius, AtlasRegion circle, Color color)
     {
         var s = circle.Source;
-        Quad(circle.Page, new Rect(r.X, r.Y, radius, radius), new Rect(s.X, s.Y, radius, radius), color);
-        Quad(circle.Page, new Rect(r.X + r.Width - radius, r.Y, radius, radius), new Rect(s.X + radius, s.Y, radius, radius), color);
-        Quad(circle.Page, new Rect(r.X, r.Y + r.Height - radius, radius, radius), new Rect(s.X, s.Y + radius, radius, radius), color);
-        Quad(circle.Page, new Rect(r.X + r.Width - radius, r.Y + r.Height - radius, radius, radius), new Rect(s.X + radius, s.Y + radius, radius, radius), color);
+        var q = s.Width / 2f; // a quarter of the image, which a large disc stretches (DiscPixels)
+        Quad(circle.Page, new Rect(r.X, r.Y, radius, radius), new Rect(s.X, s.Y, q, q), color);
+        Quad(circle.Page, new Rect(r.X + r.Width - radius, r.Y, radius, radius), new Rect(s.X + q, s.Y, q, q), color);
+        Quad(circle.Page, new Rect(r.X, r.Y + r.Height - radius, radius, radius), new Rect(s.X, s.Y + q, q, q), color);
+        Quad(circle.Page, new Rect(r.X + r.Width - radius, r.Y + r.Height - radius, radius, radius), new Rect(s.X + q, s.Y + q, q, q), color);
     }
 
     /// <summary>Largest corner in pixels: its disc must fit an atlas page (a pill 1000 pixels tall gets 256-pixel corners).</summary>
@@ -268,6 +268,12 @@ public sealed partial class UIPainter
     /// <summary>A corner radius in pixels: at most half the rectangle's shorter side and <see cref="MaxCornerPixels"/>.</summary>
     private int CornerPixels(Rect r, float cornerRadius) =>
         (int)MathF.Max(0f, MathF.Min(MathF.Min(MathF.Round(cornerRadius * PixelScale), MathF.Floor(MathF.Min(r.Width, r.Height) / 2f)), MaxCornerPixels));
+
+    /// <summary>
+    /// The disc image a corner radius is drawn from: its own up to 48 pixels, above that one of two, stretched. A button's
+    /// ripple grows through a different radius every frame, and an image for each filled atlas pages within one press.
+    /// </summary>
+    internal static int DiscPixels(int radius) => radius <= 48 ? radius : radius <= 96 ? 64 : 128;
 
     /// <summary>An anti-aliased disc (thickness 0) or ring of a pixel radius, generated once into the atlas.</summary>
     private AtlasRegion Circle(int radius, int thickness)

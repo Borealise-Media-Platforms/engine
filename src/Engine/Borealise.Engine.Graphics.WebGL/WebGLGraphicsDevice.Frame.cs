@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Mathematics;
@@ -70,8 +70,9 @@ public sealed partial class WebGLGraphicsDevice
         s.Op(WebGLOp.Draw);
         s.Ints(shader.Id, (int)command.Material.BlendMode, (command.State.DepthTest ? 1 : 0) | (command.State.DepthWrite ? 2 : 0), (int)command.State.Cull,
             command.Topology == PrimitiveTopology.Lines ? 1 : 0, vertices.Id, vertices.Layout.Stride, vertices.Layout.Elements.Count);
-        foreach (var element in vertices.Layout.Elements)
+        for (var i = 0; i < vertices.Layout.Elements.Count; i++) // indexed, here and below: an enumerator a draw is garbage every frame
         {
+            var element = vertices.Layout.Elements[i];
             s.Ints(element.Location, element.Components, element.Type == VertexElementType.Float32 ? 0 : 1, element.Offset);
         }
 
@@ -174,8 +175,9 @@ public sealed partial class WebGLGraphicsDevice
         var values = shader.Values;
         s.Int(values.Count);
         Span<float> matrix = stackalloc float[16];
-        foreach (var uniform in values)
+        for (var i = 0; i < values.Count; i++)
         {
+            var uniform = values[i];
             var kind = uniform.Kind!.Value;
             s.Ints(uniform.Index, (int)kind);
             UniformValue? value = uniform.Name switch

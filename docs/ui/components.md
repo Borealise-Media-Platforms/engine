@@ -128,6 +128,7 @@ background: give it a translucent background to tint it. Before drawing a contex
 the target as it is so far (the world and the contexts drawn before) down a chain of halving targets with
 `IGraphicsDevice.CopyColor` (a linear blit; four steps, a sixteenth of the size), and the element samples the last one.
 
+- Contexts drawn one after another share a copy: a new one is made only when something was drawn under the glass (or within its blur) since the last. Panels apart from each other cost one copy a frame, however many contexts they are in; glass nobody sees costs none.
 - No shader: it needs only `CopyColor`. Where the backend or surface cannot copy (`CanCopyColor` false) the element
   shows just its background.
 - Elements in the same context are not in its backdrop: put a layer that should be frosted over in a lower context.

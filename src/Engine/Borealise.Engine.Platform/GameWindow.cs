@@ -139,6 +139,8 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
     public GameWindowOptions Options => _options;
 
+    public double FrameWorkSeconds { get; private set; }
+
     /// <summary>
     /// Creates the window's Vulkan surface and names the instance extensions it needs. Available from
     /// <see cref="IGameLoop.Load"/>; null for an OpenGL window.
@@ -252,6 +254,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             while (!_window.IsClosing)
             {
                 pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate)); // before the events, so the frame acts on fresh input
+                var began = stopwatch.Elapsed.TotalSeconds;
                 Input.BeginFrame();
                 _window.DoEvents();
                 WindowsMoveLoop.ThrowIfFailed();
@@ -273,6 +276,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
                 // X11 leaves a minimized window its size, so the framebuffer alone does not tell.
                 hidden = !frames.Run(stopwatch.Elapsed.TotalSeconds, visible: _window.WindowState != WindowState.Minimized);
+                FrameWorkSeconds = hidden ? 0d : stopwatch.Elapsed.TotalSeconds - began;
             }
         }
         finally

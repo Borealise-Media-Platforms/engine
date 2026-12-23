@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Mathematics;
@@ -24,6 +24,18 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
     public List<SpriteVertex[]> VerticesAtDraw { get; } = [];
 
     public RenderTarget2D? CurrentTarget { get; private set; }
+
+    /// <summary>Texture regions uploaded after creation, with their pixels.</summary>
+    public List<(Texture2D Texture, int Y, byte[] Pixels)> Updates { get; } = [];
+
+    /// <summary>Copies between targets (a null source is the screen).</summary>
+    public List<(RenderTarget2D? Source, RenderTarget2D Destination)> Copies { get; } = [];
+
+    public bool CanCopyColor => true;
+
+    public void CopyColor(RenderTarget2D? source, RenderTarget2D destination) => Copies.Add((source, destination));
+
+    public void UpdateTexture(Texture2D texture, int x, int y, int width, int height, ReadOnlySpan<byte> rgba) => Updates.Add((texture, y, rgba.ToArray()));
 
     public void ResizeBackBuffer(int width, int height) => (BackBufferWidth, BackBufferHeight) = (width, height);
 

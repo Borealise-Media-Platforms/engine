@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Graphics.WebGL;
@@ -60,5 +60,20 @@ public class WebGLTests
         Assert.Equal(1.5f, BitConverter.Int32BitsToSingle(words[4]));
         Assert.Equal(19_999, words[^1]);
         Assert.Equal(5 + 20_000, stream.Count);
+    }
+
+    [Fact]
+    public void Stream_LetsGoOfABurst_ButKeepsWhatAFrameNeeds()
+    {
+        var stream = new WebGLStream();
+        stream.Data(new byte[8 * 1024 * 1024]);
+        Assert.InRange(stream.Capacity, 2 * 1024 * 1024, (2 * 1024 * 1024) + 16);
+        stream.Clear();
+        Assert.True(stream.Capacity < WebGLStream.KeptWords);
+
+        stream.Data(new byte[400 * 1024]);
+        var busy = stream.Capacity;
+        stream.Clear();
+        Assert.Equal(busy, stream.Capacity); // no new array every frame
     }
 }

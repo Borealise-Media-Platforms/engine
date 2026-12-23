@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Timing;
@@ -174,9 +174,12 @@ public sealed partial class GameRuntime : ILoadingScreenHost
     {
         if (_splash is null && _loadingView is null && _manualScreens.Count == 0)
         {
+            _startup?.Dispose(); // its glyph atlas is 8 MB: gone with the last screen, made again for the next
+            _startup = null;
             return;
         }
 
+        _startup ??= new StartupCanvas(_renderer);
         _device.SetRenderTarget(null);
         _loadingView?.Render(_startup, _window.FramebufferWidth, _window.FramebufferHeight);
         foreach (var manual in _manualScreens)

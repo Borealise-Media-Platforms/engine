@@ -131,6 +131,11 @@ The steps run in this order. Every step reports diagnostics as `file(line,col): 
    - Games with DLC code (`content.dlcCode`, built against the game's own assembly name) and Android games keep their
      C# assemblies in the globals package under `Scripts/`, except assemblies the host already ships, because the
      host's copy is always used at run time.
+   - **Native code** (`ReadyToRunCode`, Release builds for Windows and Linux with the JIT backend, unless the build
+     profile sets `"readyToRun": false`): the assemblies of the finished game get ReadyToRun code next to their IL, so
+     little is compiled while the game starts. It runs after the merge and before the manifest, which signs the files
+     as they ship. The compiler is the SDK's own, a NuGet package (`microsoft.netcore.app.crossgen2`) restored like the
+     private runtime. When it cannot be fetched or fails, the game ships as IL and starts slower (warning BRLB415).
    - The packages are completed: index, signature, header.
 5. **Manifest.** Writes `<Game>_Data/package.json`: name, profile, configuration, target, engine version, build id, the game's modules, the scripts assembly, each package's GUID and header hash, and the size and SHA-256 of every other file; and its signature, `package.sig`.
 6. **Validation** (`BuildValidator`). Validates the staged game (see [Validation](#validation)).
