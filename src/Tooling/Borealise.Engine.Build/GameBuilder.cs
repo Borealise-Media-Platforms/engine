@@ -497,7 +497,8 @@ public sealed partial class GameBuilder(ILogger logger)
         {
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
                 work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile),
-                scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version).ConfigureAwait(false));
+                scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version,
+                AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics)).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);

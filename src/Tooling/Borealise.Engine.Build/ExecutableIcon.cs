@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Svg;
@@ -19,6 +19,16 @@ public static class ExecutableIcon
     /// <summary>Writes <c>&lt;directory&gt;/game.ico</c> and returns its path, with a warning when the project's icon could not be used.</summary>
     public static string Write(GameProject project, string directory, List<BuildDiagnostic> diagnostics)
     {
+        var image = Load(project, diagnostics);
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "game.ico");
+        File.WriteAllBytes(path, Encode(image));
+        return path;
+    }
+
+    /// <summary>The project's window icon, or the engine's with a warning when it cannot be read.</summary>
+    internal static Image Load(GameProject project, List<BuildDiagnostic> diagnostics)
+    {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(diagnostics);
         var image = EngineLogo.Icon(MaxSize);
@@ -34,10 +44,7 @@ public static class ExecutableIcon
             }
         }
 
-        Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, "game.ico");
-        File.WriteAllBytes(path, Encode(image));
-        return path;
+        return image;
     }
 
     /// <summary>An .ico file with the image at the standard sizes up to 256 pixels, as 32-bit bitmaps (alpha kept).</summary>
