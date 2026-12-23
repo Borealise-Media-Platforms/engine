@@ -61,14 +61,28 @@ internal sealed class UIInputRouter(UIContext context)
         var pointer = input.MousePosition / context.Scale;
         _pointerAvailable = input.MouseAvailable && !pointerBlocked;
         ProcessPointer(input, pointer);
-        ProcessKeys(input, dt);
-        if (input.TextInput is { Length: > 0 } text && context.Focused is { } focused)
+        var typedFirst = input.WasKeyPressed(Key.Enter); // Enter sends a line: the letters of a slow frame are typed before it, not lost after it
+        if (typedFirst)
         {
-            Route(focused, new TextInputEventArgs { Text = text }, (e, a) => e.OnTextInput(a));
+            ProcessText(input);
+        }
+
+        ProcessKeys(input, dt);
+        if (!typedFirst)
+        {
+            ProcessText(input);
         }
 
         UpdateTooltip(dt, input.PointerIsTouch);
         context.WantsMouse = _pointerAvailable && (context.Pressed is not null || context.Hovered is not null);
+    }
+
+    private void ProcessText(InputView input)
+    {
+        if (input.TextInput is { Length: > 0 } text && context.Focused is { } focused)
+        {
+            Route(focused, new TextInputEventArgs { Text = text }, (e, a) => e.OnTextInput(a));
+        }
     }
 
     private void ProcessPointer(InputView input, Vector2 pointer)
