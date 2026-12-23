@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -386,11 +386,14 @@ public sealed class PagesRegion : UIElement
             return;
         }
 
-        // Layered at the top while sliding, each its own height: the region's height is the eased one.
+        // Layered at the top while sliding, each its own height: the region's height is the eased one. In a region with a
+        // height of its own a page that fills it keeps that height, or its scroll view would be cut to another one for
+        // the slide and lose its place.
         var content = ContentBounds;
         foreach (var child in Children.Where(c => c.Visible))
         {
-            var size = LayoutEngine.Size(child, content.Width - child.Margin.Horizontal, float.PositiveInfinity, stretchWidth: child.Width.IsAuto, stretchHeight: false);
+            var fills = child.FlexGrow > 0f && (FlexGrow > 0f || !Height.IsAuto);
+            var size = LayoutEngine.Size(child, content.Width - child.Margin.Horizontal, fills ? content.Height : float.PositiveInfinity, stretchWidth: child.Width.IsAuto, stretchHeight: fills);
             LayoutEngine.Arrange(child, new Rect(content.X + child.Margin.Left, content.Y + child.Margin.Top, size.X, size.Y), ChildClip);
         }
     }

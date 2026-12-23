@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -22,6 +22,7 @@ public class Label : UIElement
     private Align _verticalAlignment = Align.Start;
     private bool _wrap;
     private float _lineSpacing = 1f, _letterSpacing;
+    private TextBlock? _short;
 
     public string Text { get => _text; set => SetLayout(ref _text, value ?? ""); }
 
@@ -32,6 +33,9 @@ public class Label : UIElement
 
     /// <summary>Wraps at the label's width (needs a width from the layout, e.g. stretch or a fixed width).</summary>
     public bool Wrap { get => _wrap; set => SetLayout(ref _wrap, value); }
+
+    /// <summary>A line that does not fit the label ends in an ellipsis instead of being cut mid-letter (the default); wrapped text never needs one.</summary>
+    public bool Ellipsis { get; set => SetVisual(ref field, value); } = true;
 
     /// <summary>Line height multiplier.</summary>
     public float LineSpacing { get => _lineSpacing; set => SetLayout(ref _lineSpacing, value); }
@@ -51,8 +55,23 @@ public class Label : UIElement
     {
         base.Paint(painter, style);
         var content = ContentBounds;
+        if (Ellipsis && !Wrap && Block.Get(this, Text, style, float.PositiveInfinity, TextAlign.Left, false, LineSpacing, LetterSpacing) is { Lines.Count: 1 } whole
+            && Block.Size.X > content.Width + 0.5f)
+        {
+            var text = TextBlock.Shorten(whole, content.Width * Block.PixelScale);
+            var cut = Short.Get(this, text, style, float.PositiveInfinity, TextAlign.Left, false, LineSpacing, LetterSpacing);
+            Draw(painter, cut, Short.Size.Y, style, content);
+            return;
+        }
+
         var layout = Block.Get(this, Text, style, Wrap || Alignment != TextAlign.Left ? content.Width : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
-        var height = Block.Size.Y;
+        Draw(painter, layout, Block.Size.Y, style, content);
+    }
+
+    private TextBlock Short => _short ??= new();
+
+    private void Draw(UIPainter painter, TextLayout layout, float height, in ResolvedStyle style, Rect content)
+    {
         var y = VerticalAlignment switch
         {
             Align.Center => content.Y + ((content.Height - height) / 2f),

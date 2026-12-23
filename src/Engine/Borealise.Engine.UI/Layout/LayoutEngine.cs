@@ -248,8 +248,9 @@ public static class LayoutEngine
         var height = element.Height.Resolve(parentHeight) ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
         // Clamped before the content is measured: wrapped text laid out at 100% and then capped by MaxWidth kept the
         // line count of the wider box and lost the lines that did not fit.
-        width = width is { } w ? Math.Clamp(w, element.MinWidth, Math.Max(element.MinWidth, element.MaxWidth)) : null;
-        height = height is { } h ? Math.Clamp(h, element.MinHeight, Math.Max(element.MinHeight, element.MaxHeight)) : null;
+        var (leastWidth, leastHeight) = (element.LeastWidth, element.LeastHeight);
+        width = width is { } w ? Math.Clamp(w, leastWidth, Math.Max(leastWidth, element.MaxWidth)) : null;
+        height = height is { } h ? Math.Clamp(h, leastHeight, Math.Max(leastHeight, element.MaxHeight)) : null;
         if (width is null || height is null)
         {
             var availableWidth = (width ?? (float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : float.PositiveInfinity)) - chrome.X;
@@ -260,8 +261,8 @@ public static class LayoutEngine
         }
 
         var size = new Vector2(
-            Math.Clamp(width.Value, element.MinWidth, Math.Max(element.MinWidth, element.MaxWidth)),
-            Math.Clamp(height.Value, element.MinHeight, Math.Max(element.MinHeight, element.MaxHeight)));
+            Math.Clamp(width.Value, leastWidth, Math.Max(leastWidth, element.MaxWidth)),
+            Math.Clamp(height.Value, leastHeight, Math.Max(leastHeight, element.MaxHeight)));
         if (measured.Pass != pass)
         {
             (measured.Pass, measured.Count) = (pass, 0);
@@ -369,7 +370,7 @@ public static class LayoutEngine
             {
                 if (children[i].FlexGrow > 0)
                 {
-                    var min = row ? children[i].MinWidth : children[i].MinHeight;
+                    var min = row ? children[i].LeastWidth : children[i].LeastHeight;
                     var take = Math.Min(Main(sizes[i]) - min, -free * children[i].FlexGrow / grow);
                     if (take > 0)
                     {

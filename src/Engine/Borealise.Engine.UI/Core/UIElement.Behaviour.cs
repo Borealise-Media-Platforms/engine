@@ -109,6 +109,12 @@ public partial class UIElement
     /// <summary>A drag on this element is its own (a slider, selecting text): a finger on it does not scroll the view around it.</summary>
     protected internal virtual bool TakesDrag => false;
 
+    /// <summary><see cref="TakesDrag"/> for a finger that went sideways, or up and down: a slider keeps only what goes along it.</summary>
+    protected internal virtual bool TakesDragAlong(bool sideways) => TakesDrag;
+
+    /// <summary>The press became a swipe of the view around this element: it ends here, with no click.</summary>
+    protected internal virtual void OnPressLost(PointerEventArgs e) => OnPointerUp(e);
+
     /// <summary>Pointer moved while this element holds the pointer capture (dragging after a press on it).</summary>
     protected internal virtual void OnPointerDrag(PointerEventArgs e)
     {

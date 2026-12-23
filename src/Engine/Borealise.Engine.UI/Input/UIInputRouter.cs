@@ -38,6 +38,8 @@ internal sealed class UIInputRouter(UIContext context)
     private Vector2 _lastPointer = new(float.NaN, float.NaN);
     private Vector2 _pressedAt;
     private ScrollView? _swiped;
+    private readonly List<ScrollView> _swipeable = []; // the views under the finger since the press: a list that refreshes takes the pressed row away, not the swipe
+    private bool _dragSettled;
     private Key _held;
     private float _heldTime;
     private float _nextRepeat;
@@ -85,7 +87,11 @@ internal sealed class UIInputRouter(UIContext context)
             context.MarkVisualDirty();
         }
 
-        if (input.PointerIsTouch && input.IsMouseButtonDown(MouseButton.Left))
+        if (!input.IsMouseButtonDown(MouseButton.Left))
+        {
+            _swipeable.Clear();
+        }
+        else if (input.PointerIsTouch && !input.WasMouseButtonPressed(MouseButton.Left))
         {
             Swipe(pointer);
         }
@@ -106,7 +112,16 @@ internal sealed class UIInputRouter(UIContext context)
         if (_pointerAvailable && input.WasMouseButtonPressed(MouseButton.Left))
         {
             var target = hit is not null && hit.IsEnabledInHierarchy ? hit : null;
-            (context.Pressed, _pressedAt, _swiped) = (target, pointer, null);
+            (context.Pressed, _pressedAt, _swiped, _dragSettled) = (target, pointer, null, false);
+            _swipeable.Clear();
+            for (var e = hit; e is not null; e = e.Parent)
+            {
+                if (e is ScrollView view)
+                {
+                    _swipeable.Add(view);
+                }
+            }
+
             context.SetFocus(FocusableAncestor(target));
             context.FocusVisible = false;
             if (target is not null)
@@ -138,19 +153,20 @@ internal sealed class UIInputRouter(UIContext context)
     /// <summary>Drag-to-scroll for touch: past the slop the press is let go (no click) and the finger moves the view.</summary>
     private void Swipe(Vector2 pointer)
     {
-        if (_swiped is null && context.Pressed is { TakesDrag: false } pressed && Vector2.Distance(pointer, _pressedAt) > SwipeSlop)
+        if (_swiped is null && !_dragSettled && Vector2.Distance(pointer, _pressedAt) > SwipeSlop)
         {
             var moved = pointer - _pressedAt;
             var sideways = MathF.Abs(moved.X) > MathF.Abs(moved.Y);
-            for (var e = (UIElement?)pressed; e is not null; e = e.Parent)
+            var pressed = context.Pressed;
+            if (pressed?.TakesDragAlong(sideways) == true)
             {
-                if (e is ScrollView view && view.Horizontal == sideways && view.MaxOffset > 0f)
-                {
-                    (_swiped, context.Pressed) = (view, null);
-                    pressed.OnPointerUp(Pointer(pointer, MouseButton.Left).For(pressed));
-                    context.MarkVisualDirty();
-                    break;
-                }
+                _dragSettled = true; // its own now, wherever the finger goes next
+            }
+            else if (_swipeable.Find(v => v.Context == context && v.Horizontal == sideways && v.MaxOffset > 0f) is { } view)
+            {
+                (_swiped, context.Pressed) = (view, null);
+                pressed?.OnPressLost(Pointer(pointer, MouseButton.Left).For(pressed));
+                context.MarkVisualDirty();
             }
         }
 
