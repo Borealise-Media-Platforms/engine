@@ -34,6 +34,7 @@ public sealed class StyleCacheTests
         ui.Move(new Vector2(50, 15));
         Assert.Equal(Color.Green, button.ResolveStyle().Background);
     }
+
     [Fact]
     public void AnElementsOwnStyle_ConcernsNobodyElse()
     {
