@@ -178,6 +178,7 @@ Frame rate on a desktop:
 
 - `FrameRateLimit` is the most frames a second: a number, `FrameRate.Display` (the rate of the monitor the window is on; on Wayland, which does not tell, of the fastest one) or `FrameRate.Unlimited`, the default. The loop sleeps until the next frame is due.
 - `UnfocusedFrameRateLimit` lowers it while another window has the focus (0, the default, does not).
+- `FrameWorkSeconds` is how long the last frame took to make, without the wait for the next one: a game that lowers its graphics on slow computers looks at this, not at the time between frames, which a limit makes long too. 0 on Android, in a browser and while minimized.
 - A minimized window draws nothing and updates 30 times a second, so music, voice and the network go on.
 - `VSync` leaves the pace to the display. On Wayland a hidden window then gets no frames at all and the whole game loop waits, so a game that must keep running limits its frames instead.
 

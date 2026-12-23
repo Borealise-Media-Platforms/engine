@@ -82,6 +82,12 @@ public interface IGameWindow
         }
     }
 
+    /// <summary>
+    /// How long the last frame took to make, in seconds, without the wait for the next one's turn: what tells a slow
+    /// computer from a low frame rate limit. 0 when unknown (the host paces the frames) or when nothing was drawn.
+    /// </summary>
+    double FrameWorkSeconds => 0d;
+
     /// <summary>Most frames a second while another window has the focus, on top of <see cref="FrameRateLimit"/>; 0 (the default) for no difference.</summary>
     int UnfocusedFrameRateLimit
     {

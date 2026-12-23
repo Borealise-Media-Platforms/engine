@@ -44,6 +44,13 @@ public interface IApplicationWindow
     /// </summary>
     int UnfocusedFrameRateLimit { get; set; }
 
+    /// <summary>
+    /// How long the last frame took to make, in seconds, without the wait between frames: a game that lowers its
+    /// graphics on slow computers looks at this, as frames also come late because of a limit. With
+    /// <see cref="VSync"/> it includes the wait for the display. 0 when unknown (Android, a browser) or minimized.
+    /// </summary>
+    float FrameWorkSeconds => 0f;
+
     bool Resizable { get; set; }
 
     bool TopMost { get; set; }

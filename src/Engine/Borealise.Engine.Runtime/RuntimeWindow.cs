@@ -56,6 +56,8 @@ public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, As
         set => window.UnfocusedFrameRateLimit = value;
     }
 
+    public float FrameWorkSeconds => (float)window.FrameWorkSeconds;
+
     public bool Resizable
     {
         get => window.Resizable;
