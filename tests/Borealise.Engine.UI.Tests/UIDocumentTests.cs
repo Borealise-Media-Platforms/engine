@@ -79,6 +79,28 @@ public sealed class UIDocumentTests
     }
 
     [Fact]
+    public void EnterInAField_DoesNotPressAButtonFocusedInAnotherContext()
+    {
+        var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));
+        var (hud, menu) = (system.CreateContext(), system.CreateContext());
+        var pressed = 0;
+        var button = hud.Root.AddChild(new Button { Width = 100, Height = 40 });
+        button.Clicked += () => pressed++;
+        var field = menu.Root.AddChild(new TextField { Width = 100, Height = 40, Top = 100 });
+        var input = new InputState();
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+
+        button.Focus();
+        field.Focus();
+        input.BeginFrame();
+        input.SetKey(Key.Enter, true);
+        system.Update(input, new Vector2(800, 600), 1f, 1f / 60f);
+
+        Assert.Null(hud.Focused);
+        Assert.Equal(0, pressed);
+    }
+
+    [Fact]
     public void AHiddenSpinner_RepaintsNothing()
     {
         var system = UISystem.Attach(new Scene(), new UIServices(UIHarness.Font, null, null, null));

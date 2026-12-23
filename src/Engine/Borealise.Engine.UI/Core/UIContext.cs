@@ -284,6 +284,11 @@ public sealed partial class UIContext : IDisposable
             return;
         }
 
+        if (element is not null)
+        {
+            _system?.TakeFocusFromOthers(this);
+        }
+
         var previous = Focused;
         Focused = element;
         previous?.OnBlur();
