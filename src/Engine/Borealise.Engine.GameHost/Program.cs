@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.Core.Logging;
@@ -14,6 +14,11 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxHost.Prepare();
+        }
+
         HostLayout.Install();
         return Crashes.Handle(args) ?? Game.Run(args);
     }
@@ -51,7 +56,7 @@ internal static class Game
 #else
         DevelopmentTools? tools = null; // Release: no debug UI, no diagnostics
 #endif
-        return GameStartup.RunAsync(args, AppContext.BaseDirectory, hub, tools, window => ((Platform.GameWindow)window).VulkanSurface)
+        return GameStartup.RunAsync(args, AppContext.BaseDirectory, hub, tools, window => ((Platform.GameWindow)window).VulkanSurface, notLoaded: HostLayout.NotLoaded)
             .GetAwaiter().GetResult(); // a desktop window runs its loop inside, so this has completed
     }
 }

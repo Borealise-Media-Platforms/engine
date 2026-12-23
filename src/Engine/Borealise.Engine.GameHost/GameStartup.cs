@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-12.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Reflection;
 using Microsoft.Extensions.Logging;
@@ -29,14 +29,21 @@ internal static class GameStartup
     /// <param name="createWindow">The host's window; null opens a desktop window.</param>
     /// <param name="deviceCreated">Told about the Vulkan device once it exists.</param>
     /// <param name="openGL">The host's OpenGL (ES) device, used instead of Vulkan without a Vulkan 1.3 GPU; null when it has none.</param>
+    /// <param name="notLoaded">Native libraries the host could not load, for the log.</param>
     /// <returns>The exit code. A desktop window completes it before returning; another window when it stops.</returns>
     public static async Task<int> RunAsync(string[] args, string baseDirectory, LogHub hub, DevelopmentTools? tools, Func<IGameWindow, IVkSurface?> surfaceOf,
         Func<GameWindowOptions, IGameWindow>? createWindow = null, Action<VulkanGraphicsDevice>? deviceCreated = null,
-        Func<IGameWindow, Graphics.IGraphicsDevice>? openGL = null)
+        Func<IGameWindow, Graphics.IGraphicsDevice>? openGL = null, IReadOnlyList<string>? notLoaded = null)
     {
         var host = typeof(GameStartup).Assembly;
-        var data = Path.Combine(baseDirectory, GamePackage.DataFolder(host.GetName().Name!));
+        var name = host.GetName().Name!;
+        var data = Path.Combine(baseDirectory, GamePackage.DataFolder(name));
         var fileLog = FileLogSink.TryCreate(Path.Combine(baseDirectory, "Logs", "game.log"), out var fileLogError);
+        if (fileLog is null && Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } local)
+        {
+            fileLog = FileLogSink.TryCreate(Path.Combine(local, name, "Logs", "game.log"), out _); // installed where the player cannot write (/opt)
+        }
+
         if (fileLog is not null)
         {
             hub.AddSink(fileLog);
@@ -48,7 +55,18 @@ internal static class GameStartup
         var logger = loggerFactory.CreateLogger("Game");
         if (fileLogError is not null)
         {
-            HostLog.NoLogFile(logger, fileLogError);
+            HostLog.NoLogFile(logger, fileLogError, fileLog?.FullPath ?? "the console only");
+        }
+
+        foreach (var library in notLoaded ?? [])
+        {
+            HostLog.LibraryNotLoaded(logger, library);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            // No crash handler here, and a game started from a file manager has no console to print to.
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => HostLog.Crashed(logger, e.ExceptionObject);
         }
 
         // Optional logging.json next to the executable raises or lowers levels per logger without rebuilding.
@@ -237,8 +255,8 @@ internal static partial class HostLog
     [LoggerMessage(EventId = 7001, Level = LogLevel.Critical, Message = "The game content is missing or damaged; reinstall the game")]
     public static partial void BadPackage(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 7002, Level = LogLevel.Warning, Message = "Log file not written: {Reason}")]
-    public static partial void NoLogFile(ILogger logger, string reason);
+    [LoggerMessage(EventId = 7002, Level = LogLevel.Warning, Message = "No log file next to the game ({Reason}); the log is in {Path}")]
+    public static partial void NoLogFile(ILogger logger, string reason, string path);
 
     [LoggerMessage(EventId = 7003, Level = LogLevel.Warning, Message = "logging.json ignored: {Reason}")]
     public static partial void BadLoggingSettings(ILogger logger, string reason);
@@ -257,6 +275,13 @@ internal static partial class HostLog
 
     [LoggerMessage(EventId = 7008, Level = LogLevel.Warning, Message = "No GPU meets the Vulkan 1.3 requirements (or only a CPU implementation does); rendering with OpenGL (3.3, or ES 3.0 on a phone)")]
     public static partial void OpenGLFallback(ILogger logger);
+
+    [LoggerMessage(EventId = 7009, Level = LogLevel.Warning, Message = "Native library not loaded, what needs it stays off: {Library}")]
+    public static partial void LibraryNotLoaded(ILogger logger, string library);
+
+    // The exception as text: Sentry's own hook sends it, and a critical entry carrying it would send it again.
+    [LoggerMessage(EventId = 7010, Level = LogLevel.Critical, Message = "The game crashed: {Exception}")]
+    public static partial void Crashed(ILogger logger, object exception);
 
     [LoggerMessage(EventId = 7003, Message = "{Diagnostic}")]
     public static partial void Diagnostic(ILogger logger, LogLevel level, object diagnostic);

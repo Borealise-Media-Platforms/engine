@@ -6,6 +6,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
+using Silk.NET.Core.Loader;
+using Silk.NET.Core.Native;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Input.Glfw;
 using Silk.NET.Maths;
@@ -90,6 +93,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private bool _focused = true;
     private volatile bool _terminated;
 
+    /// <exception cref="WindowCreationException">There is no display to open a window on.</exception>
     public GameWindow(GameWindowOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -113,7 +117,16 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             IsEventDriven = false,
         };
 
-        _window = Window.Create(silkOptions);
+        try
+        {
+            _window = Window.Create(silkOptions);
+        }
+        catch (Exception ex) when (ex is GlfwException or FileNotFoundException or SymbolLoadingException or PlatformNotSupportedException)
+        {
+            throw new WindowCreationException($"No window can open here: {ex.Message}. The game needs a desktop session"
+                + (OperatingSystem.IsLinux() ? " (X11 or Wayland) with its libraries (libX11, libXcursor, libXi, libXinerama, libXrandr), and glibc 2.34 or newer." : "."), ex);
+        }
+
         Clock = new GameClock();
         FixedStep = new FixedTimestep(options.FixedTimestep);
     }
@@ -128,7 +141,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
     /// <summary>
     /// Creates the window's Vulkan surface and names the instance extensions it needs. Available from
-    /// <see cref="IGameLoop.Load"/>; null when GLFW finds no Vulkan loader (the graphics device reports that).
+    /// <see cref="IGameLoop.Load"/>; null for an OpenGL window.
     /// </summary>
     public IVkSurface? VulkanSurface => _window.VkSurface;
 
@@ -176,6 +189,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         _window.Close();
     }
 
+    /// <exception cref="WindowCreationException">The graphics driver has no OpenGL 3.3, or there is no Vulkan loader.</exception>
     public void Run(IGameLoop game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -185,6 +199,15 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         }
 
         _running = true;
+        if (_options.OpenGL)
+        {
+            ProbeOpenGL();
+        }
+        else if (!GlfwProvider.GLFW.Value.VulkanSupported())
+        {
+            throw new WindowCreationException("The Vulkan loader was not found. Install or update the graphics driver.");
+        }
+
         _window.Initialize();
         ApplyInitialState();
         _input = new SilkInputBridge(_window.CreateInput(), Input);
@@ -275,6 +298,30 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
         // A loop stuck in a frame (VSync with its window hidden on Wayland) never gets to it: then the signal ends the process.
         signal.Cancel = SpinWait.SpinUntil(() => Volatile.Read(ref _closeFromCode), TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>
+    /// Silk.NET goes on with the null window GLFW returns when the driver has no OpenGL 3.3, and the process dies in
+    /// native code. A window that nobody sees asks first.
+    /// </summary>
+    private static unsafe void ProbeOpenGL()
+    {
+        var glfw = GlfwProvider.GLFW.Value;
+        glfw.DefaultWindowHints();
+        glfw.WindowHint(WindowHintBool.Visible, false);
+        glfw.WindowHint(WindowHintInt.ContextVersionMajor, 3);
+        glfw.WindowHint(WindowHintInt.ContextVersionMinor, 3);
+        glfw.WindowHint(WindowHintBool.OpenGLForwardCompat, true);
+        glfw.WindowHint(WindowHintOpenGlProfile.OpenGlProfile, OpenGlProfile.Core);
+        var probe = glfw.CreateWindow(64, 64, "", null, null);
+        if (probe is null)
+        {
+            glfw.GetError(out var description);
+            throw new WindowCreationException($"The graphics driver has no OpenGL 3.3: {SilkMarshal.PtrToString((nint)description)}. Install or update the graphics driver.");
+        }
+
+        glfw.DestroyWindow(probe);
+        glfw.DefaultWindowHints();
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>

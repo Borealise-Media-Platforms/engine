@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -10,7 +10,7 @@ namespace Borealise.Engine.Build;
 /// <summary>
 /// What a Linux build (<c>linux-x64</c>) cannot have: the browser module (its host is CefSharp, Windows only) and, when
 /// building on another system, ahead-of-time scripts (NativeAOT compiles for the system it runs on). The game ships
-/// without the crash handler, whose report window is Win32: a crash is written to the console.
+/// without the crash handler, whose report window is Win32: a crash is written to the console and the log.
 /// </summary>
 public static class LinuxExport
 {

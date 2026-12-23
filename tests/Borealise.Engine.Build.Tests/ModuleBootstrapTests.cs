@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Xml.Linq;
 using Borealise.Engine.Modules;
@@ -38,7 +38,7 @@ public sealed class ModuleBootstrapTests
     {
         var host = XDocument.Load(EngineLocation.GameHostProject(EngineLocation.FindRoot()));
         var development = host.Descendants("ItemGroup").Single(g => (string?)g.Attribute("Condition") == "'$(BrlsBootstrap)' == '' and '$(BrlsEnginePackages)' != 'true'")
-            .Elements("ProjectReference").Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!)).Order(StringComparer.Ordinal);
+            .Elements("ProjectReference").Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).Order(StringComparer.Ordinal);
         Assert.Equal(ModuleBootstrap.Projects(ModuleBootstrap.ImplementedModules), development);
 
         // Every module with components has a bootstrap entry, so a game can never resolve a module its host cannot create.
