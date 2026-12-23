@@ -62,7 +62,7 @@ Invoke-Dotnet pack (Join-Path $root "src/Sdk/Borealise.Engine.Sdk/Borealise.Engi
 # The game host's startup project, built per game from the packages (BrlsEnginePackages; see its csproj).
 $gameHost = Join-Path $engine "GameHost"
 New-Item -ItemType Directory -Force -Path $gameHost | Out-Null
-Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj" } | Copy-Item -Destination $gameHost
+Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj", ".manifest" } | Copy-Item -Destination $gameHost
 Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Value @"
 <Project>
   <!-- An installed Borealise.Engine $($info.version): the game host builds from the engine's packages in Packages/. -->
