@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices.JavaScript;
 using Borealise.Engine.IO.Packages;
@@ -40,15 +40,41 @@ internal static partial class WebContent
 
         File.WriteAllBytes(Path.Combine(Directory, GamePackage.ManifestFile), manifest); // the in-memory file system: no I/O to wait for
         var package = GamePackage.Load(Directory); // verified above
-        foreach (var file in package.PackageFiles)
+        var files = package.PackageFiles.ToList();
+        for (var i = 0; i < files.Count; i++)
         {
             // Names were checked by Load: plain package file names, no paths.
-            var bytes = await http.GetByteArrayAsync(Folder + file).ConfigureAwait(true);
+            var (file, before) = (files[i], (float)i);
+            var bytes = await DownloadAsync(http, Folder + file, part => ShowProgress(0.5f + (0.5f * (before + part) / files.Count))).ConfigureAwait(true);
             File.WriteAllBytes(Path.Combine(Directory, file), bytes); // the in-memory file system: no I/O to wait for
         }
 
         return package;
     }
+
+    /// <summary>One file, saying how much of it is here (0 to 1) as it comes: the largest takes most of the wait on a phone.</summary>
+    private static async Task<byte[]> DownloadAsync(HttpClient http, string address, Action<float> progress)
+    {
+        using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(true);
+        response.EnsureSuccessStatusCode();
+        using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(true);
+        var length = response.Content.Headers.ContentLength ?? 0;
+        using var bytes = new MemoryStream((int)Math.Clamp(length, 0, int.MaxValue));
+        var buffer = new byte[256 * 1024];
+        int read;
+        while ((read = await stream.ReadAsync(buffer).ConfigureAwait(true)) > 0)
+        {
+            bytes.Write(buffer, 0, read);
+            progress(length > 0 ? Math.Min(1f, (float)bytes.Length / length) : 0f); // compressed on the way: the length may be the packed one
+        }
+
+        progress(1f);
+        return bytes.ToArray();
+    }
+
+    /// <summary>The page's bar (web/src/main.ts); the runtime's own files are its first half.</summary>
+    [JSImport("globalThis.brlsProgress")]
+    private static partial void ShowProgress(float part);
 
     /// <summary>ECDSA P-256 / SHA-256 with a 64-byte r||s signature, as <see cref="PackageVerificationKey.VerifyDetached"/>; false for a malformed signature.</summary>
     [JSImport("host.verify", "brls-host")]

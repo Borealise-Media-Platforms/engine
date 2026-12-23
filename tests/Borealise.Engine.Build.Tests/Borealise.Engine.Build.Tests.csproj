@@ -7,5 +7,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\TestAssets\Models\Khronos\BoxAnimated.glb" Link="Models\Khronos\BoxAnimated.glb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\web\src\index.html" Link="index.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

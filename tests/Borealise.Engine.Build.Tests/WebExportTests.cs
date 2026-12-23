@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Xml.Linq;
 using Borealise.Engine.Modules;
+using Borealise.Engine.Runtime;
 
 namespace Borealise.Engine.Build.Tests;
 
@@ -89,5 +90,32 @@ public sealed class WebExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(site, "img", "logo.svg")));
         Assert.Equal("host", File.ReadAllText(Path.Combine(site, "index.html")));
         Assert.Equal("BRLB523", Assert.Single(diagnostics).Code);
+    }
+
+    [Fact]
+    public void DressPage_GivesTheStartPageTheGamesNameColoursAndLogo()
+    {
+        var root = Path.Combine(_root, "Dressed");
+        var site = Path.Combine(_root, "dressed-site");
+        Directory.CreateDirectory(Path.Combine(root, "Assets", "Brand"));
+        Directory.CreateDirectory(site);
+        File.WriteAllText(Path.Combine(root, "Assets", "Brand", "Logo.svg"), "<svg/>");
+        File.WriteAllText(Path.Combine(root, "Game.brlsproj"), """
+            { "schemaVersion": 2, "name": "Cats & Dogs", "profile": "2d", "startupScene": "Main.brls",
+              "loadingScreen": { "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 } } }
+            """);
+        var source = Path.Combine(AppContext.BaseDirectory, "index.html");
+        File.Copy(source, Path.Combine(site, "index.html"));
+        File.WriteAllText(Path.Combine(site, "index.html.br"), "the undressed page, packed");
+
+        WebExport.DressPage(GameProject.Load(root), site);
+
+        var page = File.ReadAllText(Path.Combine(site, "index.html"));
+        Assert.Contains("<title>Cats &amp; Dogs</title>", page, StringComparison.Ordinal);
+        Assert.Contains("--brls-background: #0000FF;", page, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("--brls-accent: #FF0000;", page, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("src=\"loading-logo.svg\"", page, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(site, "loading-logo.svg")));
+        Assert.False(File.Exists(Path.Combine(site, "index.html.br")));
     }
 }
