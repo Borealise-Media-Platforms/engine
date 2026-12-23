@@ -127,6 +127,20 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Seconds the pointer rests on an element before its tooltip shows.</summary>
     public float TooltipDelay { get; set; } = 0.35f;
 
+    /// <summary>
+    /// The least size of whatever a finger presses here (every <see cref="UIElement.Focusable"/> element), in logical
+    /// pixels; 0 (the default) leaves the sizes as they are. For a context on a touch screen, about 44.
+    /// </summary>
+    public float TouchTarget
+    {
+        get;
+        set
+        {
+            field = value;
+            MarkLayoutDirty();
+        }
+    }
+
     public UIElement? Focused { get; private set; }
 
     /// <summary>
