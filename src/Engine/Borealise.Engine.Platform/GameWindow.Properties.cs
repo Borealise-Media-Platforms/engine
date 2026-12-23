@@ -177,7 +177,10 @@ public sealed partial class GameWindow
         _displayRateAt = Environment.TickCount64 + 1000;
         try
         {
-            _displayRate = _window.Monitor?.VideoMode.RefreshRate ?? 0;
+            // Wayland does not say where a window is: the fastest monitor then, so that none shows fewer frames than it can.
+            _displayRate = _window.Native?.Wayland is not null
+                ? Silk.NET.Windowing.Monitor.GetMonitors(_window).Max(m => m.VideoMode.RefreshRate) ?? 0
+                : _window.Monitor?.VideoMode.RefreshRate ?? 0;
         }
         catch (GlfwException)
         {
