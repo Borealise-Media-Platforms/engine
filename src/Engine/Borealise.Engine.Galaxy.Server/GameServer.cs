@@ -159,6 +159,9 @@ public abstract class GameServer : IDisposable
     /// <summary>Disconnects a client.</summary>
     protected void Kick(uint clientId) => _server.Disconnect(clientId);
 
+    /// <summary>Milliseconds since anything came from a client (<see cref="GalaxyServer.SilentMs"/>).</summary>
+    protected long SilentMs(uint clientId) => _server.SilentMs(clientId);
+
     /// <summary>Called once after the socket is bound.</summary>
     protected virtual void OnStarted()
     {

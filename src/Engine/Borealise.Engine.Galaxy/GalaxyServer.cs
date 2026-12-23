@@ -122,6 +122,9 @@ public sealed partial class GalaxyServer : IDisposable
     /// <summary>The smoothed round trip to a client in milliseconds; null for an unknown client or before the first measurement.</summary>
     public double? RoundTripMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? peer.Connection.Timing.RoundTripMs : null;
 
+    /// <summary>Milliseconds since the last datagram of a client (a living one sends at least one a second); 0 for an unknown one.</summary>
+    public long SilentMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? _clock.ElapsedMilliseconds - peer.Connection.LastReceiveMs : 0;
+
     /// <summary>Disconnects one client, telling it best-effort.</summary>
     public void Disconnect(uint clientId)
     {
