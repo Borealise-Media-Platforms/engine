@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
+using Silk.NET.Core.Loader;
+using Silk.NET.Core.Native;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Input.Glfw;
 using Silk.NET.Maths;
@@ -87,6 +90,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private bool _running;
     private bool _closeFromCode;
 
+    /// <exception cref="WindowCreationException">There is no display to open a window on.</exception>
     public GameWindow(GameWindowOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -110,7 +114,16 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             IsEventDriven = false,
         };
 
-        _window = Window.Create(silkOptions);
+        try
+        {
+            _window = Window.Create(silkOptions);
+        }
+        catch (Exception ex) when (ex is GlfwException or FileNotFoundException or SymbolLoadingException or PlatformNotSupportedException)
+        {
+            throw new WindowCreationException($"No window can open here: {ex.Message}. The game needs a desktop session"
+                + (OperatingSystem.IsLinux() ? " (X11 or Wayland) with its libraries (libX11, libXcursor, libXi, libXinerama, libXrandr), and glibc 2.34 or newer." : "."), ex);
+        }
+
         Clock = new GameClock();
         FixedStep = new FixedTimestep(options.FixedTimestep);
     }
@@ -182,6 +195,15 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         }
 
         _running = true;
+        if (_options.OpenGL)
+        {
+            ProbeOpenGL();
+        }
+        else if (!GlfwProvider.GLFW.Value.VulkanSupported())
+        {
+            throw new WindowCreationException("The Vulkan loader was not found. Install or update the graphics driver.");
+        }
+
         _window.Initialize();
         ApplyInitialState();
         _input = new SilkInputBridge(_window.CreateInput(), Input);
@@ -247,6 +269,30 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             game.Unload();
             _running = false;
         }
+    }
+
+    /// <summary>
+    /// Silk.NET goes on with the null window GLFW returns when the driver has no OpenGL 3.3, and the process dies in
+    /// native code. A window that nobody sees asks first.
+    /// </summary>
+    private static unsafe void ProbeOpenGL()
+    {
+        var glfw = GlfwProvider.GLFW.Value;
+        glfw.DefaultWindowHints();
+        glfw.WindowHint(WindowHintBool.Visible, false);
+        glfw.WindowHint(WindowHintInt.ContextVersionMajor, 3);
+        glfw.WindowHint(WindowHintInt.ContextVersionMinor, 3);
+        glfw.WindowHint(WindowHintBool.OpenGLForwardCompat, true);
+        glfw.WindowHint(WindowHintOpenGlProfile.OpenGlProfile, OpenGlProfile.Core);
+        var probe = glfw.CreateWindow(64, 64, "", null, null);
+        if (probe is null)
+        {
+            glfw.GetError(out var description);
+            throw new WindowCreationException($"The graphics driver has no OpenGL 3.3: {SilkMarshal.PtrToString((nint)description)}. Install or update the graphics driver.");
+        }
+
+        glfw.DestroyWindow(probe);
+        glfw.DefaultWindowHints();
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>

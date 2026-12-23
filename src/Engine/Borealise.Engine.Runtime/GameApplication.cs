@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Globalization;
 using Microsoft.Extensions.Logging;
@@ -147,7 +147,17 @@ public static partial class GameApplication
             FixedTimestep = project.FixedTimestep,
             GraphicsValidation = args.Contains("--gpu-validation"),
         };
-        var window = createWindow?.Invoke(options) ?? new GameWindow(options);
+        IGameWindow window;
+        try
+        {
+            window = createWindow?.Invoke(options) ?? new GameWindow(options);
+        }
+        catch (WindowCreationException ex)
+        {
+            LogGraphicsFailed(logger, ex.Message);
+            return 4;
+        }
+
         using var owned = window as IDisposable;
 
         var profileReport = Option(args, "--profile");
@@ -191,7 +201,7 @@ public static partial class GameApplication
             LogLoadFailed(logger, ex);
             return 2;
         }
-        catch (Graphics.GraphicsInitializationException ex)
+        catch (Exception ex) when (ex is Graphics.GraphicsInitializationException or WindowCreationException)
         {
             LogGraphicsFailed(logger, ex.Message);
             return 4;
