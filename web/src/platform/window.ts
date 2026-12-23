@@ -43,5 +43,20 @@ export function openUrl(url: string): void {
 
 export function setClipboard(text: string): void {
     page.pasted = text;
-    navigator.clipboard?.writeText(text).catch(() => {});
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => copyByHand(text));
+    else copyByHand(text);
+}
+
+/** The old way, for the browsers inside other apps that have no clipboard or refuse it: a selected field and "copy". */
+function copyByHand(text: string): void {
+    const field = document.createElement('textarea');
+    const focused = document.activeElement as HTMLElement | null;
+    field.value = text;
+    field.readOnly = true; // no keyboard
+    field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(field);
+    field.select();
+    document.execCommand('copy');
+    field.remove();
+    focused?.focus({ preventScroll: true });
 }

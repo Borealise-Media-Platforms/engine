@@ -7,7 +7,7 @@
 // Safari) a ScriptProcessorNode asks for each block on the page's thread instead.
 
 import outputSource from './output.worklet?source';
-import { addWorklet, newAudioContext, resumeOnGestures } from './web-audio';
+import { addWorklet, audioFor, newAudioContext, resumeOnGestures } from './web-audio';
 
 interface Output {
     context: AudioContext;
@@ -46,6 +46,7 @@ function connect(output: Output, node: AudioNode): void {
 
 /** Opens the speakers; returns their sample rate, 0 without Web Audio. */
 export function audioOpen(fill: Fill): number {
+    audioFor('playback');
     const context = newAudioContext({ latencyHint: 'interactive' });
     if (!context) return 0;
     const output: Output = { context, node: null, stop: resumeOnGestures(context).stop };

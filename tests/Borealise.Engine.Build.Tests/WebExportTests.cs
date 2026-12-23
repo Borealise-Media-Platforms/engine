@@ -103,13 +103,20 @@ public sealed class WebExportTests : IDisposable
         File.WriteAllText(Path.Combine(root, "Assets", "Main.brls"), "{}");
         File.WriteAllText(Path.Combine(root, "Game.brlsproj"), """
             { "schemaVersion": 2, "name": "Cats & Dogs", "profile": "2d", "startupScene": "Main.brls",
-              "loadingScreen": { "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 } } }
+              "loadingScreen": { "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 },
+                "webNotice": { "pl": "Uważaj & graj", "en": "Take care" } } }
             """);
         var source = Path.Combine(AppContext.BaseDirectory, "index.html");
         File.Copy(source, Path.Combine(site, "index.html"));
         File.WriteAllText(Path.Combine(site, "index.html.br"), "the undressed page, packed");
 
-        WebExport.DressPage(GameProject.Load(root), site);
+        Directory.CreateDirectory(Path.Combine(site, "_framework"));
+        foreach (var script in new[] { "dotnet.js", "dotnet.js.br", "dotnet.native.abcdefghij.js", "dotnet.runtime.abcdefghij.js", "dotnet.native.abcdefghij.wasm" })
+        {
+            File.WriteAllText(Path.Combine(site, "_framework", script), script);
+        }
+
+        WebExport.DressPage(GameProject.Load(root), site, "Cats_Data");
 
         var page = File.ReadAllText(Path.Combine(site, "index.html"));
         Assert.Contains("<title>Cats &amp; Dogs</title>", page, StringComparison.Ordinal);
@@ -118,5 +125,8 @@ public sealed class WebExportTests : IDisposable
         Assert.Contains("src=\"loading-logo.svg\"", page, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(site, "loading-logo.svg")));
         Assert.False(File.Exists(Path.Combine(site, "index.html.br")));
+        Assert.Contains("data-en=\"Take care\" data-pl=\"Uwa&#380;aj &amp; graj\"", page, StringComparison.Ordinal);
+        Assert.Matches("<html lang=\"en\" data-content=\"Cats_Data/\" data-build=\"[0-9a-f]{10}\">", page);
+        Assert.Equal(3, page.Split("rel=\"modulepreload\"").Length - 1); // the runtime's scripts, not their packed copies
     }
 }

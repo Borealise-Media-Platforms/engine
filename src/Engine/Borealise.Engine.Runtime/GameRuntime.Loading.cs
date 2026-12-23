@@ -43,7 +43,11 @@ public sealed partial class GameRuntime : ILoadingScreenHost
 
     private void StartPresentation()
     {
-        _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
+        if (project.SplashScreen is { Enabled: true, ShowEngineBranding: true }) // the only place it shows
+        {
+            _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
+        }
+
         _startupAssets = new StartupAssets(_uiFont, TryTexture, TryFont, _engineLogo);
         LoadingScreen.Options = project.LoadingScreen.Enabled ? OptionsFrom(project.LoadingScreen) : null;
         LoadingScreen.SetHost(this);

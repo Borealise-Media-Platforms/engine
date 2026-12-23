@@ -8,7 +8,7 @@
 // allow it, nothing is recorded.
 
 import captureSource from './capture.worklet?source';
-import { addWorklet, newAudioContext, resumeOnGestures } from './web-audio';
+import { addWorklet, audioFor, newAudioContext, resumeOnGestures } from './web-audio';
 
 interface Microphone {
     context: AudioContext;
@@ -37,9 +37,11 @@ export function captureOpen(sampleRate: number): number {
 
 async function record(state: Microphone, sampleRate: number): Promise<void> {
     let stream: MediaStream;
+    audioFor('play-and-record');
     try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
     } catch {
+        audioFor('playback');
         return; // the player said no (or there is no microphone): voice chat records silence
     }
 
@@ -114,4 +116,5 @@ export function captureClose(): void {
     mic.node?.disconnect();
     void mic.context.close();
     mic = null;
+    audioFor('playback');
 }

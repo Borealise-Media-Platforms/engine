@@ -208,6 +208,40 @@ public class AudioStreamingTests
         Assert.InRange(system.BufferBytes, (0.2 * 22050 * 2) + (3 * 22050 * 2) - 8, (0.2 * 22050 * 2) + (3 * 22050 * 2) + 8); // only the decoded ones count
     }
 
+    [Fact]
+    public void AClipStillToBeDownloaded_PlaysOnceItIsHere_UnlessTheSourceWasStopped()
+    {
+        using var device = new NullAudioDevice();
+        var clip = new AssetRef(Guid.Parse("a0000000-0000-4000-8000-000000000001"));
+        var assets = new Assets { [clip.Guid] = (AudioTests.Sine(2f), "streaming") };
+        assets.Deferred = true;
+        var scene = new Scene();
+        var system = AudioSystem.Attach(scene, device, assets);
+        AudioSource[] sources = [.. new[] { "Menu", "Stopped" }.Select(name => scene.CreateGameObject(name).AddComponent<AudioSource>())];
+        foreach (var source in sources)
+        {
+            source.Clip = clip;
+            source.Play();
+        }
+
+        void Frames(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                system.Update(scene.World, new FrameTime(0.1f, 0.1f, i * 0.1, i * 0.1, i));
+            }
+        }
+
+        Frames(12);
+        Assert.InRange(assets.Asked, 4, 8); // twice a second each, not every frame
+        Assert.Equal((false, 0), (sources[0].IsPlaying, system.FailedClipCount));
+
+        sources[1].Stop();
+        assets.Deferred = false;
+        Frames(6);
+        Assert.Equal((true, false), (sources[0].IsPlaying, sources[1].IsPlaying));
+    }
+
     private static List<short> Read(IAudioSampleSource source, int samples)
     {
         var block = new short[samples];
@@ -217,7 +251,17 @@ public class AudioStreamingTests
 
     private sealed class Assets : Dictionary<Guid, (byte[] Data, string? LoadType)>, IAssetReader
     {
-        public byte[] ReadAllBytes(AssetRef asset) => this[asset.Guid].Data;
+        public bool Deferred { get; set; }
+
+        public int Asked { get; private set; }
+
+        public bool IsDeferred(AssetRef asset)
+        {
+            Asked++;
+            return Deferred;
+        }
+
+        public byte[] ReadAllBytes(AssetRef asset) => Deferred ? throw new FileNotFoundException() : this[asset.Guid].Data;
 
         public string? GetImportSetting(AssetRef asset, string name) => name == AudioSystem.LoadTypeSetting ? this[asset.Guid].LoadType : null;
     }

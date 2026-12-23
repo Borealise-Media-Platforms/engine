@@ -77,6 +77,33 @@ public sealed class PackagedContentTests : IDisposable
     }
 
     [Fact]
+    public void ADeferredPackage_IsMountedWhenItsFileComes()
+    {
+        var manifest = WriteGame();
+        manifest.Packages[1] = manifest.Packages[1] with { Kind = ContentPackageKinds.Deferred };
+        manifest.Save(Data, _signer);
+        var (file, later) = (Path.Combine(Data, "level0.brlspack"), Path.Combine(_root, "later"));
+        File.Move(file, later);
+
+        using var content = GamePackage.Load(Data, _signer.PublicKey).OpenContent(Data, Options);
+        var assets = new AssetDatabaseReader(AssetDatabase.OpenPackaged(content.Files), content);
+        var logo = new AssetRef(TextureGuid);
+        Assert.False(content.TakeDeferredWanted());
+        Assert.True(assets.IsDeferred(logo));
+        Assert.True(content.TakeDeferredWanted()); // asking says it is wanted
+        Assert.False(content.TakeDeferredWanted());
+
+        var listed = Assert.Single(content.Deferred);
+        File.Copy(Path.Combine(Data, "globals.brlspack"), file);
+        Assert.Throws<PackageException>(() => content.MountDeferred(listed)); // another package under its name
+        File.Move(later, file, overwrite: true);
+        content.MountDeferred(listed);
+        Assert.Empty(content.Deferred);
+        Assert.False(assets.IsDeferred(logo));
+        Assert.Equal("not really a png", Encoding.UTF8.GetString(assets.ReadAllBytes(logo)));
+    }
+
+    [Fact]
     public void Manifest_MustBeSignedByTheTrustedKey()
     {
         WriteGame();

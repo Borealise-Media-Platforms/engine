@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual">
   <title>Borealise.Engine</title>
   <!-- brls-preload -->
   <style>
     :root { --brls-background: #000; --brls-foreground: #ccc; --brls-accent: #ccc; } /* a build writes the game's loadingScreen colours here */
-    html, body { margin: 0; height: 100%; background: var(--brls-background); overflow: hidden; touch-action: none; }
+    html, body { margin: 0; height: 100%; background: var(--brls-background); overflow: hidden; overscroll-behavior: none; touch-action: none; }
     body { position: fixed; inset: 0; } /* iOS scrolls the page for the keyboard; a fixed body has nothing to scroll */
     #brls-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     #brls-status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; box-sizing: border-box; padding: 24px; background: var(--brls-background); color: var(--brls-foreground); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
