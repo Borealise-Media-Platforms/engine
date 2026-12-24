@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics;
 
@@ -16,7 +16,7 @@ public static class DotnetCli
 {
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; the process tree is killed.</exception>
     public static Task<DotnetResult> RunAsync(IEnumerable<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken cancellationToken = default) =>
-        RunProcessAsync("dotnet", arguments, workingDirectory, timeout, cancellationToken);
+        RunProcessAsync(Versioning.DotnetProgram.Path, arguments, workingDirectory, timeout, cancellationToken);
 
     /// <summary>Runs any executable with captured output and a time limit.</summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; the process tree is killed.</exception>
@@ -49,7 +49,7 @@ public static class DotnetCli
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            return new DotnetResult(-1, "", watch.Elapsed, fileName == "dotnet" ? $"Could not start 'dotnet' (is the .NET SDK installed and on PATH?): {ex.Message}" : $"Could not start '{fileName}': {ex.Message}");
+            return new DotnetResult(-1, "", watch.Elapsed, fileName == Versioning.DotnetProgram.Path ? $"Could not start 'dotnet' (is the .NET 10 SDK installed? https://dotnet.microsoft.com/download): {ex.Message}" : $"Could not start '{fileName}': {ex.Message}");
         }
 
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
