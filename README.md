@@ -53,7 +53,7 @@
 ## Quick start
 
 You need the .NET 10 SDK (pinned in `global.json`) with the `wasm-tools` workload (`dotnet workload install
-wasm-tools`: the browser host relinks its runtime), Windows x64, and a GPU and driver with Vulkan 1.3. The
+wasm-tools`: the browser host relinks its runtime), Windows x64 or Linux x64, and a GPU and driver with Vulkan 1.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
@@ -63,6 +63,9 @@ scripts\brls.cmd new MyGame --profile 2d           # or --profile 3d, or --templ
 scripts\brls.cmd editor MyGame                     # edit; change Scripts/*.cs and watch it reload
 scripts\brls.cmd build MyGame --configuration release --run
 ```
+
+On Linux it is `scripts/brls` instead of `scripts\brls.cmd`. To make games without building the engine, take a
+[release](https://github.com/Borealise-Media-Platforms/engine/releases): the editor and `brls` for Windows and Linux.
 
 The exported game lands in `MyGame\Builds\release\`. Next steps: [getting started](docs/getting-started.md) and
 [building and exporting games](docs/build-system/building.md).
