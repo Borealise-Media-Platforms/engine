@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using Avalonia;
@@ -27,7 +27,7 @@ internal sealed class ConsoleView : ShellPanel
     private readonly EditorApp _editor;
     private readonly ToggleButton _info = Level("Info"), _warnings = Level("Warnings"), _errors = Level("Errors");
     private readonly TextBox _filter = new() { PlaceholderText = "Filter (text, namespace, class...)", Width = 260, FontSize = 12, MinHeight = 24 };
-    private readonly ListBox _lines = new() { Background = ShellTheme.ChromeDark, FontFamily = ShellTheme.CodeFont, FontSize = 12 };
+    private readonly ListBox _lines = new() { Background = ShellTheme.ChromeDark, FontFamily = ShellTheme.CodeFont, FontSize = 12, SelectionMode = SelectionMode.Multiple };
     private LogEntry? _last;
     private int _count = -1;
     private string _filtered = "";
@@ -44,6 +44,17 @@ internal sealed class ConsoleView : ShellPanel
         SetDock(bar, Avalonia.Controls.Dock.Top);
         _lines.Styles.Add(ShellTheme.CompactItems());
         _lines.ItemTemplate = new FuncDataTemplate<LogEntry?>((entry, _) => entry is null ? new TextBlock() : Line(entry)); // null while a container is recycled
+        _lines.KeyDown += (_, e) =>
+        {
+            if (e is { Key: Avalonia.Input.Key.C, KeyModifiers: Avalonia.Input.KeyModifiers.Control })
+            {
+                Copy(selected: true);
+                e.Handled = true; // the lines, not the selected object
+            }
+        };
+        var copy = Item("Copy", () => Copy(selected: true));
+        copy.InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.C, Avalonia.Input.KeyModifiers.Control);
+        _lines.ContextMenu = new ContextMenu { Items = { copy, Item("Copy All", () => Copy(selected: false)), new Separator(), Item("Clear", () => Context.Logs.Clear()) } };
         Children.AddRange([bar, _lines]);
     }
 
@@ -70,7 +81,13 @@ internal sealed class ConsoleView : ShellPanel
         _errors.Content = $"Errors ({entries.Count(e => e.Level > LogLevel.Warning)})";
         var follow = _lines.Scroll is not { } scroll || scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 4;
         var shown = entries.Where(e => Shows(e, levels) && Matches(e, filter)).ToArray();
+        var selected = _lines.SelectedItems?.OfType<LogEntry>().ToHashSet(ReferenceEqualityComparer.Instance) ?? [];
         _lines.ItemsSource = shown;
+        foreach (var entry in shown.Where(selected.Contains)) // a new line must not take the selection away
+        {
+            _lines.SelectedItems?.Add(entry);
+        }
+
         if (follow && shown.Length > 0)
         {
             _lines.ScrollIntoView(shown.Length - 1);
@@ -99,12 +116,40 @@ internal sealed class ConsoleView : ShellPanel
             || (entry.Source?.ToString().Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private static TextBlock Line(LogEntry entry)
+    private void Copy(bool selected)
+    {
+        var lines = _lines.Items.OfType<LogEntry>().Where(e => !selected || _lines.SelectedItems?.Contains(e) == true).Select(Text).ToArray();
+        if (lines.Length > 0)
+        {
+            Context.Window.ClipboardText = string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    /// <summary>A line as it is copied: what the list shows, then the exception, which the list only has in its tooltip.</summary>
+    public static string Text(LogEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return Shown(entry) + (entry.Exception is { } exception ? Environment.NewLine + exception : "");
+    }
+
+    private static string Shown(LogEntry entry)
     {
         var source = entry.Source is { } site ? $"{site.Class}.{site.Method}" : entry.Category;
+        return string.Create(CultureInfo.InvariantCulture, $"[{entry.Timestamp.ToLocalTime():HH:mm:ss}] {LogFormat.Level(entry.Level)} {source}: {entry.Message}");
+    }
+
+    private static MenuItem Item(string header, Action run)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => run();
+        return item;
+    }
+
+    private static TextBlock Line(LogEntry entry)
+    {
         var line = new TextBlock
         {
-            Text = string.Create(CultureInfo.InvariantCulture, $"[{entry.Timestamp.ToLocalTime():HH:mm:ss}] {LogFormat.Level(entry.Level)} {source}: {entry.Message}"),
+            Text = Shown(entry),
             Foreground = entry.Level switch
             {
                 <= LogLevel.Debug => ShellTheme.Muted,
