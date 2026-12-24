@@ -13,6 +13,9 @@
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Borealise.Engine.Graphics.Tests\FakeGraphicsDevice.cs" Link="FakeGraphicsDevice.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\TestAssets\Models\**\*" LinkBase="Models" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

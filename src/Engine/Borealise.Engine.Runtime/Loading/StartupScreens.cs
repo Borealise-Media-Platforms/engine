@@ -38,6 +38,7 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 
     public void End()
     {
+        _atlas.Flush(); // the texts' new glyphs reach their page before the batch draws them, or no text is seen
         renderer.End();
         _batch = null;
     }
