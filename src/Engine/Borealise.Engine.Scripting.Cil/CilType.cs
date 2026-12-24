@@ -187,6 +187,17 @@ public sealed class CilMethod
 
     internal int MaxStack { get; set; }
 
+    /// <summary>The locals and stack of a finished call, for the next one.</summary>
+    internal CilValue[]? SpareLocals { get; set; }
+
+    /// <inheritdoc cref="SpareLocals"/>
+    internal CilValue[]? SpareStack { get; set; }
+
+    /// <summary>No address of a local is taken, so nothing can still point into a finished call's locals.</summary>
+    internal bool ReusesFrame => _reusesFrame ??= !Array.Exists(Code, i => i.Code == System.Reflection.Metadata.ILOpCode.Ldloca);
+
+    private bool? _reusesFrame;
+
     internal CilInstruction[] Code { get; set; } = [];
 
     /// <summary>The try blocks and their handlers, innermost first (as metadata orders them).</summary>

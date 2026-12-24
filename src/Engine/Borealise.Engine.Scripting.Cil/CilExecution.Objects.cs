@@ -21,7 +21,7 @@ internal sealed partial class CilExecution
         return target switch
         {
             null => throw CilFault.NullReference(),
-            CilObject o when o.Type.IsAssignableTo(field.DeclaringType) => o,
+            CilObject o when o.Type == field.DeclaringType || o.Type.IsAssignableTo(field.DeclaringType) => o,
             _ => throw CilFault.InvalidProgram($"reads {field} from a {CilFault.Describe(target)}"),
         };
     }
@@ -97,7 +97,7 @@ internal sealed partial class CilExecution
     }
 
     /// <summary>call and callvirt: pops the arguments, dispatches, pushes the result; returns the new stack pointer.</summary>
-    private int Invoke(CilInstruction op, CilValue[] stack, int sp, CilSlot? constrained)
+    private int Invoke(in CilInstruction op, CilValue[] stack, int sp, CilSlot? constrained)
     {
         if (op.Operand is CilHostCall host)
         {
@@ -182,6 +182,11 @@ internal sealed partial class CilExecution
 
     private CilValue CallHost(CilHostCall host, CilValue[] values, bool isVirtual, CilSlot? constrained)
     {
+        if (constrained is null && !HasAddress(values) && (!host.HasThis || values[0].Reference is not (null or CilObject)))
+        {
+            return Host(host, values); // a host object or a static method, plain values: most calls of the game's API
+        }
+
         var self = host.HasThis ? values[0] : default;
         if (host.HasThis)
         {
@@ -196,7 +201,7 @@ internal sealed partial class CilExecution
             }
         }
 
-        var raw = System.Array.Exists(values, v => v.Kind == CilKind.Address) ? (CilValue[])values.Clone() : null;
+        var raw = HasAddress(values) ? (CilValue[])values.Clone() : null;
         for (var i = 0; i < values.Length; i++)
         {
             values[i] = values[i].Kind == CilKind.Address ? values[i].AsAddress.Load() : values[i];
@@ -215,6 +220,19 @@ internal sealed partial class CilExecution
         }
 
         return Host(host, values, raw);
+    }
+
+    private static bool HasAddress(CilValue[] values)
+    {
+        foreach (ref readonly var value in values.AsSpan())
+        {
+            if (value.Kind == CilKind.Address)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private CilValue Host(CilHostCall host, CilValue[] values, CilValue[]? raw = null)
@@ -244,7 +262,7 @@ internal sealed partial class CilExecution
     /// <summary>An address of a boxed struct, the <c>this</c> its methods take.</summary>
     private static CilValue Boxed(CilObject value) => CilValue.Addr(new CilAddress([CilValue.Ref(value)], 0, CilSlot.GuestType(value.Type)));
 
-    private int New(CilInstruction op, CilValue[] stack, int sp)
+    private int New(in CilInstruction op, CilValue[] stack, int sp)
     {
         if (op.Operand is CilHostCall host)
         {
