@@ -4,7 +4,7 @@
 
 namespace Borealise.Engine;
 
-/// <summary>Who makes Borealise.Engine, as its editor, the <c>brls</c> tool and the games that say so show it.</summary>
+/// <summary>Who makes Borealise.Engine, as its editor, the <c>brls</c> tool and the start of every game made with it show it.</summary>
 public static class EngineCredits
 {
     public const string Name = "Borealise.Engine";
@@ -15,7 +15,13 @@ public static class EngineCredits
     /// <summary>Who carries it on.</summary>
     public const string Maintainer = "nikt_ani_nic";
 
+    /// <summary>Everybody else whose work is in it, by their commits; add yourself with your first.</summary>
+    public static readonly IReadOnlyList<string> Contributors = ["mrmatek11"];
+
     public const string MadeWith = $"Made with {Name}";
 
     public const string Line = $"Created by {Creator}, continued by {Maintainer}";
+
+    /// <summary>"With mrmatek11": the others, for a line under <see cref="Line"/>.</summary>
+    public static string With => $"With {string.Join(", ", Contributors)}";
 }

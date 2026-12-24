@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -609,13 +609,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         new("File", () =>
         [
             new("New Scene", "Ctrl+N", () => GuardUnsaved(() => _context.Session.NewScene())),
-            new("Open Scene...", "Ctrl+O", () => _openScenePicker = true),
+            new("Open Scene...", "Ctrl+O", () => OpenWindow("Open Scene", () => _openScenePicker = true)),
             new("Save Scene", "Ctrl+S", () => Save(), Enabled: !_context.PlayMode.IsPlaying),
-            new("Save Scene As...", Action: () => _openSaveAs = true, Enabled: !_context.PlayMode.IsPlaying),
+            new("Save Scene As...", Action: () => OpenWindow("Save Scene As", () => _openSaveAs = true), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
             new("Import Package...", Action: () => OpenWindow("Import Package", _packageImport.Open), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
             new("Project Hub...", Action: OpenProjectHub),
+            new("Show Project Folder", Action: () => OpenFolder(_context.Session.Project.RootDirectory)),
+            new("Copy Project Path", Action: () => _context.Window.ClipboardText = _context.Session.Project.RootDirectory),
             MenuEntry.Separator,
             new("Exit", "Alt+F4", () => GuardUnsaved(_context.Window.Close)),
         ]),
@@ -627,6 +629,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             [
                 new(history.UndoLabel is { } undo ? $"Undo {undo}" : "Undo", "Ctrl+Z", () => history.Undo(), editing && history.CanUndo),
                 new(history.RedoLabel is { } redo ? $"Redo {redo}" : "Redo", "Ctrl+Y", () => history.Redo(), editing && history.CanRedo),
+                MenuEntry.Separator,
+                new("Cut", "Ctrl+X", () => CopySelected(cut: true), _context.Selected is not null),
+                new("Copy", "Ctrl+C", () => CopySelected(cut: false), _context.Selected is not null),
+                new("Paste", "Ctrl+V", _context.Paste, _context.CanPaste),
+                new("Duplicate", "Ctrl+D", DuplicateSelected, _context.Selected is not null),
+                MenuEntry.Separator,
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
         }),
@@ -930,17 +938,51 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         {
             _context.Session.History.Undo();
         }
+        else if (ImGui.IsKeyPressed(ImGuiKey.C, false) || ImGui.IsKeyPressed(ImGuiKey.X, false))
+        {
+            CopySelected(cut: ImGui.IsKeyPressed(ImGuiKey.X, false));
+        }
+        else if (ImGui.IsKeyPressed(ImGuiKey.V, false))
+        {
+            _context.Paste();
+        }
+        else if (ImGui.IsKeyPressed(ImGuiKey.D, false))
+        {
+            DuplicateSelected();
+        }
         else if (ImGui.IsKeyPressed(ImGuiKey.N, false))
         {
             GuardUnsaved(() => _context.Session.NewScene());
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.O, false))
         {
-            _openScenePicker = true;
+            OpenWindow("Open Scene", () => _openScenePicker = true);
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.P, false))
         {
             TogglePlay();
+        }
+    }
+
+    private void CopySelected(bool cut)
+    {
+        if (_context.Selected is not { } selected)
+        {
+            return;
+        }
+
+        _context.Copy(selected);
+        if (cut)
+        {
+            _context.Delete(selected);
+        }
+    }
+
+    private void DuplicateSelected()
+    {
+        if (_context.Selected is { } selected)
+        {
+            _context.Duplicate(selected);
         }
     }
 
@@ -973,7 +1015,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         _afterUnsavedPrompt = action;
-        _openUnsavedPrompt = true;
+        OpenWindow("Unsaved Changes", () => _openUnsavedPrompt = true);
     }
 
     private void RunPending()
@@ -998,7 +1040,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         if (path is null && _context.Session.ScenePath is null)
         {
-            _openSaveAs = true;
+            OpenWindow("Save Scene As", () => _openSaveAs = true);
             return false;
         }
 
@@ -1274,7 +1316,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false })?.Dispose();
+            Borealise.Engine.Editor.Shell.Hub.HubApp.OpenEditor(null, []);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

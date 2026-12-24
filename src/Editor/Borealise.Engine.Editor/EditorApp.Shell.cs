@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -189,6 +189,47 @@ internal sealed partial class EditorApp
 
     /// <summary>A package import for the shell's Import Package window, which disposes it when closed.</summary>
     internal PackageImportSession ShellPackageSession() => new(_context, _scripts);
+
+    /// <summary>The project's scenes by their path in Assets, for the shell's Open Scene.</summary>
+    internal IReadOnlyList<string> ShellScenes() => Directory.Exists(project.AssetsDirectory) ? [.. Directory.EnumerateFiles(project.AssetsDirectory, "*.brls", SearchOption.AllDirectories)
+        .Select(f => Path.GetRelativePath(project.AssetsDirectory, f).Replace('\\', '/')).Order(StringComparer.OrdinalIgnoreCase)] : [];
+
+    /// <summary>Opens a scene at the start of the next frame, after asking about unsaved changes.</summary>
+    internal void ShellOpenScene(string scene) => _context.OpenSceneRequest = scene;
+
+    internal string ShellSceneName => _context.Session.ScenePath ?? $"Scenes/{_context.Session.Scene.Name}.brls";
+
+    internal string ShellSceneTitle => _context.Session.DisplayName.TrimEnd('*');
+
+    internal bool ShellSaveSceneAs(string path) => Save(path);
+
+    /// <summary>What waited for the scene to be saved when Save turned out to need a name; it runs after that.</summary>
+    internal Action? ShellTakeAfterSave()
+    {
+        var after = _afterSave;
+        _afterSave = null;
+        return after;
+    }
+
+    private Action? _afterSave;
+
+    /// <summary>The answer to the question about unsaved changes: what was asked for goes on.</summary>
+    internal void ShellFinishPending(bool save)
+    {
+        if (!save)
+        {
+            RunPending();
+            return;
+        }
+
+        (_afterSave, var pending) = (RunPending, _afterUnsavedPrompt);
+        if (Save())
+        {
+            _afterSave = null;
+            _afterUnsavedPrompt = pending;
+            RunPending();
+        }
+    }
 
     internal void ShellValidateBuild() => GuardUnsaved(_build.StartValidation);
 

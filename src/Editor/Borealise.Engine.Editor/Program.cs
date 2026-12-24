@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
+using Borealise.Engine.Editor.Shell.Hub;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine;
@@ -16,6 +17,15 @@ using Borealise.Engine.Serialization;
 // Automation (tests, docs): [--select ObjectName] [--frames N] [--screenshot out.png]  Crash reporting off: [--no-crash-reporter]
 // Crashes leave a report (with editor.log) in %LOCALAPPDATA%/Borealise.Engine/Crashes/Editor (docs/engine/crash-reporting.md).
 // DependencyLayout installs its assembly resolver from a module initializer, before this runs (the clean editor layout).
+if (OperatingSystem.IsLinux())
+{
+    // These are empty until the folders exist, and the editor's files would land in whatever folder it was started from.
+    foreach (var folder in new[] { Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData })
+    {
+        _ = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create);
+    }
+}
+
 var engineData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Borealise.Engine");
 var editorLog = Path.Combine(engineData, "Logs", "editor.log");
 if (Borealise.Engine.CrashReporting.CrashReporter.Run(args, new("Borealise.Engine Editor", Path.Combine(engineData, "Crashes", "Editor"), editorLog)) is { } crashHandlerExit)
@@ -37,23 +47,15 @@ var logger = loggerFactory.CreateLogger("Editor");
 var projectArg = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i - 1] is not ("--frames" or "--screenshot" or "--select" or "--focus" or "--break" or "--edit" or "--build"))).FirstOrDefault();
 var recent = new Borealise.Engine.Editor.Services.RecentProjects(Borealise.Engine.Editor.Services.RecentProjects.DefaultFile);
 // A project from before profiles whose scenes mix 2D and 3D opens in the hub, which asks for its profile.
-if (projectArg is null || ProjectHub.NeedsProfileChoice(projectArg))
+if (projectArg is null || HubWindow.NeedsProfileChoice(projectArg))
 {
-    var hub = new ProjectHub(loggerFactory, recent, Value("--frames") is { } hubFrames ? int.Parse(hubFrames, CultureInfo.InvariantCulture) : null, Value("--screenshot"), projectArg);
-    using (var hubWindow = new GameWindow(new GameWindowOptions { Title = "Borealise.Engine - Projects", Width = 960, Height = 600, GraphicsValidation = args.Contains("--gpu-validation") }))
+    (double, string?)? closeAfter = Value("--frames") is { } frames60 ? (double.Parse(frames60, CultureInfo.InvariantCulture) / 60, Value("--screenshot")) : null;
+    if (HubApp.Run(recent, projectArg, closeAfter) is { } chosen)
     {
-        if (!RunGraphics(hubWindow, hub))
-        {
-            return 4;
-        }
+        HubApp.OpenEditor(chosen, args.Where(a => a is "--classic" or "--gpu-validation"));
     }
 
-    if (hub.SelectedProject is null)
-    {
-        return 0; // closed without choosing
-    }
-
-    projectArg = hub.SelectedProject;
+    return 0;
 }
 
 GameProject project;

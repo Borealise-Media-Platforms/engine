@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -70,6 +70,25 @@ internal static class ShellMenu
 
             parent.Items.Add(item);
         }
+    }
+
+    /// <summary>
+    /// Runs the menu entry whose shortcut was pressed; false when there is none. For the whole window: the engine's view
+    /// hears its own keys, but the panels around it would swallow Ctrl+S.
+    /// </summary>
+    public static bool RunShortcut(IReadOnlyList<TopMenu> menus, KeyEventArgs pressed, Action<Action> run)
+    {
+        ArgumentNullException.ThrowIfNull(menus);
+        foreach (var entry in menus.SelectMany(m => m.Items()))
+        {
+            if (entry is { Enabled: true, Action: { } action, Shortcut: { } shortcut } && shortcut.StartsWith("Ctrl+", StringComparison.Ordinal) && TryGesture(shortcut)?.Matches(pressed) == true)
+            {
+                run(action);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static KeyGesture? TryGesture(string shortcut)

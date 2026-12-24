@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Input.Platform;
 using Borealise.Engine.Graphics.Vulkan;
@@ -91,6 +92,7 @@ internal sealed partial class ShellWindow : Window
         _middle.Children.AddRange([_center, _splitter, _bottom]);
         root.Children.AddRange([menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
+        KeyDown += (_, e) => e.Handled = e.Handled || (!_view.IsFocused && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, game.Shell));
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
         _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
@@ -183,6 +185,9 @@ internal sealed partial class ShellWindow : Window
             "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
+            "Open Scene" => new Dialogs.OpenSceneDialog(_game),
+            "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
+            "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
             "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
             _ => null,
         };
@@ -193,7 +198,15 @@ internal sealed partial class ShellWindow : Window
 
         _dialogs[name] = dialog;
         dialog.Closed += (_, _) => _dialogs.Remove(name);
-        dialog.Show(this);
+        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes")
+        {
+            _ = dialog.ShowDialog(this); // questions: the scene must not change behind them
+        }
+        else
+        {
+            dialog.Show(this);
+        }
+
         return true;
     }
 

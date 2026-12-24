@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -23,6 +23,29 @@ internal class ShellDialog : Window
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = ShellTheme.Chrome;
+        Focusable = true;
+        Opened += (_, _) => Focus(); // Escape works at once; a dialog with a field gives it the focus afterwards
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Escape)
+            {
+                Close();
+            }
+        };
+    }
+
+    /// <summary>The dialog's answers in a row, and Cancel, which only closes it.</summary>
+    protected static StackPanel Buttons(Window dialog, params (string Text, Action Run)[] answers)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var (text, run) in answers.Append(("Cancel", dialog.Close)))
+        {
+            var button = new Button { Content = text, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
+            button.Click += (_, _) => run();
+            row.Children.Add(button);
+        }
+
+        return row;
     }
 
     /// <summary>Muted names beside their values, selectable for copying.</summary>

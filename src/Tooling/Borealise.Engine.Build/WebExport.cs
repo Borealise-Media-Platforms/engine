@@ -215,13 +215,17 @@ public static partial class WebExport
                 $"--brls-background: {Css(look.Background)}; --brls-foreground: {Css(look.Foreground)}; --brls-accent: {Css(look.Accent)};", StringComparison.Ordinal)
             .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal)
             .Replace("<div id=\"brls-notice\"></div>", Notice(look.WebNotice), StringComparison.Ordinal)
-            .Replace("<!-- brls-made -->", look.ShowEngineBranding ? $"<footer id=\"brls-made\"><b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}</footer>" : "", StringComparison.Ordinal)
+            .Replace("<!-- brls-made -->", Made(look.Credits), StringComparison.Ordinal)
             .Replace("<html lang=\"en\">", $"<html lang=\"en\" data-content=\"{WebUtility.HtmlEncode(dataFolder)}/\"{(RuntimeBuild(packageDirectory) is { } build ? $" data-build=\"{build}\"" : "")}>", StringComparison.Ordinal)
             .Replace("<!-- brls-preload -->", Preloads(packageDirectory), StringComparison.Ordinal);
         File.WriteAllText(page, html);
         File.Delete(page + ".br"); // the packed copies are of the page as it was
         File.Delete(page + ".gz");
     }
+
+    /// <summary>Who made the game, if it says, and the engine: at the foot of every browser build's start page.</summary>
+    private static string Made(string credits) =>
+        $"<footer id=\"brls-made\">{(credits.Length > 0 ? $"<p>{WebUtility.HtmlEncode(credits)}</p>" : "")}<b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}<br>{EngineCredits.With}</footer>";
 
     private static string Notice(Dictionary<string, string> texts) =>
         texts.Count == 0 ? "" : $"<div id=\"brls-notice\"{string.Concat(texts.Where(t => t.Key.Length == 2 && t.Key.All(char.IsAsciiLetterLower)).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $" data-{t.Key}=\"{WebUtility.HtmlEncode(t.Value)}\""))}></div>";

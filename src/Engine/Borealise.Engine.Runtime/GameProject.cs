@@ -61,8 +61,7 @@ public sealed class WindowSettings
 
 /// <summary>
 /// The startup splash: background, logo, title and subtitle, shown while the first scene loads, for at least
-/// <see cref="MinimumDuration"/> seconds, with fades. Off by default; engine branding is opt-in
-/// (<see cref="ShowEngineBranding"/>), never forced.
+/// <see cref="MinimumDuration"/> seconds, with fades. Off by default. It names the engine and its makers at its foot.
 /// </summary>
 public sealed class SplashScreenSettings
 {
@@ -92,8 +91,8 @@ public sealed class SplashScreenSettings
     /// <summary>A key or click skips the rest of the splash once loading has finished.</summary>
     public bool Skippable { get; set; } = true;
 
-    /// <summary>Adds "Made with Borealise.Engine" and who makes it (<see cref="EngineCredits"/>).</summary>
-    public bool ShowEngineBranding { get; set; }
+    /// <summary>Has no effect any more: a splash always says "Made with Borealise.Engine" and who makes it (<see cref="EngineCredits"/>). Kept so that older projects load.</summary>
+    public bool ShowEngineBranding { get; set; } = true;
 
     /// <summary>Shows a progress bar of the startup load on the splash.</summary>
     public bool ShowProgress { get; set; }
@@ -126,8 +125,11 @@ public sealed class LoadingScreenSettings
 
     public float TipSeconds { get; set; } = 5f;
 
-    /// <summary>Adds "Made with Borealise.Engine" and who makes it (<see cref="EngineCredits"/>) at the foot of the screen, and of a browser build's page.</summary>
-    public bool ShowEngineBranding { get; set; }
+    /// <summary>The people who made the game, on a line of their own over the engine's credits; empty for none.</summary>
+    public string Credits { get; set; } = "";
+
+    /// <summary>Has no effect: a loading screen always says "Made with Borealise.Engine" and who makes it. Kept so that projects that name it load.</summary>
+    public bool ShowEngineBranding { get; set; } = true;
 
     /// <summary>What a browser build's page says under its bar while the game downloads (a health notice), by language: "en", "pl".</summary>
     public Dictionary<string, string> WebNotice { get; set; } = [];

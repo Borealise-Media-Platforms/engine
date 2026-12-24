@@ -78,7 +78,7 @@ if ($Runtime -ne "win-x64") {
     if ($IsWindows -or $PSVersionTable.PSEdition -eq "Desktop") { throw "Publish the Linux editor on Linux: its runtime and the program that starts it are this machine's." }
     # No browser host on Linux: the rest of this script packages CEF.
     Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
-    Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "Borealise.Engine.Versioning.dll" } | Remove-Item -Force # the library stays: making a project and exporting use it
     Remove-Item -Force (Join-Path $out "discord_partner_sdk.dll") -ErrorAction SilentlyContinue
     Write-Host "Clean editor published to $out"
     Write-Host "  Run: $(Join-Path $out "Borealise.Engine.Editor") <project>"
@@ -146,7 +146,7 @@ Remove-Item -Recurse -Force $browserHost
 Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
 
 # The versioning build tool is dragged in transitively but is not a runtime dependency; drop it from the clean output.
-Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "Borealise.Engine.Versioning.dll" } | Remove-Item -Force # the library stays: making a project and exporting use it
 
 $exe = Join-Path $out "Borealise.Engine.Editor.exe"
 Write-Host "Clean editor published to $out"

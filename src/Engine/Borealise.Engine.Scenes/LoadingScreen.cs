@@ -39,8 +39,8 @@ public sealed class LoadingScreenOptions
     /// <summary>Fade-out when the screen closes, in seconds; it always appears at full opacity.</summary>
     public float FadeSeconds { get; set; } = 0.25f;
 
-    /// <summary>Adds "Made with Borealise.Engine" and who makes it at the foot of the screen.</summary>
-    public bool ShowEngineBranding { get; set; }
+    /// <summary>The people who made the game, over the engine's own credits at the foot of the screen; empty for none.</summary>
+    public string Credits { get; set; } = "";
 
     public LoadingScreenOptions Clone() => (LoadingScreenOptions)MemberwiseClone();
 }
