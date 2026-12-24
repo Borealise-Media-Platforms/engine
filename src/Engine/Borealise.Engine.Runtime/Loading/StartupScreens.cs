@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-13.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -101,6 +101,36 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 }
 
 /// <summary>
+/// "Made with" over the Borealise.Engine wordmark and who makes the engine (<see cref="EngineCredits"/>), at the foot of a
+/// startup screen and in its text's color.
+/// </summary>
+internal static class EngineBranding
+{
+    /// <summary>What it takes of the screen's foot, in pixels.</summary>
+    public const float Height = 110f;
+
+    private const float LogoWidth = 140f, Bottom = 20f;
+
+    /// <param name="color">The screen's text color, faded as the screen is.</param>
+    public static void Draw(StartupCanvas canvas, StartupAssets assets, Color color)
+    {
+        var (font, middle) = (assets.DefaultFont, canvas.Width * 0.5f);
+        var y = canvas.Height - Bottom - StartupCanvas.Measure(EngineCredits.Line, font, 12f);
+        canvas.Text(EngineCredits.Line, font, 12f, middle, y, color with { A = color.A * 0.5f });
+        if (assets.EngineLogo is not { } logo)
+        {
+            canvas.Text(EngineCredits.MadeWith, font, 14f, middle, y - 4f - StartupCanvas.Measure(EngineCredits.MadeWith, font, 14f), color with { A = color.A * 0.6f });
+            return;
+        }
+
+        var logoHeight = LogoWidth * logo.Height / logo.Width;
+        y -= 6f + logoHeight;
+        canvas.Image(logo, middle - (LogoWidth * 0.5f), y, LogoWidth, logoHeight, color with { A = color.A * 0.6f });
+        canvas.Text("Made with", font, 12f, middle, y - 4f - StartupCanvas.Measure("Made with", font, 12f), color with { A = color.A * 0.5f });
+    }
+}
+
+/// <summary>
 /// A loading screen: works before any scene exists. Shows real progress (or an indeterminate bar while the amount of
 /// work is unknown), the current task and rotating tips. It appears at full opacity (the game must not show through
 /// while loading) and fades out when closed.
@@ -108,6 +138,7 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 public sealed class LoadingScreenView : IDisposable
 {
     private readonly LoadingScreenOptions _options;
+    private readonly StartupAssets _assets;
     private readonly Font _font;
     private readonly Texture2D? _logo;
     private float? _progress;
@@ -122,6 +153,7 @@ public sealed class LoadingScreenView : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(assets);
         _options = options;
+        _assets = assets;
         _font = (options.Font.IsNone ? null : assets.Font(options.Font)) ?? assets.DefaultFont;
         _logo = options.Logo.IsNone ? null : assets.Texture(options.Logo);
     }
@@ -211,6 +243,11 @@ public sealed class LoadingScreenView : IDisposable
         if (tip.Length > 0)
         {
             canvas.Text(tip, _font, 16f, w * 0.5f, y - Gap + 24f, Fade(foreground with { A = 0.8f }), tipWidth);
+        }
+
+        if (_options.ShowEngineBranding && y + (tip.Length > 0 ? 24f + tipHeight : 0f) < h - EngineBranding.Height)
+        {
+            EngineBranding.Draw(canvas, _assets, Fade(foreground)); // left out where the column needs the room: a phone on its side
         }
 
         canvas.End();
@@ -340,18 +377,7 @@ public sealed class SplashScreenView : IDisposable
 
         if (_settings.ShowEngineBranding)
         {
-            // "Made with" over the wordmark, 24 px above the bottom, tinted like the rest of the splash's text.
-            if (_assets.EngineLogo is { } engineLogo)
-            {
-                var logoHeight = 140f * engineLogo.Height / engineLogo.Width;
-                var top = h - 24f - logoHeight;
-                canvas.Image(engineLogo, (w - 140f) * 0.5f, top, 140f, logoHeight, Fade(foreground with { A = 0.6f }));
-                canvas.Text("Made with", font, 13f, w * 0.5f, top - 4f - StartupCanvas.Measure("Made with", font, 13f), Fade(foreground with { A = 0.5f }));
-            }
-            else
-            {
-                canvas.Text("Made with Borealise.Engine", font, 14f, w * 0.5f, h - 24f - StartupCanvas.Measure("Made with Borealise.Engine", font, 14f), Fade(foreground with { A = 0.5f }));
-            }
+            EngineBranding.Draw(canvas, _assets, Fade(foreground));
         }
 
         canvas.End();

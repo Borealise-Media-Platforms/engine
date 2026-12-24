@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/.NET-10-512BD4.svg" alt=".NET 10">
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
-  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4.svg" alt="Windows x64">
+  <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-0078D4.svg" alt="Windows x64 and Linux x64">
 </p>
 
 ---
@@ -173,6 +173,13 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [Crash reporting](docs/engine/crash-reporting.md)
 
 </details>
+
+## Credits
+
+Created by [norelock](https://github.com/notnorelock), continued by [nikt_ani_nic](https://github.com/niktaninic).
+
+A game can say so too: `"loadingScreen": { "showEngineBranding": true }` in its `.brlsproj` puts "Made with Borealise.Engine" and
+these names on its loading screen, and on the start page of a browser build. It is off until a game turns it on.
 
 ## License
 

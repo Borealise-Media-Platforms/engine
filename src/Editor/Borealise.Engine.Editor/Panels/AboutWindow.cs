@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -20,10 +20,11 @@ internal sealed class AboutWindow
         }
 
         var open = Open;
-        ImGui.SetNextWindowSize(new System.Numerics.Vector2(560, 330), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new System.Numerics.Vector2(560, 350), ImGuiCond.FirstUseEver);
         if (ImGui.Begin(EditorWindows.Title("About Borealise.Engine"), ref open, ImGuiWindowFlags.NoDocking))
         {
             ImGui.TextUnformatted($"Borealise.Engine {EngineVersion.Version}");
+            Gui.Muted(EngineCredits.Line + ".");
             Gui.Muted(EngineVersion.IsDevelopmentBuild ? "Development build: built with dotnet build, no build number." : $"Build {EngineVersion.Build} of the {EngineVersion.Channel} channel.");
             ImGui.Separator();
             if (ImGui.BeginTable("##version", 2, ImGuiTableFlags.SizingFixedFit))

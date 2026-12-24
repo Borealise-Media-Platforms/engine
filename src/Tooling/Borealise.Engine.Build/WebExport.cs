@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.IO.Compression;
 using System.Net;
@@ -215,6 +215,7 @@ public static partial class WebExport
                 $"--brls-background: {Css(look.Background)}; --brls-foreground: {Css(look.Foreground)}; --brls-accent: {Css(look.Accent)};", StringComparison.Ordinal)
             .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal)
             .Replace("<div id=\"brls-notice\"></div>", Notice(look.WebNotice), StringComparison.Ordinal)
+            .Replace("<!-- brls-made -->", look.ShowEngineBranding ? $"<footer id=\"brls-made\"><b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}</footer>" : "", StringComparison.Ordinal)
             .Replace("<html lang=\"en\">", $"<html lang=\"en\" data-content=\"{WebUtility.HtmlEncode(dataFolder)}/\"{(RuntimeBuild(packageDirectory) is { } build ? $" data-build=\"{build}\"" : "")}>", StringComparison.Ordinal)
             .Replace("<!-- brls-preload -->", Preloads(packageDirectory), StringComparison.Ordinal);
         File.WriteAllText(page, html);

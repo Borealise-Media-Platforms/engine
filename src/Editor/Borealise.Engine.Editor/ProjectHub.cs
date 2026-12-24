@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -115,6 +115,8 @@ internal sealed class ProjectHub(ILoggerFactory loggerFactory, RecentProjects re
             ImGui.TextUnformatted("Borealise.Engine");
         }
 
+        Gui.Muted(EngineCredits.Line);
+        ImGui.Spacing();
         Gui.Muted("Open a recent project, create a new one, or open an existing folder.");
         ImGui.Spacing();
 

@@ -8,7 +8,7 @@
     <AnalysisMode>Recommended</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
-    <Authors>Borealise.Engine contributors</Authors>
+    <Authors>norelock, nikt_ani_nic</Authors>
     <Copyright>Copyright (c) 2026 Norbert Podbiegły (Norelock)</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Product>Borealise.Engine</Product>

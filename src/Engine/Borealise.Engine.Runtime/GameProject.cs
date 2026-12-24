@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Modules;
@@ -92,7 +92,7 @@ public sealed class SplashScreenSettings
     /// <summary>A key or click skips the rest of the splash once loading has finished.</summary>
     public bool Skippable { get; set; } = true;
 
-    /// <summary>Adds "Made with Borealise.Engine".</summary>
+    /// <summary>Adds "Made with Borealise.Engine" and who makes it (<see cref="EngineCredits"/>).</summary>
     public bool ShowEngineBranding { get; set; }
 
     /// <summary>Shows a progress bar of the startup load on the splash.</summary>
@@ -125,6 +125,9 @@ public sealed class LoadingScreenSettings
     public List<string> Tips { get; set; } = [];
 
     public float TipSeconds { get; set; } = 5f;
+
+    /// <summary>Adds "Made with Borealise.Engine" and who makes it (<see cref="EngineCredits"/>) at the foot of the screen, and of a browser build's page.</summary>
+    public bool ShowEngineBranding { get; set; }
 
     /// <summary>What a browser build's page says under its bar while the game downloads (a health notice), by language: "en", "pl".</summary>
     public Dictionary<string, string> WebNotice { get; set; } = [];
