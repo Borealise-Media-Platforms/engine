@@ -17,6 +17,8 @@ public sealed class BuildPipelineTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    private static string Here => OperatingSystem.IsLinux() ? GameTargets.Linux : GameTargets.Windows;
+
     private static ProjectTemplate Template(string id) =>
         ProjectTemplates.List(EngineLocation.TemplatesDirectory(EngineLocation.FindRoot())).Single(t => t.Id == id);
 
@@ -58,9 +60,9 @@ public sealed class BuildPipelineTests : IDisposable
         var project = NewProject();
         var diagnostics = new List<BuildDiagnostic>();
 
-        Assert.Equal(("release", "Release", "win-x64"), Describe(GameBuilder.ResolveProfile(project, new BuildOptions(), diagnostics)));
-        Assert.Equal(("debug", "Debug", "win-x64"), Describe(GameBuilder.ResolveProfile(project, new BuildOptions { Configuration = "debug" }, diagnostics)));
-        Assert.Equal(("debug", "Release", "win-x64"), Describe(GameBuilder.ResolveProfile(project, new BuildOptions { Profile = "DEBUG", Configuration = "Release" }, diagnostics)));
+        Assert.Equal(("release", "Release", Here), Describe(GameBuilder.ResolveProfile(project, new BuildOptions(), diagnostics)));
+        Assert.Equal(("debug", "Debug", Here), Describe(GameBuilder.ResolveProfile(project, new BuildOptions { Configuration = "debug" }, diagnostics)));
+        Assert.Equal(("debug", "Release", Here), Describe(GameBuilder.ResolveProfile(project, new BuildOptions { Profile = "DEBUG", Configuration = "Release" }, diagnostics)));
         Assert.Empty(diagnostics);
         Assert.True(GameBuilder.ResolveProfile(project, new BuildOptions(), diagnostics)!.ShowsConsole is false);
 
