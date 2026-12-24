@@ -108,6 +108,58 @@ public sealed class WebSocketTests
     }
 
     [Fact]
+    public void AClosedWebSocket_EndsTheSessionAtOnce_NotAtTheTimeout()
+    {
+        var webSocketPort = FreeTcpPort();
+        var transport = new UdpWebSocketTransport(webSocketPort);
+        using var server = new GalaxyServer();
+        server.Start(0, maxClients: 2, identity: null, transport);
+        using var client = new GalaxyClient();
+        DisconnectReason? ended = null;
+        client.Disconnected += reason => ended = reason;
+        Assert.True(client.Connect(new Uri($"ws://127.0.0.1:{webSocketPort}/")));
+        Pump(server, [client], () => client.State == GalaxyClientState.Connected);
+
+        transport.Dispose(); // the sockets go without a word from the server, as when a phone changes networks
+        var clock = Stopwatch.StartNew();
+        while (ended is null && clock.ElapsedMilliseconds < 5000)
+        {
+            client.Tick();
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(DisconnectReason.Timeout, ended);
+        Assert.True(clock.ElapsedMilliseconds < GalaxyConstants.WebSocketTimeoutMilliseconds / 10, $"{clock.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public void AQuietWebSocket_IsGivenUp_ButNotForAFrozenClient()
+    {
+        var webSocketPort = FreeTcpPort();
+        using var server = new GalaxyServer();
+        server.Start(0, maxClients: 2, identity: null, new UdpWebSocketTransport(webSocketPort));
+        using var client = new GalaxyClient();
+        DisconnectReason? ended = null;
+        client.Disconnected += reason => ended = reason;
+        Assert.True(client.Connect(new Uri($"ws://127.0.0.1:{webSocketPort}/")));
+        Pump(server, [client], () => client.State == GalaxyClientState.Connected);
+
+        Thread.Sleep(GalaxyConstants.WebSocketSilenceMilliseconds + 500); // the page was frozen, and the server with it
+        client.Tick();
+        Assert.Null(ended);
+
+        var clock = Stopwatch.StartNew();
+        while (ended is null && clock.ElapsedMilliseconds < GalaxyConstants.WebSocketSilenceMilliseconds + 3000)
+        {
+            client.Tick();
+            Thread.Sleep(20);
+        }
+
+        Assert.Equal(DisconnectReason.Timeout, ended);
+        Assert.InRange(clock.ElapsedMilliseconds, GalaxyConstants.WebSocketSilenceMilliseconds - 1500, GalaxyConstants.WebSocketSilenceMilliseconds + 2500);
+    }
+
+    [Fact]
     public void TheWebSocketListener_RefusesAPlainHttpRequest()
     {
         using var transport = new WebSocketServerTransport();

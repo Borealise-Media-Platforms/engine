@@ -428,7 +428,7 @@ public sealed partial class GameRuntime(
         next.Loader = this;
         next.Prefabs = _prefabs;
         next.TextAssets = _prefabs;
-        next.AssetReader = new AssetDatabaseReader(_assets);
+        next.AssetReader = new AssetDatabaseReader(_assets, _options.Content);
         ModuleIntegration.SceneLoaded(_options.Modules, next);
         foreach (var layer in _screenLayers)
         {
@@ -527,8 +527,12 @@ internal sealed partial class DownloadableContentHost(GameContent content, Asset
 }
 
 /// <summary>Assets for scene services (audio clips), through the asset database and its virtual file system.</summary>
-public sealed class AssetDatabaseReader(AssetDatabase assets) : IAssetReader
+/// <param name="content">An exported game's content, for assets that arrive after its start (<see cref="GameContent.Deferred"/>).</param>
+public sealed class AssetDatabaseReader(AssetDatabase assets, GameContent? content = null) : IAssetReader
 {
+    public bool IsDeferred(AssetRef asset) =>
+        content is { Deferred.Count: > 0 } && assets.Get(asset.Guid) is { } record && content.IsDeferred(AssetDatabase.AssetsEntryFolder + record.Path);
+
     public byte[] ReadAllBytes(AssetRef asset) => assets.ReadAllBytes(asset.Guid);
 
     public Stream OpenRead(AssetRef asset) => assets.OpenRead(asset.Guid);

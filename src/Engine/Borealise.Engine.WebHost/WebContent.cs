@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Runtime.InteropServices.JavaScript;
+using Microsoft.Extensions.Logging;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Runtime;
 
@@ -25,56 +26,92 @@ internal static partial class WebContent
 
     public const string Directory = "/game/Data";
 
+    private static readonly TimeSpan DeferredLook = TimeSpan.FromSeconds(1);
+
+    /// <summary>How many looks in a row something must want the music, with sound on, before it is downloaded.</summary>
+    private const int DeferredAfterLooks = 6;
+
     /// <exception cref="InvalidDataException">The manifest is unsigned or its signature does not verify.</exception>
-    /// <exception cref="HttpRequestException">A file could not be downloaded.</exception>
-    public static async Task<GamePackage> DownloadAsync(HttpClient http, PackageVerificationKey signer)
+    /// <exception cref="JSException">A file could not be downloaded.</exception>
+    public static async Task<GamePackage> DownloadAsync(PackageVerificationKey signer)
     {
         await JSHost.ImportAsync("brls-host", HostScript.Url).ConfigureAwait(true);
         System.IO.Directory.CreateDirectory(Directory);
-        var manifest = await http.GetByteArrayAsync(Folder + GamePackage.ManifestFile).ConfigureAwait(true);
-        var signature = (await http.GetStringAsync(Folder + GamePackage.SignatureFile).ConfigureAwait(true)).Trim();
+        var manifest = await FetchAsync(GamePackage.ManifestFile).ConfigureAwait(true);
+        var signature = System.Text.Encoding.UTF8.GetString(await FetchAsync(GamePackage.SignatureFile).ConfigureAwait(true)).Trim();
         if (!await Verify(signer.ToBase64(), Convert.ToBase64String(manifest), signature).ConfigureAwait(true))
         {
             throw new InvalidDataException($"The build manifest's signature ({GamePackage.SignatureFile}) does not match: the game files were modified.");
         }
 
         File.WriteAllBytes(Path.Combine(Directory, GamePackage.ManifestFile), manifest); // the in-memory file system: no I/O to wait for
-        var package = GamePackage.Load(Directory); // verified above
-        var files = package.PackageFiles.ToList();
-        for (var i = 0; i < files.Count; i++)
+        var package = GamePackage.Load(Directory); // verified above; file names were checked by it: plain package names, no paths
+        foreach (var listed in package.Packages.Where(p => p.Kind != ContentPackageKinds.Deferred))
         {
-            // Names were checked by Load: plain package file names, no paths.
-            var (file, before) = (files[i], (float)i);
-            var bytes = await DownloadAsync(http, Folder + file, part => ShowProgress(0.5f + (0.5f * (before + part) / files.Count))).ConfigureAwait(true);
-            File.WriteAllBytes(Path.Combine(Directory, file), bytes); // the in-memory file system: no I/O to wait for
+            await SaveAsync(listed.File).ConfigureAwait(true);
         }
 
         return package;
     }
 
-    /// <summary>One file, saying how much of it is here (0 to 1) as it comes: the largest takes most of the wait on a phone.</summary>
-    private static async Task<byte[]> DownloadAsync(HttpClient http, string address, Action<float> progress)
+    /// <summary>
+    /// Downloads the packages the game started without, once something has wanted them for a while with the sound on. A
+    /// visitor who goes straight from the start screen into a room never pays for its music, which a browser would not
+    /// have played before the first touch anyway. Ends when nothing is left, or with <paramref name="content"/>'s game.
+    /// </summary>
+    public static async Task DownloadDeferredAsync(GameContent content, ILogger logger, CancellationToken stop)
     {
-        using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(true);
-        response.EnsureSuccessStatusCode();
-        using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(true);
-        var length = response.Content.Headers.ContentLength ?? 0;
-        using var bytes = new MemoryStream((int)Math.Clamp(length, 0, int.MaxValue));
-        var buffer = new byte[256 * 1024];
-        int read;
-        while ((read = await stream.ReadAsync(buffer).ConfigureAwait(true)) > 0)
+        ArgumentNullException.ThrowIfNull(content);
+        var looks = 0;
+        while (content.Deferred.Count > 0 && !stop.IsCancellationRequested)
         {
-            bytes.Write(buffer, 0, read);
-            progress(length > 0 ? Math.Min(1f, (float)bytes.Length / length) : 0f); // compressed on the way: the length may be the packed one
-        }
+            await Task.Delay(DeferredLook, CancellationToken.None).ConfigureAwait(true);
+            looks = content.TakeDeferredWanted() && AudioRunning() ? looks + 1 : 0;
+            if (looks < DeferredAfterLooks)
+            {
+                continue;
+            }
 
-        progress(1f);
-        return bytes.ToArray();
+            foreach (var listed in content.Deferred.ToList())
+            {
+                try
+                {
+                    await SaveAsync(listed.File).ConfigureAwait(true);
+                    if (stop.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    content.MountDeferred(listed);
+                }
+                catch (Exception ex) when (ex is JSException or IOException)
+                {
+                    HostLog.DeferredFailed(logger, ex, listed.File);
+                    return; // the game goes on without its music
+                }
+            }
+        }
     }
 
-    /// <summary>The page's bar (web/src/main.ts); the runtime's own files are its first half.</summary>
-    [JSImport("globalThis.brlsProgress")]
-    private static partial void ShowProgress(float part);
+    private static async Task SaveAsync(string file) =>
+        File.WriteAllBytes(Path.Combine(Directory, file), await FetchAsync(file).ConfigureAwait(true)); // the in-memory file system: no I/O to wait for
+
+    /// <summary>One file, whole: the page downloads it (web/src/host/content.ts), most of them since before .NET ran.</summary>
+    private static async Task<byte[]> FetchAsync(string file)
+    {
+        var bytes = new byte[await Fetch(Folder + file).ConfigureAwait(true)];
+        Take(Folder + file, bytes);
+        return bytes;
+    }
+
+    [JSImport("host.contentFetch", "brls-host")]
+    private static partial Task<int> Fetch(string address);
+
+    [JSImport("host.contentTake", "brls-host")]
+    private static partial void Take(string address, [JSMarshalAs<JSType.MemoryView>] Span<byte> bytes);
+
+    [JSImport("host.audioRunning", "brls-host")]
+    private static partial bool AudioRunning();
 
     /// <summary>ECDSA P-256 / SHA-256 with a 64-byte r||s signature, as <see cref="PackageVerificationKey.VerifyDetached"/>; false for a malformed signature.</summary>
     [JSImport("host.verify", "brls-host")]

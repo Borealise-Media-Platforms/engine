@@ -50,6 +50,10 @@ DOM events queue in JavaScript. One call per frame copies them into an Int32 buf
   canvas shrinks and a field at the bottom of the game's UI stays in sight. Where that part is wider than high (a phone
   on its side) it is too low to lay a game out in: the page keeps its size and moves up until the field clears the keyboard.
 - **Focus**: losing it releases every key and button.
+- **Back**: the browser's back button and edge swipe are Escape to the game (one history entry of the page's own is made
+  on a touch or key); a second back with no touch in between leaves the page.
+- **Sound**: resumed on every gesture, and when the page is back in front after a lock, a call or another app. Safari's
+  silent switch does not mute it (`navigator.audioSession`).
 - **Size**: the framebuffer is the canvas's CSS size times `devicePixelRatio`. `WindowWidth` and `WindowHeight` are the
   CSS size. The page's layout sizes the canvas.
 

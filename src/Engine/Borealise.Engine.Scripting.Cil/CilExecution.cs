@@ -102,14 +102,25 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
 
     private CilValue Run(CilMethod method, CilValue[] args)
     {
-        var locals = new CilValue[method.Locals.Length];
+        // The last call's locals and stack are used again: a script's Update runs every frame on every player's machine.
+        // Taken, not shared: a method that calls itself makes new ones. After a fault they are simply let go.
+        var (locals, stack) = (method.SpareLocals ?? new CilValue[method.Locals.Length], method.SpareStack ?? new CilValue[method.MaxStack + 1]);
+        (method.SpareLocals, method.SpareStack) = (null, null);
         for (var i = 0; i < locals.Length; i++)
         {
             locals[i] = method.Locals[i].Default();
         }
 
-        var frame = new CilFrame(method, args, locals, new CilValue[method.MaxStack + 1]);
-        return method.Regions.Length == 0 ? Execute(frame, 0, null, CilFrameMode.Body) : RunProtected(frame);
+        var frame = new CilFrame(method, args, locals, stack);
+        var result = method.Regions.Length == 0 ? Execute(frame, 0, null, CilFrameMode.Body) : RunProtected(frame);
+        if (method.ReusesFrame)
+        {
+            System.Array.Clear(locals); // or they would keep what the call held
+            System.Array.Clear(stack);
+            (method.SpareLocals, method.SpareStack) = (locals, stack);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -134,7 +145,13 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
             }
 
             frame.Current = pc;
-            var op = code[pc++];
+            ref readonly var op = ref code[pc++];
+            if (op.Hot != CilHot.None && Quick(in op, args, locals, stack, ref sp, ref pc, constrained))
+            {
+                constrained = null;
+                continue;
+            }
+
             switch (op.Code)
             {
                 case ILOpCode.Nop:
@@ -303,10 +320,10 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
                     constrained = (CilSlot)op.Operand!;
                     continue;
                 case ILOpCode.Call or ILOpCode.Callvirt:
-                    sp = Invoke(op, stack, sp, constrained);
+                    sp = Invoke(in op, stack, sp, constrained);
                     break;
                 case ILOpCode.Newobj:
-                    sp = New(op, stack, sp);
+                    sp = New(in op, stack, sp);
                     break;
                 case ILOpCode.Ldftn:
                     stack[sp++] = CilValue.Ref(op.Operand);

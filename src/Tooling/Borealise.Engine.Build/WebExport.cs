@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-23.
 
+using System.IO.Compression;
 using System.Net;
+using System.Text.RegularExpressions;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -13,7 +15,7 @@ namespace Borealise.Engine.Build;
 /// Browser builds (target <see cref="Target"/>): Borealise.Engine.WebHost on .NET WebAssembly with WebGL2, the game's code
 /// compiled in, plain (unencrypted) packages in <c>&lt;Game&gt;_Data</c> next to <c>index.html</c>. See docs/build-system/web-export.md.
 /// </summary>
-public static class WebExport
+public static partial class WebExport
 {
     public const string Target = "browser-wasm";
 
@@ -113,10 +115,47 @@ public static class WebExport
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(file, target, overwrite: true);
             }
+
+            HideBuildPaths(packageDirectory);
         }
 
         return diagnostics;
     }
+
+    /// <summary>
+    /// Emscripten notes in the runtime's script which files it put together, with their full paths on the machine that built
+    /// it: whose computer that was is nobody's business. Only comments change, and the packed copies are made again.
+    /// </summary>
+    public static void HideBuildPaths(string packageDirectory)
+    {
+        var framework = Path.Combine(packageDirectory, "_framework");
+        foreach (var file in Directory.Exists(framework) ? Directory.GetFiles(framework, "dotnet.native.*.js") : [])
+        {
+            var text = File.ReadAllText(file);
+            var clean = IncludedFile().Replace(text, "$1");
+            if (clean == text)
+            {
+                continue;
+            }
+
+            File.WriteAllText(file, clean);
+            Pack(file, ".br", packed => new BrotliStream(packed, CompressionLevel.SmallestSize));
+            Pack(file, ".gz", packed => new GZipStream(packed, CompressionLevel.SmallestSize));
+        }
+    }
+
+    private static void Pack(string file, string extension, Func<Stream, Stream> packer)
+    {
+        if (File.Exists(file + extension))
+        {
+            using var target = File.Create(file + extension);
+            using var packed = packer(target);
+            packed.Write(File.ReadAllBytes(file));
+        }
+    }
+
+    [GeneratedRegex(@"(?<=^// (?:end )?include: )(?:/|[A-Za-z]:[/\\])[^\r\n]*[/\\]([^/\\\r\n]+)", RegexOptions.Multiline)]
+    private static partial Regex IncludedFile();
 
     /// <summary>
     /// Copies the game's own site files, <c>Web/</c> in the project (a 404.html, robots.txt, icons), to the site's root
@@ -148,9 +187,11 @@ public static class WebExport
 
     /// <summary>
     /// The page before the game runs, which on a phone's network is most of a minute, in the game's own look: its name as
-    /// the title, its loading screen's colours and its logo instead of a bare "Loading" on black.
+    /// the title, its loading screen's colours, logo and notice instead of a bare "Loading" on black. It also learns what
+    /// the start downloads, so the script asks for the runtime and the content at once instead of one after the other.
     /// </summary>
-    public static void DressPage(GameProject project, string packageDirectory)
+    /// <param name="dataFolder">The folder of the game's packages, <c>&lt;Game&gt;_Data</c>.</param>
+    public static void DressPage(GameProject project, string packageDirectory, string dataFolder)
     {
         ArgumentNullException.ThrowIfNull(project);
         var page = Path.Combine(packageDirectory, "index.html");
@@ -172,10 +213,40 @@ public static class WebExport
             .Replace("<title>Borealise.Engine</title>", $"<title>{WebUtility.HtmlEncode(project.Name)}</title>", StringComparison.Ordinal)
             .Replace("--brls-background: #000; --brls-foreground: #ccc; --brls-accent: #ccc;",
                 $"--brls-background: {Css(look.Background)}; --brls-foreground: {Css(look.Foreground)}; --brls-accent: {Css(look.Accent)};", StringComparison.Ordinal)
-            .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal);
+            .Replace("<!-- brls-logo -->", logo, StringComparison.Ordinal)
+            .Replace("<div id=\"brls-notice\"></div>", Notice(look.WebNotice), StringComparison.Ordinal)
+            .Replace("<html lang=\"en\">", $"<html lang=\"en\" data-content=\"{WebUtility.HtmlEncode(dataFolder)}/\"{(RuntimeBuild(packageDirectory) is { } build ? $" data-build=\"{build}\"" : "")}>", StringComparison.Ordinal)
+            .Replace("<!-- brls-preload -->", Preloads(packageDirectory), StringComparison.Ordinal);
         File.WriteAllText(page, html);
         File.Delete(page + ".br"); // the packed copies are of the page as it was
         File.Delete(page + ".gz");
+    }
+
+    private static string Notice(Dictionary<string, string> texts) =>
+        texts.Count == 0 ? "" : $"<div id=\"brls-notice\"{string.Concat(texts.Where(t => t.Key.Length == 2 && t.Key.All(char.IsAsciiLetterLower)).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $" data-{t.Key}=\"{WebUtility.HtmlEncode(t.Value)}\""))}></div>";
+
+    /// <summary>
+    /// Names this build's runtime: <c>_framework/dotnet.js</c> has a fixed name, which a CDN or a browser may keep, so the
+    /// page loads it as <c>dotnet.js?build=...</c> (web/src/main.ts).
+    /// </summary>
+    private static string? RuntimeBuild(string packageDirectory)
+    {
+        var file = Path.Combine(packageDirectory, "_framework", "dotnet.js");
+        return File.Exists(file) ? Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))[..10] : null;
+    }
+
+    /// <summary>The runtime's scripts, which would otherwise wait for one another: each names the next.</summary>
+    private static string Preloads(string packageDirectory)
+    {
+        if (RuntimeBuild(packageDirectory) is not { } build)
+        {
+            return "";
+        }
+
+        var scripts = Directory.EnumerateFiles(Path.Combine(packageDirectory, "_framework"), "dotnet*.js").Select(f => Path.GetFileName(f))
+            .Where(f => f == "dotnet.js" || f.StartsWith("dotnet.runtime.", StringComparison.Ordinal) || f.StartsWith("dotnet.native.", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+        return string.Concat(scripts.Select(f => $"<link rel=\"modulepreload\" href=\"./_framework/{f}?build={build}\">"));
     }
 
     private static string Css(Mathematics.Color color) => (color with { A = 1f }).ToHex()[..7];

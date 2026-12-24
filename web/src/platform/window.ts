@@ -19,6 +19,15 @@ export function setSize(w: number, h: number): void {
     page.canvas.style.height = h + 'px';
 }
 
+/** The first scene runs: the page's start screen (index.html) goes, once a frame of the game is behind it. */
+export function started(): void {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        const status = document.getElementById('brls-status')!;
+        status.classList.add('leaving');
+        setTimeout(() => { status.hidden = true; status.classList.remove('leaving'); }, 250);
+    }));
+}
+
 /** A phone or a tablet: the game shows its touch controls. */
 export function touchScreen(): boolean { return matchMedia('(pointer: coarse)').matches; }
 
@@ -34,5 +43,20 @@ export function openUrl(url: string): void {
 
 export function setClipboard(text: string): void {
     page.pasted = text;
-    navigator.clipboard?.writeText(text).catch(() => {});
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => copyByHand(text));
+    else copyByHand(text);
+}
+
+/** The old way, for the browsers inside other apps that have no clipboard or refuse it: a selected field and "copy". */
+function copyByHand(text: string): void {
+    const field = document.createElement('textarea');
+    const focused = document.activeElement as HTMLElement | null;
+    field.value = text;
+    field.readOnly = true; // no keyboard
+    field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(field);
+    field.select();
+    document.execCommand('copy');
+    field.remove();
+    focused?.focus({ preventScroll: true });
 }

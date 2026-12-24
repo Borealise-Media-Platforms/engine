@@ -43,7 +43,11 @@ public sealed partial class GameRuntime : ILoadingScreenHost
 
     private void StartPresentation()
     {
-        _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
+        if (project.SplashScreen is { Enabled: true, ShowEngineBranding: true }) // the only place it shows
+        {
+            _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
+        }
+
         _startupAssets = new StartupAssets(_uiFont, TryTexture, TryFont, _engineLogo);
         LoadingScreen.Options = project.LoadingScreen.Enabled ? OptionsFrom(project.LoadingScreen) : null;
         LoadingScreen.SetHost(this);
@@ -77,7 +81,8 @@ public sealed partial class GameRuntime : ILoadingScreenHost
         _load = new SceneLoadOperation(path, _assets, _resources, DeserializeScene);
         _loadIsStartup = startup;
         _loadStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (_loadingView is null && _splash is null && LoadingScreen.Options is { } options)
+        // A web page covers the start with its own (Started below), in the same look: a second one would only cost a weak phone time.
+        if (_loadingView is null && _splash is null && !(startup && OperatingSystem.IsBrowser()) && LoadingScreen.Options is { } options)
         {
             _loadingView = new LoadingScreenView(options.Clone(), _startupAssets);
         }
@@ -106,6 +111,11 @@ public sealed partial class GameRuntime : ILoadingScreenHost
                 if (op.Result is { } scene)
                 {
                     SwitchTo(scene);
+                    if (_loadIsStartup)
+                    {
+                        _window.Started();
+                    }
+
                     _resources.RecordSceneLoad(System.Diagnostics.Stopwatch.GetElapsedTime(_loadStarted));
                     _unloadUnusedAt = _loadIsStartup ? null : _device.FrameNumber + UnusedFrames;
                 }

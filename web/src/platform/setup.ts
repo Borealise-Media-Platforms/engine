@@ -31,6 +31,7 @@ export function hookPage(canvasId: string, keyCodes: string[]): boolean {
     window.addEventListener('blur', () => push(8, 0, 0));
     window.addEventListener('paste', e => { page.pasted = e.clipboardData ? e.clipboardData.getData('text') : null; });
     hookPointer(canvas);
+    hookBack();
     // Safari on iOS ignores user-scalable=no: its own pinch and double-tap zoom are stopped here.
     ['gesturestart', 'gesturechange', 'dblclick'].forEach(type => document.addEventListener(type, e => e.preventDefault(), { passive: false }));
     canvas.addEventListener('wheel', e => {
@@ -40,6 +41,20 @@ export function hookPage(canvasId: string, keyCodes: string[]): boolean {
         e.preventDefault();
     }, { passive: false });
     return true;
+}
+
+/**
+ * The browser's back button (or the swipe from the edge) is Escape to the game, not the way out of it: one entry of the
+ * page's own sits on top of its history to be taken instead. Browsers skip entries made without a gesture, so it is made
+ * on one; a second back with no touch in between leaves, so nobody is held.
+ */
+function hookBack(): void {
+    const guard = () => { if ((history.state as { brls?: boolean } | null)?.brls !== true) history.pushState({ brls: true }, ''); };
+    ['pointerup', 'touchend', 'keydown'].forEach(type => window.addEventListener(type, guard, { passive: true }));
+    window.addEventListener('popstate', () => {
+        const escape = keys.get('Escape');
+        if (escape !== undefined && (history.state as { brls?: boolean } | null)?.brls !== true) push(1, escape, 0, 2, escape, 0);
+    });
 }
 
 function hookPointer(canvas: HTMLCanvasElement): void {

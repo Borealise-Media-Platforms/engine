@@ -53,6 +53,13 @@ public static class GalaxyConstants
     public const int WebSocketTimeoutMilliseconds = 30000;
 
     /// <summary>
+    /// How long a client over WebSocket hears nothing, counted only while it ticks, before it gives the link up. A phone
+    /// that went from Wi-Fi to its own network can hold a dead socket for minutes that nobody closed, and a frozen page
+    /// is no silence: what arrived meanwhile waits for it.
+    /// </summary>
+    public const int WebSocketSilenceMilliseconds = 10000;
+
+    /// <summary>
     /// A connection whose reliable messages wait this many timeouts with none acknowledged is lost, even if the peer
     /// still sends: it receives nothing (a frozen game, a one-way link).
     /// </summary>

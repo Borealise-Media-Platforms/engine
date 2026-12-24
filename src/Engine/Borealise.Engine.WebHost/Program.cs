@@ -38,25 +38,27 @@ internal static partial class Program
             var spki = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == GamePackage.VerificationKeyMetadata)?.Value;
             var signer = spki is { Length: > 0 } ? PackageVerificationKey.FromBase64(Convert.ToBase64String(Convert.FromHexString(spki)))
                 : throw new InvalidDataException("The host has no package verification key; rebuild the game with brls build.");
-            using var http = new HttpClient { BaseAddress = new Uri(JSHost.GlobalThis.GetPropertyAsJSObject("document")!.GetPropertyAsString("baseURI")!) };
-            var package = await WebContent.DownloadAsync(http, signer).ConfigureAwait(true);
+            var package = await WebContent.DownloadAsync(signer).ConfigureAwait(true);
             content = package.OpenContent(WebContent.Directory, new PackageOpenOptions());
             WebStorage.Start(package.Name);
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.Target);
         }
-        catch (Exception ex) when (ex is SerializationException or IOException or InvalidDataException or FormatException or ArgumentException or HttpRequestException or JSException)
+        catch (Exception ex) when (ex is SerializationException or IOException or InvalidDataException or FormatException or ArgumentException or JSException)
         {
             HostLog.BadPackage(logger, ex);
             return 2;
         }
 
+        using var ended = new CancellationTokenSource();
         using (content)
         {
+            _ = WebContent.DownloadDeferredAsync(content, logger, ended.Token);
             await WebGLGraphicsDevice.ImportAsync(HostScript.Url).ConfigureAwait(true);
             await WebWindow.ImportAsync(HostScript.Url).ConfigureAwait(true);
-            ShowStatus("");
             Application.UrlOpener = WebWindow.OpenUrl;
-            return await GameApplication.RunAsync(
+            try
+            {
+                return await GameApplication.RunAsync(
                 [],
                 (window, _) => WebGLGraphicsDevice.Create(((WebWindow)window).CanvasId, window.FramebufferWidth, window.FramebufferHeight),
                 loggerFactory,
@@ -64,6 +66,11 @@ internal static partial class Program
                 (_, registry) => RegisterComponents(content, registry, logger),
                 content,
                 createWindow: options => new WebWindow(CanvasId, options)).ConfigureAwait(true);
+            }
+            finally
+            {
+                await ended.CancelAsync().ConfigureAwait(true);
+            }
         }
     }
 
@@ -87,9 +94,6 @@ internal static partial class Program
         content.ExtraContentMounted += LoadDlc;
         return true;
     }
-
-    [JSImport("globalThis.brlsStatus")]
-    private static partial void ShowStatus(string text);
 }
 
 internal static partial class HostLog
@@ -102,4 +106,7 @@ internal static partial class HostLog
 
     [LoggerMessage(EventId = 7102, Level = LogLevel.Error, Message = "{Dlc} has code this build of the game does not contain (browser builds compile DLC code in); update the game. Its content is available, its components are not")]
     public static partial void DlcCodeNotBuiltIn(ILogger logger, string dlc);
+
+    [LoggerMessage(EventId = 7103, Level = LogLevel.Warning, Message = "{File} could not be downloaded; the game goes on without it")]
+    public static partial void DeferredFailed(ILogger logger, Exception exception, string file);
 }

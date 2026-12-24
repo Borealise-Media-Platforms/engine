@@ -143,7 +143,7 @@ public static partial class GameApplication
             MaxHeight = project.Window.MaxHeight,
             Position = project.Window.X is { } x && project.Window.Y is { } y ? (x, y) : null,
             TopMost = project.Window.TopMost,
-            Icon = WindowIcons(project, content, logger),
+            Icon = OperatingSystem.IsBrowser() ? [] : WindowIcons(project, content, logger), // the page has its own; decoding and scaling these took a weak phone a second
             FixedTimestep = project.FixedTimestep,
             GraphicsValidation = args.Contains("--gpu-validation"),
         };

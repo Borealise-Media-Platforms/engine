@@ -31,6 +31,9 @@ public static class ContentPackageKinds
 
     /// <summary>Assets no scene references: loaded by path or GUID at run time (or unused).</summary>
     public const string Resources = "resources";
+
+    /// <summary>What a browser game starts without and downloads when it is wanted: streamed music (<see cref="GameContent.Deferred"/>).</summary>
+    public const string Deferred = "deferred";
 }
 
 /// <param name="File">Package file name inside the data folder.</param>
@@ -55,6 +58,7 @@ public sealed record ContentPackage(string File, string Kind, [property: JsonIgn
 /// Game_Data/level0.brlspack ...        one per scene (level0 = startup scene): the scene and assets only it uses
 /// Game_Data/sharedassets.brlspack      assets used by several scenes
 /// Game_Data/resources.brlspack         assets no scene references (loaded by path or GUID)
+/// Game_Data/deferred.brlspack          browser builds: streamed audio, downloaded after the start
 /// Game_Data/package.json, package.sig  build manifest and its signature
 /// </code>
 /// Packages are <c>.brlspack</c> files (Borealise.Engine.IO.Packages); every file lives in exactly one.
@@ -71,6 +75,7 @@ public sealed partial class GamePackage
     public const string DefaultResourcesPackage = "defaultresources" + PackageExtension;
     public const string SharedAssetsPackage = "sharedassets" + PackageExtension;
     public const string ResourcesPackage = "resources" + PackageExtension;
+    public const string DeferredPackage = "deferred" + PackageExtension;
     public const string ManagedFolder = "Dependencies/Managed";
     public const string NativeFolder = "Dependencies/Native";
     public const string RuntimeFolder = "Dependencies/Runtime";
@@ -140,29 +145,36 @@ public sealed partial class GamePackage
     /// <summary>
     /// Opens every content package of the game in <paramref name="dataDirectory"/> and checks that each is exactly the
     /// one this manifest lists (GUID, header hash and build id): packages cannot be swapped, even for other validly
-    /// signed ones from another build.
+    /// signed ones from another build. A deferred package that is not there yet is left for later (<see cref="GameContent.Deferred"/>).
     /// </summary>
     /// <exception cref="PackageException">A damaged, foreign, undecryptable or wrongly signed package.</exception>
     /// <exception cref="IOException">A package is missing or unreadable.</exception>
     public GameContent OpenContent(string dataDirectory, PackageOpenOptions options)
     {
-        var content = GameContent.Open(dataDirectory, PackageFiles, options);
+        var here = Packages.Where(p => p.Kind != ContentPackageKinds.Deferred || File.Exists(Path.Combine(dataDirectory, p.File))).ToList();
+        var content = GameContent.Open(dataDirectory, here.Select(p => p.File), options);
         try
         {
-            foreach (var (listed, package) in Packages.Zip(content.Packages))
+            foreach (var (listed, package) in here.Zip(content.Packages))
             {
-                if (package.PackageGuid != listed.Guid || package.Info.BuildId != BuildId || !string.Equals(package.Info.HeaderSha256, listed.HeaderSha256, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new PackageException(PackageError.IntegrityFailure, $"{listed.File} is not the package this build shipped (replaced or from another build).");
-                }
+                CheckIdentity(listed, package);
             }
 
+            content.Defer(Packages.Except(here), CheckIdentity);
             return content;
         }
         catch
         {
             content.Dispose();
             throw;
+        }
+    }
+
+    private void CheckIdentity(ContentPackage listed, BrlsPackage package)
+    {
+        if (package.PackageGuid != listed.Guid || package.Info.BuildId != BuildId || !string.Equals(package.Info.HeaderSha256, listed.HeaderSha256, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PackageException(PackageError.IntegrityFailure, $"{listed.File} is not the package this build shipped (replaced or from another build).");
         }
     }
 

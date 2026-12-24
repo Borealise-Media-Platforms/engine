@@ -16,6 +16,7 @@ namespace Borealise.Engine.Build;
 /// <item><c>sharedassets</c>: assets used by two or more scenes.</item>
 /// <item><c>resources</c>: assets no scene references. They are loaded by path or GUID at run time: prefabs spawned
 /// from code, scenes loaded by name, unused files.</item>
+/// <item><c>deferred</c>: browser builds only, what the game starts without and downloads later (streamed audio).</item>
 /// </list>
 /// A scene's dependencies are followed transitively but stop at other scenes: a scene that references the next level
 /// does not pull that level's assets into its own package.
@@ -31,7 +32,8 @@ public sealed class ContentLayout
 
     /// <param name="dependencies">Assets each asset references directly (from its importer).</param>
     /// <param name="include">The assets the game ships (see <see cref="UsageAnalyzer"/>); null for every asset.</param>
-    public static ContentLayout Plan(AssetDatabase assets, string startupScene, IReadOnlyDictionary<Guid, IReadOnlyCollection<Guid>> dependencies, Func<Guid, bool>? include = null)
+    /// <param name="deferred">The assets the game starts without (browser builds); null for none.</param>
+    public static ContentLayout Plan(AssetDatabase assets, string startupScene, IReadOnlyDictionary<Guid, IReadOnlyCollection<Guid>> dependencies, Func<Guid, bool>? include = null, Func<Guid, bool>? deferred = null)
     {
         ArgumentNullException.ThrowIfNull(dependencies);
         ArgumentNullException.ThrowIfNull(assets);
@@ -65,7 +67,8 @@ public sealed class ContentLayout
                 continue; // a scene: always its own level
             }
 
-            layout._packageOf[record.Guid] = users.TryGetValue(record.Guid, out var levels)
+            layout._packageOf[record.Guid] = deferred?.Invoke(record.Guid) == true ? GamePackage.DeferredPackage
+                : users.TryGetValue(record.Guid, out var levels)
                 ? levels.Count == 1 ? GamePackage.LevelPackage(levels[0]) : GamePackage.SharedAssetsPackage
                 : GamePackage.ResourcesPackage;
         }
