@@ -179,10 +179,12 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 
 ## Credits
 
-Created by [norelock](https://github.com/notnorelock), continued by [nikt_ani_nic](https://github.com/niktaninic).
+Created by [norelock](https://github.com/notnorelock), continued by [nikt_ani_nic](https://github.com/niktaninic), with
+[mrmatek11](https://github.com/mrmatek11).
 
-A game can say so too: `"loadingScreen": { "showEngineBranding": true }` in its `.brlsproj` puts "Made with Borealise.Engine" and
-these names on its loading screen, and on the start page of a browser build. It is off until a game turns it on.
+Every game made with the engine says so while it loads: "Made with Borealise.Engine" and these names stand at the foot of its loading
+screen, its splash and the start page of a browser build (`EngineCredits`). A game adds its own people with
+`"loadingScreen": { "credits": "..." }` in its `.brlsproj`.
 
 ## License
 

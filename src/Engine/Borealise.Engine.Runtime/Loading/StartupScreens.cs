@@ -102,32 +102,55 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 }
 
 /// <summary>
-/// "Made with" over the Borealise.Engine wordmark and who makes the engine (<see cref="EngineCredits"/>), at the foot of a
-/// startup screen and in its text's color.
+/// Who made the game and "Made with" over the Borealise.Engine wordmark with who makes the engine
+/// (<see cref="EngineCredits"/>), at the foot of every startup screen and in its text's color. Where the screen's own
+/// column leaves no room (a phone on its side), one small line says the same.
 /// </summary>
 internal static class EngineBranding
 {
-    /// <summary>What it takes of the screen's foot, in pixels.</summary>
-    public const float Height = 110f;
+    private const float LogoWidth = 140f, Bottom = 16f, Small = 12f;
 
-    private const float LogoWidth = 140f, Bottom = 20f;
-
+    /// <param name="credits">The people who made the game; empty for none.</param>
+    /// <param name="free">Where the screen's own content ends, from the top.</param>
     /// <param name="color">The screen's text color, faded as the screen is.</param>
-    public static void Draw(StartupCanvas canvas, StartupAssets assets, Color color)
+    public static void Draw(StartupCanvas canvas, StartupAssets assets, string credits, float free, Color color)
     {
-        var (font, middle) = (assets.DefaultFont, canvas.Width * 0.5f);
-        var y = canvas.Height - Bottom - StartupCanvas.Measure(EngineCredits.Line, font, 12f);
-        canvas.Text(EngineCredits.Line, font, 12f, middle, y, color with { A = color.A * 0.5f });
-        if (assets.EngineLogo is not { } logo)
+        var (font, middle, wide) = (assets.DefaultFont, canvas.Width * 0.5f, canvas.Width - 32f);
+        var (soft, softer) = (color with { A = color.A * 0.65f }, color with { A = color.A * 0.5f });
+        var y = canvas.Height - Bottom;
+        float Up(string text, float size, Color shade, float gap)
         {
-            canvas.Text(EngineCredits.MadeWith, font, 14f, middle, y - 4f - StartupCanvas.Measure(EngineCredits.MadeWith, font, 14f), color with { A = color.A * 0.6f });
+            y -= StartupCanvas.Measure(text, font, size, wide);
+            canvas.Text(text, font, size, middle, y, shade, wide);
+            return y -= gap;
+        }
+
+        var logoHeight = assets.EngineLogo is { } known ? LogoWidth * known.Height / known.Width : 16f;
+        var needs = Bottom + logoHeight + 26f + (StartupCanvas.Measure("X", font, Small) * (credits.Length > 0 ? 4f : 3f));
+        if (canvas.Height - free < needs)
+        {
+            Up($"{EngineCredits.MadeWith}. {EngineCredits.Line}. {EngineCredits.With}", Small, softer, 0f);
             return;
         }
 
-        var logoHeight = LogoWidth * logo.Height / logo.Width;
-        y -= 6f + logoHeight;
-        canvas.Image(logo, middle - (LogoWidth * 0.5f), y, LogoWidth, logoHeight, color with { A = color.A * 0.6f });
-        canvas.Text("Made with", font, 12f, middle, y - 4f - StartupCanvas.Measure("Made with", font, 12f), color with { A = color.A * 0.5f });
+        Up(EngineCredits.With, Small, softer, 2f);
+        Up(EngineCredits.Line, Small, softer, 6f);
+        if (assets.EngineLogo is { } logo)
+        {
+            y -= logoHeight;
+            canvas.Image(logo, middle - (LogoWidth * 0.5f), y, LogoWidth, logoHeight, soft);
+            y -= 4f;
+            Up("Made with", Small, softer, 10f);
+        }
+        else
+        {
+            Up(EngineCredits.MadeWith, 14f, soft, 10f);
+        }
+
+        if (credits.Length > 0)
+        {
+            Up(credits, 13f, soft, 0f);
+        }
     }
 }
 
@@ -246,11 +269,7 @@ public sealed class LoadingScreenView : IDisposable
             canvas.Text(tip, _font, 16f, w * 0.5f, y - Gap + 24f, Fade(foreground with { A = 0.8f }), tipWidth);
         }
 
-        if (_options.ShowEngineBranding && y + (tip.Length > 0 ? 24f + tipHeight : 0f) < h - EngineBranding.Height)
-        {
-            EngineBranding.Draw(canvas, _assets, Fade(foreground)); // left out where the column needs the room: a phone on its side
-        }
-
+        EngineBranding.Draw(canvas, _assets, _options.Credits, y + (tip.Length > 0 ? 24f + tipHeight : 0f), Fade(foreground));
         canvas.End();
     }
 
@@ -261,7 +280,7 @@ public sealed class LoadingScreenView : IDisposable
 }
 
 /// <summary>
-/// The startup splash: background color or image, logo, title, subtitle and optional "Made with Borealise.Engine", with a
+/// The startup splash: background color or image, logo, title, subtitle and who made the engine, with a
 /// fade-in, a hold of at least the minimum duration (and until the first scene has loaded), and a fade-out. Skippable
 /// with a click or key once loading is done, when allowed.
 /// </summary>
@@ -376,11 +395,7 @@ public sealed class SplashScreenView : IDisposable
             canvas.Bar((w - 260f) * 0.5f, y + 20f, 260f, 6f, _progress, _time, Fade(foreground with { A = 0.15f }), Fade(foreground));
         }
 
-        if (_settings.ShowEngineBranding)
-        {
-            EngineBranding.Draw(canvas, _assets, Fade(foreground));
-        }
-
+        EngineBranding.Draw(canvas, _assets, "", y + (_settings.ShowProgress ? 26f : 0f), Fade(foreground));
         canvas.End();
     }
 

@@ -120,7 +120,7 @@ public sealed class WebExportTests : IDisposable
         File.WriteAllText(Path.Combine(root, "Assets", "Main.brls"), "{}");
         File.WriteAllText(Path.Combine(root, "Game.brlsproj"), """
             { "schemaVersion": 2, "name": "Cats & Dogs", "profile": "2d", "startupScene": "Main.brls",
-              "loadingScreen": { "showEngineBranding": true, "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 },
+              "loadingScreen": { "credits": "Ola & <Kot>", "logo": "Brand/Logo.svg", "background": { "r": 0, "g": 0, "b": 1, "a": 1 }, "accent": { "r": 1, "g": 0, "b": 0, "a": 1 },
                 "webNotice": { "pl": "Uważaj & graj", "en": "Take care" } } }
             """);
         var source = Path.Combine(AppContext.BaseDirectory, "index.html");
@@ -143,7 +143,7 @@ public sealed class WebExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(site, "loading-logo.svg")));
         Assert.False(File.Exists(Path.Combine(site, "index.html.br")));
         Assert.Contains("data-en=\"Take care\" data-pl=\"Uważaj &amp; graj\"", page, StringComparison.Ordinal);
-        Assert.Contains($"<b>Made with Borealise.Engine</b><br>{EngineCredits.Line}</footer>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p>Ola &amp; &lt;Kot&gt;</p><b>Made with Borealise.Engine</b><br>{EngineCredits.Line}<br>{EngineCredits.With}</footer>", page, StringComparison.Ordinal);
         Assert.Matches("<html lang=\"en\" data-content=\"Cats_Data/\" data-build=\"[0-9a-f]{10}\">", page);
         Assert.Equal(3, page.Split("rel=\"modulepreload\"").Length - 1); // the runtime's scripts, not their packed copies
     }

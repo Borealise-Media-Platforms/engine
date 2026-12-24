@@ -43,7 +43,7 @@ public sealed partial class GameRuntime : ILoadingScreenHost
 
     private void StartPresentation()
     {
-        if (project.SplashScreen is { Enabled: true, ShowEngineBranding: true } || project.LoadingScreen is { Enabled: true, ShowEngineBranding: true })
+        if (project.SplashScreen.Enabled || project.LoadingScreen.Enabled)
         {
             _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
         }
@@ -252,7 +252,7 @@ public sealed partial class GameRuntime : ILoadingScreenHost
         ShowPercentage = settings.ShowPercentage,
         Tips = [.. settings.Tips],
         TipSeconds = settings.TipSeconds,
-        ShowEngineBranding = settings.ShowEngineBranding,
+        Credits = settings.Credits,
     };
 
     [LoggerMessage(EventId = 3108, Level = LogLevel.Warning, Message = "Loading {Path}: an asset could not be decoded and shows as missing")]

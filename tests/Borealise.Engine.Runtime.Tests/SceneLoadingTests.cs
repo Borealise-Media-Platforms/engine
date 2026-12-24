@@ -123,7 +123,7 @@ public sealed class SceneLoadingTests : IDisposable
             using var logo = device.CreateTexture(Graphics.Svg.EngineLogo.Render(420), SamplerState.LinearClamp, "logo");
             using var renderer2D = new Renderer2D(device);
             using var canvas = new Loading.StartupCanvas(renderer2D);
-            var settings = new SplashScreenSettings { Enabled = true, Title = "", FadeIn = 0f, ShowProgress = false, ShowEngineBranding = true, Background = Mathematics.Color.Black, Foreground = Mathematics.Color.White };
+            var settings = new SplashScreenSettings { Enabled = true, Title = "", FadeIn = 0f, ShowProgress = false, Background = Mathematics.Color.Black, Foreground = Mathematics.Color.White };
             using var view = new SplashScreenView(settings, new StartupAssets(font, _ => null, _ => null, logo), AssetRef.None, AssetRef.None);
             view.Update(loaded: false, null, skip: false, new Mathematics.Vector2(640, 360), 1f, 0.016f);
             device.SetRenderTarget(null);
@@ -135,10 +135,10 @@ public sealed class SceneLoadingTests : IDisposable
 
             int Lit(int from, int to, int above) => Enumerable.Range(from, to - from).Sum(y => Enumerable.Range(200, 240).Count(x => pixels[((y * 640) + x) * 4] > above));
 
-            // From the bottom: who made the engine (a 12 px line), the 140 x 34 wordmark, "Made with".
-            Assert.InRange(Lit(290, 318, 60), 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
-            Assert.InRange(Lit(322, 344, 25), 150, 2500);
-            Assert.InRange(Lit(262, 284, 25), 20, 800);
+            // From the bottom: who made the engine (two 12 px lines), the 140 x 27 wordmark, "Made with".
+            Assert.InRange(Lit(312, 344, 25), 200, 4000);
+            Assert.InRange(Lit(274, 304, 60), 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
+            Assert.InRange(Lit(248, 270, 25), 20, 800);
             Assert.Equal(0, pixels[((340 * 640) + 100) * 4]); // background elsewhere
         }
         finally
