@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Buffers;
 using System.Buffers.Binary;
@@ -162,7 +162,10 @@ internal ref struct CilWireReader(ReadOnlySpan<byte> data, int maxLength)
     }
 
     /// <summary>A length (null for a null value), at most the limit and no more than the bytes left could hold.</summary>
-    public bool Length(out int? length)
+    public bool Length(out int? length) => Index(out length) && (length is not { } known || (known <= maxLength && known <= _data.Length - _position));
+
+    /// <summary>A number written as a length is, but not one of what follows (a callable's place in the list); null for null.</summary>
+    public bool Index(out int? length)
     {
         length = null;
         uint value = 0;
@@ -186,7 +189,7 @@ internal ref struct CilWireReader(ReadOnlySpan<byte> data, int maxLength)
         }
 
         length = (int)Math.Min(value - 1, int.MaxValue);
-        return length <= maxLength && length <= _data.Length - _position;
+        return true;
     }
 
     private bool Take(int count, out ReadOnlySpan<byte> bytes)

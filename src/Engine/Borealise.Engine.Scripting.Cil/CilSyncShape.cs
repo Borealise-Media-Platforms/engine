@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Buffers;
 
@@ -167,7 +167,7 @@ public sealed class CilSyncShape
     {
         (method, arguments) = (null, []);
         var reader = new CilWireReader(data, MaxLength);
-        if (!reader.Length(out var index) || index is not { } i || i >= Callables.Count)
+        if (!reader.Index(out var index) || index is not { } i || i >= Callables.Count)
         {
             return false;
         }
