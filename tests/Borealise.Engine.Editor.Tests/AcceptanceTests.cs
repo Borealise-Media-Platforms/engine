@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Assets.Models;
@@ -28,9 +28,24 @@ public sealed class AcceptanceTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "Game", "startupScene": "Scenes/Main.brls", "loadingScreen": { "enabled": false } }""");
     }
 
+    private readonly string _elsewhere = Directory.CreateTempSubdirectory("brls-acceptance-out-").FullName;
+
     private string AssetsDir => Path.Combine(_root, "Assets");
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose()
+    {
+        foreach (var folder in new[] { _root, _elsewhere })
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception ex) when (OperatingSystem.IsWindows() && ex is (IOException or UnauthorizedAccessException))
+            {
+                TestContext.Current.SendDiagnosticMessage($"{folder} stays: {ex.Message}"); // see the re-saved file below; the system clears its temporary files
+            }
+        }
+    }
 
     private static string Fixture(string relative) => Path.Combine(AppContext.BaseDirectory, "Models", relative);
 
@@ -164,21 +179,17 @@ public sealed class AcceptanceTests : IDisposable
 
         // 13, 14. Modified FBX and GLB files reimport; the scene's references, extracted textures and remaps stay valid.
         var fbxPath = Path.Combine(AssetsDir, "Crate", "wooden_crate_01_1k.fbx");
-        AssimpConvert(fbxPath, fbxPath + ".tmp.fbx", 0, "fbx"); // a re-saved file: different bytes, same content
-        for (var attempt = 1; ; attempt++)
+        // Outside the project, and its bytes are copied over instead of moving the file: Assimp opens files so that a process
+        // another test starts just then inherits them on Windows, and holds them for as long as it runs (minutes, for a build).
+        // Such a file can be read and written, but not moved or deleted.
+        var saved = Path.Combine(_elsewhere, "resaved.fbx");
+        AssimpConvert(fbxPath, saved, 0, "fbx"); // a re-saved file: different bytes, same content
+        using (var from = new FileStream(saved, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (var to = new FileStream(fbxPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
         {
-            try
-            {
-                File.Move(fbxPath + ".tmp.fbx", fbxPath, overwrite: true);
-                break;
-            }
-            // A virus scanner (Defender on CI runners) briefly holds the freshly written file or the one it replaces:
-            // a sharing violation (IOException) or, for the replaced file, access denied.
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 100)
-            {
-                Thread.Sleep(100);
-            }
+            from.CopyTo(to);
         }
+
         var glbPath = Path.Combine(AssetsDir, "Characters", "CesiumMan.glb");
         File.AppendAllBytes(glbPath, new byte[8]); // padding after the GLB chunks changes the file, not the content
         var sourceHashes = (db.Get(crateGuid)!.SourceHash, db.Get(characterGuid)!.SourceHash);

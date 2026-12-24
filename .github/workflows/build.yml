@@ -1,11 +1,16 @@
 # Engine CI: builds and tests every push and pull request. Every push to main that passes is published as a GitHub
 # release (with a changelog of the commits since the previous one); running it by hand releases on a chosen channel.
+#
+# A pull request is tested as it will be once merged. When main has not moved since, the merge is the very same files:
+# each job leaves their hash as a commit status on the pull request's head, and the push to main (job "seen") tests only
+# what has no such status. Running the workflow by hand always tests everything.
 # One workflow, so github.run_number is one counter for every build number (docs/architecture/versioning.md).
 name: Build
 
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "*.md"] # nothing of these is in a release
   pull_request:
   workflow_dispatch:
     inputs:
@@ -21,13 +26,42 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  seen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+      exports: ${{ steps.look.outputs.exports }}
+      linux: ${{ steps.look.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 2 # the merge and its parents
+
+      - name: Which tests has a pull request run on these very files?
+        id: look
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          head=$(git rev-parse -q --verify 'HEAD^2') || { echo "Not a merge: everything is tested."; exit 0; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$head/statuses" \
+            --jq '.[] | select(.state == "success" and .creator.login == "github-actions[bot]") | .context + " " + .description' > statuses
+          for job in build exports linux; do
+            if grep -qx "tested/$job $tree" statuses; then echo "$job=true" >> "$GITHUB_OUTPUT"; echo "$job: tested already"; else echo "$job: to test"; fi
+          done
+
   build:
+    needs: seen
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -70,10 +104,27 @@ jobs:
       # Game script projects reference engine projects and build them in Debug. Built here once, so the test
       # processes that compile scripts in parallel find them up to date instead of compiling the same obj/Debug.
       - name: Engine for script builds
+        if: needs.seen.outputs.build != 'true'
         run: dotnet build src/Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj -c Debug
 
+      # All but the export tests, which take longer than all others together (job "exports").
       - name: Test
-        run: dotnet test --solution Borealise.Engine.sln -c Release --no-build
+        if: needs.seen.outputs.build != 'true'
+        run: |
+          Copy-Item Borealise.Engine.sln Tests.sln
+          dotnet sln Tests.sln remove tests/Borealise.Engine.Build.Tests/Borealise.Engine.Build.Tests.csproj
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet test --solution Tests.sln -c Release --no-build
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item Tests.sln
+
+      - name: Remember what passed
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=success -f context="tested/build" -f description="$(git rev-parse 'HEAD^{tree}')" --silent
 
       - name: Engine version
         id: version
@@ -102,9 +153,45 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
 
+  # Borealise.Engine.Build.Tests: they export real games one after another, so they get a runner of their own.
+  exports:
+    needs: seen
+    if: needs.seen.outputs.exports != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: |
+          dotnet build tests/Borealise.Engine.Build.Tests/Borealise.Engine.Build.Tests.csproj -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet build src/Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj -c Debug
+
+      - name: Test
+        run: dotnet test --project tests/Borealise.Engine.Build.Tests -c Release --no-build
+
+      - name: Remember what passed
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=success -f context="tested/exports" -f description="$(git rev-parse 'HEAD^{tree}')" --silent
+
   # The Linux release (docs/build-system/building.md, "Installed engine"): built and packed on Linux, with the same version,
   # which comes from the commit count and this run's number.
   linux:
+    needs: seen
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -136,6 +223,7 @@ jobs:
 
       # What differs by system: the editor, models, packing, and what a project is made of. The Windows job runs everything.
       - name: Test
+        if: needs.seen.outputs.linux != 'true'
         run: for t in Editor Assets.Models Runtime Architecture; do dotnet test --project tests/Borealise.Engine.$t.Tests -c Release --no-build; done
 
       - name: Package
@@ -151,6 +239,14 @@ jobs:
           "$brls" build Game --configuration release --target win-x64 --output "$PWD/win"
           test -x Game/Builds/release/Game && test -f win/Game.exe
 
+      - name: Remember what passed
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=success -f context="tested/linux" -f description="$(git rev-parse 'HEAD^{tree}')" --silent
+
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
         with:
@@ -158,8 +254,9 @@ jobs:
           path: ${{ runner.temp }}/release/*.tar.gz
 
   release:
-    needs: [build, linux]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+    needs: [build, exports, linux]
+    # "exports" is skipped when it was tested already; a job that failed or was cancelled still stops the release.
+    if: ${{ !failure() && !cancelled() && needs.build.result == 'success' && needs.linux.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) }}
     runs-on: ubuntu-latest
     concurrency:
       group: engine-release # one at a time, so each changelog starts where the previous release ended
