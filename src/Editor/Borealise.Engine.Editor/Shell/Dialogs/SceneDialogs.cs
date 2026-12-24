@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-24.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+
+namespace Borealise.Engine.Editor.Shell.Dialogs;
+
+/// <summary>File > Open Scene: the project's scenes, with a field that narrows them; Enter or a double click opens one.</summary>
+internal sealed class OpenSceneDialog : ShellDialog
+{
+    public OpenSceneDialog(EditorApp editor)
+        : base("Open scene", 520)
+    {
+        var scenes = editor.ShellScenes();
+        var search = new TextBox { PlaceholderText = "Search" };
+        var list = new ListBox { Height = 320, ItemsSource = scenes, SelectedIndex = scenes.Count > 0 ? 0 : -1 };
+        void Open()
+        {
+            if (list.SelectedItem is string scene)
+            {
+                Close();
+                editor.ShellOpenScene(scene);
+            }
+        }
+
+        search.TextChanged += (_, _) =>
+        {
+            list.ItemsSource = scenes.Where(s => s.Contains((search.Text ?? "").Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            list.SelectedIndex = 0;
+        };
+        list.DoubleTapped += (_, _) => Open();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                Open();
+            }
+            else if (e.Key == Avalonia.Input.Key.Down && search.IsFocused)
+            {
+                list.Focus();
+            }
+        };
+        Content = Body(search, scenes.Count > 0 ? list : Note("The project has no scenes yet: File > Save Scene makes one of what you have."), Buttons(this, ("Open", Open)));
+        Opened += (_, _) => search.Focus();
+    }
+}
+
+/// <summary>File > Save Scene As, and the first save of a new scene.</summary>
+internal sealed class SaveSceneDialog : ShellDialog
+{
+    /// <param name="saved">Runs once it is saved, for what waited for that.</param>
+    public SaveSceneDialog(EditorApp editor, Action? saved)
+        : base("Save scene as", 460)
+    {
+        var path = new TextBox { Text = editor.ShellSceneName };
+        var error = new TextBlock { Foreground = ShellTheme.Error, TextWrapping = TextWrapping.Wrap };
+        void Save()
+        {
+            var typed = (path.Text ?? "").Trim().Replace('\\', '/');
+            if (typed.Length == 0)
+            {
+                return;
+            }
+
+            if (editor.ShellSaveSceneAs(typed.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) ? typed : typed + ".brls"))
+            {
+                Close();
+                saved?.Invoke();
+            }
+            else
+            {
+                error.Text = "It could not be saved there; the Console says why.";
+            }
+        }
+
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                Save();
+            }
+        };
+        Content = Body(Note("In the project's Assets:"), path, error, Buttons(this, ("Save", Save)));
+        Opened += (_, _) =>
+        {
+            path.Focus();
+            path.SelectAll();
+        };
+    }
+}
+
+/// <summary>Before something that would lose the scene's changes: save them, drop them, or go back to it.</summary>
+internal sealed class UnsavedDialog : ShellDialog
+{
+    public UnsavedDialog(EditorApp editor)
+        : base("Unsaved changes", 460) =>
+        Content = Body(
+            new TextBlock { Text = $"'{editor.ShellSceneTitle}' has unsaved changes.", TextWrapping = TextWrapping.Wrap },
+            Buttons(this, ("Save", () =>
+            {
+                Close();
+                editor.ShellFinishPending(save: true);
+            }
+            ), ("Don't save", () =>
+            {
+                Close();
+                editor.ShellFinishPending(save: false);
+            }
+            )));
+}

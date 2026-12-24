@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -196,6 +196,37 @@ internal sealed class EditorContext
     /// <summary>Resolves a dragged asset path to its GUID and type.</summary>
     public (Guid Guid, string Type)? ResolveAsset(string relativePath) =>
         Session.Assets.TryGetGuid(relativePath, out var guid) && Session.Assets.GetAssetType(guid) is { } type ? (guid, type) : null;
+
+    private string? _copied; // the object of the last copy, as a prefab's text
+
+    public bool CanPaste => _copied is not null;
+
+    public void Copy(GameObject gameObject) => _copied = Session.Serializer.SerializePrefab(gameObject);
+
+    /// <summary>Puts what was copied beside the selected object and selects it.</summary>
+    public void Paste()
+    {
+        if (_copied is { } copied)
+        {
+            PutCopy(copied, "Paste");
+        }
+    }
+
+    public void Duplicate(GameObject gameObject) => PutCopy(Session.Serializer.SerializePrefab(gameObject), "Duplicate");
+
+    private void PutCopy(string copied, string action)
+    {
+        try
+        {
+            var copy = ObjectCopies.Paste(Session, ActiveScene, copied, Selected);
+            Session.Selection.Select(copy);
+            Changed(action);
+        }
+        catch (Serialization.SerializationException ex)
+        {
+            EditorLog.ActionFailed(Logger, ex, action);
+        }
+    }
 
     public void Delete(GameObject gameObject)
     {
