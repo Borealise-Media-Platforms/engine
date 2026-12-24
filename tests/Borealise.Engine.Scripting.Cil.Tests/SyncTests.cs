@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 namespace Borealise.Engine.Scripting.Cil.Tests;
 
@@ -75,6 +75,22 @@ public sealed class SyncTests
         module.Invoke(method!, [CilValue.Ref(door), .. arguments]);
 
         Assert.Equal("Ann3", door["Log"].Reference);
+    }
+
+    [Fact]
+    public void ACallWithoutArguments_IsRead_WhateverItsPlaceInTheList()
+    {
+        var image = Guest.Compile("using Net; public class Many { [Callable] public void A() { } [Callable] public void B() { } [Callable] public void C() { } [Callable] public void D(bool on) { } }", references: [Api]);
+        var type = CilModule.Load(image, CilHost.Standard()).FindType("Many")!;
+        var shape = CilSyncShape.Of(type, Synced, Callable);
+
+        foreach (var method in shape.Callables)
+        {
+            Assert.True(shape.TryReadCall(shape.WriteCall(method, method.Name == "D" ? [CilValue.Bool(true)] : []), out var read, out _));
+            Assert.Same(method, read);
+        }
+
+        Assert.False(shape.TryReadCall([5], out _, out _)); // there is no fifth
     }
 
     [Fact]
