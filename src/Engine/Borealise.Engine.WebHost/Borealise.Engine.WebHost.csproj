@@ -15,6 +15,8 @@
     <WasmEnableSIMD>false</WasmEnableSIMD>
     <!-- Browser-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- The runtime's few C files are compiled here, with their full paths for its assertions: not this machine's. -->
+    <EmccExtraCFlags>$(EmccExtraCFlags) &quot;-ffile-prefix-map=$(NetCoreRoot)=/_/dotnet/&quot;</EmccExtraCFlags>
     <BrlsGameProperties>BrlsGameName;BrlsVerificationKey;BrlsBootstrap</BrlsGameProperties>
   </PropertyGroup>
   <!-- brls build passes the game's generated bootstrap: its modules and the code that registers its components. -->

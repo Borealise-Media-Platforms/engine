@@ -26,4 +26,11 @@
                       Condition="'$(MSBuildProjectName)' != 'Borealise.Engine.GameHost' and '$(BrlsEnginePackages)' != 'true'" />
     <PackageReference Include="Borealise.Engine.CrashReporting" Condition="'$(MSBuildProjectName)' != 'Borealise.Engine.GameHost' and '$(BrlsEnginePackages)' == 'true'" />
   </ItemGroup>
+  <!-- The package writes the project's full path into the program, to shorten paths in reports; PathMap has done that, and
+       the path is this machine's (Directory.Build.props). -->
+  <Target Name="BrlsNoSentryProjectDirectory" AfterTargets="WriteSentryAttributes" BeforeTargets="CoreCompile" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <Compile Remove="$(IntermediateOutputPath)Sentry.Attributes$(MSBuildProjectExtension.Replace('proj', ''))" />
+    </ItemGroup>
+  </Target>
 </Project>

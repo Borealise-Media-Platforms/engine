@@ -45,4 +45,10 @@
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
   </ItemGroup>
+
+  <!-- A Release build may go to people (players, the creators' kit): whose computer built it, and where, is nobody's business.
+       CallerFilePath and the debug entry would say it in full. Tests find their files by it. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and !$(MSBuildProjectName.EndsWith('Tests'))">
+    <PathMap>$(MSBuildThisFileDirectory)=/_/engine/</PathMap>
+  </PropertyGroup>
 </Project>

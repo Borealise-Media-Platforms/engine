@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-23.
 
+using System.IO.Compression;
 using System.Net;
+using System.Text.RegularExpressions;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -13,7 +15,7 @@ namespace Borealise.Engine.Build;
 /// Browser builds (target <see cref="Target"/>): Borealise.Engine.WebHost on .NET WebAssembly with WebGL2, the game's code
 /// compiled in, plain (unencrypted) packages in <c>&lt;Game&gt;_Data</c> next to <c>index.html</c>. See docs/build-system/web-export.md.
 /// </summary>
-public static class WebExport
+public static partial class WebExport
 {
     public const string Target = "browser-wasm";
 
@@ -113,10 +115,47 @@ public static class WebExport
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(file, target, overwrite: true);
             }
+
+            HideBuildPaths(packageDirectory);
         }
 
         return diagnostics;
     }
+
+    /// <summary>
+    /// Emscripten notes in the runtime's script which files it put together, with their full paths on the machine that built
+    /// it: whose computer that was is nobody's business. Only comments change, and the packed copies are made again.
+    /// </summary>
+    public static void HideBuildPaths(string packageDirectory)
+    {
+        var framework = Path.Combine(packageDirectory, "_framework");
+        foreach (var file in Directory.Exists(framework) ? Directory.GetFiles(framework, "dotnet.native.*.js") : [])
+        {
+            var text = File.ReadAllText(file);
+            var clean = IncludedFile().Replace(text, "$1");
+            if (clean == text)
+            {
+                continue;
+            }
+
+            File.WriteAllText(file, clean);
+            Pack(file, ".br", packed => new BrotliStream(packed, CompressionLevel.SmallestSize));
+            Pack(file, ".gz", packed => new GZipStream(packed, CompressionLevel.SmallestSize));
+        }
+    }
+
+    private static void Pack(string file, string extension, Func<Stream, Stream> packer)
+    {
+        if (File.Exists(file + extension))
+        {
+            using var target = File.Create(file + extension);
+            using var packed = packer(target);
+            packed.Write(File.ReadAllBytes(file));
+        }
+    }
+
+    [GeneratedRegex(@"(?<=^// (?:end )?include: )(?:/|[A-Za-z]:[/\\])[^\r\n]*[/\\]([^/\\\r\n]+)", RegexOptions.Multiline)]
+    private static partial Regex IncludedFile();
 
     /// <summary>
     /// Copies the game's own site files, <c>Web/</c> in the project (a 404.html, robots.txt, icons), to the site's root

@@ -52,6 +52,23 @@ public sealed class WebExportTests : IDisposable
     }
 
     [Fact]
+    public void HideBuildPaths_LeavesFileNames_AndPacksAgain()
+    {
+        var script = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "_framework")).FullName, "dotnet.native.abc.js");
+        File.WriteAllText(script, "// include: /home/me/my sdk/es6/runtime.js\nrun('/home/web');\n// end include: C:\\Users\\me\\runtime.js\n// include: polyfill/atob.js\n");
+        File.WriteAllText(script + ".br", "old");
+
+        WebExport.HideBuildPaths(_root);
+
+        const string Clean = "// include: runtime.js\nrun('/home/web');\n// end include: runtime.js\n// include: polyfill/atob.js\n";
+        Assert.Equal(Clean, File.ReadAllText(script));
+        using var packed = new System.IO.Compression.BrotliStream(File.OpenRead(script + ".br"), System.IO.Compression.CompressionMode.Decompress);
+        using var text = new StreamReader(packed);
+        Assert.Equal(Clean, text.ReadToEnd());
+        Assert.False(File.Exists(script + ".gz")); // there was none
+    }
+
+    [Fact]
     public void ValidateSite_ReportsMissingFilesAndDesktopCode()
     {
         Directory.CreateDirectory(Path.Combine(_root, "_framework"));
