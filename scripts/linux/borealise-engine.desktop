@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Borealise.Engine
+GenericName=Game engine
+Comment=Make 2D and 3D games in C#
+Comment[pl]=Rób gry 2D i 3D w C#
+Exec="@FOLDER@/Editor/Borealise.Engine.Editor" %f
+Icon=@FOLDER@/borealise-engine.png
+Terminal=false
+Categories=Development;IDE;

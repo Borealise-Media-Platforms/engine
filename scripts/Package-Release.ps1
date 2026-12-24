@@ -15,6 +15,9 @@
 # Run after a pipeline build (scripts\build.cmd Release): everything is the build's output, stamped with its version.
 #
 #   scripts\Package-Release.ps1 [-Output artifacts\release] [-Zip]
+#
+# On Linux (pwsh, after scripts/build.sh Release) it makes the linux-x64 one: no browser host, the crash handler for JIT
+# games only (an AOT one needs clang), a .tar.gz, and install.sh, which adds the editor to the desktop's menu.
 
 param(
     [string]$Output = "artifacts/release",
@@ -30,7 +33,9 @@ $session = Join-Path $root "artifacts/version/last-build"
 if (-not (Test-Path (Join-Path $session "version.json"))) { throw "No pipeline build to package: run scripts\build.cmd Release first (artifacts/version/last-build)." }
 $info = Get-Content (Join-Path $session "version.json") -Raw | ConvertFrom-Json
 $version = if ($info.prerelease) { "$($info.fileVersion)-$($info.prerelease)" } else { $info.fileVersion } # EngineBuildInfo.PackageVersion
-$name = "Borealise.Engine-$($info.version)-win-x64"
+$linux = $IsLinux -eq $true # Windows PowerShell does not know the variable
+$runtime = if ($linux) { "linux-x64" } else { "win-x64" }
+$name = "Borealise.Engine-$($info.version)-$runtime"
 $stage = Join-Path $out $name
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -42,7 +47,7 @@ function Invoke-Dotnet {
 }
 
 # Editor and CLI: the tested build, not rebuilt.
-& (Join-Path $PSScriptRoot "Publish-Editor.ps1") -Configuration $configuration -Output (Join-Path $stage "Editor") -NoBuild
+& (Join-Path $PSScriptRoot "Publish-Editor.ps1") -Configuration $configuration -Output (Join-Path $stage "Editor") -NoBuild -Runtime $runtime
 Invoke-Dotnet publish (Join-Path $root "src/Tooling/Borealise.Engine.CLI/Borealise.Engine.CLI.csproj") -c $configuration --no-build -o (Join-Path $stage "CLI")
 
 $engine = Join-Path $stage "Engine"
@@ -92,29 +97,58 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "NuGet.config") -Value @"
 
 # Executables that games ship as they are (GamePackager copies them into each game).
 $crashHandler = Join-Path $root "src/Engine/Borealise.Engine.CrashHandler/Borealise.Engine.CrashHandler.csproj"
-$common = @("-c", $configuration, "-r", "win-x64", "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:BrlsVersionSession=$session")
+$common = @("-c", $configuration, "-r", $runtime, "-p:DebugType=none", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:BrlsVersionSession=$session")
 Invoke-Dotnet publish $crashHandler @common --self-contained false -o (Join-Path $engine "CrashHandler/jit") --artifacts-path (Join-Path $work "crash-jit")
-# .NET 10 does not trim (AOT) a framework-dependent app: NETSDK1102.
-Invoke-Dotnet publish $crashHandler @common --self-contained true -o (Join-Path $engine "CrashHandler/aot") --artifacts-path (Join-Path $work "crash-aot") "-p:PublishAot=true" "-p:TreatWarningsAsErrors=false"
-Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common --self-contained false -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:BrlsPrivateRuntime=true"
-Get-ChildItem -Path (Join-Path $engine "CrashHandler"), (Join-Path $engine "BrowserHost") -Recurse -Filter *.pdb | Remove-Item -Force
+if (-not $linux) {
+    # .NET 10 does not trim (AOT) a framework-dependent app: NETSDK1102.
+    Invoke-Dotnet publish $crashHandler @common --self-contained true -o (Join-Path $engine "CrashHandler/aot") --artifacts-path (Join-Path $work "crash-aot") "-p:PublishAot=true" "-p:TreatWarningsAsErrors=false"
+    Invoke-Dotnet publish (Join-Path $root "src/Engine/Borealise.Engine.Browser.Host/Borealise.Engine.Browser.Host.csproj") @common --self-contained false -o (Join-Path $engine "BrowserHost") --artifacts-path (Join-Path $work "browser") "-p:BrlsPrivateRuntime=true"
+}
+Get-ChildItem -Path $engine -Recurse -Filter *.pdb | Remove-Item -Force
 
 Copy-Item -Recurse (Join-Path $root "templates") (Join-Path $stage "templates")
 Copy-Item (Join-Path $root "LICENSE") $stage
+if ($linux) {
+    foreach ($file in "install.sh", "borealise-engine.desktop") { Copy-Item (Join-Path $PSScriptRoot "linux/$file") $stage }
+    Copy-Item (Join-Path $root "docs/images/brlsengine-icon.png") (Join-Path $stage "borealise-engine.png")
+    Set-Content -Encoding utf8NoBOM -Path (Join-Path $stage "README.md") -Value @"
+# Borealise.Engine $($info.version)
+
+- ``Editor/Borealise.Engine.Editor``: the editor (Project Hub without a project).
+- ``CLI/brls``: the command line (``brls new``, ``brls build``, ``brls run``).
+- ``./install.sh``: puts the editor in your desktop's menu and ``brls`` in ~/.local/bin, for you alone; ``./install.sh --remove``
+  takes both away. Leave this folder where it is afterwards.
+
+You need a graphics driver with Vulkan 1.3 and X11 or XWayland. The editor carries its .NET runtime; playing and exporting
+need the .NET 10 SDK: game scripts and the game's program are compiled then. The embedded browser is for Windows only.
+
+Created by norelock, continued by nikt_ani_nic. MIT License (LICENSE).
+"@
+}
+else {
 Set-Content -Encoding utf8 -Path (Join-Path $stage "README.md") -Value @"
 # Borealise.Engine $($info.version)
 
 - ``Editor\Borealise.Engine.Editor.exe``: the editor (Project Hub without a project).
 - ``CLI\brls.exe``: the command line (``brls new``, ``brls build``, ``brls run``); add ``CLI`` to PATH to use it anywhere.
 
-The editor starts without .NET installed (it carries its runtime), but playing and exporting need the .NET 11 SDK:
+The editor starts without .NET installed (it carries its runtime), but playing and exporting need the .NET 10 SDK:
 game scripts and the game executable are compiled then. The engine itself
 ships prebuilt in ``Engine`` (no sources).
+
+Created by norelock, continued by nikt_ani_nic. MIT License (LICENSE).
 "@
+}
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }
 
 Write-Host "Installed engine assembled in $stage"
-if ($Zip) {
+if ($Zip -and $linux) {
+    $archive = Join-Path $out "$name.tar.gz"
+    tar -czf $archive -C $out $name # keeps what is a program
+    if ($LASTEXITCODE -ne 0) { throw "Packing $stage failed." }
+    Write-Host "  Archive: $archive"
+}
+elseif ($Zip) {
     $archive = Join-Path $out "$name.zip"
     if (Test-Path $archive) { Remove-Item -Force $archive }
     & "$env:SystemRoot/System32/tar.exe" -a -c -f $archive -C $out $name # Windows bsdtar (zip support), not Git's GNU tar

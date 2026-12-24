@@ -1,0 +1,4 @@
+#!/bin/sh
+# brls from the engine sources: builds the CLI when needed, then runs it. Add this folder to PATH to use `brls` anywhere.
+export MSBUILDDISABLENODEREUSE=1
+exec dotnet run --project "$(dirname "$(readlink -f "$0")")/../src/Tooling/Borealise.Engine.CLI" -v:q -- "$@"
