@@ -4,6 +4,7 @@
 //
 // The event queue: three Int32 words an event (WebEvents.cs: kind, then two values), drained once per frame.
 
+import { gamepadWords } from './gamepad';
 import { page } from './page';
 
 let queue: number[] = [];
@@ -15,6 +16,7 @@ export const push = (...words: number[]) => { queue.push(...words); };
 
 /** Header [count, framebuffer w, h, css w, h, fullscreen], then count events of 3 words; returns the words written. */
 export function drain(view: MemoryView): number {
+    push(...gamepadWords());
     const { canvas } = page;
     const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
     const max = Math.floor((view.length / 4 - 6) / 3);

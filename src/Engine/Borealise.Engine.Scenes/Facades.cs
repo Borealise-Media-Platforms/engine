@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Core.Timing;
 using Borealise.Engine.Mathematics;
@@ -77,14 +77,14 @@ public static class Time
     internal static FrameTime Frame => SceneContext.Current.FrameTime;
 }
 
-/// <summary>Keyboard and mouse state for gameplay code. Reads nothing (all keys up) when the scene has no input source.</summary>
+/// <summary>Keyboard, mouse and gamepad state for gameplay code. Reads nothing (all keys up) when the scene has no input source.</summary>
 public static class Input
 {
     private static InputState State => SceneContext.Current.Input ?? EmptyInput;
 
     private static InputState EmptyInput { get; } = new();
 
-    /// <summary>Digital axis in [-1, 1]: "Horizontal" (A/D, arrows), "Vertical" (S/W, arrows), or custom axes.</summary>
+    /// <summary>Axis in [-1, 1]: "Horizontal" (A/D, arrows, the gamepad's left stick and D-pad), "Vertical" (S/W, the same), or custom axes.</summary>
     public static float GetAxis(string name) => State.GetAxis(name);
 
     /// <summary>The game's input actions (sources discovered by the host); null in a scene with no host input.</summary>
@@ -109,6 +109,24 @@ public static class Input
     public static bool PointerIsTouch => State.PointerIsTouch;
 
     public static Vector2 ScrollDelta => State.ScrollDelta;
+
+    public static bool GamepadConnected => State.GamepadConnected;
+
+    public static bool GetGamepadButton(GamepadButton button) => State.IsGamepadButtonDown(button);
+
+    public static bool GetGamepadButtonDown(GamepadButton button) => State.WasGamepadButtonPressed(button);
+
+    public static bool GetGamepadButtonUp(GamepadButton button) => State.WasGamepadButtonReleased(button);
+
+    /// <summary>The gamepad's left stick: +X right, +Y up, length 0 to 1. The axes "Horizontal" and "Vertical" have it too.</summary>
+    public static Vector2 LeftStick => State.LeftStick;
+
+    public static Vector2 RightStick => State.RightStick;
+
+    /// <summary>0 to 1.</summary>
+    public static float LeftTrigger => State.LeftTrigger;
+
+    public static float RightTrigger => State.RightTrigger;
 }
 
 /// <summary>Scene switching for gameplay code.</summary>

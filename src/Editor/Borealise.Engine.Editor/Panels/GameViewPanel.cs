@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -136,6 +136,7 @@ internal sealed class GameViewPanel : IDisposable
             game.SetMouseButton(button, window.IsMouseButtonDown(button));
         }
 
+        game.SetGamepad(window.Gamepad);
         game.SetMousePosition(window.MousePosition - _origin);
         if (_hovered)
         {

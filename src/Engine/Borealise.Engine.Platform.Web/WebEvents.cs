@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -17,6 +17,9 @@ internal static class WebEvents
     public const int HeaderWords = 6;
 
     public const int KeyDown = 1, KeyUp = 2, Text = 3, ButtonDown = 4, ButtonUp = 5, MouseMove = 6, Wheel = 7, Blur = 8;
+
+    /// <summary>The gamepad, three events when anything of it changed: buttons (a: bits, b: connected), then left and right stick (a, b) and triggers (a, b), in 1/32767.</summary>
+    public const int PadButtons = 9, PadLeft = 10, PadRight = 11, PadTriggers = 12;
 
     /// <summary>KeyboardEvent.code for each <see cref="Key"/>, by value; "" for <see cref="Key.Unknown"/>.</summary>
     public static string[] KeyCodes { get; } = [.. Enum.GetValues<Key>().Select(CodeOf)];
@@ -40,6 +43,7 @@ internal static class WebEvents
     public static void Apply(ReadOnlySpan<int> words, InputState input)
     {
         var count = words[0];
+        var (pad, connected) = (default(GamepadReading), (bool?)null);
         for (var i = 0; i < count; i++)
         {
             var e = words.Slice(HeaderWords + (i * 3), 3);
@@ -72,7 +76,24 @@ internal static class WebEvents
                 case Blur:
                     input.ReleaseAll();
                     break;
+                case PadButtons:
+                    (pad, connected) = (pad with { Buttons = (uint)e[1] }, e[2] != 0);
+                    break;
+                case PadLeft:
+                    pad = pad with { LeftStick = new Vector2(e[1] / 32767f, e[2] / 32767f) };
+                    break;
+                case PadRight:
+                    pad = pad with { RightStick = new Vector2(e[1] / 32767f, e[2] / 32767f) };
+                    break;
+                case PadTriggers:
+                    pad = pad with { LeftTrigger = e[1] / 32767f, RightTrigger = e[2] / 32767f };
+                    break;
             }
+        }
+
+        if (connected is { } there)
+        {
+            input.SetGamepad(there ? pad : null);
         }
     }
 }
