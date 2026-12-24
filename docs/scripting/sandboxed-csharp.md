@@ -137,6 +137,13 @@ parameters' types.
 - `GetHashCode` of a string is stable across machines (FNV-1a), unlike the runtime's randomized one, so scripts on
   different players' machines agree.
 
+## Speed
+
+The commonest instructions on ints, floats and references take a short path (`CilExecution.Quick`), numbered without
+gaps so that finding them is one jump; anything else declines to the full switch, which defines what they do. A method's
+locals and stack are used again by its next call, unless it takes the address of a local. On .NET's WebAssembly
+interpreter an instruction costs about 0.15 microseconds.
+
 ## Checks before running
 
 The loader checks, before any guest code runs:
