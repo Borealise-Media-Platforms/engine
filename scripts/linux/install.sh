@@ -15,10 +15,12 @@ if [ "$1" = "--remove" ]; then
 fi
 
 # Programs look for .NET where the system has it registered, not in ~/.dotnet, where Microsoft's install script puts it.
+# The programs run on .NET 10 itself, building games needs its SDK or a later one.
+fits() { "$1" --list-runtimes 2>/dev/null | grep -q '^Microsoft.NETCore.App 10\.' && "$1" --list-sdks 2>/dev/null | grep -q '^1[0-9]\.'; }
 root=
-if [ -x "$HOME/.dotnet/dotnet" ] && "$HOME/.dotnet/dotnet" --list-sdks 2>/dev/null | grep -q '^1[0-9]\.'; then
+if [ -x "$HOME/.dotnet/dotnet" ] && fits "$HOME/.dotnet/dotnet"; then
     system=$(cat /etc/dotnet/install_location_x64 /etc/dotnet/install_location 2>/dev/null | head -n 1)
-    "${system:-/usr/share/dotnet}/dotnet" --list-sdks 2>/dev/null | grep -q '^1[0-9]\.' || root="$HOME/.dotnet"
+    fits "${system:-/usr/share/dotnet}/dotnet" || root="$HOME/.dotnet"
 fi
 
 mkdir -p "$(dirname "$entry")" "$(dirname "$command")"
