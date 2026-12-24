@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -24,7 +24,11 @@ internal class ShellDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = ShellTheme.Chrome;
         Focusable = true;
-        Opened += (_, _) => Focus(); // Escape works at once; a dialog with a field gives it the focus afterwards
+        Opened += (_, _) =>
+        {
+            Activate(); // some window managers on Linux leave the keyboard with the window before
+            Focus(); // Escape works at once; a dialog with a field gives it the focus afterwards
+        };
         KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Escape)
