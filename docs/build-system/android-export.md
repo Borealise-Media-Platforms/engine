@@ -85,6 +85,8 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   landscape) and the framebuffer in screen pixels, as on a HiDPI desktop: the UI sizes for the eye, and touch
   positions are in the same units. A game whose UI fits a desktop width (`UIContext.ReferenceWidth`) picks a smaller
   reference on Android.
+- The launcher icon is the project's `window.icon` (the engine's without one): an adaptive icon with the image in the part
+  every phone's shape shows, over the colour of its corner, plus its outline for themed icons and the notification.
 - Logs go to logcat under the `Borealise.Engine` tag, and to the `Logs` folder in the app's files directory.
 
 ## Input

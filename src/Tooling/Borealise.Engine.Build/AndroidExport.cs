@@ -53,8 +53,9 @@ public static class AndroidExport
     /// copies the signed APK to <paramref name="packageDirectory"/>. It is signed with the game's key when the environment
     /// names one (<see cref="AndroidSigning"/>), otherwise with the SDK's debug key.
     /// </summary>
+    /// <param name="icon">The resource folder of <see cref="AndroidIcon"/>; null keeps Android's default icon.</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -99,6 +100,11 @@ public static class AndroidExport
             $"-p:ApplicationDisplayVersion={(gameVersion is null ? "1.0" : gameVersion.ToString(3))}",
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
+        if (icon is not null)
+        {
+            arguments.Add($"-p:BrlsIconResources={icon}");
+        }
+
         arguments.AddRange(ToolchainProperties());
         if (sentry is not null)
         {

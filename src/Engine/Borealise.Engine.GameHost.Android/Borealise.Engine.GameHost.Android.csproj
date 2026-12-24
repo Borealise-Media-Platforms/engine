@@ -34,7 +34,10 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap</BrlsGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources</BrlsGameProperties>
+    <!-- The game's launcher icon (AndroidIcon in the build tool); without one, Android's default. -->
+    <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' != ''">brlsIcon=@mipmap/ic_launcher</AndroidManifestPlaceholders>
+    <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' == ''">brlsIcon=@android:drawable/sym_def_app_icon</AndroidManifestPlaceholders>
   </PropertyGroup>
   <!-- brls build passes the game's generated module bootstrap; without it (development builds) the host has the 2D modules. -->
   <Import Project="$(BrlsBootstrap)" Condition="'$(BrlsBootstrap)' != ''" />
@@ -44,6 +47,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(BrlsGameData)' != ''">
     <AndroidAsset Include="$(BrlsGameData)\**\*" LogicalName="$(AssemblyName)_Data\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BrlsIconResources)' != ''">
+    <AndroidResource Include="$(BrlsIconResources)\**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Native\<abi>\*.so (OpenAL Soft 1.23.1 with OpenSL ES output, built with the NDK as docs/build-system/android-export.md
        describes, as Silk.NET's native package has no Android build) go into the APK by the SDK's default items. -->

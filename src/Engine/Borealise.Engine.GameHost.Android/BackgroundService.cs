@@ -32,10 +32,11 @@ public sealed class BackgroundService : Service
         manager.CreateNotificationChannel(new NotificationChannel(Channel, "Playing in the background", NotificationImportance.Low));
         var open = PendingIntent.GetActivity(this, 0, PackageManager!.GetLaunchIntentForPackage(PackageName!), PendingIntentFlags.Immutable);
         var label = ApplicationInfo!.LoadLabel(PackageManager);
+        var mark = Resources!.GetIdentifier("ic_notification", "drawable", PackageName); // the launcher icon would be a blank square
         var notification = new Notification.Builder(this, Channel)
             .SetContentTitle(label)
             .SetContentText("Running in the background. Tap to return.")
-            .SetSmallIcon(ApplicationInfo.Icon != 0 ? ApplicationInfo.Icon : Android.Resource.Drawable.IcMediaPlay)
+            .SetSmallIcon(mark != 0 ? mark : Android.Resource.Drawable.IcMediaPlay)
             .SetContentIntent(open)
             .SetOngoing(true)
             .Build();
