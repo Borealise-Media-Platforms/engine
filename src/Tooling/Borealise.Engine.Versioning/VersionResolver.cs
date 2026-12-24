@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -242,7 +242,7 @@ public static class VersionResolver
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("dotnet", "--version") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
+            using var process = Process.Start(new ProcessStartInfo(DotnetProgram.Path, "--version") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
             var output = process.StandardOutput.ReadToEnd().Trim();
             return process.WaitForExit(TimeSpan.FromSeconds(20)) && process.ExitCode == 0 ? output : null;
         }
