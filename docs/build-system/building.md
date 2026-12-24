@@ -68,7 +68,8 @@ that nothing backend leaks in and nothing gameplay is left out).
 
 ## Build profiles
 
-Profiles live in the `.brlsproj` file. A project without profiles gets `debug` and `release`.
+Profiles live in the `.brlsproj` file. A project without profiles gets `debug` and `release` for the system you build on
+(Windows or Linux), and a release for the other one: `linux` on Windows, `windows` on Linux.
 
 ```json
 "buildProfiles": [
@@ -331,7 +332,9 @@ From the source tree, the first build of each project and profile compiles the e
 
 A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`) holds no sources. On Linux the same script
 (PowerShell 7, after `scripts/build.sh Release`) makes the linux-x64 one: a `.tar.gz` without the browser host and with the crash handler
-for JIT games only, plus `install.sh`, which adds the editor to the desktop's menu and `brls` to `~/.local/bin`.
+for JIT games only, plus `install.sh`, which adds the editor to the desktop's menu and `brls` to `~/.local/bin`. A .NET SDK in `~/.dotnet` only (where
+Microsoft's install script puts it) is named in both, since programs do not look for it there. https://borealise.app/install.sh
+(and `install.ps1`) downloads the SDK and a release and runs this.
 
 | Path | Contents |
 |---|---|
