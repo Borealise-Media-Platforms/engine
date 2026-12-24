@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -149,7 +149,7 @@ internal sealed class ScriptEditorView : ShellPanel
 
         try
         {
-            view.Document.Save();
+            view.Save();
             _error.Text = null;
             ((ScriptTab)_tabs.SelectedItem!).ShowName();
         }

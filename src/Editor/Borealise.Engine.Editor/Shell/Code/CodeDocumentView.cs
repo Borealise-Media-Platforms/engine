@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Globalization;
 using Avalonia;
@@ -91,6 +91,12 @@ internal sealed class CodeDocumentView : DockPanel
         Path.GetExtension(path).Equals(".brlss", StringComparison.OrdinalIgnoreCase)
             ? HighlightingManager.Instance.GetDefinition("JavaScript")
             : HighlightingManager.Instance.GetDefinitionByExtension(Path.GetExtension(path));
+
+    public void Save()
+    {
+        Document.Save();
+        ShowStatus();
+    }
 
     /// <summary>Takes the file's text from disk after it changed there (no unsaved edits here).</summary>
     public void Reload()
