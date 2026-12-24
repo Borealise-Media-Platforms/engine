@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -616,6 +616,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             new("Import Package...", Action: () => OpenWindow("Import Package", _packageImport.Open), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
             new("Project Hub...", Action: OpenProjectHub),
+            new("Show Project Folder", Action: () => OpenFolder(_context.Session.Project.RootDirectory)),
+            new("Copy Project Path", Action: () => _context.Window.ClipboardText = _context.Session.Project.RootDirectory),
             MenuEntry.Separator,
             new("Exit", "Alt+F4", () => GuardUnsaved(_context.Window.Close)),
         ]),
@@ -1274,7 +1276,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false })?.Dispose();
+            Borealise.Engine.Editor.Shell.Hub.HubApp.OpenEditor(null, []);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

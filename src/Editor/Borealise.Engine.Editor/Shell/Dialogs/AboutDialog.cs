@@ -35,7 +35,7 @@ internal sealed class AboutDialog : ShellDialog
 
         Content = Body(
             new TextBlock { Text = $"Borealise.Engine {EngineVersion.Version}", FontSize = 16, FontWeight = FontWeight.SemiBold },
-            Note(EngineCredits.Line + "."),
+            Note($"{EngineCredits.Line}. {EngineCredits.With}."),
             Note(EngineVersion.IsDevelopmentBuild ? "Development build: built with dotnet build, no build number." : $"Build {EngineVersion.Build} of the {EngineVersion.Channel} channel."),
             Rows(rows),
             copy);

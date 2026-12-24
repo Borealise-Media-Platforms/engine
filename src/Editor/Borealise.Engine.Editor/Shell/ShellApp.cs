@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,6 +19,7 @@ namespace Borealise.Engine.Editor.Shell;
 internal sealed class ShellApp : Avalonia.Application
 {
     private static ShellWindow? _main;
+    private static Action<ShellApp>? _started;
 
     public override void Initialize()
     {
@@ -35,26 +36,39 @@ internal sealed class ShellApp : Avalonia.Application
             desktop.MainWindow = _main;
         }
 
+        _started?.Invoke(this);
+
         base.OnFrameworkInitializationCompleted();
     }
 
     /// <summary>Runs the editor in the shell until its window closes; false when graphics could not start (the reason is written to stderr).</summary>
     public static bool Run(EditorApp game, GameWindowOptions options)
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        Start("Editor UI", _ => { }, () => _main = new ShellWindow(game, options));
+        if (_main?.StartFailure is { } failure)
         {
-            AppBuilder.Configure<ShellApp>()
+            Console.Error.WriteLine($"Graphics could not start: {failure.Message}");
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Runs the application on a thread of its own until its main window closes. Once a process: Avalonia starts no second time.</summary>
+    /// <param name="started">Gets the application once it runs, to give it a window.</param>
+    /// <param name="setUp">Runs before, when the platform is there.</param>
+    public static void Start(string name, Action<ShellApp> started, Action? setUp = null)
+    {
+        _started = started;
+        var thread = new Thread(() => AppBuilder.Configure<ShellApp>()
                 .UsePlatformDetect()
                 // The shell draws on the GPU (ANGLE or WGL, GLX or EGL); software only where nothing else works, since
                 // it would take the frame time the engine's view needs.
                 .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.AngleEgl, Win32RenderingMode.Wgl, Win32RenderingMode.Software] })
                 .With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Glx, X11RenderingMode.Egl, X11RenderingMode.Software] })
-                .AfterSetup(_ => _main = new ShellWindow(game, options))
-                .StartWithClassicDesktopLifetime([], ShutdownMode.OnMainWindowClose);
-            failure = _main?.StartFailure;
-        })
-        { Name = "Editor UI" };
+                .AfterSetup(_ => setUp?.Invoke())
+                .StartWithClassicDesktopLifetime([], ShutdownMode.OnMainWindowClose))
+        { Name = name };
         if (OperatingSystem.IsWindows())
         {
             thread.SetApartmentState(ApartmentState.STA);
@@ -62,11 +76,5 @@ internal sealed class ShellApp : Avalonia.Application
 
         thread.Start();
         thread.Join();
-        if (failure is not null)
-        {
-            Console.Error.WriteLine($"Graphics could not start: {failure.Message}");
-        }
-
-        return failure is null;
     }
 }
