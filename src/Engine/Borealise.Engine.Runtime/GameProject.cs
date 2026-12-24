@@ -234,11 +234,23 @@ public sealed class BuildProfile
     [JsonIgnore]
     public bool ShowsConsole => Console ?? Configuration == "Debug";
 
-    public static IReadOnlyList<BuildProfile> Defaults =>
-    [
-        new() { Name = "debug", Configuration = "Debug" },
-        new() { Name = "release", Configuration = "Release" },
-    ];
+    /// <summary>
+    /// What a project without profiles of its own builds: "debug" and "release" for the system it is made on, so that Build
+    /// and Run runs, and a release for the other desktop.
+    /// </summary>
+    public static IReadOnlyList<BuildProfile> Defaults => DefaultsOn(OperatingSystem.IsLinux());
+
+    /// <summary><see cref="Defaults"/> on Linux, or on Windows.</summary>
+    public static IReadOnlyList<BuildProfile> DefaultsOn(bool linux)
+    {
+        var target = linux ? GameTargets.Linux : GameTargets.Windows;
+        return
+        [
+            new() { Name = "debug", Configuration = "Debug", Target = target },
+            new() { Name = "release", Configuration = "Release", Target = target },
+            linux ? new() { Name = "windows", Target = GameTargets.Windows } : new() { Name = "linux", Target = GameTargets.Linux },
+        ];
+    }
 
     public BuildProfile Clone()
     {
@@ -330,7 +342,7 @@ public sealed class GameProject
     /// <summary>Runtime debug UI, debug drawing, profiler and performance budgets (the "diagnostics" section).</summary>
     public Diagnostics.DiagnosticsSettings Diagnostics { get; set; } = new();
 
-    /// <summary>Export profiles; <see cref="BuildProfile.Defaults"/> (debug, release) when the file defines none.</summary>
+    /// <summary>Export profiles; <see cref="BuildProfile.Defaults"/> (debug, release, and a release for the other desktop) when the file defines none.</summary>
     public List<BuildProfile> BuildProfiles { get; set; } = [];
 
     [JsonIgnore]

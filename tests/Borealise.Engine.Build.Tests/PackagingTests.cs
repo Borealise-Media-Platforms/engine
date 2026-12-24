@@ -37,7 +37,7 @@ public sealed class PackagedGameFixture : IAsyncLifetime
     };
 
     public Task<BuildResult> Build(BuildOptions? options = null) =>
-        new GameBuilder(NullLogger.Instance).BuildAsync(ProjectDirectory, (options ?? new BuildOptions()) with { VersionVariables = options?.VersionVariables ?? Reproducible }, TestContext.Current.CancellationToken);
+        new GameBuilder(NullLogger.Instance).BuildAsync(ProjectDirectory, (options ?? new BuildOptions()) with { Target = GameTargets.Windows, VersionVariables = options?.VersionVariables ?? Reproducible }, TestContext.Current.CancellationToken);
 
     public ValueTask DisposeAsync()
     {

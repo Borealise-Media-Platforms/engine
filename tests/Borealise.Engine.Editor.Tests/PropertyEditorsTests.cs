@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Editor.Shell.Properties;
 using Borealise.Engine.Mathematics;
@@ -23,6 +23,31 @@ public sealed class PropertyEditorsTests
     [InlineData("NaN")]
     [InlineData("1e400")]
     public void Parse_RefusesWhatIsNotAFiniteNumber(string text) => Assert.Null(PropertyEditors.Parse(text));
+
+    [Fact]
+    public void TypedText_IsApplied_ThoughThePanelShowsItsValuesMeanwhile()
+    {
+        var applied = new List<string>();
+        bool? Apply(string text)
+        {
+            if (text == "abc")
+            {
+                return null;
+            }
+
+            applied.Add(text);
+            return true;
+        }
+
+        var field = new FieldText();
+        Assert.True(field.Show("-4", typing: false));
+        Assert.False(field.Show("-4", typing: true)); // somebody types 2.5 while the panel refreshes
+        Assert.True(field.Take("2.5", Apply));
+        Assert.True(field.Take("2.5", Apply)); // Enter, then the field is left: once is enough
+        Assert.False(field.Take("abc", Apply));
+        Assert.Equal("2.5", field.Shown);
+        Assert.Equal(["2.5"], applied);
+    }
 
     [Fact]
     public void Hex_RoundTripsAColor()

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Build;
@@ -78,7 +78,7 @@ public sealed class ProjectToolsTests : IDisposable
         await WaitAsync(build);
         Assert.True(build.LastBuild!.Succeeded, string.Join("\n", build.LastBuild.Diagnostics));
         Assert.Equal(Path.Combine(project.RootDirectory, "Builds", "debug"), build.OutputDirectory);
-        Assert.True(File.Exists(Path.Combine(build.OutputDirectory, "ToolGame.exe")));
+        Assert.True(File.Exists(Path.Combine(build.OutputDirectory, GameTargets.Executable("ToolGame", OperatingSystem.IsLinux() ? GameTargets.Linux : GameTargets.Windows))));
         Assert.Null(build.Status);
     }
 

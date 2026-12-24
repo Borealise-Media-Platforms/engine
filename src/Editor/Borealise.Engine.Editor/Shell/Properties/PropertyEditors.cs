@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Globalization;
 using Avalonia;
@@ -212,17 +212,16 @@ internal static class PropertyEditors
     /// <summary>Applies the text on Enter or when the field loses focus; a text the setter refuses (null) is put back.</summary>
     private static void Commit(TextBox box, Func<string, bool?> apply)
     {
-        var shown = "";
+        var field = new FieldText();
         void Apply()
         {
-            var text = box.Text ?? "";
-            if (text != shown && apply(text) is null)
+            if (!field.Take(box.Text ?? "", apply))
             {
-                box.Text = shown;
+                box.Text = field.Shown;
             }
         }
 
-        box.Tag = new Action<string>(text => shown = text);
+        box.Tag = field;
         box.LostFocus += (_, _) => Apply();
         box.KeyDown += (_, e) =>
         {
@@ -233,7 +232,7 @@ internal static class PropertyEditors
             }
             else if (e.Key == Avalonia.Input.Key.Escape)
             {
-                box.Text = shown;
+                box.Text = field.Shown;
                 e.Handled = true;
             }
         };
@@ -242,11 +241,9 @@ internal static class PropertyEditors
     /// <summary>Shows <paramref name="text"/> unless the field is being typed in.</summary>
     private static void Show(TextBox box, string text)
     {
-        if (!box.IsFocused && box.Text != text)
+        if (box.Tag is FieldText field ? field.Show(text, box.IsFocused) && box.Text != text : !box.IsFocused && box.Text != text)
         {
             box.Text = text;
         }
-
-        (box.Tag as Action<string>)?.Invoke(box.IsFocused ? box.Text ?? "" : text);
     }
 }
