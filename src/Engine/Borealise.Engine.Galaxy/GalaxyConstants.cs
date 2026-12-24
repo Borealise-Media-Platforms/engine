@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 namespace Borealise.Engine.Galaxy;
 
@@ -19,7 +19,7 @@ public static class GalaxyConstants
     /// <summary>How many times <see cref="GalaxyServer.MaxMessagesPerSecond"/> in one second ends a client's connection.</summary>
     public const int FloodFactor = 4;
 
-    /// <summary>Most simultaneous connections accepted from one IP address; a basic per-source flood limit.</summary>
+    /// <summary>Default for <see cref="GalaxyServer.MaxConnectionsPerAddress"/>; a basic per-source flood limit.</summary>
     public const int MaxConnectionsPerAddress = 16;
 
     /// <summary>Most <see cref="GalaxyProbe"/> probes a server answers in a second, from everyone together.</summary>

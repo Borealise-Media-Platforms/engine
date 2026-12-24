@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using Borealise.Engine.Galaxy.Security;
 
@@ -23,6 +23,9 @@ public sealed class GameServerOptions
     /// <summary>Maximum number of connected clients. Further connection attempts are refused as server-full.</summary>
     public int MaxClients { get; set; } = 64;
 
+    /// <summary>Most of them from one address (<see cref="GalaxyServer.MaxConnectionsPerAddress"/>).</summary>
+    public int MaxClientsPerAddress { get; set; } = GalaxyConstants.MaxConnectionsPerAddress;
+
     /// <summary>Simulation ticks per second. The loop keeps this rate as closely as the clock allows.</summary>
     public int TickRate { get; set; } = 30;
 
@@ -44,6 +47,11 @@ public sealed class GameServerOptions
         if (MaxClients < 1)
         {
             throw new ArgumentOutOfRangeException(nameof(MaxClients), MaxClients, "MaxClients must be at least 1.");
+        }
+
+        if (MaxClientsPerAddress < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(MaxClientsPerAddress), MaxClientsPerAddress, "MaxClientsPerAddress must be at least 1.");
         }
 
         if (TickRate < 1)

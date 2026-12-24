@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using System.Net;
@@ -26,7 +26,7 @@ public sealed partial class GalaxyServer : IDisposable
     // cookies, per-IP limits — is future work; see docs/architecture/networking.md.)
     private const int MaxHandshakesPerSecond = 256;
 
-    private sealed record Peer(Connection Connection, byte[] AcceptDatagram);
+    private sealed record Peer(Connection Connection, byte[] AcceptDatagram, IPAddress? Counted, bool OverWebSocket);
 
     private readonly ILogger _logger;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -69,6 +69,13 @@ public sealed partial class GalaxyServer : IDisposable
     /// Raise it for games that send more than ~600 small messages a second per player.
     /// </summary>
     public int MaxMessagesPerSecond { get; set; } = GalaxyConstants.MaxMessagesPerSecond;
+
+    /// <summary>
+    /// Most simultaneous connections from one address. Players behind one router, or one mobile carrier's gateway, share
+    /// theirs: raise it where many of them play together. Browsers are counted by the address their proxy names
+    /// (<see cref="WebSocketServerTransport.ClientOf"/>), not by the proxy's.
+    /// </summary>
+    public int MaxConnectionsPerAddress { get; set; } = GalaxyConstants.MaxConnectionsPerAddress;
 
     /// <summary>Messages dropped for going over <see cref="MaxMessagesPerSecond"/> since the start.</summary>
     public long DroppedOverBudget { get; private set; }
@@ -115,6 +122,9 @@ public sealed partial class GalaxyServer : IDisposable
     /// <summary>The smoothed round trip to a client in milliseconds; null for an unknown client or before the first measurement.</summary>
     public double? RoundTripMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? peer.Connection.Timing.RoundTripMs : null;
 
+    /// <summary>Milliseconds since the last datagram of a client (a living one sends at least one a second); 0 for an unknown one.</summary>
+    public long SilentMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? _clock.ElapsedMilliseconds - peer.Connection.LastReceiveMs : 0;
+
     /// <summary>Disconnects one client, telling it best-effort.</summary>
     public void Disconnect(uint clientId)
     {
@@ -139,7 +149,8 @@ public sealed partial class GalaxyServer : IDisposable
         _scratchIds.Clear();
         foreach ((uint id, Peer peer) in _peers)
         {
-            if (!peer.Connection.Tick(now))
+            // a socket that closed says at once what silence says after half a minute: a closed browser tab, a lost goodbye
+            if (!peer.Connection.Tick(now) || (peer.OverWebSocket && !HasSocket(peer.Connection.Remote)))
             {
                 _scratchIds.Add(id);
             }
@@ -247,14 +258,32 @@ public sealed partial class GalaxyServer : IDisposable
             return;
         }
 
-        if (_perAddress.GetValueOrDefault(remote.Address) >= GalaxyConstants.MaxConnectionsPerAddress || _peers.Count >= _maxClients)
+        IPAddress? counted = CountedAddress(remote);
+        bool crowdedAddress = counted is not null && _perAddress.GetValueOrDefault(counted) >= MaxConnectionsPerAddress;
+        if (crowdedAddress || _peers.Count >= _maxClients)
         {
+            LogRefused(_logger, remote, crowdedAddress ? "its address has the most connections allowed" : "the server is full", _peers.Count);
             SendReject(remote, RejectReason.ServerFull);
             return;
         }
 
-        AcceptConnection(remote, clientPublicKey, now);
+        AcceptConnection(remote, clientPublicKey, now, counted);
     }
+
+    private bool HasSocket(IPEndPoint remote) => _transport switch
+    {
+        WebSocketServerTransport sockets => sockets.Owns(remote),
+        UdpWebSocketTransport mixed => mixed.Owns(remote),
+        _ => true,
+    };
+
+    /// <summary>The address a new connection counts for; null for one that came through a proxy that names nobody.</summary>
+    private IPAddress? CountedAddress(IPEndPoint remote) => _transport switch
+    {
+        WebSocketServerTransport sockets => sockets.ClientOf(remote),
+        UdpWebSocketTransport mixed => mixed.ClientOf(remote),
+        _ => remote.Address,
+    };
 
     private void SendChallenge(IPEndPoint remote, ReadOnlySpan<byte> clientPublicKey, long now)
     {
@@ -265,7 +294,7 @@ public sealed partial class GalaxyServer : IDisposable
         _transport!.Send(buffer[..length], remote);
     }
 
-    private void AcceptConnection(IPEndPoint remote, byte[] clientPublicKey, long now)
+    private void AcceptConnection(IPEndPoint remote, byte[] clientPublicKey, long now, IPAddress? counted)
     {
         using KeyAgreement keyExchange = SessionCrypto.CreateKeyExchange(out byte[] serverPublicKey);
         SessionCrypto crypto;
@@ -298,9 +327,12 @@ public sealed partial class GalaxyServer : IDisposable
         bool overWebSocket = _transport is WebSocketServerTransport || (_transport is UdpWebSocketTransport mixed && mixed.Owns(remote));
         var connection = new Connection(connectionId, remote, _transport!, crypto, now, _logger,
             overWebSocket ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds);
-        _peers[connectionId] = new Peer(connection, accept);
+        _peers[connectionId] = new Peer(connection, accept, counted, overWebSocket);
         _byEndpoint[remote] = connectionId;
-        _perAddress[remote.Address] = _perAddress.GetValueOrDefault(remote.Address) + 1;
+        if (counted is not null)
+        {
+            _perAddress[counted] = _perAddress.GetValueOrDefault(counted) + 1;
+        }
 
         _transport!.Send(accept, remote);
         LogClientConnected(_logger, connectionId, remote);
@@ -409,15 +441,13 @@ public sealed partial class GalaxyServer : IDisposable
         _peers.Remove(connectionId);
         _inboundBudget.Remove(connectionId);
         _byEndpoint.Remove(peer.Connection.Remote);
-        IPAddress address = peer.Connection.Remote.Address;
-        int remaining = _perAddress.GetValueOrDefault(address) - 1;
-        if (remaining <= 0)
+        if (peer.Counted is { } address && _perAddress.GetValueOrDefault(address) is > 1 and var count)
         {
-            _perAddress.Remove(address);
+            _perAddress[address] = count - 1;
         }
-        else
+        else if (peer.Counted is not null)
         {
-            _perAddress[address] = remaining;
+            _perAddress.Remove(peer.Counted);
         }
 
         peer.Connection.Dispose();
@@ -458,6 +488,9 @@ public sealed partial class GalaxyServer : IDisposable
 
     [LoggerMessage(EventId = 9122, Level = LogLevel.Information, Message = "Client {ClientId} disconnected: {Reason}")]
     private static partial void LogClientDisconnected(ILogger logger, uint clientId, DisconnectReason reason);
+
+    [LoggerMessage(EventId = 9125, Level = LogLevel.Warning, Message = "Refused a connection from {Endpoint}: {Problem} ({Count} connected)")]
+    private static partial void LogRefused(ILogger logger, IPEndPoint endpoint, string problem, int count);
 
     [LoggerMessage(EventId = 9124, Level = LogLevel.Warning, Message = "Client {ClientId} sent {Count} messages within a second; disconnected for flooding")]
     private static partial void LogFlooding(ILogger logger, uint clientId, int count);
