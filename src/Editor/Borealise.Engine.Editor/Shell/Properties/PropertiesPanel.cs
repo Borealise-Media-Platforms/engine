@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -56,6 +56,12 @@ internal sealed class PropertiesPanel : DockPanel
 
         _active.Click += (_, _) => Edit("Toggle Active", o => o.SetActive(_active.IsChecked == true));
         _name.LostFocus += (_, _) => Rename();
+        editor.ShellRename = () =>
+        {
+            Show(); // the selection may be newer than what is shown
+            _name.Focus();
+            _name.SelectAll();
+        };
         _name.KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter)

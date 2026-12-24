@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -10,48 +10,47 @@ using Borealise.Engine.Editor.Panels;
 namespace Borealise.Engine.Editor.Shell.Assets;
 
 /// <summary>
-/// The Project view's menus, as the ImGui panel had them: on an entry, opening text files (Script Editor, external
-/// editor, file manager), Build content bundle for a prefab, Rename, Reimport and Delete (the last two asking first, in a
-/// flyout); on the list's background, Create (animator controller, UI layout, material, particle system, and a prefab of
-/// the selected GameObject, which the ImGui panel made from a Hierarchy drag).
+/// The Project view's menus and what its keys do: on an entry, opening it, showing it in the file manager, copying its
+/// path, Build content bundle for a prefab, Rename, Reimport and Delete (Rename and Delete ask in a flyout); on the list's
+/// background, Create (a folder, animator controller, UI layout, material, particle system, and a prefab of the selected
+/// GameObject, which the ImGui panel made from a Hierarchy drag) and the folder shown.
 /// </summary>
-internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Control anchor, Func<string> folder, Action changed)
+internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Control anchor, Func<FolderKey> folder, Action<ProjectEntry> open, Action changed)
 {
     private EditorContext Context => editor.ShellContext;
 
     public ContextMenu For(ProjectEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        var full = FullPath(entry);
         var items = new List<Control>();
         if (entry.IsText)
         {
-            var full = entry.InScripts ? entry.Path : Context.Session.Assets.FullPath(entry.Guid!.Value);
             items.Add(Item(Icons.FileCode, "Open in Script Editor", () => Context.OpenScriptInternallyRequest = full));
             items.Add(Item(Icons.ExternalLink, "Open in External Editor", () => Context.OpenExternally(full)));
-            items.Add(Item(Icons.FolderOpen, OperatingSystem.IsWindows() ? "Show in Explorer" : "Show in File Manager", () =>
-            {
-                if (Services.FileManager.Show(full) is { } error)
-                {
-                    Context.ExternalEditorError = error;
-                }
-            }));
+        }
+        else
+        {
+            items.Add(Item(Icons.FolderOpen, "Open", () => open(entry)));
         }
 
-        if (entry.Guid is { } guid)
+        items.AddRange(OnDisk(full));
+        if (entry.Type == Borealise.Engine.Serialization.AssetTypes.Prefab)
         {
-            if (items.Count > 0)
+            items.Add(new Separator());
+            items.Add(Item(Icons.Package, "Build content bundle...", () => BuildBundle(entry.Path)));
+        }
+
+        if (CanChange(entry))
+        {
+            items.Add(new Separator());
+            items.Add(Item(Icons.TextCursorInput, "Rename...", () => Rename(entry), "F2"));
+            if (entry.Guid is { } guid)
             {
-                items.Add(new Separator());
+                items.Add(Item(Icons.RefreshCw, "Reimport", () => Context.Session.Assets.Reimport(guid)));
             }
 
-            if (entry.Type == Borealise.Engine.Serialization.AssetTypes.Prefab)
-            {
-                items.Add(Item(Icons.Package, "Build content bundle...", () => BuildBundle(entry.Path)));
-            }
-
-            items.Add(Item(Icons.TextCursorInput, "Rename...", () => Rename(guid, entry.Name)));
-            items.Add(Item(Icons.RefreshCw, "Reimport", () => Context.Session.Assets.Reimport(guid)));
-            items.Add(Item(Icons.Trash2, "Delete...", () => Delete(guid, entry.Path)));
+            items.Add(Item(Icons.Trash2, "Delete...", () => Delete(entry), "Delete"));
         }
 
         return new ContextMenu { ItemsSource = items };
@@ -59,54 +58,108 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
 
     public ContextMenu Background()
     {
-        var create = new MenuItem { Header = "Create" };
-        create.Items.Add(Item(Icons.Workflow, "Animator Controller", () => actions.CreateAnimatorController(folder())));
-        create.Items.Add(Item(Icons.LayoutTemplate, "UI Layout", () => actions.CreateUILayout(folder())));
-        create.Items.Add(Item(Icons.Palette, "Material", () => actions.CreateMaterial(folder())));
-        create.Items.Add(Item(Icons.Sparkles, "Particle System", () => actions.CreateParticleSystem(folder())));
-        var prefab = Item(Icons.Package, "Prefab from Selection", () =>
+        var here = folder();
+        var items = new List<Control>();
+        if (!here.InScripts)
         {
-            if (Context.Selected is { } selected)
+            var create = new MenuItem { Header = "Create" };
+            create.Items.Add(Item(Icons.Folder, "Folder", CreateFolder));
+            create.Items.Add(Item(Icons.Workflow, "Animator Controller", () => actions.CreateAnimatorController(here.Relative)));
+            create.Items.Add(Item(Icons.LayoutTemplate, "UI Layout", () => actions.CreateUILayout(here.Relative)));
+            create.Items.Add(Item(Icons.Palette, "Material", () => actions.CreateMaterial(here.Relative)));
+            create.Items.Add(Item(Icons.Sparkles, "Particle System", () => actions.CreateParticleSystem(here.Relative)));
+            var prefab = Item(Icons.Package, "Prefab from Selection", () =>
             {
-                actions.CreatePrefab(selected, folder());
-            }
-        });
-        prefab.IsEnabled = Context.Selected is not null;
-        create.Items.Add(prefab);
-        return new ContextMenu { ItemsSource = new[] { create } };
+                if (Context.Selected is { } selected)
+                {
+                    actions.CreatePrefab(selected, here.Relative);
+                }
+            });
+            prefab.IsEnabled = Context.Selected is not null;
+            create.Items.Add(prefab);
+            items.Add(create);
+        }
+
+        items.AddRange(OnDisk(Path.Combine(here.InScripts ? actions.ScriptsRoot! : Context.Session.Assets.AssetsDirectory, here.Relative)));
+        return new ContextMenu { ItemsSource = items };
     }
 
-    private void Rename(Guid guid, string name)
+    /// <summary>Whether Rename and Delete are offered: not for build files of the scripts, nor for a file that is no asset yet.</summary>
+    public static bool CanChange(ProjectEntry entry)
     {
-        var text = new TextBox { Text = name, Width = 280 };
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.InScripts ? !entry.IsFolder && Path.GetExtension(entry.Name).Equals(".cs", StringComparison.OrdinalIgnoreCase) : entry.IsFolder || entry.Guid is not null;
+    }
+
+    public void Rename(ProjectEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var stem = entry.IsFolder ? entry.Name : Path.GetFileNameWithoutExtension(entry.Name);
+        var text = new TextBox { Text = stem, Width = 280 };
         text.AttachedToVisualTree += (_, _) =>
         {
             text.Focus();
             text.SelectAll();
         };
-        Show("Rename asset", [text], "Rename", () =>
+        Show(entry.IsFolder ? "Rename folder" : $"Rename (it stays a {Path.GetExtension(entry.Name)} file)", [text], "Rename", () =>
         {
-            actions.Rename(guid, text.Text ?? name);
-            return true;
+            if (ProjectActions.NewName(entry.IsFolder ? "" : entry.Name, text.Text ?? "") is not { } name)
+            {
+                return "That cannot be a file's name.";
+            }
+
+            var done = name == entry.Name
+                || (entry.InScripts ? actions.RenameScript(entry.Path, name)
+                : entry.IsFolder ? actions.RenameFolder(entry.Path, name)
+                : actions.Rename(entry.Guid!.Value, name));
+            return done ? null : "It could not be renamed; the Console says why.";
         });
     }
 
-    private void Delete(Guid guid, string path)
+    public void Delete(ProjectEntry entry)
     {
-        var lines = new List<Control> { new TextBlock { Text = $"Delete '{path}'? This cannot be undone." } };
-        var dependents = Context.Session.Assets.GetDependents(guid);
+        ArgumentNullException.ThrowIfNull(entry);
+        var assets = Context.Session.Assets;
+        var inside = entry.IsFolder ? assets.Assets.Where(a => a.Path.StartsWith(entry.Path + "/", StringComparison.OrdinalIgnoreCase)).ToList() : [];
+        var what = entry.InScripts ? entry.Name : entry.Path;
+        var lines = new List<Control> { new TextBlock { Text = $"Delete '{what}'{(inside.Count > 0 ? $" and the {inside.Count} asset(s) in it" : "")}? This cannot be undone.", TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
+        var going = entry.Guid is { } guid ? [guid] : inside.Select(a => a.Guid).ToHashSet();
+        var dependents = going.SelectMany(assets.GetDependents).Where(d => !going.Contains(d.Guid)).DistinctBy(d => d.Guid).ToList();
         if (dependents.Count > 0)
         {
             lines.Add(new TextBlock { Text = $"Referenced by {dependents.Count} asset(s); those references will break:", Foreground = ShellTheme.Warning });
             lines.AddRange(dependents.Select(d => new TextBlock { Text = "  " + d.Path, Foreground = ShellTheme.Muted }));
         }
 
-        Show("Delete asset", lines, "Delete", () =>
+        Show("Delete", lines, "Delete", () =>
         {
-            actions.Delete(guid);
-            return true;
+            if (entry.Guid is { } asset)
+            {
+                actions.Delete(asset);
+                return null;
+            }
+
+            return (entry.InScripts ? actions.DeleteScript(entry.Path) : actions.DeleteFolder(entry.Path)) ? null : "It could not be deleted; the Console says why.";
         });
     }
+
+    private void CreateFolder()
+    {
+        if (actions.CreateFolder(folder().Relative) is { } path)
+        {
+            Rename(new ProjectEntry(Path.GetFileName(path), path, IsFolder: true, InScripts: false)); // a name for it at once
+        }
+    }
+
+    private string FullPath(ProjectEntry entry) => entry.InScripts
+        ? Path.IsPathRooted(entry.Path) ? entry.Path : Path.Combine(actions.ScriptsRoot!, entry.Path)
+        : Path.Combine(Context.Session.Assets.AssetsDirectory, entry.Path);
+
+    private MenuItem[] OnDisk(string full) =>
+    [
+        Item(Icons.FolderOpen, OperatingSystem.IsWindows() ? "Show in Explorer" : "Show in File Manager", () => editor.ShellShowInFiles(full)),
+        Item(Icons.Copy, "Copy Path", () => Context.Window.ClipboardText = Path.GetFullPath(full)),
+    ];
 
     /// <summary>The prefab as the root of a content bundle: its name, its kind and the folders the game already ships.</summary>
     private void BuildBundle(string prefab)
@@ -131,17 +184,17 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         {
             if (string.IsNullOrWhiteSpace(name.Text) || string.IsNullOrWhiteSpace(kind.Text))
             {
-                return false; // both are needed, as the ImGui dialog's disabled Build said
+                return "A name and a kind are needed.";
             }
 
             Context.BundleRequest = new Borealise.Engine.Build.BundleRequest(prefab, kind.Text.Trim(), name.Text.Trim(),
                 Provided: (provided.Text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            return true;
+            return null;
         });
     }
 
-    /// <summary>A flyout at the pointer: a title, the controls, then the action (closing it when <paramref name="run"/> says so) and Cancel.</summary>
-    private void Show(string title, IEnumerable<Control> body, string action, Func<bool> run)
+    /// <summary>A flyout at the pointer: a title, the controls, then the action (closing it unless <paramref name="run"/> says what is wrong), also with Enter, and Cancel.</summary>
+    private void Show(string title, IEnumerable<Control> body, string action, Func<string?> run)
     {
         var panel = new StackPanel { Spacing = 8, MaxWidth = 460 };
         var flyout = new Flyout { Content = panel, Placement = PlacementMode.Pointer };
@@ -149,22 +202,42 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         panel.Children.AddRange(body);
         var ok = new Button { Content = action, Width = 90, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "accent" } };
         var cancel = new Button { Content = "Cancel", Width = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
-        ok.Click += (_, _) =>
+        var problem = new TextBlock { Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
+        void Run()
         {
-            if (run())
+            problem.Text = run();
+            problem.IsVisible = problem.Text is not null;
+            if (problem.Text is null)
             {
                 flyout.Hide();
             }
+        }
+
+        ok.Click += (_, _) => Run();
+        panel.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter && e.Source is TextBox)
+            {
+                Run();
+                e.Handled = true;
+            }
         };
+        ok.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!panel.Children.OfType<TextBox>().Any())
+            {
+                cancel.Focus(); // a question without a field: the keyboard starts on the answer that loses nothing
+            }
+        });
         cancel.Click += (_, _) => flyout.Hide();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         buttons.Children.AddRange([ok, cancel]);
-        panel.Children.Add(buttons);
+        panel.Children.AddRange([problem, buttons]);
         flyout.Closed += (_, _) => changed();
         flyout.ShowAt(anchor, showAtPointer: true);
     }
 
-    private MenuItem Item(string icon, string header, Action run)
+    private MenuItem Item(string icon, string header, Action run, string? key = null)
     {
         var item = new MenuItem { Header = header, Icon = new TextBlock { Text = icon, FontFamily = ShellTheme.IconFont } };
         item.Click += (_, _) =>
@@ -172,6 +245,11 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
             run();
             changed();
         };
+        if (key is not null)
+        {
+            item.InputGesture = Avalonia.Input.KeyGesture.Parse(key); // shown; the view's keys do it (ProjectView)
+        }
+
         return item;
     }
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -20,7 +20,8 @@ namespace Borealise.Engine.Editor.Shell.Assets;
 /// The Assets folder and the C# scripts project, as the ImGui Project panel had them: the path to the folder shown, the
 /// folder tree, and the folder's entries. Click an asset to inspect it, double-click to open it (scenes, layouts,
 /// terrains, animators, text in the Script Editor) or a folder to go in; drag an asset onto a folder to move it, or
-/// onto the Scene view and the tool panels as before. Right-click for the menus (<see cref="ProjectMenus"/>).
+/// onto the Scene view and the tool panels as before. Right-click for the menus (<see cref="ProjectMenus"/>);
+/// Enter opens, F2 renames, Delete deletes.
 /// </summary>
 internal sealed class ProjectView : ShellPanel
 {
@@ -35,6 +36,8 @@ internal sealed class ProjectView : ShellPanel
     private FolderKey _folder = new(false, "");
     private ProjectEntry[] _entries = [];
     private bool _syncing;
+    private ProjectEntry? _plain; // a folder or a script picked in the list: no asset, so the editor's selection does not hold it
+    private Guid? _plainOver;
 
     public ProjectView(EditorApp editor, EngineView view)
     {
@@ -48,9 +51,10 @@ internal sealed class ProjectView : ShellPanel
         _list.ContextRequested += (_, e) =>
         {
             var entry = EntryAt(e);
-            (entry is null ? _folder.InScripts ? null : _menus.Background() : _menus.For(entry))?.Open(_list);
+            (entry is null ? _menus.Background() : _menus.For(entry)).Open(_list);
             e.Handled = true;
         };
+        _list.KeyDown += OnKeys;
         _tree.Picked += Navigate;
         SetDock(_path, Avalonia.Controls.Dock.Top);
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("200,4,*") };
@@ -78,7 +82,7 @@ internal sealed class ProjectView : ShellPanel
     public override void Show()
     {
         var context = _editor.ShellContext;
-        _menus ??= new ProjectMenus(_editor, Actions, _list, () => _folder.Relative, Show);
+        _menus ??= new ProjectMenus(_editor, Actions, _list, () => _folder, Open, Show);
         var scripts = Actions.ScriptsRoot;
         if (_folder.InScripts && (scripts is null || !Directory.Exists(Path.Combine(scripts, _folder.Relative))))
         {
@@ -99,7 +103,13 @@ internal sealed class ProjectView : ShellPanel
         _empty.Text = _folder.InScripts ? "Empty folder. Create a C# component from the Script Editor." : "Empty folder. Right-click to create an asset.";
         _empty.IsVisible = entries.Length == 0;
         _syncing = true;
-        _list.SelectedItem = entries.FirstOrDefault(e => e.Guid is { } guid && guid == context.Session.Selection.Asset);
+        var asset = context.Session.Selection.Asset;
+        if (_plain is { } plain && (asset != _plainOver || !entries.Contains(plain)))
+        {
+            _plain = null;
+        }
+
+        _list.SelectedItem = _plain ?? entries.FirstOrDefault(e => e.Guid is { } guid && guid == asset);
         _syncing = false;
     }
 
@@ -167,10 +177,47 @@ internal sealed class ProjectView : ShellPanel
 
     private void Selected()
     {
-        if (!_syncing && _list.SelectedItem is ProjectEntry { Guid: { } guid })
+        if (_syncing)
         {
+            return;
+        }
+
+        if (_list.SelectedItem is ProjectEntry { Guid: { } guid })
+        {
+            _plain = null;
             _editor.ShellContext.Session.Selection.SelectAsset(guid);
         }
+        else
+        {
+            (_plain, _plainOver) = (_list.SelectedItem as ProjectEntry, _editor.ShellContext.Session.Selection.Asset);
+        }
+    }
+
+    private void OnKeys(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || _list.SelectedItem is not ProjectEntry entry)
+        {
+            return;
+        }
+
+        if (e.Key == Avalonia.Input.Key.Enter)
+        {
+            Open(entry);
+        }
+        else if (e.Key == Avalonia.Input.Key.F2 && ProjectMenus.CanChange(entry))
+        {
+            _menus.Rename(entry);
+        }
+        else if (e.Key == Avalonia.Input.Key.Delete && ProjectMenus.CanChange(entry))
+        {
+            _menus.Delete(entry);
+        }
+        else
+        {
+            return;
+        }
+
+        e.Handled = true;
     }
 
     private void Open(ProjectEntry? entry)

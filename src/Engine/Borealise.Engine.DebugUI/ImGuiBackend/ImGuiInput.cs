@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using ImGuiNET;
 using Borealise.Engine.Mathematics;
@@ -12,6 +12,11 @@ namespace Borealise.Engine.DebugUI.ImGuiBackend;
 public static class ImGuiInput
 {
     private static readonly (Key Key, ImGuiKey ImGui)[] KeyMap = BuildKeyMap();
+
+    private static readonly (Key Left, Key Right, ImGuiKey Modifier)[] Modifiers =
+    [
+        (Key.ControlLeft, Key.ControlRight, ImGuiKey.ModCtrl), (Key.ShiftLeft, Key.ShiftRight, ImGuiKey.ModShift), (Key.AltLeft, Key.AltRight, ImGuiKey.ModAlt),
+    ];
 
     /// <summary>Engine keys with no ImGui equivalent; expected to be empty.</summary>
     public static IEnumerable<Key> UnmappedKeys => Enum.GetValues<Key>().Where(k => k != Key.Unknown && KeyMap.All(m => m.Key != k));
@@ -51,9 +56,12 @@ public static class ImGuiInput
             io.AddMouseWheelEvent(input.ScrollDelta.X, input.ScrollDelta.Y);
         }
 
-        io.AddKeyEvent(ImGuiKey.ModCtrl, input.IsKeyDown(Key.ControlLeft) || input.IsKeyDown(Key.ControlRight));
-        io.AddKeyEvent(ImGuiKey.ModShift, input.IsKeyDown(Key.ShiftLeft) || input.IsKeyDown(Key.ShiftRight));
-        io.AddKeyEvent(ImGuiKey.ModAlt, input.IsKeyDown(Key.AltLeft) || input.IsKeyDown(Key.AltRight));
+        // Ctrl and the key of a quick shortcut can both be let go within one slow frame: the modifier counts as held for
+        // the frame's keys, and is let go after them. ImGui spreads a press and release of one key over two frames itself.
+        foreach (var (left, right, modifier) in Modifiers)
+        {
+            io.AddKeyEvent(modifier, WasHeld(input, left) || WasHeld(input, right));
+        }
 
         foreach (var (key, imguiKey) in KeyMap)
         {
@@ -68,11 +76,18 @@ public static class ImGuiInput
             }
         }
 
+        foreach (var (left, right, modifier) in Modifiers)
+        {
+            io.AddKeyEvent(modifier, input.IsKeyDown(left) || input.IsKeyDown(right));
+        }
+
         foreach (var c in input.TextInput)
         {
             io.AddInputCharacter(c);
         }
     }
+
+    private static bool WasHeld(InputState input, Key key) => input.IsKeyDown(key) || input.WasKeyPressed(key) || input.WasKeyReleased(key);
 
     private static (Key, ImGuiKey)[] BuildKeyMap()
     {

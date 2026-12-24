@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -55,13 +55,20 @@ internal sealed class ScriptEditorView : ShellPanel
         Children.AddRange([toolbar, _error, pages]);
         AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Avalonia.Input.Key.S && e.KeyModifiers == KeyModifiers.Control)
+            if (e.Key == Avalonia.Input.Key.W && e.KeyModifiers == KeyModifiers.Control && Active is { } active)
+            {
+                Close(active);
+                e.Handled = true;
+            }
+            else if (e.Key == Avalonia.Input.Key.S && e.KeyModifiers == KeyModifiers.Control)
             {
                 SaveActive();
                 e.Handled = true; // the file, not the scene
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Tell(null);
         ShowTabs();
+        game.ShellDrafts.Add(() => Views.Where(v => v.Document.IsDirty).Select(v => new Draft(v.Document.Name, () => Save(v))));
     }
 
     public override string Title => "Script Editor";
@@ -70,6 +77,8 @@ internal sealed class ScriptEditorView : ShellPanel
 
     // Read when used: the editor creates them after the shell's window.
     private EditorContext Context => _game.ShellContext;
+
+    private IEnumerable<CodeDocumentView> Views => _tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<CodeDocumentView>();
 
     private CodeDocumentView? Active => _tabs.SelectedItem is TabItem { Content: CodeDocumentView view } ? view : null;
 
@@ -87,7 +96,7 @@ internal sealed class ScriptEditorView : ShellPanel
             }
             catch (IOException ex)
             {
-                _error.Text = ex.Message;
+                Tell(ex.Message);
                 return;
             }
 
@@ -111,7 +120,7 @@ internal sealed class ScriptEditorView : ShellPanel
 
     public override void Show()
     {
-        foreach (var view in _tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<CodeDocumentView>())
+        foreach (var view in Views)
         {
             view.ShowProblems();
         }
@@ -122,11 +131,11 @@ internal sealed class ScriptEditorView : ShellPanel
         }
 
         _diskCheck = DateTime.UtcNow;
-        foreach (var view in _tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<CodeDocumentView>())
+        foreach (var view in Views)
         {
             if (view.Document.CheckDisk())
             {
-                _error.Text = $"{view.Document.Name} changed on disk while it has unsaved edits here; saving overwrites the other change.";
+                Tell($"{view.Document.Name} changed on disk while it has unsaved edits here; saving overwrites the other change.");
             }
             else
             {
@@ -142,29 +151,36 @@ internal sealed class ScriptEditorView : ShellPanel
 
     private void SaveActive()
     {
-        if (Active is not { } view)
+        if (Active is { } view)
         {
-            return;
+            Save(view);
         }
+    }
 
+    private bool Save(CodeDocumentView view)
+    {
         try
         {
             view.Save();
-            _error.Text = null;
-            ((ScriptTab)_tabs.SelectedItem!).ShowName();
+            Tell(null);
+            _tabs.Items.OfType<ScriptTab>().First(t => t.Content == view).ShowName();
+            return true;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _error.Text = ex.Message;
+            Tell(ex.Message);
+            return false;
         }
     }
+
+    private void Tell(string? problem) => (_error.Text, _error.IsVisible) = (problem, !string.IsNullOrEmpty(problem));
 
     private void OpenExternally()
     {
         if (Active is { } view)
         {
             Context.OpenExternally(view.Document.FullPath, view.Line, view.Column);
-            _error.Text = Context.ExternalEditorError;
+            Tell(Context.ExternalEditorError);
         }
     }
 
@@ -173,26 +189,30 @@ internal sealed class ScriptEditorView : ShellPanel
         try
         {
             Open(create());
-            (_newName.Text, _error.Text) = ("", null);
+            _newName.Text = "";
+            Tell(null);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            _error.Text = ex.Message;
+            Tell(ex.Message);
         }
     }
 
     private void Close(CodeDocumentView view)
     {
-        // shortcut: closing a tab with unsaved edits discards them, as the ImGui panel did; confirm when that bites.
-        _tabs.Items.Remove(_tabs.Items.OfType<TabItem>().First(t => t.Content == view));
-        ShowTabs();
+        void Remove()
+        {
+            _tabs.Items.Remove(_tabs.Items.OfType<TabItem>().First(t => t.Content == view));
+            ShowTabs();
+        }
+
+        _game.GuardDrafts(view.Document.IsDirty ? [new Draft(view.Document.Name, () => Save(view))] : [], Remove);
     }
 
     private void ShowTabs()
     {
         _empty.IsVisible = _tabs.ItemCount == 0;
         _tabs.IsVisible = _tabs.ItemCount > 0;
-        _error.IsVisible = !string.IsNullOrEmpty(_error.Text);
     }
 
     private List<string> CSharpFiles()

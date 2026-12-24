@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -10,10 +10,14 @@ namespace Borealise.Engine.Editor.Shell;
 /// <summary>
 /// The editor's menus (<see cref="TopMenu"/>, the same lists as the native and ImGui menu bars) as an Avalonia menu.
 /// Each top-level menu is filled when it opens, so enabled and checked states are current; a chosen item runs at the
-/// start of the editor's next frame. Shortcuts are shown only: the engine's view handles the keys.
+/// start of the editor's next frame. The engine's view
+/// handles its own keys; <see cref="RunShortcut"/> does while the keyboard is in a panel.
 /// </summary>
 internal static class ShellMenu
 {
+    /// <summary>In a text field these are about its text, also when the field itself has no use for them: never the selected object.</summary>
+    private static readonly HashSet<string> ForObjects = ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+D"];
+
     public static Menu Build(IReadOnlyList<TopMenu> menus, Action<Action> run)
     {
         var bar = new Menu { Background = ShellTheme.ChromeDark, Foreground = ShellTheme.Text, FontSize = 13 };
@@ -79,9 +83,13 @@ internal static class ShellMenu
     public static bool RunShortcut(IReadOnlyList<TopMenu> menus, KeyEventArgs pressed, Action<Action> run)
     {
         ArgumentNullException.ThrowIfNull(menus);
+        ArgumentNullException.ThrowIfNull(pressed);
+        var typing = pressed.Source is TextBox or AvaloniaEdit.Editing.TextArea;
+        var redo = pressed is { Key: Avalonia.Input.Key.Z, KeyModifiers: KeyModifiers.Control | KeyModifiers.Shift };
         foreach (var entry in menus.SelectMany(m => m.Items()))
         {
-            if (entry is { Enabled: true, Action: { } action, Shortcut: { } shortcut } && shortcut.StartsWith("Ctrl+", StringComparison.Ordinal) && TryGesture(shortcut)?.Matches(pressed) == true)
+            if (entry is { Enabled: true, Action: { } action, Shortcut: { } shortcut } && shortcut.StartsWith("Ctrl+", StringComparison.Ordinal)
+                && !(typing && ForObjects.Contains(shortcut)) && (TryGesture(shortcut)?.Matches(pressed) == true || (redo && shortcut == "Ctrl+Y")))
             {
                 run(action);
                 return true;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -241,6 +241,9 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>Shows a file or a folder in the system's file manager; when that fails the Console says why.</summary>
+    internal void ShellShowInFiles(string path) => OpenFolder(path);
+
     /// <summary>Opens <paramref name="name"/> in the shell when it has that window, else the ImGui one.</summary>
     private void OpenWindow(string name, Action imGui)
     {
@@ -416,6 +419,9 @@ internal sealed partial class EditorApp
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
+
+    /// <summary>Puts the keyboard in the selected object's name (the shell's Properties).</summary>
+    internal Action? ShellRename { get; set; }
 
     /// <summary>Deletes <paramref name="gameObject"/> as the Hierarchy does (one undo step; in Play Mode only the copy).</summary>
     public void ShellDelete(GameObject gameObject) => Shell(() => _context.Delete(gameObject));

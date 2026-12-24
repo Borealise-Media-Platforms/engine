@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -54,10 +54,11 @@ internal static class SettingsRows
     public static Control Labelled(string label, Control control)
     {
         ArgumentNullException.ThrowIfNull(control);
-        var row = new DockPanel();
-        var text = new TextBlock { Text = label, Width = 150, VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(text, Avalonia.Controls.Dock.Left);
-        control.HorizontalAlignment = HorizontalAlignment.Left;
+        // The control may be narrower than it wants where there is no room for it, as in Properties.
+        var row = new Grid { ColumnDefinitions = [new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 150 }, new ColumnDefinition(1.6, GridUnitType.Star) { MaxWidth = double.IsNaN(control.Width) ? double.PositiveInfinity : control.Width }] };
+        var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+        (control.Width, control.MinWidth, control.HorizontalAlignment) = (double.NaN, 0, HorizontalAlignment.Stretch);
+        Grid.SetColumn(control, 1);
         row.Children.AddRange([text, control]);
         return row;
     }

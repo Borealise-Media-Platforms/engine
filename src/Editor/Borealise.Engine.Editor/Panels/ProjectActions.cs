@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Assets;
 
@@ -104,15 +104,71 @@ internal sealed class ProjectActions(EditorContext context)
         return true;
     }
 
-    /// <summary>Gives the asset a new file name in its folder.</summary>
-    public void Rename(Guid guid, string name)
+    /// <summary>
+    /// The file's name with <paramref name="typed"/> for the part before its extension, which stays: without it the asset
+    /// would no longer be one of its kind. Null when no file can be called that.
+    /// </summary>
+    public static string? NewName(string name, string typed)
     {
-        if (Assets.Get(guid) is { } record)
+        ArgumentNullException.ThrowIfNull(typed);
+        var extension = Path.GetExtension(name);
+        var stem = typed.Trim();
+        if (extension.Length > 0 && stem.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
         {
-            var folder = Path.GetDirectoryName(record.Path)?.Replace('\\', '/') ?? "";
-            Try($"Rename {record.Path}", () => Assets.Move(guid, Combine(folder, name)));
+            stem = stem[..^extension.Length].TrimEnd();
         }
+
+        // The project may be opened on Windows tomorrow: what is no name there is none here either.
+        return stem.Trim('.').Length == 0 || stem.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || stem.Any(char.IsControl) ? null : stem + extension;
     }
+
+    /// <summary>Gives the asset a new file name in its folder; false when that failed.</summary>
+    public bool Rename(Guid guid, string name) =>
+        Assets.Get(guid) is { } record && Try($"Rename {record.Path}", () => Assets.Move(guid, Combine(Folder(record.Path), name)));
+
+    /// <summary>A new folder under a free name; its path, or null when that failed.</summary>
+    public string? CreateFolder(string folder)
+    {
+        var path = Combine(folder, "New Folder");
+        for (var i = 1; Directory.Exists(Path.Combine(Assets.AssetsDirectory, path)); i++)
+        {
+            path = Combine(folder, $"New Folder {i}");
+        }
+
+        return Try($"Create folder {path}", () => Directory.CreateDirectory(AssetPaths.Resolve(Assets.AssetsDirectory, path))) ? path : null;
+    }
+
+    /// <summary>Renames a folder of Assets with all in it; the assets keep their GUIDs, which their metadata beside them hold.</summary>
+    public bool RenameFolder(string folder, string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        var target = Combine(Folder(folder), name);
+        return target == folder || Try($"Rename {folder}", () =>
+        {
+            Directory.Move(AssetPaths.Resolve(Assets.AssetsDirectory, folder), AssetPaths.Resolve(Assets.AssetsDirectory, target));
+            Assets.Refresh();
+        });
+    }
+
+    /// <summary>Deletes a folder of Assets with all in it.</summary>
+    public bool DeleteFolder(string folder)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder); // never Assets itself
+        return Try($"Delete {folder}", () =>
+        {
+            Directory.Delete(AssetPaths.Resolve(Assets.AssetsDirectory, folder), recursive: true);
+            Assets.Refresh();
+            context.Session.Selection.Clear();
+        });
+    }
+
+    /// <summary>Renames a file of the C# scripts project (its full path).</summary>
+    public bool RenameScript(string file, string name) => Try($"Rename {file}", () => File.Move(file, Path.Combine(Path.GetDirectoryName(file)!, name)));
+
+    /// <summary>Deletes a file of the C# scripts project (its full path).</summary>
+    public bool DeleteScript(string file) => Try($"Delete {file}", () => File.Delete(file));
+
+    private static string Folder(string path) => Path.GetDirectoryName(path)?.Replace('\\', '/') ?? "";
 
     public void Delete(Guid guid)
     {
@@ -139,15 +195,17 @@ internal sealed class ProjectActions(EditorContext context)
         });
     }
 
-    private void Try(string action, Action operation)
+    private bool Try(string action, Action operation)
     {
         try
         {
             operation();
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             EditorLog.ActionFailed(context.Logger, ex, action);
+            return false;
         }
     }
 }

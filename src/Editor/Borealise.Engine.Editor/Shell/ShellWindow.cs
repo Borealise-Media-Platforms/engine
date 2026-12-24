@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -29,6 +29,7 @@ internal sealed partial class ShellWindow : Window
     private readonly GameWindowOptions _options;
     private readonly EngineView _view = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly Border _keyboardRest = new() { Focusable = true, Height = 0 }; // where the keyboard goes for a moment, see CommitTyped
     private readonly ShellToolbar _toolbar;
     private readonly Docking.SideTabs _side = new();
     private readonly StatusBar _status = new();
@@ -90,12 +91,31 @@ internal sealed partial class ShellWindow : Window
         Grid.SetRow(_splitter, 1);
         Grid.SetRow(_bottom, 2);
         _middle.Children.AddRange([_center, _splitter, _bottom]);
-        root.Children.AddRange([menu, _toolbar, _status, _side, _properties, _middle]);
+        DockPanel.SetDock(_keyboardRest, Dock.Top);
+        root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
-        KeyDown += (_, e) => e.Handled = e.Handled || (!_view.IsFocused && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, game.Shell));
+        KeyDown += (_, e) => e.Handled = e.Handled || (!_view.IsFocused && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
+        {
+            CommitTyped();
+            game.Shell(action);
+        }));
+        _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
         _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+    }
+
+    /// <summary>
+    /// Applies what is typed in a field and not yet entered: fields do that when they lose the keyboard, which a shortcut or
+    /// a toolbar button does not make them do. Without it Ctrl+S would save the scene without the number just typed.
+    /// </summary>
+    public void CommitTyped()
+    {
+        if (FocusManager?.GetFocusedElement() is TextBox field)
+        {
+            _keyboardRest.Focus();
+            field.Focus();
+        }
     }
 
     /// <summary>Graphics could not start: the reason, for the caller to report.</summary>
@@ -188,6 +208,7 @@ internal sealed partial class ShellWindow : Window
             "Open Scene" => new Dialogs.OpenSceneDialog(_game),
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
+            "Unsaved Files" => new Dialogs.UnsavedFilesDialog(_game),
             "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
             _ => null,
         };
@@ -198,7 +219,7 @@ internal sealed partial class ShellWindow : Window
 
         _dialogs[name] = dialog;
         dialog.Closed += (_, _) => _dialogs.Remove(name);
-        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes")
+        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes" or "Unsaved Files")
         {
             _ = dialog.ShowDialog(this); // questions: the scene must not change behind them
         }

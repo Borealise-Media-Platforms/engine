@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -31,6 +31,15 @@ public sealed class ShellConsoleTests
         Assert.True(ConsoleView.Matches(entry, "COIN"));
         Assert.True(ConsoleView.Matches(entry, "player"));
         Assert.False(ConsoleView.Matches(entry, "enemy"));
+    }
+
+    [Fact]
+    public void ACopiedLineCarriesItsException()
+    {
+        var text = ConsoleView.Text(new LogEntry(DateTimeOffset.UnixEpoch, LogLevel.Error, "Game.Player", default, "Coin lost", new InvalidOperationException("no pocket"), []));
+        Assert.Contains("Game.Player: Coin lost", text, StringComparison.Ordinal);
+        Assert.Contains("no pocket", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", ConsoleView.Text(Entry(LogLevel.Information, "one line")), StringComparison.Ordinal);
     }
 
     [Fact]

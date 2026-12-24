@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -57,6 +57,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         SetDock(edge, Dock.Right);
         var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
+        scroll.ContextMenu = EmptyMenu();
         _ = new StructureDrag(scroll, _rows, Reparent);
         _search.TextChanged += (_, _) => Rebuild(force: true);
         KeyDown += (_, e) =>
@@ -64,6 +65,16 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
             if (e.Key == Avalonia.Input.Key.Delete && !_search.IsFocused && _editor.ShellSelected is { } selected)
             {
                 _editor.ShellDelete(selected);
+                e.Handled = true;
+            }
+            else if (e.Key == Avalonia.Input.Key.F2 && _editor.ShellSelected is not null)
+            {
+                _editor.ShellRename?.Invoke();
+                e.Handled = true;
+            }
+            else if (e.Key is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down && !_search.IsFocused)
+            {
+                Step(e.Key == Avalonia.Input.Key.Up ? -1 : 1);
                 e.Handled = true;
             }
         };
