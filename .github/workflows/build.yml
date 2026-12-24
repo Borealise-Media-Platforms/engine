@@ -102,8 +102,63 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
 
+  # The Linux release (docs/build-system/building.md, "Installed engine"): built and packed on Linux, with the same version,
+  # which comes from the commit count and this run's number.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Workloads
+        run: dotnet workload install wasm-tools
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build
+        run: npm ci --prefix web && scripts/build.sh Release
+        env:
+          BRLS_BUILD_NUMBER: ${{ github.run_number }}
+          BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || github.event_name == 'push' && 'release' || 'development' }}
+
+      # What differs by system: the editor, models, packing, and what a project is made of. The Windows job runs everything.
+      - name: Test
+        run: for t in Editor Assets.Models Runtime Architecture; do dotnet test --project tests/Borealise.Engine.$t.Tests -c Release --no-build; done
+
+      - name: Package
+        run: pwsh scripts/Package-Release.ps1 -Output "$RUNNER_TEMP/release" -Zip
+
+      # The packed engine, not the sources: a project from it is made and exported for both systems.
+      - name: Try it
+        run: |
+          mkdir "$RUNNER_TEMP/try" && tar -xzf "$RUNNER_TEMP"/release/*.tar.gz -C "$RUNNER_TEMP/try"
+          cd "$RUNNER_TEMP/try" && brls=$(ls -d "$PWD"/Borealise.Engine-*)/CLI/brls
+          "$brls" version && "$brls" new Game --template basic-2d
+          "$brls" build Game --configuration release --target linux-x64
+          "$brls" build Game --configuration release --target win-x64 --output "$PWD/win"
+          test -x Game/Builds/release/Game && test -f win/Game.exe
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+        with:
+          name: engine-linux
+          path: ${{ runner.temp }}/release/*.tar.gz
+
   release:
-    needs: build
+    needs: [build, linux]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
     runs-on: ubuntu-latest
     concurrency:
@@ -118,7 +173,8 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: engine
+          pattern: engine*
+          merge-multiple: true
           path: release
 
       # The changelog: every commit since the previous release, newest first; header refreshes are left out.
@@ -145,5 +201,5 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.channel != 'release' && '--prerelease' || '' }}
         run: >
-          gh release create "v$VERSION" release/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          gh release create "v$VERSION" release/*.zip release/*.tar.gz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
           --title "Borealise.Engine $VERSION" --notes-file notes.md $PRERELEASE
