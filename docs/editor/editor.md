@@ -1,4 +1,4 @@
-﻿# Editor
+# Editor
 
 ```bash
 dotnet run --project src/Editor/Borealise.Engine.Editor -- samples/SceneDemo   # compiles and loads the project's C# scripts
@@ -30,8 +30,8 @@ runs as a `HostedWindow`, an `IGameWindow` the shell drives. The shell passes it
 engine (keys by physical position, as GLFW does), refreshes the clipboard before a paste, and runs a frame with each of
 its animation frames, on its UI thread. The child window takes no input of its own, so the shell gets every event.
 
-On Linux, publish the editor with `scripts/Publish-Editor.ps1 -Runtime linux-x64` (pwsh) and run it with
-`dotnet Borealise.Engine.Editor.dll <project>`; it needs the .NET SDK for scripts, a Vulkan 1.4 driver and X11 (or
+On Linux, take the linux-x64 release, or publish the editor with `scripts/Publish-Editor.ps1 -Runtime linux-x64` (pwsh) and run
+`Borealise.Engine.Editor <project>`; it carries its runtime and needs the .NET SDK for scripts, a Vulkan driver and X11 (or
 XWayland). Verified on Ubuntu 26.04 under Xvfb with Mesa's software Vulkan (lavapipe). There is no browser module
 there (CefSharp is Windows only); Show in File Manager opens the folder with `xdg-open`, and VS Code is found as `code`
 on PATH.

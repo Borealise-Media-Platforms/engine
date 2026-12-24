@@ -212,10 +212,11 @@ silent. A scene whose audio system does not take part quits at the end of the fr
   - `background`, `backgroundImage`, `logo`, `title`, `subtitle`;
   - `minimumDuration`, `fadeIn`, `fadeOut`;
   - `skippable` (click, Space, Enter or Escape, once loading is done), `showProgress`;
-  - `showEngineBranding`: "Made with" over the Borealise.Engine wordmark (`EngineLogo`), tinted with `foreground`.
+  - `showEngineBranding`: "Made with" over the Borealise.Engine wordmark (`EngineLogo`), and who makes it (`EngineCredits`), tinted with `foreground`.
 - **`loadingScreen`** (project file, on by default):
   - `title`, `background`, `foreground`, `accent`, `logo`, `font`;
-  - `showProgress`, `showPercentage`, `tips`, `tipSeconds`.
+  - `showProgress`, `showPercentage`, `tips`, `tipSeconds`;
+  - `showEngineBranding`: the same at the foot of this screen, where there is room, and on a browser build's start page. Off by default.
   - It is shown for scene loads that are not hidden by the splash.
 - **Game code.**
   - `LoadingScreen.Options` changes the defaults.

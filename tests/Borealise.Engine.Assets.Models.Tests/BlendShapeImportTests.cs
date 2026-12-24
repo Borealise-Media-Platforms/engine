@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Mathematics;
 
@@ -65,7 +65,7 @@ public sealed class BlendShapeImportTests : IDisposable
     {
         // The FBX is written by Assimp's exporter from the Khronos cube; Assimp keeps blend shapes as anim meshes.
         var fbx = Path.Combine(AssetsDir, "Cube.fbx");
-        var api = Silk.NET.Assimp.Assimp.GetApi();
+        var api = AssimpLibrary.GetApi();
         var scene = api.ImportFile(Fixture("Khronos/AnimatedMorphCube.glb"), 0);
         Assert.True(scene is not null, api.GetErrorStringS());
         try

@@ -11,7 +11,7 @@
 #
 # -NoBuild publishes the existing build (e.g. after scripts\build.cmd Release), keeping its version stamp.
 # -Runtime linux-x64 takes the Linux native libraries (lib*.so) and leaves out the browser host (CefSharp is Windows
-# only). On Linux, run it as `dotnet Borealise.Engine.Editor.dll <project>` (pwsh runs this script there too).
+# only). Run it on Linux (pwsh): the private runtime and the program that starts the editor are the ones of this machine.
 
 param(
     [string]$Configuration = "Release",
@@ -61,18 +61,10 @@ New-Item -ItemType Directory -Force -Path $native | Out-Null
 Get-ChildItem -Path (Join-Path $runtimes "$Runtime/native") -File | Move-Item -Destination $native -Force
 Remove-Item -Recurse -Force $runtimes
 
-if ($Runtime -ne "win-x64") {
-    # No browser host on Linux: the rest of this script packages CEF.
-    Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
-    Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
-    Write-Host "Clean editor published to $out"
-    Write-Host "  Run: dotnet `"$(Join-Path $out "Borealise.Engine.Editor.dll")`" <project>"
-    return
-}
-
 # The private runtime: the shared framework and hostfxr of the SDK that built the editor, the version its runtime
 # config was written for. Copied from the dotnet installation: the portable publish restores no runtime pack.
-$dotnetRoot = Split-Path -Parent (Get-Command dotnet).Source
+$dotnet = Get-Item (Get-Command dotnet).Source
+$dotnetRoot = Split-Path -Parent $(if ($dotnet.LinkTarget) { $dotnet.ResolveLinkTarget($true).FullName } else { $dotnet.FullName }) # /usr/bin/dotnet is a link on Linux
 $framework = (Get-Content (Join-Path $out "Borealise.Engine.Editor.runtimeconfig.json") -Raw | ConvertFrom-Json).runtimeOptions.framework
 $runtimeVersion = (dotnet --list-runtimes | Where-Object { $_ -like "$($framework.name) *" } | ForEach-Object { ($_ -split " ")[1] } |
     Where-Object { $_ -like "$(([version]($framework.version -replace '-.*$', '')).ToString(2)).*" } |
@@ -81,6 +73,17 @@ if (-not $runtimeVersion) { throw "No $($framework.name) $($framework.version) r
 $privateRuntime = Join-Path $out "Dependencies/Runtime"
 Copy-Item -Recurse (Join-Path $dotnetRoot "shared/$($framework.name)/$runtimeVersion") (New-Item -ItemType Directory -Force -Path (Join-Path $privateRuntime "shared/$($framework.name)")).FullName
 Copy-Item -Recurse (Join-Path $dotnetRoot "host/fxr/$runtimeVersion") (New-Item -ItemType Directory -Force -Path (Join-Path $privateRuntime "host/fxr")).FullName
+
+if ($Runtime -ne "win-x64") {
+    if ($IsWindows -or $PSVersionTable.PSEdition -eq "Desktop") { throw "Publish the Linux editor on Linux: its runtime and the program that starts it are this machine's." }
+    # No browser host on Linux: the rest of this script packages CEF.
+    Get-ChildItem -Path $out -Filter *.deps.json -File | Remove-Item -Force
+    Get-ChildItem -Path $out, $managed -Filter "Borealise.Engine.Versioning.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+    Remove-Item -Force (Join-Path $out "discord_partner_sdk.dll") -ErrorAction SilentlyContinue
+    Write-Host "Clean editor published to $out"
+    Write-Host "  Run: $(Join-Path $out "Borealise.Engine.Editor") <project>"
+    return
+}
 
 # The browser host (BRLSBrowserHost.exe, CEF) in an exported game's layout (GamePackager.PublishBrowserHostAsync):
 # the exe next to the editor's, CefSharp in Dependencies/Managed, CEF in Dependencies/Native/Chromium (a folder of its

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-24.
+
+namespace Borealise.Engine;
+
+/// <summary>Who makes Borealise.Engine, as its editor, the <c>brls</c> tool and the games that say so show it.</summary>
+public static class EngineCredits
+{
+    public const string Name = "Borealise.Engine";
+
+    /// <summary>Who made the engine.</summary>
+    public const string Creator = "norelock";
+
+    /// <summary>Who carries it on.</summary>
+    public const string Maintainer = "nikt_ani_nic";
+
+    public const string MadeWith = $"Made with {Name}";
+
+    public const string Line = $"Created by {Creator}, continued by {Maintainer}";
+}

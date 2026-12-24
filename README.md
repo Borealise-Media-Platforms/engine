@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/.NET-10-512BD4.svg" alt=".NET 10">
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
-  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4.svg" alt="Windows x64">
+  <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-0078D4.svg" alt="Windows x64 and Linux x64">
 </p>
 
 ---
@@ -53,7 +53,7 @@
 ## Quick start
 
 You need the .NET 10 SDK (pinned in `global.json`) with the `wasm-tools` workload (`dotnet workload install
-wasm-tools`: the browser host relinks its runtime), Windows x64, and a GPU and driver with Vulkan 1.3. The
+wasm-tools`: the browser host relinks its runtime), Windows x64 or Linux x64, and a GPU and driver with Vulkan 1.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
@@ -63,6 +63,9 @@ scripts\brls.cmd new MyGame --profile 2d           # or --profile 3d, or --templ
 scripts\brls.cmd editor MyGame                     # edit; change Scripts/*.cs and watch it reload
 scripts\brls.cmd build MyGame --configuration release --run
 ```
+
+On Linux it is `scripts/brls` instead of `scripts\brls.cmd`. To make games without building the engine, take a
+[release](https://github.com/Borealise-Media-Platforms/engine/releases): the editor and `brls` for Windows and Linux.
 
 The exported game lands in `MyGame\Builds\release\`. Next steps: [getting started](docs/getting-started.md) and
 [building and exporting games](docs/build-system/building.md).
@@ -173,6 +176,13 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [Crash reporting](docs/engine/crash-reporting.md)
 
 </details>
+
+## Credits
+
+Created by [norelock](https://github.com/notnorelock), continued by [nikt_ani_nic](https://github.com/niktaninic).
+
+A game can say so too: `"loadingScreen": { "showEngineBranding": true }` in its `.brlsproj` puts "Made with Borealise.Engine" and
+these names on its loading screen, and on the start page of a browser build. It is off until a game turns it on.
 
 ## License
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Assets;
@@ -133,17 +133,12 @@ public sealed class SceneLoadingTests : IDisposable
             device.ReadPixels(pixels);
             device.Present();
 
-            // The 140 x 34 wordmark sits centered above the bottom margin (24); "Made with" is above it.
-            var lit = 0;
-            for (var y = 300; y < 336; y++)
-            {
-                for (var x = 250; x < 390; x++)
-                {
-                    lit += pixels[((y * 640) + x) * 4] > 60 ? 1 : 0;
-                }
-            }
+            int Lit(int from, int to, int above) => Enumerable.Range(from, to - from).Sum(y => Enumerable.Range(200, 240).Count(x => pixels[((y * 640) + x) * 4] > above));
 
-            Assert.InRange(lit, 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
+            // From the bottom: who made the engine (a 12 px line), the 140 x 34 wordmark, "Made with".
+            Assert.InRange(Lit(290, 318, 60), 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
+            Assert.InRange(Lit(322, 344, 25), 150, 2500);
+            Assert.InRange(Lit(262, 284, 25), 20, 800);
             Assert.Equal(0, pixels[((340 * 640) + 100) * 4]); // background elsewhere
         }
         finally
@@ -152,6 +147,23 @@ public sealed class SceneLoadingTests : IDisposable
         }
 
         Assert.True(device.Validation.Errors == 0, $"{device.Validation.Errors} validation error(s): {device.Validation.LastError}");
+    }
+
+    /// <summary>Glyphs are drawn into the atlas' own memory first: without an upload the screens showed no text at all.</summary>
+    [Fact]
+    public void StartupTexts_ReachTheGraphicsCard()
+    {
+        var device = new Graphics.Tests.FakeGraphicsDevice();
+        using var font = Graphics.Text.Font.LoadDefault();
+        using var renderer2D = new Renderer2D(device);
+        using var canvas = new Loading.StartupCanvas(renderer2D);
+        using var view = new LoadingScreenView(new LoadingScreenOptions { Title = "My game" }, new StartupAssets(font, _ => null, _ => null));
+        view.Update(0.5f, null, new Mathematics.Vector2(640, 360), 1f, 0.016f);
+        view.Render(canvas, 640, 360);
+        Assert.Contains(device.Updates, u => u.Pixels.AsSpan().ContainsAnyExcept((byte)0));
+        device.Updates.Clear();
+        view.Render(canvas, 640, 360);
+        Assert.Empty(device.Updates); // they are there already
     }
 
     [Fact]

@@ -329,7 +329,9 @@ From the source tree, the first build of each project and profile compiles the e
 
 ### Installed engine
 
-A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`) holds no sources:
+A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`) holds no sources. On Linux the same script
+(PowerShell 7, after `scripts/build.sh Release`) makes the linux-x64 one: a `.tar.gz` without the browser host and with the crash handler
+for JIT games only, plus `install.sh`, which adds the editor to the desktop's menu and `brls` to `~/.local/bin`.
 
 | Path | Contents |
 |---|---|
@@ -337,7 +339,7 @@ A release (`scripts/Package-Release.ps1`, run after `scripts\build.cmd Release`)
 | `CLI/` | `brls` |
 | `Engine/version.json` | The engine build's metadata; marks the folder as an installed engine |
 | `Engine/Packages/` | The engine's libraries and `Borealise.Engine.Sdk` as NuGet packages, a local feed |
-| `Engine/GameHost/` | The game host's startup project (3 files), with `Directory.Build.props`, `Directory.Packages.props` and `NuGet.config` beside it |
+| `Engine/GameHost/` | The game host's startup project, with `Directory.Build.props`, `Directory.Packages.props` and `NuGet.config` beside it |
 | `Engine/CrashHandler/` | `BRLSCrashHandler`, published: `jit/` and `aot/` |
 | `Engine/BrowserHost/` | `BRLSBrowserHost` with CEF, published with a private runtime |
 | `templates/` | Project templates |

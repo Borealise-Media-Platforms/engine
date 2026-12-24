@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -46,7 +46,7 @@ public static class SolutionFile
         if (scriptsProjectRelative is { Length: > 0 })
         {
             var scripts = scriptsProjectRelative.Replace('/', '\\');
-            var scriptsName = Path.GetFileNameWithoutExtension(scripts);
+            var scriptsName = Path.GetFileNameWithoutExtension(scripts.Replace('\\', '/'));
             var projectGuid = DeterministicGuid("csproj:" + scripts);
             sln.Append(CultureInfo.InvariantCulture, $"Project(\"{{{CSharpProjectType}}}\") = \"{scriptsName}\", \"{scripts}\", \"{{{projectGuid}}}\"\r\n")
                 .Append("EndProject\r\n")

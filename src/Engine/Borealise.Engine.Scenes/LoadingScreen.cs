@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Mathematics;
 
@@ -38,6 +38,9 @@ public sealed class LoadingScreenOptions
 
     /// <summary>Fade-out when the screen closes, in seconds; it always appears at full opacity.</summary>
     public float FadeSeconds { get; set; } = 0.25f;
+
+    /// <summary>Adds "Made with Borealise.Engine" and who makes it at the foot of the screen.</summary>
+    public bool ShowEngineBranding { get; set; }
 
     public LoadingScreenOptions Clone() => (LoadingScreenOptions)MemberwiseClone();
 }

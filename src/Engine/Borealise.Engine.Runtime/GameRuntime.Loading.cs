@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Timing;
@@ -43,7 +43,7 @@ public sealed partial class GameRuntime : ILoadingScreenHost
 
     private void StartPresentation()
     {
-        if (project.SplashScreen is { Enabled: true, ShowEngineBranding: true }) // the only place it shows
+        if (project.SplashScreen is { Enabled: true, ShowEngineBranding: true } || project.LoadingScreen is { Enabled: true, ShowEngineBranding: true })
         {
             _engineLogo ??= Graphics.GraphicsDeviceExtensions.CreateTexture(_device, Graphics.Svg.EngineLogo.Render(420), Graphics.SamplerState.LinearClamp, "Borealise.Engine logo");
         }
@@ -252,6 +252,7 @@ public sealed partial class GameRuntime : ILoadingScreenHost
         ShowPercentage = settings.ShowPercentage,
         Tips = [.. settings.Tips],
         TipSeconds = settings.TipSeconds,
+        ShowEngineBranding = settings.ShowEngineBranding,
     };
 
     [LoggerMessage(EventId = 3108, Level = LogLevel.Warning, Message = "Loading {Path}: an asset could not be decoded and shows as missing")]
