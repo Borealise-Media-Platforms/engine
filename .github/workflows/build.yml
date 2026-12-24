@@ -147,7 +147,7 @@ jobs:
           mkdir "$RUNNER_TEMP/try" && tar -xzf "$RUNNER_TEMP"/release/*.tar.gz -C "$RUNNER_TEMP/try"
           cd "$RUNNER_TEMP/try" && brls=$(ls -d "$PWD"/Borealise.Engine-*)/CLI/brls
           "$brls" version && "$brls" new Game --template basic-2d
-          "$brls" build Game --configuration release --target linux-x64
+          "$brls" build Game --configuration release # for the system it runs on
           "$brls" build Game --configuration release --target win-x64 --output "$PWD/win"
           test -x Game/Builds/release/Game && test -f win/Game.exe
 
