@@ -70,3 +70,25 @@ test('packages download at once, once each, and deferred ones wait to be asked f
     await assert.rejects(contentFetch('D/nope.brlspack'), /404/); // refused: not tried again
     assert.equal(asked.filter(a => a === 'D/nope.brlspack').length, 1);
 });
+
+test('a download that stands still is given up and asked for again, a slow one is not', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(resolve => setImmediate(resolve)); };
+    const streams = [];
+    globalThis.fetch = async (address, { signal }) => new Response(new ReadableStream({
+        start(controller) { streams.push(controller); signal.addEventListener('abort', () => controller.error(signal.reason)); },
+    }));
+    const { contentFetch } = await load('host/content.ts');
+    const file = contentFetch('D/slow.brlspack');
+    await settle();
+    for (let i = 0; i < 3; i++) { t.mock.timers.tick(15_000); streams[0].enqueue(new Uint8Array(2)); await settle(); }
+    assert.equal(streams.length, 1); // 45 s in all, but never 20 without a byte
+    t.mock.timers.tick(20_000);
+    await settle();
+    t.mock.timers.tick(700);
+    await settle();
+    assert.equal(streams.length, 2);
+    streams[1].enqueue(new Uint8Array(5));
+    streams[1].close();
+    assert.equal(await file, 5); // the new try's bytes only
+});

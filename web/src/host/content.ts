@@ -8,6 +8,9 @@
 
 const RETRIES = 3;
 
+/** A download that brings nothing for this long is given up and asked for again: a phone that changed networks can hold a dead connection for minutes, and nothing else would end it. */
+const STALLED_MS = 20_000;
+
 const downloads = new Map<string, Promise<Uint8Array>>();
 const fetched = new Map<string, Uint8Array>();
 const sizes = new Map<string, { loaded: number; total: number }>();
@@ -21,7 +24,20 @@ function report(address: string, loaded: number, total: number): void {
 }
 
 async function once(address: string): Promise<Uint8Array> {
-    const response = await fetch(address);
+    const stop = new AbortController();
+    let watch: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => { clearTimeout(watch); watch = setTimeout(() => stop.abort(new Error(`${address}: nothing came for ${STALLED_MS / 1000} s`)), STALLED_MS); };
+    alive();
+    try {
+        return await read(address, stop.signal, alive);
+    } finally {
+        clearTimeout(watch);
+    }
+}
+
+async function read(address: string, signal: AbortSignal, alive: () => void): Promise<Uint8Array> {
+    const response = await fetch(address, { signal });
+    alive();
     if (!response.ok) throw Object.assign(new Error(`${address}: ${response.status}`), { refused: response.status < 500 });
     const total = Number(response.headers.get('content-length') ?? 0);
     if (!response.body) return new Uint8Array(await response.arrayBuffer());
@@ -31,6 +47,7 @@ async function once(address: string): Promise<Uint8Array> {
     for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        alive();
         parts.push(value);
         report(address, loaded += value.length, total);
     }
