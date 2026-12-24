@@ -64,6 +64,9 @@ internal sealed partial class Connection : IDisposable
 
     public IPEndPoint Remote { get; }
 
+    /// <summary>When the last authentic datagram came.</summary>
+    public long LastReceiveMs => _lastReceiveMs;
+
     /// <summary>Queues a message for the peer. A body over <see cref="GalaxyConstants.MaxMessageSize"/>, or a reliable
     /// send while the in-flight window is full, is dropped with a logged warning rather than throwing on the hot path.</summary>
     public void Send(Message message, DeliveryMethod method, long nowMs)

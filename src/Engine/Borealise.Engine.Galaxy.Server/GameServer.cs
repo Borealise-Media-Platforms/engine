@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using System.Net;
@@ -32,7 +32,7 @@ public abstract class GameServer : IDisposable
         _options = options;
         ILoggerFactory factory = loggerFactory ?? NullLoggerFactory.Instance;
         Logger = factory.CreateLogger(GetType());
-        _server = new GalaxyServer(factory.CreateLogger<GalaxyServer>());
+        _server = new GalaxyServer(factory.CreateLogger<GalaxyServer>()) { MaxConnectionsPerAddress = options.MaxClientsPerAddress };
         _server.ClientConnected += id => Guard(() => OnClientConnected(id), "OnClientConnected");
         _server.ClientDisconnected += (id, reason) => Guard(() => OnClientDisconnected(id, reason), "OnClientDisconnected");
         _server.MessageReceived += (id, message) => Guard(() => OnMessage(id, message), "OnMessage");
@@ -158,6 +158,9 @@ public abstract class GameServer : IDisposable
 
     /// <summary>Disconnects a client.</summary>
     protected void Kick(uint clientId) => _server.Disconnect(clientId);
+
+    /// <summary>Milliseconds since anything came from a client (<see cref="GalaxyServer.SilentMs"/>).</summary>
+    protected long SilentMs(uint clientId) => _server.SilentMs(clientId);
 
     /// <summary>Called once after the socket is bound.</summary>
     protected virtual void OnStarted()
