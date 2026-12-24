@@ -71,7 +71,7 @@ public abstract class GameServer : IDisposable
         }
 
         IPEndPoint local = _server.Start(_options.Port, _options.MaxClients, _options.Identity,
-            _options.WebSocketPort > 0 ? new Borealise.Engine.Galaxy.Transport.UdpWebSocketTransport(_options.WebSocketPort) : null);
+            _options.WebSocketPort > 0 ? new Borealise.Engine.Galaxy.Transport.UdpWebSocketTransport(_options.WebSocketPort) : null, _options.ListenAddress);
         _running = true;
         Guard(OnStarted, "OnStarted");
         return local;

@@ -16,6 +16,10 @@ public sealed class GameServerOptions
     /// <summary>UDP port to listen on. 0 lets the OS choose (useful in tests).</summary>
     public int Port { get; set; } = 7777;
 
+    /// <summary>The one address of this machine to listen on, UDP and WebSocket alike; null (the default): all of them.
+    /// <see cref="System.Net.IPAddress.Loopback"/> keeps the server to this machine.</summary>
+    public System.Net.IPAddress? ListenAddress { get; set; }
+
     /// <summary>TCP port of a plain WebSocket listener for clients without UDP (browsers); 0 (the default) turns it
     /// off. Browsers on https need wss: put a TLS proxy in front of it.</summary>
     public int WebSocketPort { get; set; }

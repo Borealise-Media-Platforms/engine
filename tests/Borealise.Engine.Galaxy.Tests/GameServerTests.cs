@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-23.
 
 using System.Diagnostics;
 using Borealise.Engine.Galaxy.Server;
@@ -61,6 +61,16 @@ public sealed class GameServerTests
 
         server.ResetTimings();
         Assert.Equal(0, server.Timings.Ticks);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData(null, false)]
+    public void ListenAddress_KeepsAServerToThisMachine(string? address, bool loopback)
+    {
+        using var server = new EchoServer(new GameServerOptions { Port = 0, ListenAddress = address is null ? null : System.Net.IPAddress.Parse(address) });
+        var local = server.Start().Address;
+        Assert.Equal(loopback, System.Net.IPAddress.IsLoopback(local.IsIPv4MappedToIPv6 ? local.MapToIPv4() : local));
     }
 
     [Fact]

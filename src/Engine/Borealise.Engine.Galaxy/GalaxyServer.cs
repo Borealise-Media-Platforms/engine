@@ -82,8 +82,8 @@ public sealed partial class GalaxyServer : IDisposable
 
     /// <summary>Binds the server to <paramref name="port"/> and returns the actual local endpoint. Pass an
     /// <paramref name="identity"/> to authenticate the server to clients that pin its public key. Pass a custom
-    /// <paramref name="transport"/> to test over an in-memory channel.</summary>
-    public IPEndPoint Start(int port, int maxClients = 64, GalaxyIdentity? identity = null, ITransport? transport = null)
+    /// <paramref name="transport"/> to test over an in-memory channel. It listens on every address of the machine, or on <paramref name="address"/> only.</summary>
+    public IPEndPoint Start(int port, int maxClients = 64, GalaxyIdentity? identity = null, ITransport? transport = null, IPAddress? address = null)
     {
         if (IsRunning)
         {
@@ -93,7 +93,7 @@ public sealed partial class GalaxyServer : IDisposable
         _maxClients = maxClients;
         _identity = identity;
         _transport = transport ?? new UdpTransport();
-        IPEndPoint local = _transport.Bind(new IPEndPoint(IPAddress.IPv6Any, port));
+        IPEndPoint local = _transport.Bind(new IPEndPoint(address ?? IPAddress.IPv6Any, port));
         LogStarted(_logger, local, maxClients);
         return local;
     }
