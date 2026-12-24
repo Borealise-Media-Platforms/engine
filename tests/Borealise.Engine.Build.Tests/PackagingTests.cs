@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Runtime;
@@ -176,6 +176,11 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
         // Every engine binary of the export: the game's executable, the engine assemblies, the crash handler.
         foreach (var binary in new[] { "PackTest.exe", "PackTest.dll", "BRLSCrashHandler.exe", Path.Combine("Dependencies", "Managed", "Borealise.Engine.Runtime.dll"), Path.Combine("Dependencies", "Managed", "Borealise.Engine.Core.dll") })
         {
+            if (binary.EndsWith(".exe", StringComparison.Ordinal) && !OperatingSystem.IsWindows())
+            {
+                continue; // only Windows reads a native program's version resource
+            }
+
             var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(Output, binary));
             Assert.Equal((engine.FileVersion, binary), (info.FileVersion, binary));
             Assert.StartsWith(engine.Version + "+", info.ProductVersion, StringComparison.Ordinal);
@@ -269,6 +274,7 @@ public sealed class PackagingTests(PackagedGameFixture game) : IClassFixture<Pac
     [Fact]
     public async Task TamperedManifest_OrSwappedPackages_StopTheGame()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The game under test is a Windows program.");
         var copy = Path.Combine(game.Root, "Tampered");
         foreach (var file in Directory.EnumerateFiles(Output, "*", SearchOption.AllDirectories))
         {

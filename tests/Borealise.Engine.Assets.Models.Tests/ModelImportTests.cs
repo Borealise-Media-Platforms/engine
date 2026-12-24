@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -83,7 +83,7 @@ public sealed class ModelImportTests : IDisposable
         // The ASCII file is written by Assimp's own FBX ASCII exporter from the binary fixture.
         CopyFixtureFolder("WoodenCrate/fbx", "Crate");
         var ascii = Path.Combine(AssetsDir, "Crate", "crate_ascii.fbx");
-        var api = Silk.NET.Assimp.Assimp.GetApi();
+        var api = AssimpLibrary.GetApi();
         var scene = api.ImportFile(Path.Combine(AssetsDir, "Crate", "wooden_crate_01_1k.fbx"), 0);
         Assert.True(scene is not null, api.GetErrorStringS());
         try
@@ -109,7 +109,7 @@ public sealed class ModelImportTests : IDisposable
     {
         // The FBX is written by Assimp's exporter from the Khronos CesiumMan character (CC-BY).
         var fbx = Path.Combine(AssetsDir, "CesiumMan.fbx");
-        var api = Silk.NET.Assimp.Assimp.GetApi();
+        var api = AssimpLibrary.GetApi();
         var scene = api.ImportFile(Fixture("Khronos/CesiumMan.glb"), 0);
         Assert.True(scene is not null, api.GetErrorStringS());
         try

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Graphics.Meshes;
@@ -24,7 +24,7 @@ namespace Borealise.Engine.Assets.Models;
 /// </summary>
 public sealed unsafe class AssimpModelReader : IModelReader
 {
-    private static readonly Lazy<Assimp> Api = new(Assimp.GetApi);
+    private static readonly Lazy<Assimp> Api = new(AssimpLibrary.GetApi);
 
     // aiProcess_GlobalScale: applies the FBX unit scale (AI_CONFIG_FBX_CONVERT_TO_M); Silk.NET's enum has no name for it.
     private const PostProcessSteps GlobalScale = (PostProcessSteps)0x8000000;
@@ -659,9 +659,9 @@ public sealed unsafe class AssimpModelReader : IModelReader
             {
                 index = Embedded(scene, embedded, model, embeddedIndex);
             }
-            else if (api.GetEmbeddedTexture(scene, text) is var tex && tex is not null)
+            else if (EmbeddedByName(scene, text) is { } named)
             {
-                index = Embedded(scene, (int)(tex - scene->MTextures[0]), model, embeddedIndex, tex);
+                index = Embedded(scene, named, model, embeddedIndex);
             }
             else
             {
@@ -698,14 +698,33 @@ public sealed unsafe class AssimpModelReader : IModelReader
         return material;
     }
 
-    private static int Embedded(AiScene* scene, int index, ModelData model, Dictionary<int, int> embeddedIndex, Texture* known = null)
+    /// <summary>
+    /// The texture inside the file that a material means by a path: the one whose file name is the same, as Assimp's
+    /// aiGetEmbeddedTexture finds it. Its Linux library does not export that function.
+    /// </summary>
+    private static int? EmbeddedByName(AiScene* scene, string path)
+    {
+        static string FileName(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+        var wanted = FileName(path);
+        for (var i = 0; i < scene->MNumTextures && wanted.Length > 0; i++)
+        {
+            if (string.Equals(FileName(scene->MTextures[i]->MFilename.AsString), wanted, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return null;
+    }
+
+    private static int Embedded(AiScene* scene, int index, ModelData model, Dictionary<int, int> embeddedIndex)
     {
         if (embeddedIndex.TryGetValue(index, out var existing))
         {
             return existing;
         }
 
-        var texture = known is not null ? known : scene->MTextures[index];
+        var texture = scene->MTextures[index];
         byte[] bytes;
         if (texture->MHeight == 0)
         {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -51,7 +51,7 @@ public sealed class ModelRuntimeTests : IDisposable
 
     private static unsafe void ExportFbx(string source, string destination)
     {
-        var api = Silk.NET.Assimp.Assimp.GetApi();
+        var api = AssimpLibrary.GetApi();
         var scene = api.ImportFile(source, 0);
         Assert.True(scene is not null, api.GetErrorStringS());
         try

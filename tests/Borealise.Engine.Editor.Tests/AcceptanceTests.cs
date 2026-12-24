@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-24.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Assets.Models;
@@ -47,7 +47,7 @@ public sealed class AcceptanceTests : IDisposable
 
     private static unsafe void AssimpConvert(string source, string destination, Silk.NET.Assimp.PostProcessSteps steps, string format)
     {
-        var api = Silk.NET.Assimp.Assimp.GetApi();
+        var api = AssimpLibrary.GetApi();
         var scene = api.ImportFile(source, (uint)steps);
         Assert.True(scene is not null, api.GetErrorStringS());
         try
