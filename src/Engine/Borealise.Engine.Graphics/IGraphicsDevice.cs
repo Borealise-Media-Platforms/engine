@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -93,6 +93,12 @@ public interface IGraphicsDevice : IDisposable
 
     /// <summary>True when <see cref="CreateStreamingTexture"/> and <see cref="ReplaceTexture"/> work.</summary>
     bool SupportsTextureStreaming => false;
+
+    /// <summary>
+    /// Whether draws may carry <see cref="DrawCommand.Joints"/> and <see cref="DrawCommand.Instances"/>. Without it meshes
+    /// are skinned on the CPU and copies are drawn one by one.
+    /// </summary>
+    bool SupportsMatrixArrays => true;
 
     /// <summary>Frames presented so far (the clock of <see cref="Texture2D.LastDrawnFrame"/>); 0 when the backend does not count.</summary>
     long FrameNumber => 0;

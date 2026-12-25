@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -85,6 +85,9 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         _stream.Op(WebGLOp.Resize);
         _stream.Ints(width, height);
     }
+
+    /// <summary>No: a phone's vertex shader may have room for 256 vectors, and the arrays alone need that or more.</summary>
+    public bool SupportsMatrixArrays => false;
 
     public Texture2D CreateTexture(int width, int height, ReadOnlySpan<byte> rgba, SamplerState sampler, string debugName = "Texture")
     {

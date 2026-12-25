@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices;
 using Borealise.Engine.Mathematics;
@@ -58,7 +58,7 @@ public sealed partial class WebGLGraphicsDevice
 
         if (!command.Joints.IsEmpty || !command.Instances.IsEmpty)
         {
-            throw new NotSupportedException("WebGL rendering draws 2D: skinned and instanced draws are not supported.");
+            throw new NotSupportedException("OpenGL and WebGL rendering has no skinned or instanced draws (SupportsMatrixArrays is false).");
         }
 
         if ((command.State.DepthTest || command.State.DepthWrite) && _target is { HasDepth: false })
@@ -168,40 +168,76 @@ public sealed partial class WebGLGraphicsDevice
         }
     }
 
-    /// <summary>Every value uniform, each draw: the renderer's own, the material's, zero for the rest (as a uniform block would be).</summary>
+    /// <summary>The inverse transpose, so that uneven scale keeps normals perpendicular to their surfaces.</summary>
+    private static Matrix4x4 NormalMatrix(Matrix4x4? world) => world is { } w && Matrix4x4.TryInvert(w, out var inverse) ? inverse.Transposed : Matrix4x4.Identity;
+
+    /// <summary>
+    /// The value uniforms that differ from what the program holds: the renderer's own, the material's, zero for the rest
+    /// (as a uniform block would be). Objects of one material send little more than where they are.
+    /// </summary>
     private void WriteUniforms(WebGLShader shader, in DrawCommand command)
     {
         var s = _stream;
         var values = shader.Values;
-        s.Int(values.Count);
+        var material = command.Material;
+        var same = ReferenceEquals(shader.Holds.Material, material) && shader.Holds.Version == material.Version;
+        shader.Holds = (material, material.Version);
+        var count = s.Reserve();
+        var written = 0;
         Span<float> matrix = stackalloc float[16];
+
+        // The engine's depth range is Vulkan's, 0 to 1. GL's is -1 to 1, and it maps that to the same values in the depth buffer.
+        var viewProjection = command.ViewProjection;
+        if (command.State.DepthTest || command.State.DepthWrite)
+        {
+            viewProjection.M20 = (2f * viewProjection.M20) - viewProjection.M30;
+            viewProjection.M21 = (2f * viewProjection.M21) - viewProjection.M31;
+            viewProjection.M22 = (2f * viewProjection.M22) - viewProjection.M32;
+            viewProjection.M23 = (2f * viewProjection.M23) - viewProjection.M33;
+        }
+
         for (var i = 0; i < values.Count; i++)
         {
+            if (same && !shader.PerDraw[i])
+            {
+                continue;
+            }
+
             var uniform = values[i];
             var kind = uniform.Kind!.Value;
-            s.Ints(uniform.Index, (int)kind);
-            UniformValue? value = uniform.Name switch
+            var value = uniform.Name switch
             {
-                "uViewProjection" => UniformValue.FromMatrix(command.ViewProjection),
+                "uViewProjection" => UniformValue.FromMatrix(viewProjection),
                 "uModel" => UniformValue.FromMatrix(command.World ?? Matrix4x4.Identity),
-                _ => command.Material.TryGetUniform(uniform.Name, out var v) && v.Kind == kind ? v : null,
+                "uNormalMatrix" => UniformValue.FromMatrix(NormalMatrix(command.World)),
+                _ => material.TryGetUniform(uniform.Name, out var v) && v.Kind == kind ? v : default,
             };
+            if (shader.Sent[i] is { } sent && sent.IsSame(value))
+            {
+                continue;
+            }
+
+            shader.Sent[i] = value;
+            written++;
+            s.Ints(uniform.Index, (int)kind);
             switch (kind)
             {
                 case UniformKind.Int:
-                    s.Int(value?.Integer ?? 0);
+                    s.Int(value.Integer);
                     break;
                 case UniformKind.Matrix4x4:
-                    var m = value?.Matrix ?? default;
+                    var m = value.Matrix;
                     MemoryMarshal.Write(MemoryMarshal.AsBytes(matrix), in m);
                     s.Floats(matrix);
                     break;
                 default:
-                    var vector = value?.Vector ?? default;
+                    var vector = value.Vector;
                     ReadOnlySpan<float> parts = [vector.X, vector.Y, vector.Z, vector.W];
                     s.Floats(parts[..(kind switch { UniformKind.Float => 1, UniformKind.Vector2 => 2, _ => 4 })]);
                     break;
             }
         }
+
+        s.Set(count, written);
     }
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics.Materials;
 using Borealise.Engine.Mathematics;
@@ -159,7 +159,7 @@ public static class LightingUniforms
         {
             var shadow = shadows.Slot(slot);
             material.SetMatrix("uShadowMatrix" + SlotSuffix[slot], shadow?.Matrix ?? Matrix4x4.Identity);
-            material.SetVector("uShadowParams" + SlotSuffix[slot], shadow is { Map: { } map } s ? new Vector4(1f, s.Bias, 1f / map.Width, 0f) : default);
+            material.SetVector("uShadowParams" + SlotSuffix[slot], shadow is { Map: { } map } s ? new Vector4(map.IsFlippedVertically ? 2f : 1f, s.Bias, 1f / map.Width, 0f) : default);
             material.SetTexture("uShadowMap" + SlotSuffix[slot], shadow?.Map ?? noShadow);
         }
 
@@ -169,7 +169,7 @@ public static class LightingUniforms
             material.SetMatrix("uPointShadowMatrix" + face, point is { } p ? p.Faces[face] : Matrix4x4.Identity);
         }
 
-        material.SetVector("uPointShadowParams", point is { Map: { } atlas } ps ? new Vector4(1f, ps.Bias, 1f / atlas.Width, 1f / atlas.Height) : default);
+        material.SetVector("uPointShadowParams", point is { Map: { } atlas } ps ? new Vector4(atlas.IsFlippedVertically ? 2f : 1f, ps.Bias, 1f / atlas.Width, 1f / atlas.Height) : default);
         material.SetTexture("uPointShadowMap", point?.Map ?? noShadow);
         material.SetVector("uToneMapping", new Vector4(lighting.ToneMapping == ToneMapping.Aces ? 1f : 0f, lighting.Exposure, 0f, 0f));
         var environment = lighting.IsUnlit ? null : lighting.Environment;

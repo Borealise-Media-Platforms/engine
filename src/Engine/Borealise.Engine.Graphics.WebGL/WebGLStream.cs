@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices;
 
@@ -92,6 +92,15 @@ internal sealed class WebGLStream
         Reserve(1);
         _words[Count++] = value;
     }
+
+    /// <summary>A word to fill in later with <see cref="Set"/>, such as a count.</summary>
+    public int Reserve()
+    {
+        Int(0);
+        return Count - 1;
+    }
+
+    public void Set(int word, int value) => _words[word] = value;
 
     public void Float(float value) => Int(BitConverter.SingleToInt32Bits(value));
 

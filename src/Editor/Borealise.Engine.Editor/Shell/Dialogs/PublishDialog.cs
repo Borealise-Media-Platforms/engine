@@ -94,7 +94,6 @@ internal abstract class PublishDialog : ShellDialog
             PublishStep.Building => ("Building", Working()),
             PublishStep.Packing => ("Packing", Working()),
             PublishStep.Done => (_done, [.. Finished(), ("Close", Close)]),
-            PublishStep.Impossible => ("Not possible yet", [("Close", Close)]),
             PublishStep.Failed => (state.Command is null ? "That did not work" : "One thing is missing", state.Command is { } command
                 ? [("Copy the Command", () => _ = Clipboard?.SetTextAsync(command)), ("Try Again", Again), ("Close", Close)]
                 : [("Try Again", Again), ("Close", Close)]),

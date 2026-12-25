@@ -54,7 +54,7 @@ public sealed class WebPublisherTests : IDisposable
             return new BuildResult(true, null, null, null, [], TimeSpan.Zero);
         });
 
-    private WebPublisher Publisher(WebPublishWork work, string profile = "2d") => new(Project(profile), _ => { }, _ready.Add, () => work);
+    private WebPublisher Publisher(WebPublishWork work) => new(Project("2d"), _ => { }, _ready.Add, () => work);
 
     [Fact]
     public async Task A2DProject_BecomesOneZip_WithItsPageAtTheTop()
@@ -76,16 +76,6 @@ public sealed class WebPublisherTests : IDisposable
         var page = await http.GetAsync(web.Try(), TestContext.Current.CancellationToken);
         Assert.Equal(("index.html", "text/html"), (await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), page.Content.Headers.ContentType?.MediaType));
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(new Uri(web.Try(), "%2e%2e/%2e%2e/Game.brlsproj"), TestContext.Current.CancellationToken)).StatusCode);
-    }
-
-    [Fact]
-    public void A3DProject_IsToldAtOnce()
-    {
-        using var web = Publisher(Work(), "3d");
-        web.Start();
-        Assert.Equal(PublishStep.Impossible, web.State.Step);
-        Assert.Contains("3D games do not run in the browser yet", web.State.Text, StringComparison.Ordinal);
-        Assert.Empty(_did);
     }
 
     [Fact]

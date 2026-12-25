@@ -1,7 +1,7 @@
 # Android export
 
 `brls build <project> --target android` (or `"target": "android"` in a profile) exports a game as one APK. The APK
-runs on 32- and 64-bit ARM phones (many phones with Android 8 to 10 run a 32-bit system) and on x86_64 emulators with Android 8 (API 26) or later: with Vulkan 1.3 where the phone has it, otherwise with OpenGL ES 3.0 (2D only, as the desktop's OpenGL fallback; [rendering](../graphics/rendering.md)).
+runs on 32- and 64-bit ARM phones (many phones with Android 8 to 10 run a 32-bit system) and on x86_64 emulators with Android 8 (API 26) or later: with Vulkan 1.3 where the phone has it, otherwise with OpenGL ES 3.0 (as the desktop's OpenGL fallback; [rendering](../graphics/rendering.md)).
 
 ```bash
 scripts\brls.cmd build samples/Platformer --target android --output Builds/android

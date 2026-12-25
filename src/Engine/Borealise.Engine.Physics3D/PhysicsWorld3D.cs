@@ -138,6 +138,20 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
             : null;
     }
 
+    /// <summary>Whether no collider's bounding box reaches into this one: one cheap question instead of many rays.</summary>
+    internal bool IsEmpty(Vector3 min, Vector3 max)
+    {
+        Flush();
+        if (_simulation is null)
+        {
+            return true;
+        }
+
+        var any = new AnyOverlap();
+        _simulation.BroadPhase.GetOverlaps(new BoundingBox(N(min), N(max)), ref any);
+        return !any.Found;
+    }
+
     public override void FixedUpdate(World world, float fixedDeltaTime)
     {
         Flush();
@@ -1382,6 +1396,17 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
 
         public readonly void IntegrateVelocity(Vector<int> bodyIndices, Vector3Wide position, QuaternionWide orientation, BodyInertiaWide localInertia, Vector<int> integrationMask, int workerIndex, Vector<float> dt, ref BodyVelocityWide velocity) =>
             velocity.Linear += _gravityDt;
+    }
+
+    private struct AnyOverlap : IBreakableForEach<CollidableReference>
+    {
+        public bool Found;
+
+        public bool LoopBody(CollidableReference i)
+        {
+            Found = true;
+            return false; // one is enough
+        }
     }
 
     private struct RayHandler : IRayHitHandler

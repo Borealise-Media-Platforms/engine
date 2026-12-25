@@ -19,13 +19,10 @@ public static partial class WebExport
 {
     public const string Target = "browser-wasm";
 
-    /// <summary>Modules that cannot run in a browser: 3D rendering, native code (CEF, ImGui).</summary>
+    /// <summary>Modules that cannot run in a browser: terrain worlds, native code (CEF, ImGui).</summary>
     public static IReadOnlyDictionary<string, string> UnsupportedModules { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["world.3d"] = "3D rendering needs the Vulkan backend",
-        ["physics.3d"] = "it belongs to 3D games",
-        ["particles.3d"] = "3D rendering needs the Vulkan backend",
-        ["terrain"] = "3D rendering needs the Vulkan backend",
+        ["terrain"] = "terrain worlds are not made for a browser yet",
         ["browser"] = "the embedded browser (CEF) is native code",
         ["browser.audio"] = "the embedded browser (CEF) is native code",
         ["browser.2d"] = "the embedded browser (CEF) is native code",
@@ -35,7 +32,7 @@ public static partial class WebExport
 
     /// <summary>Engine assemblies a browser build must not contain (file names in <c>_framework</c> start with them).</summary>
     private static readonly string[] ForbiddenAssemblies =
-        ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.OpenGL", "Borealise.Engine.DebugUI", "Borealise.Engine.Browser", "Borealise.Engine.World3D", "Borealise.Engine.Audio.OpenAL", "Silk.NET.Vulkan", "Silk.NET.OpenGL", "ImGui.NET", "CefSharp"];
+        ["Borealise.Engine.Graphics.Vulkan", "Borealise.Engine.Graphics.OpenGL", "Borealise.Engine.DebugUI", "Borealise.Engine.Browser", "Borealise.Engine.Audio.OpenAL", "Silk.NET.Vulkan", "Silk.NET.OpenGL", "ImGui.NET", "CefSharp"];
 
     /// <summary>Assemblies of the game's modules that the browser host does not contain, so they are not trimming roots.</summary>
     public static IReadOnlySet<string> DesktopOnlyAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)

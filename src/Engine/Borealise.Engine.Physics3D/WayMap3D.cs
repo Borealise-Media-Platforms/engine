@@ -73,14 +73,29 @@ internal sealed class WayMap3D(Scene scene, WaySize size)
 
         var here = Place(spot);
         var found = new List<(Spot, float)>(8);
+        var around = new List<Spot>(8);
+        var (low, high) = (here.Y, here.Y);
         for (var dx = -1; dx <= 1; dx++)
         {
             for (var dz = -1; dz <= 1; dz++)
             {
-                if ((dx, dz) != (0, 0) && Stand(spot.X + dx, spot.Z + dz, here.Y + size.Step + Rise, size.Step + Rise + size.Drop) is { } to && Passes(here, Place(to)))
+                if ((dx, dz) != (0, 0) && Stand(spot.X + dx, spot.Z + dz, here.Y + size.Step + Rise, size.Step + Rise + size.Drop) is { } to)
                 {
-                    found.Add((to, Vector3.Distance(here, Place(to))));
+                    around.Add(to);
+                    (low, high) = (MathF.Min(low, _heights[to]), MathF.Max(high, _heights[to]));
                 }
+            }
+        }
+
+        // In the open nothing is higher than a step anywhere around: no need to feel for walls in every direction.
+        var reach = Cell + (size.Radius * 2f) + 0.05f;
+        var open = high - here.Y <= size.Step
+            && PhysicsWorld3D.For(scene).IsEmpty(new Vector3(here.X - reach, low + size.Step + 0.05f, here.Z - reach), new Vector3(here.X + reach, high + 1.25f, here.Z + reach));
+        foreach (var to in around)
+        {
+            if (open || Passes(here, Place(to)))
+            {
+                found.Add((to, Vector3.Distance(here, Place(to))));
             }
         }
 
@@ -176,6 +191,7 @@ internal sealed class WayMap3D(Scene scene, WaySize size)
 internal sealed class WaySearch3D
 {
     private const int MostSpots = 30000;
+    private const double MostMilliseconds = 2; // a slow computer, or a browser, looks a few frames longer instead of stopping the game
     private const float Straight = 1.25f; // rather towards the goal than every way there is: a little longer, found much sooner
     private readonly PriorityQueue<WayMap3D.Spot, float> _open = new();
     private readonly Dictionary<WayMap3D.Spot, (WayMap3D.Spot? From, float Cost)> _seen = [];
@@ -201,11 +217,17 @@ internal sealed class WaySearch3D
     /// <summary>The way when there is one, without the place it starts at.</summary>
     public List<Vector3> Way { get; } = [];
 
-    /// <summary>Looks on for a while; true when it is done.</summary>
+    /// <summary>Looks on for a while, no longer than <see cref="MostMilliseconds"/>; true when it is done.</summary>
     public bool GoOn(int spots)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         for (var i = 0; i < spots; i++)
         {
+            if (i > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds > MostMilliseconds)
+            {
+                return false;
+            }
+
             if (_done.Count >= MostSpots || !_open.TryDequeue(out var spot, out _))
             {
                 if (_near && _nearest is { } nearest)

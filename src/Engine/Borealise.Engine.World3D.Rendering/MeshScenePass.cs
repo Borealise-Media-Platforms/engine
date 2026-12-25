@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
@@ -213,7 +213,7 @@ public sealed partial class MeshScenePass : IScenePass
         using var sample = Core.Diagnostics.Profiler.Sample("Render.Meshes");
         var device = renderer.Device;
         _renderer3D ??= new Renderer3D(device);
-        _renderer3D.InstancedVariant = GpuInstancing ? InstancedVariant : null;
+        _renderer3D.InstancedVariant = GpuInstancing && device.SupportsMatrixArrays ? InstancedVariant : null;
         var view = new View3D(camera.ViewMatrix, camera.ProjectionMatrix, camera.Transform.Position);
         var lighting = _options.SceneLighting ? CollectLighting(scene, camera, view.Position) : CameraLighting(camera);
         var shadows = RenderShadows(lighting, view, camera, device, target);
@@ -252,7 +252,7 @@ public sealed partial class MeshScenePass : IScenePass
             materials[i] = WithOverrides(meshRenderer, custom ?? resources.GetModelMaterial(meshRenderer.Mesh.Guid, index) ?? BuiltinMaterial(meshRenderer));
         }
 
-        var gpuSkin = GpuSkinning && modelMesh.Joints is not null && modelMesh.BlendShapes.Count == 0 && materials.All(m => SkinnedVariant(m) is not null);
+        var gpuSkin = GpuSkinning && renderer.Device.SupportsMatrixArrays && modelMesh.Joints is not null && modelMesh.BlendShapes.Count == 0 && materials.All(m => SkinnedVariant(m) is not null);
         var (mesh, world, joints, bounds) = (modelMesh.Joints is not null || modelMesh.BlendShapes.Count > 0) && Deform(meshRenderer, modelMesh, gpuSkin) is { } deformed
             ? (deformed.Mesh, deformed.WorldSpace ? Matrix4x4.Identity : meshRenderer.Transform.LocalToWorldMatrix, deformed.Joints, deformed.Bounds) // skinned vertices are in world space
             : (Meshes().Get(LevelOfDetail(modelMesh, meshRenderer.Transform.LocalToWorldMatrix, camera)), meshRenderer.Transform.LocalToWorldMatrix, null, (Bounds?)null);
@@ -742,6 +742,7 @@ public sealed partial class MeshScenePass : IScenePass
 
         using var sample = Core.Diagnostics.Profiler.Sample("Render.Shadows");
         var shader = resources.GetBuiltinShader(MaterialShaders.ShadowCasterId);
+        var skinnedShader = device.SupportsMatrixArrays ? resources.GetBuiltinShader(MaterialShaders.ShadowCasterSkinnedId) : null;
         ShadowState? directional = null;
         var spots = new List<ShadowState>();
         PointShadowState? point = null;
@@ -751,17 +752,17 @@ public sealed partial class MeshScenePass : IScenePass
             switch (light.Kind)
             {
                 case LightKind.Directional when directional is null:
-                    _shadowMap ??= new ShadowMap(device) { SkinnedCasterShader = resources.GetBuiltinShader(MaterialShaders.ShadowCasterSkinnedId) };
+                    _shadowMap ??= new ShadowMap(device) { SkinnedCasterShader = skinnedShader };
                     directional = _shadowMap.Render(light, index, view.ViewProjection, camera.NearClip, camera.FarClip, _items, shader);
                     count += _shadowMap.CasterCount;
                     break;
                 case LightKind.Spot when spots.Count < ShadowSet.MaxSpotShadows:
-                    var map = _spotShadowMaps[spots.Count] ??= new ShadowMap(device, 1024) { SkinnedCasterShader = resources.GetBuiltinShader(MaterialShaders.ShadowCasterSkinnedId) };
+                    var map = _spotShadowMaps[spots.Count] ??= new ShadowMap(device, 1024) { SkinnedCasterShader = skinnedShader };
                     spots.Add(map.RenderSpot(light, index, _items, shader));
                     count += map.CasterCount;
                     break;
                 case LightKind.Point when point is null:
-                    _pointShadowMap ??= new PointShadowMap(device) { SkinnedCasterShader = resources.GetBuiltinShader(MaterialShaders.ShadowCasterSkinnedId) };
+                    _pointShadowMap ??= new PointShadowMap(device) { SkinnedCasterShader = skinnedShader };
                     point = _pointShadowMap.Render(light, index, _items, shader);
                     count += _pointShadowMap.CasterCount;
                     break;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -218,8 +218,8 @@ public static class MaterialShaders
         float unpackDepth(vec4 rgba) { return dot(rgba, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
 
         // 3x3 percentage-closer filtering over a packed shadow map region (a whole map, or one face of the point atlas);
-        // 1 = lit. The viewport is flipped (negative height), so +y in clip space is row 0 of the map.
-        float pcf(sampler2D map, mat4 shadowMatrix, vec2 texel, float baseBias, vec2 regionOffset, vec2 regionScale, float slope)
+        // 1 = lit. +y in clip space is row 0 of the map; with a state of 2 (OpenGL, WebGL) its rows are stored bottom-up.
+        float pcf(sampler2D map, mat4 shadowMatrix, vec2 texel, float baseBias, vec2 regionOffset, vec2 regionScale, float slope, float state)
         {
             vec4 clip = shadowMatrix * vec4(vWorldPosition, 1.0);
             vec3 ndc = clip.xyz / clip.w;
@@ -238,7 +238,9 @@ public static class MaterialShaders
             {
                 for (int y = -1; y <= 1; y++)
                 {
-                    float stored = unpackDepth(texture(map, clamp(uv + vec2(x, y) * texel, lo, hi)));
+                    vec2 at = clamp(uv + vec2(x, y) * texel, lo, hi);
+                    at.y = state > 1.5 ? 1.0 - at.y : at.y;
+                    float stored = unpackDepth(texture(map, at));
                     lit += ndc.z - bias <= stored ? 1.0 : 0.0;
                 }
             }
@@ -251,17 +253,17 @@ public static class MaterialShaders
             float slope = 1.0 - clamp(dot(normal, toLight), 0.0, 1.0);
             if (slot == 0 && uShadowParams.x > 0.5)
             {
-                return pcf(uShadowMap, uShadowMatrix, vec2(uShadowParams.z), uShadowParams.y, vec2(0.0), vec2(1.0), slope);
+                return pcf(uShadowMap, uShadowMatrix, vec2(uShadowParams.z), uShadowParams.y, vec2(0.0), vec2(1.0), slope, uShadowParams.x);
             }
 
             if (slot == 1 && uShadowParams1.x > 0.5)
             {
-                return pcf(uShadowMap1, uShadowMatrix1, vec2(uShadowParams1.z), uShadowParams1.y, vec2(0.0), vec2(1.0), slope);
+                return pcf(uShadowMap1, uShadowMatrix1, vec2(uShadowParams1.z), uShadowParams1.y, vec2(0.0), vec2(1.0), slope, uShadowParams1.x);
             }
 
             if (slot == 2 && uShadowParams2.x > 0.5)
             {
-                return pcf(uShadowMap2, uShadowMatrix2, vec2(uShadowParams2.z), uShadowParams2.y, vec2(0.0), vec2(1.0), slope);
+                return pcf(uShadowMap2, uShadowMatrix2, vec2(uShadowParams2.z), uShadowParams2.y, vec2(0.0), vec2(1.0), slope, uShadowParams2.x);
             }
 
             if (slot == 3 && uPointShadowParams.x > 0.5)
@@ -274,7 +276,7 @@ public static class MaterialShaders
                     : face == 3 ? uPointShadowMatrix3 : face == 4 ? uPointShadowMatrix4 : uPointShadowMatrix5;
                 vec2 cell = vec2(1.0 / 3.0, 0.5);
                 vec2 offset = vec2(float(face % 3), float(face / 3)) * cell;
-                return pcf(uPointShadowMap, m, uPointShadowParams.zw, uPointShadowParams.y, offset, cell, slope);
+                return pcf(uPointShadowMap, m, uPointShadowParams.zw, uPointShadowParams.y, offset, cell, slope, uPointShadowParams.x);
             }
 
             return 1.0;
@@ -518,9 +520,9 @@ public static class MaterialShaders
                 discard;
             }
 
-            vec4 packed = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z);
-            packed -= packed.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
-            fragColor = packed;
+            vec4 depth = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z);
+            depth -= depth.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+            fragColor = depth;
         }
         """);
 

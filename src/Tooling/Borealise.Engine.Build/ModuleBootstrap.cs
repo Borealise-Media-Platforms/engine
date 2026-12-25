@@ -137,6 +137,11 @@ public static class ModuleBootstrap
         }
 
         text.Append("  </ItemGroup>\n");
+        if (browser && resolution.Modules.Any(m => m.Id == "physics.3d"))
+        {
+            text.Append("  <PropertyGroup>\n    <WasmEnableSIMD>true</WasmEnableSIMD>\n  </PropertyGroup>\n"); // BEPUphysics is written for it
+        }
+
         if (aot is { NativeAot: true })
         {
             // NativeAOT: one native executable, no .NET runtime. The AOT analysis warnings (reflection over rooted

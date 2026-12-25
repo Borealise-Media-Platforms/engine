@@ -67,4 +67,5 @@ Takes a kinematic body to **Travel** and back.
 All of these work with a `SharedObject` ([playing together](rooms.md)): on the other players' computers they stand back, and the object goes
 where its owner's computer says.
 
-3D needs Vulkan, so these games run on Windows, Linux and Android phones with Vulkan 1.3, but not in a browser yet.
+3D games run on Windows, Linux and Android, with Vulkan 1.3 or, on older computers and phones, with OpenGL. They run in a browser too: keep them small
+there ([what it costs](../build-system/web-export.md#limits)).

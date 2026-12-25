@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -51,6 +51,10 @@ public readonly struct UniformValue
     public Matrix4x4 Matrix { get; }
 
     public int Integer { get; }
+
+    /// <summary>The same value to the last bit.</summary>
+    public bool IsSame(in UniformValue other) =>
+        System.Runtime.InteropServices.MemoryMarshal.AsBytes(new ReadOnlySpan<UniformValue>(in this)).SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new ReadOnlySpan<UniformValue>(in other)));
 
     public static UniformValue FromFloat(float value) => new(UniformKind.Float, new Vector4(value, 0f, 0f, 0f), default, 0);
     public static UniformValue FromInt(int value) => new(UniformKind.Int, default, default, value);
@@ -109,6 +113,9 @@ public sealed class Material
 
     public string Name { get; }
 
+    /// <summary>Grows with every value that is set: a backend sends a material's values again only when it changed.</summary>
+    public int Version { get; private set; }
+
     public Shader Shader { get; }
 
     public BlendMode BlendMode { get; set; }
@@ -141,6 +148,7 @@ public sealed class Material
     {
         ArgumentNullException.ThrowIfNull(source);
 
+        Version++;
         _uniforms.Clear();
         foreach (var (name, value) in source._uniforms)
         {
@@ -223,6 +231,7 @@ public sealed class Material
         }
 
         _uniforms[name] = value;
+        Version++;
         return this;
     }
 }
