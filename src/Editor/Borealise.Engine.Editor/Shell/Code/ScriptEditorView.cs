@@ -30,7 +30,7 @@ internal sealed class ScriptEditorView : ShellPanel
     public ScriptEditorView(EditorApp game)
     {
         _game = game;
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6, 4) };
+        var toolbar = new WrapPanel { ItemSpacing = 6, LineSpacing = 4, Margin = new Thickness(6, 4) };
         _csharp.DropDownOpened += (_, _) => _csharp.ItemsSource = CSharpFiles().Select(Path.GetFileName).ToList();
         _csharp.SelectionChanged += (_, _) =>
         {

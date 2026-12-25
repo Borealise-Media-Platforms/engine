@@ -20,6 +20,14 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Borealise.Engine.Editor.Tests" />
   </ItemGroup>
+  <!-- What Add Component says about a component is its class's documentation. An installed engine has the documentation files
+       only inside its packages, so those of the assemblies with components are carried in the editor (ComponentCatalog). -->
+  <Target Name="BrlsEmbedComponentDocs" AfterTargets="ResolveAssemblyReferences" BeforeTargets="PrepareResourceNames;CoreCompile">
+    <ItemGroup>
+      <_ComponentDocs Include="@(ReferencePath)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^Borealise\.Engine\.(Scenes|World[23]D.*|Physics[23]D|Audio|UI|Particles.*|Terrain\.Components|Browser.*|Scripting\.Bindings|Galaxy\.Replication|Discord)$'))" />
+      <EmbeddedResource Include="@(_ComponentDocs->'%(RootDir)%(Directory)%(Filename).xml')" LogicalName="docs/%(_ComponentDocs.Filename).xml" Condition="Exists('%(RootDir)%(Directory)%(Filename).xml')" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <!-- Lucide icons (ISC), merged into the editor font; see Icons.cs. -->
     <EmbeddedResource Include="Resources\Fonts\lucide.ttf" LogicalName="Borealise.Engine.Editor.lucide.ttf" />

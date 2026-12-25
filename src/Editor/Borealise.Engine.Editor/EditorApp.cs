@@ -242,10 +242,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
 
-        if (_playWhenScriptsReady && _startupScene is null && _scripts.CanEnterPlayMode)
+        if (_playWhenScriptsReady && _startupScene is null && _scripts.CanEnterPlayMode && !_scripts.SourcesChanged)
         {
             _playWhenScriptsReady = false;
-            TogglePlay();
+            Play();
+        }
+        else if (_playWhenScriptsReady && _scripts.State == ScriptState.Failed && !_scripts.IsBusy)
+        {
+            _playWhenScriptsReady = false; // or it would start by itself, minutes later, when the error is mended
+            EditorLog.Warning(_logger, "Cannot enter Play Mode: " + _scripts.StatusText);
         }
 
         _context.ImGui.PruneDisposed();
@@ -1002,6 +1007,18 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        // Play runs what is on the disk: an unsaved script would play as it was before.
+        if (ShellOpenDrafts is { Count: > 0 } drafts)
+        {
+            GuardDrafts(drafts, PlayWhatWasSaved);
+            return;
+        }
+
+        Play();
+    }
+
+    private void Play()
+    {
         if (!_scripts.CanEnterPlayMode)
         {
             EditorLog.Warning(_logger, "Cannot enter Play Mode: " + _scripts.StatusText);
@@ -1010,6 +1027,24 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _context.PlayMode.Play();
         _gameView.Focus();
+    }
+
+    /// <summary>Compiles scripts that were just saved, then plays; at once when none of them is C#.</summary>
+    private void PlayWhatWasSaved()
+    {
+        if (_scripts.SourcesChanged)
+        {
+            _scripts.Rebuild();
+        }
+
+        if (_scripts.IsBusy)
+        {
+            _playWhenScriptsReady = true;
+        }
+        else
+        {
+            Play();
+        }
     }
 
     /// <summary>Runs <paramref name="action"/> now, or after the user resolves unsaved changes.</summary>
@@ -1244,7 +1279,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }));
     }
 
-    private void StartBuild(bool run) => GuardUnsaved(() => _build.StartBuild(run));
+    /// <summary>A build takes what is on the disk, so files open in the tabs are asked about as well as the scene.</summary>
+    private void StartBuild(bool run) => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() => _build.StartBuild(run)));
 
     private void DrawBuildSettings()
     {

@@ -44,7 +44,12 @@ internal class ShellDialog : Window
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         foreach (var (text, run) in answers.Append(("Cancel", dialog.Close)))
         {
-            var button = new Button { Content = text, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
+            var button = new Button { Content = text, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = row.Children.Count == 0 }; // Enter: the first answer
+            if (button.IsDefault)
+            {
+                button.Classes.Add("accent");
+            }
+
             button.Click += (_, _) => run();
             row.Children.Add(button);
         }

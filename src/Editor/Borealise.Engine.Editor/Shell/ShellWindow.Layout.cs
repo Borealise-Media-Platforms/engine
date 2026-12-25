@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia.Controls;
 
@@ -11,6 +11,13 @@ internal sealed partial class ShellWindow
 {
     private GridLength _bottomHeight;
     private bool _testLayout;
+
+    /// <summary>In a narrow window the side panels give way, so that the scene keeps its room; one that was dragged keeps its width.</summary>
+    private void FitPanels(double window)
+    {
+        _side.Fit(Math.Clamp(window * 0.19, 170, 280));
+        _properties.Fit(Math.Clamp(window * 0.27, 245, 340));
+    }
 
     /// <summary>
     /// Switches between the editor layout and the test layout for trying the game: only the Scene and Game tabs and the

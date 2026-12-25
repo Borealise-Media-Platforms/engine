@@ -25,7 +25,8 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly CheckBox _active = new() { Focusable = false, MinHeight = 0, Margin = new Thickness(0, 0, 6, 0) };
     private readonly TextBox _search = new() { PlaceholderText = "Search properties", FontSize = 12, MinHeight = 24, Background = ShellTheme.ChromeDark, BorderThickness = new Thickness(0), Margin = new Thickness(0, 6, 0, 0) };
     private readonly StackPanel _categories = new();
-    private readonly ComboBox _add = new() { PlaceholderText = "Add Component", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8) };
+    private readonly ComponentPicker _add;
+    private readonly Docking.SideGrip _grip;
     private readonly List<PropertyRow> _rows = [];
     private readonly List<Tools.ComponentTool> _tools = [];
     private readonly AssetView _asset;
@@ -51,9 +52,9 @@ internal sealed class PropertiesPanel : DockPanel
         _asset = new AssetView(editor);
         _scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         Children.AddRange([top, _scroll]);
-        var leftEdge = new Border { Width = 1, Background = ShellTheme.Line };
-        SetDock(leftEdge, Dock.Left);
-        Children.Insert(0, leftEdge);
+        _grip = new Docking.SideGrip(this, Dock.Left);
+        SetDock(_grip, Dock.Left);
+        Children.Insert(0, _grip);
 
         _active.Click += (_, _) => Edit("Toggle Active", o => o.SetActive(_active.IsChecked == true));
         _name.LostFocus += (_, _) => Rename();
@@ -71,15 +72,11 @@ internal sealed class PropertiesPanel : DockPanel
             }
         };
         _search.TextChanged += (_, _) => Filter();
-        _add.SelectionChanged += (_, _) =>
-        {
-            if (_add.SelectedItem is string id && _editor.ShellComponentTypes.FirstOrDefault(t => t.Key == id).Value is { } type)
-            {
-                Edit("Add Component", o => o.AddComponent(type));
-                _add.SelectedItem = null;
-            }
-        };
+        _add = new ComponentPicker(editor, type => Edit("Add Component", o => o.AddComponent(type)));
     }
+
+    /// <summary>The width the window would give it.</summary>
+    public void Fit(double width) => _grip.Fit(width);
 
     /// <summary>Follows the selection: rebuilds the rows when it or its components changed, else refreshes their values.</summary>
     public void Show()
@@ -92,6 +89,7 @@ internal sealed class PropertiesPanel : DockPanel
             return;
         }
 
+        _add.AddWhenCompiled();
         _scroll.Content = _categories;
         _header.IsVisible = true;
         var selected = _editor.ShellSelected;
@@ -170,7 +168,7 @@ internal sealed class PropertiesPanel : DockPanel
             _categories.Children.Add(Category(InspectableMember.Nicify(component.GetType().Name), MemberRows(component), component));
         }
 
-        _add.ItemsSource = _editor.ShellComponentTypes.Where(t => _components.All(c => c.GetType() != t.Value)).Select(t => t.Key).ToArray();
+        _add.Offer(shown);
         _categories.Children.Add(_add);
         Filter();
     }

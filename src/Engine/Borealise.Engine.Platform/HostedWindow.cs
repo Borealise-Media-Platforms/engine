@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
@@ -17,6 +17,7 @@ namespace Borealise.Engine.Platform;
 public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface) : IVulkanWindow
 {
     private readonly List<Action<InputState>> _events = [];
+    private HostedGamepad? _gamepad;
     private IGameLoop? _game;
     private GameFrames? _frames;
     private TaskCompletionSource? _stopped;
@@ -94,6 +95,9 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
         }
     }
 
+    /// <summary>A desktop host whose window hands on no gamepad (the editor's): one is read here, through GLFW.</summary>
+    public bool ReadsGamepad { get; init; }
+
     /// <summary>An input event from the host (a key, the mouse, text), applied at the start of the next frame.</summary>
     public void Post(Action<InputState> inputEvent) => _events.Add(inputEvent);
 
@@ -127,6 +131,11 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
         }
 
         _events.Clear();
+        if (ReadsGamepad)
+        {
+            Input.SetGamepad((_gamepad ??= new HostedGamepad()).Read());
+        }
+
         return _frames.Run(nowSeconds);
     }
 
