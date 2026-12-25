@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -368,6 +368,10 @@ public sealed partial class GameBuilder(ILogger logger)
             if (!web && !android)
             {
                 GamePackager.ArrangeLayout(stage, executableName);
+                if (GameTargets.IsWindows(profile.Target))
+                {
+                    GamePackager.UseOwnWindowsLibraries(stage, EngineLocation.WindowsLibraries(engineRoot));
+                }
             }
 
             if (aot)

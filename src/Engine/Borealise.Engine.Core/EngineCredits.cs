@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 namespace Borealise.Engine;
 
@@ -21,6 +21,12 @@ public static class EngineCredits
     public const string MadeWith = $"Made with {Name}";
 
     public const string Line = $"Created by {Creator}, continued by {Maintainer}";
+
+    /// <summary>Where players find the engine, as every game's start shows it.</summary>
+    public const string Address = "borealise.app/engine";
+
+    /// <summary><see cref="Address"/> as a link. It says "from a game" and nothing about which one or who plays it.</summary>
+    public const string Link = $"https://{Address}/?ref=game";
 
     /// <summary>"With mrmatek11": the others, for a line under <see cref="Line"/>.</summary>
     public static string With => $"With {string.Join(", ", Contributors)}";

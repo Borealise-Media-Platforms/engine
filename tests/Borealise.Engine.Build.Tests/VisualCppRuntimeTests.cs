@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Text;
 using Borealise.Engine.Runtime;
@@ -68,6 +68,38 @@ public sealed class VisualCppRuntimeTests : IDisposable
 
         Assert.Empty(VisualCppRuntime.Ship(Path.Combine(_root, "game"), null));
         Assert.Equal(["vma.dll"], Names(Native));
+    }
+
+    [Fact]
+    public void TheEnginesOwnWindowsLibraries_NeedNoRuntime_AndAreThePackagesVersions()
+    {
+        var folder = EngineLocation.WindowsLibraries(EngineLocation.FindRoot());
+        Assert.Equal(["glfw3.dll", "soft_oal.dll"], Directory.GetFiles(folder, "*.dll").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+        foreach (var library in Directory.GetFiles(folder, "*.dll"))
+        {
+            Directory.CreateDirectory(Native);
+            File.Copy(library, Path.Combine(Native, Path.GetFileName(library)));
+        }
+
+        Assert.Empty(VisualCppRuntime.Ship(Path.Combine(_root, "game"), null));
+
+        var versions = System.Xml.Linq.XDocument.Load(Path.Combine(EngineLocation.FindRoot(), "Directory.Packages.props")).Descendants("PackageVersion").ToDictionary(p => (string)p.Attribute("Include")!, p => (string)p.Attribute("Version")!);
+        Assert.Contains($"OpenAL Soft {versions["Silk.NET.OpenAL.Soft.Native"]},", File.ReadAllText(Path.Combine(folder, "README.md")), StringComparison.Ordinal);
+        Assert.Equal("2.23.0", versions["Silk.NET.Windowing.Glfw"]); // brings GLFW 3.4: with another version, look at its Ultz.Native.GLFW
+    }
+
+    [Fact]
+    public void OwnLibraries_ReplaceOnlyWhatTheGameHas()
+    {
+        Library(Native, "glfw3.dll", "VCRUNTIME140.dll");
+        Library(Source, "glfw3.dll", "KERNEL32.dll");
+        Library(Source, "soft_oal.dll", "KERNEL32.dll");
+
+        GamePackager.UseOwnWindowsLibraries(Path.Combine(_root, "game"), Source);
+
+        Assert.Equal(["glfw3.dll"], Names(Native));
+        Assert.Equal(["KERNEL32.dll"], VisualCppRuntime.Imports(Path.Combine(Native, "glfw3.dll")));
     }
 
     private static IEnumerable<string?> Names(string folder) => Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal);

@@ -51,6 +51,12 @@ function Invoke-Dotnet {
 & (Join-Path $PSScriptRoot "Publish-Editor.ps1") -Configuration $configuration -Output (Join-Path $stage "Editor") -NoBuild -Runtime $runtime
 Invoke-Dotnet publish (Join-Path $root "src/Tooling/Borealise.Engine.CLI/Borealise.Engine.CLI.csproj") -c $configuration --no-build -o (Join-Path $stage "CLI")
 
+if (-not $linux) {
+    $cliNative = Join-Path $stage "CLI/runtimes/win-x64/native"
+    Get-ChildItem (Join-Path $root "src/Engine/Borealise.Engine.GameHost/Native/win-x64") -Filter *.dll | Copy-Item -Destination $cliNative -Force
+    & (Join-Path $PSScriptRoot "Copy-VisualCppRuntime.ps1") -Folder $cliNative # Assimp, for importing models
+}
+
 $engine = Join-Path $stage "Engine"
 $packages = Join-Path $engine "Packages"
 New-Item -ItemType Directory -Force -Path $packages | Out-Null
@@ -69,6 +75,8 @@ Invoke-Dotnet pack (Join-Path $root "src/Sdk/Borealise.Engine.Sdk/Borealise.Engi
 $gameHost = Join-Path $engine "GameHost"
 New-Item -ItemType Directory -Force -Path $gameHost | Out-Null
 Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj", ".props", ".manifest" } | Copy-Item -Destination $gameHost
+# Windows libraries for the games, which need no C++ runtime (their README.md): on Linux too, it exports for Windows.
+Copy-Item -Recurse (Join-Path $root "src/Engine/Borealise.Engine.GameHost/Native") (Join-Path $gameHost "Native")
 # The browser host the same way. Its page and script are bundled already, so browser builds need no Node.js there.
 $webHost = Join-Path $engine "WebHost"
 New-Item -ItemType Directory -Force -Path (Join-Path $webHost "site") | Out-Null
