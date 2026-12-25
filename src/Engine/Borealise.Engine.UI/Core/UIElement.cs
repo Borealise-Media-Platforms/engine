@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -371,6 +371,12 @@ public partial class UIElement
     }
 
     public void InvalidateLayout() => Context?.MarkLayoutDirty();
+
+    /// <summary>Whether its text is looked up in the game's translations (<see cref="Language"/>). Turn it off for what players write themselves: names, messages.</summary>
+    public bool Translated { get; set => SetLayout(ref field, value); } = true;
+
+    /// <summary>A text of this element as it is shown.</summary>
+    protected string Shown(string text) => Translated ? Language.Text(text) : text;
 
     public void InvalidateVisual() => Context?.MarkVisualDirty();
 

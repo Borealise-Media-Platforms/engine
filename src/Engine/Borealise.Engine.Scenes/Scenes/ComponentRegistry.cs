@@ -25,6 +25,8 @@ public sealed class ComponentRegistry
         registry.Register<Transform>();
         registry.Register<Camera>();
         registry.Register<TweenMotion>();
+        registry.Register<ShownWhen>();
+        registry.Register<Cutscene>();
         registry.Register<HierarchyStyle>();
         return registry;
     }

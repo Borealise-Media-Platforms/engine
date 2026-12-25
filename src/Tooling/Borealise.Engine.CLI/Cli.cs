@@ -43,6 +43,9 @@ public static class Cli
                                 Save the profile of a project made before profiles (inferred from its scenes; required when they mix 2D and 3D)
           editor [project] [--frames N]
                                 Open the project in the editor; without one, the Project Hub (--frames: close after N frames)
+          texts <project> [language...]
+                                Collect what there is to translate into Assets/Texts.csv, a table for any spreadsheet
+                                (the game's own language first: brls texts . en pl de)
           blocks <project> [--port N] [--compile]
                                 Program the game with blocks, in the browser (--compile only writes their scripts again)
           import <project> [file...]
@@ -119,7 +122,7 @@ public static class Cli
                 "editor" => CommandLine.Parse(args, ["--frames"], []),
                 "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation"]),
                 "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
-                "import" => CommandLine.Parse(args, [], []),
+                "import" or "texts" => CommandLine.Parse(args, [], []),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
@@ -147,6 +150,7 @@ public static class Cli
                 "editor" => await EditorAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "run" => Run(command, loggerFactory),
                 "import" => ImportArt(command, output),
+                "texts" => Texts(command, output),
                 "blocks" => await BlocksAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "server" => await ServerAsync(command, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "build" => await BuildAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
@@ -296,6 +300,20 @@ public static class Cli
     }
 
     /// <summary>The Blocks page without an editor, or the scripts of all blocks written again.</summary>
+    /// <summary>brls texts &lt;project&gt; [language...]: the table of what there is to translate.</summary>
+    private static int Texts(CommandLine command, TextWriter output)
+    {
+        var project = GameProject.Load(command.Positional.Count > 0 ? command.Positional[0] : throw new ArgumentException("Which project? brls texts <project> [language...], the game's own language first: brls texts . en pl"));
+        var done = TextTable.Update(project, [.. command.Positional.Skip(1)]);
+        output.WriteLine($"{done.File}: {done.Texts} texts, {done.New} new, {done.Unused} only in the table (names of objects, or not used anymore).");
+        foreach (var (language, missing) in done.Missing)
+        {
+            output.WriteLine(missing == 0 ? $"  {language}: complete" : $"  {language}: {missing} not translated yet");
+        }
+
+        return Ok;
+    }
+
     private static int ImportArt(CommandLine command, TextWriter output)
     {
         var project = GameProject.Load(command.Positional.Count > 0 ? command.Positional[0] : throw new ArgumentException("Which project? brls import <project> [file...]"));

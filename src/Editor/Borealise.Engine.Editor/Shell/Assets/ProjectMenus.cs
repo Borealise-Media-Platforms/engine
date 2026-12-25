@@ -65,6 +65,7 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
             var create = new MenuItem { Header = "Create" };
             create.Items.Add(Item(Icons.Folder, "Folder", CreateFolder));
             create.Items.Add(Item(Icons.Workflow, "Animator Controller", () => actions.CreateAnimatorController(here.Relative)));
+            create.Items.Add(Item(Icons.MessageSquare, "Conversation", () => actions.CreateConversation(here.Relative)));
             create.Items.Add(Item(Icons.LayoutTemplate, "UI Layout", () => actions.CreateUILayout(here.Relative)));
             create.Items.Add(Item(Icons.Palette, "Material", () => actions.CreateMaterial(here.Relative)));
             create.Items.Add(Item(Icons.Sparkles, "Particle System", () => actions.CreateParticleSystem(here.Relative)));

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -139,7 +139,7 @@ public class Button : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var style = ResolveStyle();
-        _block.Get(this, Text, style, float.PositiveInfinity, TextAlign.Center);
+        _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
         var text = _block.Size;
         var icon = IconWidth(style);
         return new Vector2(text.X + icon, Math.Max(text.Y, icon > 0f ? style.FontSize : 0f));
@@ -178,7 +178,7 @@ public class Button : UIElement
             return;
         }
 
-        var layout = _block.Get(this, Text, style, float.PositiveInfinity, TextAlign.Center);
+        var layout = _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
         var iconWidth = IconWidth(style);
         var x = content.X + ((content.Width - (_block.Size.X + iconWidth)) / 2f);
         if (Icon is { } icon)
@@ -277,7 +277,7 @@ public class Checkbox : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var style = ResolveStyle();
-        _block.Get(this, Text, style, float.PositiveInfinity);
+        _block.Get(this, Shown(Text), style, float.PositiveInfinity);
         var box = BoxSize(style);
         return new Vector2(MarkWidth(style) + (Text.Length > 0 ? 8f + _block.Size.X : 0f), Math.Max(box, _block.Size.Y));
     }
@@ -290,7 +290,7 @@ public class Checkbox : UIElement
         PaintMark(painter, style, box);
         if (Text.Length > 0)
         {
-            var layout = _block.Get(this, Text, style, float.PositiveInfinity);
+            var layout = _block.Get(this, Shown(Text), style, float.PositiveInfinity);
             painter.DrawText(layout, new Vector2(box.X + MarkWidth(style) + 8f, content.Y + ((content.Height - _block.Size.Y) / 2f)), style.Foreground);
         }
     }

@@ -28,7 +28,7 @@ public sealed class EditorSession
         Prefabs = new PrefabProvider(Serializer, Assets, logger ?? NullLogger.Instance);
         _logger = logger ?? NullLogger.Instance;
         Scene = CreateDefaultScene("Untitled");
-        History = new UndoHistory(() => Serializer.Serialize(Scene), Restore);
+        History = new UndoHistory(Capture, Restore);
         History.Reset();
     }
 
@@ -91,6 +91,16 @@ public sealed class EditorSession
 
     public void MarkDirty() => IsDirty = true;
 
+    /// <summary>A moment of a cutscene shown in the scene.</summary>
+    public CutscenePreview Preview { get; } = new();
+
+    /// <summary>The scene as it is saved. Whatever writes, copies or plays the scene takes it from here: a cutscene that is looked at is put back first.</summary>
+    public string Capture()
+    {
+        Preview.PutBack();
+        return Serializer.Serialize(Scene);
+    }
+
     /// <summary>Records an edit for undo and marks the scene unsaved.</summary>
     public void Edited(string label)
     {
@@ -132,7 +142,7 @@ public sealed class EditorSession
 
         // Written atomically (temp file + swap) and indexed, so the scene gets a GUID like any other asset.
         History.Commit();
-        var json = Serializer.Serialize(Scene);
+        var json = Capture();
         Assets.WriteText(relativePath, json);
 
         ScenePath = relativePath;
@@ -155,6 +165,7 @@ public sealed class EditorSession
     public Guid CreatePrefab(GameObject root, string relativePath)
     {
         ArgumentNullException.ThrowIfNull(root);
+        Preview.PutBack();
         var link = root.Prefab;
         root.Prefab = AssetRef.None; // a prefab is not a copy of itself, nor of the one this object came from
         try
@@ -171,6 +182,7 @@ public sealed class EditorSession
 
     private void Replace(Scene scene, string? path)
     {
+        Preview.PutBack();
         scene.Prefabs = Prefabs;
         scene.TextAssets = Prefabs;
         AttachWorldServices(scene);

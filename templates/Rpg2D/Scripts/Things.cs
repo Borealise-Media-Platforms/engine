@@ -6,7 +6,7 @@ namespace {{Identifier}};
 
 /// <summary>
 /// Something with a conversation: a person, a sign, a chest, a gate, a mushroom. What it says and does is in its text file,
-/// Dialog.cs tells how such a file is written.
+/// README.md tells how such a file is written; double-click it in the editor to see it as a graph.
 /// </summary>
 public sealed class Talker : Component
 {
@@ -28,7 +28,7 @@ public sealed class Talker : Component
     {
         GetComponent<Walker>()?.Face(from - (Vector2)Transform.Position);
         var text = GameObject.Scene.TextAssets!.ReadText(Conversation, AssetTypes.Text);
-        Game.Current.Begin(new Dialog(text, GameObject.Name, Part, Tag));
+        Game.Current.Talk(new Borealise.Engine.Conversation(text, GameObject.Name, Part, Tag));
     }
 }
 
@@ -44,7 +44,7 @@ public sealed class Exit : Component, ITriggerHandler2D
     {
         if (other.GetComponent<Hero>() is not null)
         {
-            Story.Entrance = Entrance;
+            Journey.Entrance = Entrance;
             SceneManager.LoadScene(To);
         }
     }
@@ -156,7 +156,7 @@ public sealed class HeartPickup : Component, ITriggerHandler2D
     {
         if (other.GetComponent<Hero>() is not null)
         {
-            Story.Hearts = Math.Min(Story.MostHearts, Story.Hearts + 1);
+            Journey.Hearts = Math.Min(Journey.MostHearts, Journey.Hearts + 1);
             Game.Current.Play(Sound);
             GameObject.Destroy();
         }

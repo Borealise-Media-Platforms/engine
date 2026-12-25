@@ -1,4 +1,4 @@
-// Elder Wren gives the quest. How a conversation is written: Scripts/Dialog.cs
+// Elder Wren gives the quest. How a conversation is written: README.md
 [ember] -> back
 [met_elder] -> again
 

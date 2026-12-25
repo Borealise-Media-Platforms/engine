@@ -35,6 +35,8 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
         _serializer = new SceneSerializer(registry, _assets);
         _game = scripts.GetTypes().SingleOrDefault(t => t.Name is "Game" or "App");
         Project = project;
+        GameLanguages.Load(_assets, NullLogger.Instance);
+        Story.Begin();
         Scene = Load(project.StartupScene);
     }
 
@@ -118,6 +120,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
     public void Dispose()
     {
         Scene.Unload();
+        Language.Load([]);
         Directory.Delete(Project.RootDirectory, recursive: true);
     }
 

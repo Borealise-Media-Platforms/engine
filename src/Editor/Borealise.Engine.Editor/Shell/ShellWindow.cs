@@ -58,10 +58,12 @@ internal sealed partial class ShellWindow : Window
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         _center.Add(new Animator.AnimatorView(game));
+        _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
         game.ShellOpenScript = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
+        _bottom.Add(new Timeline.TimelineView(game));
         _bottom.Add(new Mixing.MixerView(game));
         _bottom.Add(new Diagnostics.ScriptDebuggerView(game));
         _side.Add(new Structure.StructurePanel(game));

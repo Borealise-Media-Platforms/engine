@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -76,6 +76,9 @@ internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, boo
             case AssetTypes.Scene: context.OpenSceneRequest = Path; break;
             case AssetTypes.UILayout: context.OpenUILayoutRequest = full; break;
             case AssetTypes.AnimatorController: context.OpenAnimatorRequest = full; break;
+            case AssetTypes.Text when File.Exists(full) && new FileInfo(full).Length < 1 << 20 && Conversation.IsConversation(File.ReadAllText(full)):
+                context.OpenConversationRequest = guid;
+                break;
             case AssetTypes.Terrain: context.OpenTerrainRequest = guid; break;
             case AssetTypes.Script or AssetTypes.Text or AssetTypes.Json or AssetTypes.Shader or AssetTypes.Animation or AssetTypes.Material:
                 context.OpenScriptRequest = full;

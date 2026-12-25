@@ -254,6 +254,7 @@ public sealed class BuildPipelineTests : IDisposable
         Asset("Materials/Tint.brlsmat", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 1, "shader": "asset:{{Shader}}", "blend": "Alpha", "uniforms": { "uTint": [1, 0, 0, 1] } }"""), Material);
         Asset("Missions/Unused.brlss", "on start { log(\"spawned by code\") }"u8.ToArray(), "a1000000-0000-4000-8000-000000000005", alwaysInclude: true);
         Asset("Textures/stray.png", png, "a1000000-0000-4000-8000-000000000007"); // nothing uses it: not shipped
+        Asset("Texts.csv", "en,pl\nPlay,Graj\n"u8.ToArray(), "a1000000-0000-4000-8000-000000000008"); // nothing names it, and the game needs it
 
         var main = Path.Combine(assets, "Scenes", "Main.brls");
         var template = File.ReadAllText(main);
@@ -294,6 +295,8 @@ public sealed class BuildPipelineTests : IDisposable
 
         var index = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(content.Read(Assets.AssetDatabase.IndexEntry)));
         Assert.Equal("level1.brlspack", index["assets"]!.Single(a => (string?)a["guid"] == OnlySecond)["package"]!.ToString());
+
+        Assert.Equal("resources.brlspack", content.PackageOf("Assets/Texts.csv"));
 
         // Stripping: the unreferenced texture is reported and neither in a package nor in the index.
         Assert.DoesNotContain(content.Entries, e => e.EndsWith("stray.png", StringComparison.Ordinal));

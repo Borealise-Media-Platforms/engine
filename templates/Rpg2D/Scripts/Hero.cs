@@ -35,16 +35,16 @@ public sealed class Hero : Component
         _body = GetComponent<Rigidbody2D>()!;
         _walker = GetComponent<Walker>()!;
         Sword?.SetActive(false);
-        if (Story.Place is { } place)
+        if (Journey.Place is { } place)
         {
             Transform.Position = place;
         }
-        else if (Story.Entrance.Length > 0 && GameObject.Scene.Find(Story.Entrance) is { } entrance)
+        else if (Journey.Entrance.Length > 0 && GameObject.Scene.Find(Journey.Entrance) is { } entrance)
         {
             Transform.Position = entrance.Transform.Position;
         }
 
-        (Story.Place, Story.Entrance) = (null, "");
+        (Journey.Place, Journey.Entrance) = (null, "");
     }
 
     public override void Update()
@@ -95,9 +95,9 @@ public sealed class Hero : Component
         }
 
         (_safe, _pushed) = (1.2f, ((Vector2)Transform.Position - from).Normalized * 12f);
-        Story.Hearts--;
+        Journey.Hearts--;
         Game.Current.Play(HurtSound);
-        if (Story.Hearts <= 0)
+        if (Journey.Hearts <= 0)
         {
             Game.Current.Lose();
         }

@@ -5,13 +5,16 @@ and fight with Space. A gamepad works too, and on a phone a stick and a button a
 
 ## Change something first, without code
 
-1. **What people say.** Open `Assets/Dialogs/Elder.txt` in the editor or any other program. A line is `Name: what they say`, a
-   line with `*` is an answer. Save, play, talk to Elder Wren.
+1. **What people say.** Double-click `Assets/Dialogs/Elder.txt` in the editor: the conversation opens as a graph, with a button to
+   try it. It is a text file: a line is `Name: what they say`, a line with `*` is an answer. Save, play, talk to Elder Wren.
 2. **Somebody new.** In the editor select `Pim`, press Ctrl+D, drag the copy somewhere, and give it another file as
    `Conversation`. New text files go into `Assets/Dialogs`.
 3. **The map.** Select `Ground`, press B and paint. What nobody can walk through is on `Solid`.
 4. **The pictures.** Paint over the files in `Assets/Textures`. A person is nine pictures of 16 x 16: down, up and to the right,
    standing and two steps each.
+5. **The opening.** Select `Opening` and look at the Timeline under the scene. Drag the bars, press its play button.
+6. **Another language.** `Assets/Texts.csv` opens in any spreadsheet: a column for each language. Write `de` into the first row and
+   fill the column. `brls texts .` adds what is new in the conversations.
 
 ## How a conversation is written
 
@@ -49,12 +52,12 @@ object there where the hero appears.
 | Script | What is in it |
 |---|---|
 | `Scripts/Controls.cs` | every key and gamepad button |
-| `Scripts/Story.cs` | what has happened, saving, `ShownWhen` |
-| `Scripts/Dialog.cs` | reads the conversations |
+| `Scripts/Journey.cs` | hearts, where the hero goes on, saving |
 | `Scripts/Hero.cs` | walking, talking, the sword, getting hurt |
 | `Scripts/Things.cs` | people and things to talk to, exits, shadows, hearts |
 | `Scripts/View.cs` | who is in front, daylight at the end |
-| `Scripts/Screens.cs` | hearts, the box with the words, the title and the end |
+| `Scripts/Screens.cs` | hearts, the title and the end |
 
 `brls run .` plays it, `brls build . --configuration release` makes the game you can give away.
+What has happened (`Story`), conversations, the opening and the languages are parts of the engine: its page "Telling a story".
 Pictures, sounds and words were made for this template and are yours to use, like the rest of it (MIT licence).

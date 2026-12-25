@@ -27,7 +27,7 @@ public static class ProjectTemplates
 
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".brlsproj", ".brls", ".brlsprefab", ".brlss", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".gitignore",
+        ".brlsproj", ".brls", ".brlsprefab", ".brlss", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".csv", ".gitignore",
     };
 
     private static readonly HashSet<string> SkippedFolders = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "Library", "Builds" };

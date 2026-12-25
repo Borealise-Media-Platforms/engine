@@ -97,7 +97,7 @@ public static class UIComponents
     public static ComponentRegistry Register(ComponentRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.Register<UIDocument>().Register<TouchControls>();
+        return registry.Register<UIDocument>().Register<TouchControls>().Register<ConversationBox>().Register<Talk>();
     }
 }
 

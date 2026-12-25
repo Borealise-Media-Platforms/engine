@@ -67,7 +67,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             throw new InvalidOperationException("Already in Play Mode.");
         }
 
-        var copy = session.Serializer.Deserialize(session.Serializer.Serialize(session.Scene), session.ScenePath ?? session.Scene.Name);
+        var copy = session.Serializer.Deserialize(session.Capture(), session.ScenePath ?? session.Scene.Name);
         foreach (var diagnostic in copy.Diagnostics)
         {
             LogCopyDiagnostic(_logger, diagnostic.ToString());
@@ -83,6 +83,8 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Diagnostics?.Install(); // before the scene starts, so Start() can already draw and register commands
         ContentBundles.SetHost(new Runtime.ContentBundleHost(session.Assets, session.Registry, loggerFactory.CreateLogger("Bundles"))); // as a built game has
         Save.SetFolder(SaveFolder); // apart from what the built game keeps on this computer
+        Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
+        Story.Begin();
         Start(copy.Scene);
         State = PlayState.Playing;
         LogEntered(_logger, copy.Scene.Name);
@@ -100,6 +102,8 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         (PlayScene, _freshScene) = (null, false);
         _pendingBuild = null; // holds game code: it must not outlive Play Mode (hot reload unloads that code)
         Save.SetFolder(null);
+        Language.Load([]); // the editor speaks its own
+        Story.Begin();
         ContentBundles.SetHost(null);
         Diagnostics?.Uninstall();
         Diagnostics = null;

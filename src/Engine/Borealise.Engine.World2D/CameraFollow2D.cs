@@ -13,7 +13,7 @@ namespace Borealise.Engine;
 /// with the <see cref="Camera"/>. <see cref="CameraZone2D"/>s give parts of the level a view of their own.
 /// </summary>
 [ComponentId("Borealise.Engine.CameraFollow2D")]
-public sealed class CameraFollow2D : Component
+public sealed class CameraFollow2D : Component, IMovesCamera
 {
     private readonly Random _dice = new();
     private float _size, _shake, _shakeFor, _shakeLeft;

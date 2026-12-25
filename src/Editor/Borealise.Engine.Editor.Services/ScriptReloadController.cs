@@ -255,7 +255,7 @@ public sealed partial class ScriptReloadController : IDisposable
         var previous = _host.Current;
 
         // Save with the old types still registered, so every component can be written.
-        var json = _session.Serializer.Serialize(_session.Scene);
+        var json = _session.Capture();
         var play = _playMode.Capture();
 
         var load = _host.Load(assemblyPath);

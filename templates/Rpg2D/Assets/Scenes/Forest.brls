@@ -51,8 +51,7 @@
        "mushroom",
        "key",
        "ember"
-      ],
-      "talkSpeed": 45.0
+      ]
      }
     },
     {
@@ -5879,7 +5878,7 @@
   {
    "id": "4384e9a1-8ea1-5300-bd3d-bd22f93df3ba",
    "name": "Swing",
-   "active": true,
+   "active": false,
    "parent": "df84b18c-0b67-509c-9ce7-ebee5dec9515",
    "transform": {
     "localPosition": {
@@ -6085,7 +6084,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "e9a0124f-1f64-5cf0-a6ec-370c222a969a",
      "enabled": true,
      "data": {
@@ -6180,7 +6179,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "f10f7791-aa94-5f1a-9b01-44be76b44470",
      "enabled": true,
      "data": {
@@ -6275,7 +6274,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "586438ea-6e28-5f93-bf63-42f469c39cd5",
      "enabled": true,
      "data": {
@@ -6387,7 +6386,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "d6658231-637f-5671-a120-83f90d6a66a8",
      "enabled": true,
      "data": {
@@ -6472,7 +6471,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "d919d9bb-ab7f-551d-8f2c-73061b079a4b",
      "enabled": true,
      "data": {

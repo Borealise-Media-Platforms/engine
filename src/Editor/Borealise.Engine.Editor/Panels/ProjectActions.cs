@@ -76,6 +76,17 @@ internal sealed class ProjectActions(EditorContext context)
     public void CreateAnimatorController(string folder) =>
         CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
 
+    /// <summary>A new conversation, opened in the Conversations window.</summary>
+    public void CreateConversation(string folder)
+    {
+        var path = FreePath(folder, "New Conversation", ".txt");
+        Try($"Create conversation {path}", () =>
+        {
+            context.OpenConversationRequest = Assets.WriteText(path, "Somebody: Hello! Who are you?\n* A friend. -> friend\n* Nobody. -> end\n\n== friend\nSomebody: Then come in.\n");
+            context.Session.Selection.SelectAsset(context.OpenConversationRequest.Value);
+        });
+    }
+
     /// <summary>A new full-screen layout, opened in the UI Editor.</summary>
     public void CreateUILayout(string folder) =>
         CreateDocument(FreePath(folder, "New UI", ".brlsui"), "UI layout", Services.UILayoutDocument.CreateNew, full => context.OpenUILayoutRequest = full);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -42,7 +42,7 @@ public sealed class ProjectUsage
 
 /// <summary>
 /// Build-time usage analysis. The asset graph starts at the startup scene, the assets the project settings name, assets
-/// marked <c>"alwaysInclude"</c> in their .meta, and assets whose path or <c>asset:</c> reference appears as a string in
+/// marked <c>"alwaysInclude"</c> in their .meta, the tables of translations, and assets whose path or <c>asset:</c> reference appears as a string in
 /// the C# scripts or the mission scripts (scenes loaded by name, prefabs spawned by path); it follows every reference
 /// the importers recorded (scene to prefab to material to shader and texture). Module evidence comes from what the
 /// reachable content contains: components in scenes and prefabs, asset types, the engine types the C# scripts use, and
@@ -92,6 +92,12 @@ public static partial class UsageAnalyzer
         foreach (var record in assets.Assets.Where(a => assets.IsAlwaysIncluded(a.Guid)))
         {
             Keep(record.Guid, "always include (.meta)");
+        }
+
+        // Nothing names the tables of translations: the runtime takes every one there is.
+        foreach (var record in assets.Assets.Where(a => Path.GetFileName(a.Path).Equals(Language.FileName, StringComparison.OrdinalIgnoreCase)))
+        {
+            Keep(record.Guid, "translations");
         }
 
         // Web pages load their files by URL (brls://game/...), which the build cannot follow: Assets/Web ships whole.

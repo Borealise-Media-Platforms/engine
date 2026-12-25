@@ -21,7 +21,7 @@ internal sealed class PropertyRow : Grid
     private Point? _scrubFrom;
 
     /// <summary>A number is being dragged by its name: the whole drag is one undo step.</summary>
-    public static bool Scrubbing { get; private set; }
+    public static bool Scrubbing { get; set; }
 
     public PropertyRow(string label, Control editor, Action refresh, Action<double>? scrub = null)
     {

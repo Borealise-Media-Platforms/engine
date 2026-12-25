@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -631,10 +631,10 @@ public class Dropdown : UIElement
         var style = ResolveStyle();
         var widest = Options.Append(Placeholder).Select(o =>
         {
-            _block.Get(this, o, style, float.PositiveInfinity);
+            _block.Get(this, Shown(o), style, float.PositiveInfinity);
             return _block.Size.X;
         }).Max();
-        _block.Get(this, SelectedOption ?? Placeholder, style, float.PositiveInfinity);
+        _block.Get(this, Shown(SelectedOption ?? Placeholder), style, float.PositiveInfinity);
         return new Vector2(widest + style.FontSize + ImageRoom, MathF.Max(_block.Size.Y, ImageRoom > 0f ? ImageSize.Y : 0f));
     }
 
@@ -642,7 +642,7 @@ public class Dropdown : UIElement
     {
         base.Paint(painter, style);
         var content = ContentBounds;
-        var layout = _block.Get(this, SelectedOption ?? Placeholder, style, float.PositiveInfinity);
+        var layout = _block.Get(this, Shown(SelectedOption ?? Placeholder), style, float.PositiveInfinity);
         var arrow = style.FontSize * 0.35f;
         painter.PushClip(new Rect(Bounds.X, Bounds.Y, MathF.Max(0f, content.X + content.Width - (2.5f * arrow) - Bounds.X), Bounds.Height)); // the text stops before the arrow
         var textX = content.X;

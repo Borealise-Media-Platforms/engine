@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Audio;
@@ -17,8 +17,12 @@ namespace Borealise.Engine;
 /// (the editor's edit mode, tests without one) playback calls do nothing.
 /// </summary>
 [ComponentId("Borealise.Engine.AudioSource")]
-public sealed class AudioSource : Component
+public sealed class AudioSource : Component, IPlaysAsset
 {
+    string IPlaysAsset.Plays => AssetTypes.Audio;
+
+    void IPlaysAsset.PlayAsset(AssetRef asset) => PlayOneShot(asset);
+
     private IAudioVoice? _voice;
     private float _volume = 1f;
     private float _pitch = 1f;

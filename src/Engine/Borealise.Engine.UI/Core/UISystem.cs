@@ -87,6 +87,8 @@ public sealed class UISystem : GameSystem
     public static UISystem? For(Scene scene) => scene?.Systems.Get<UISystem>();
 
     private int _drawn;
+    private UIContext? _captions;
+    private Widgets.Label? _caption;
 
     /// <summary>Whether the UI looks different from when it was last drawn: something changed, moves, came or went.</summary>
     public bool NeedsDraw => _drawn != _contexts.Count || _contexts.Exists(c => c.NeedsDraw);
@@ -164,6 +166,7 @@ public sealed class UISystem : GameSystem
         var pressed = view.WasMouseButtonPressed(MouseButton.Left);
         _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
         ReadTouchControls(input, windowSize);
+        WriteCaption();
         var blocked = _worldHoldsPointer || _controlsHoldPointer;
         if (_controlsHoldPointer)
         {
@@ -193,6 +196,32 @@ public sealed class UISystem : GameSystem
 
         _updating.Clear(); // let disposed contexts go
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
+    }
+
+    /// <summary>What a <see cref="Cutscene"/> says, at the bottom of the screen above everything.</summary>
+    private void WriteCaption()
+    {
+        var said = Cutscene.CaptionIn(Scene);
+        if (_captions is { IsDisposed: true } || (_captions is null && said.Length == 0))
+        {
+            _captions = null;
+            if (said.Length == 0)
+            {
+                return;
+            }
+        }
+
+        if (_captions is null)
+        {
+            _captions = CreateContext().UseDesign();
+            _captions.SortOrder = 1000;
+            _caption = V.Text("").FontSize(24).Wrap().Alignment(TextAlign.Center).Foreground(Color.White).Background(new Color(0f, 0f, 0f, 0.6f)).Padding(16, 8).Radius(8).MaxWidth(900);
+            _caption.Translated = false; // it is already
+            _captions.Root.AddChild(V.Column(V.Spacer(), _caption).AlignItems(Align.Center).Padding(24, 40).Fill().HitTest(false));
+        }
+
+        _captions.Visible = said.Length > 0;
+        _caption!.Text = said;
     }
 
     private void ReadTouchControls(InputState input, Vector2 window)
