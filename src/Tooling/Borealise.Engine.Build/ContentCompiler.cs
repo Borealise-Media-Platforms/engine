@@ -78,6 +78,13 @@ public static class ContentCompiler
             "BRLB209", "Created its .meta file (the asset's GUID); commit it together with the asset.", AssetPaths.ToRelative(project.AssetsDirectory, f)))];
     }
 
+    /// <summary>The project's assets, to change them as the editor does.</summary>
+    public static AssetDatabase OpenAssets(GameProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return AssetDatabase.OpenForEditing(project.AssetsDirectory, LibraryOf(project), EngineImporters.All());
+    }
+
     /// <summary>
     /// Imports 3D models (FBX, glTF, GLB) into the project's <c>Library/Artifacts</c>, as the editor does, so the Player
     /// and the build read up-to-date artifacts. Unchanged models are not reimported. Returns an error per model that failed

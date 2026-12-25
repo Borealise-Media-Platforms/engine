@@ -263,7 +263,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            var tile = tilemap.SourceRect(cell.Tile);
+            var tile = tilemap.SourceRect(tilemap.Shown(cell.Tile, services.Resources.Time));
             var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
             batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, WithinTile(tile), flip, -tilemap.SortingOrder, look);
             drawn++;

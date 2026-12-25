@@ -128,6 +128,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [Apps: programs that are no games](docs/engine/apps.md)
 - [Ready parts for 2D games: camera, tweens, finding the way, joints, effects](docs/engine/game-2d.md)
 - [Blocks: programming without code](docs/engine/blocks.md)
+- [Importing art: Aseprite, Tiled, LDtk](docs/engine/importing-art.md)
 - [Saving](docs/engine/saving.md)
 - [Project profiles](docs/engine/project-profiles.md) and [engine modules](docs/engine/modules.md)
 - [Assets: metas, GUIDs, importers, prefabs](docs/engine/assets.md) and [model import](docs/engine/models.md)

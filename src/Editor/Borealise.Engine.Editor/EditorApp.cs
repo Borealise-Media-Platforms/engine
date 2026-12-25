@@ -10,6 +10,7 @@ using Borealise.Engine.Core.Timing;
 using Borealise.Engine.DebugUI.ImGuiBackend;
 using Borealise.Engine.Editor.Panels;
 using Borealise.Engine.Build;
+using Borealise.Engine.Build.ArtImport;
 using Borealise.Engine.Build.Blocks;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Graphics;
@@ -541,9 +542,43 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             EditorLog.Imported(_logger, _context.Session.Assets.Get(guid)?.Path);
         }
 
+        _changedArt.UnionWith(result.Added.Concat(result.Reimported).Select(g => _context.Session.Assets.Get(g)?.Path).OfType<string>());
+        ImportArt();
         _context.PlayMode.ReloadMissionScripts(result.Reimported); // live .brlss edits while playing
 
         LogAssetDiagnostics();
+    }
+
+    private readonly HashSet<string> _changedArt = new(StringComparer.Ordinal);
+
+    /// <summary>Files of Aseprite, Tiled and LDtk that are new or changed become sprites, animations and prefabs; while the game plays they wait.</summary>
+    private void ImportArt()
+    {
+        if (_changedArt.Count == 0 || _context.PlayMode.IsPlaying)
+        {
+            return;
+        }
+
+        var session = _context.Session;
+        var files = ArtImporter.Affected(session.Assets, _changedArt);
+        _changedArt.Clear();
+        foreach (var file in files)
+        {
+            try
+            {
+                var done = ArtImporter.Import(session.Assets, session.Registry, file, (prefab, json) => PrefabLinks.Replace(session, prefab, json));
+                var made = $"{file} became {string.Join(", ", done.Files)}";
+                EditorLog.Info(_logger, made);
+                foreach (var note in done.Notes)
+                {
+                    EditorLog.Warning(_logger, $"{file}: {note}");
+                }
+            }
+            catch (Exception ex) when (ex is ArtImportException or SerializationException or InvalidOperationException)
+            {
+                EditorLog.ActionFailed(_logger, ex, $"Import {file}");
+            }
+        }
     }
 
     private void LogAssetDiagnostics()

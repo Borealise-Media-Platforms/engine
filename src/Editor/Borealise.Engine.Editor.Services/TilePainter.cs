@@ -20,10 +20,26 @@ public sealed class TilePainter
     /// <summary>Sheet index painted by the brush; -1 erases.</summary>
     public int Tile { get; set; }
 
+    /// <summary>The auto tiles the brush paints with, by their place in <see cref="Tilemap.AutoTiles"/>; null: <see cref="Tile"/> as it is.</summary>
+    public int? Auto { get; set; }
+
     public TileTool Tool { get; set; }
 
     /// <summary>Scene-view clicks paint the selected tilemap instead of selecting.</summary>
     public bool Active { get; set; }
+
+    /// <summary>The auto tiles painted with on this tilemap, or null.</summary>
+    public AutoTile? AutoOf(Tilemap tilemap)
+    {
+        ArgumentNullException.ThrowIfNull(tilemap);
+        return Auto is { } at && at < tilemap.AutoTiles.Count ? tilemap.AutoTiles[at] : null;
+    }
+
+    /// <summary>What a press paints: nothing with <paramref name="erase"/>, the middle of the auto tiles, or the tile.</summary>
+    public int Paints(Tilemap tilemap, bool erase) => erase ? -1 : AutoOf(tilemap)?.Middle(tilemap.Columns) ?? Tile;
+
+    /// <summary>After painting with auto tiles: the edges and corners. Returns how many cells the whole press changed.</summary>
+    public int Fitted(Tilemap tilemap, int cells) => cells > 0 && AutoOf(tilemap) is { } auto && tilemap.FitAuto(auto) ? cells + 1 : cells;
 
     /// <summary>
     /// Paints every cell the segment from <paramref name="from"/> to <paramref name="to"/> passes through (a drag

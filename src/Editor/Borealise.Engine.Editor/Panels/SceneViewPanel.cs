@@ -689,7 +689,7 @@ internal sealed class SceneViewPanel : IDisposable
             var (x, y) = tilemap.WorldToCell(mouseWorld);
             if (tilemap.GetTile(x, y) is var under and >= 0)
             {
-                tiles.Tile = under;
+                (tiles.Tile, tiles.Auto) = (under, null);
             }
 
             return;
@@ -702,7 +702,7 @@ internal sealed class SceneViewPanel : IDisposable
             if (!_paintsRectangle && tiles.Tool == TileTool.Fill)
             {
                 _lastPaint = null;
-                Painted(TilePainter.Fill(tilemap, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
+                Painted(tiles.Fitted(tilemap, TilePainter.Fill(tilemap, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
                 return;
             }
         }
@@ -715,7 +715,7 @@ internal sealed class SceneViewPanel : IDisposable
         var down = input.IsDown(MouseButton.Left);
         if (!_paintsRectangle && down)
         {
-            Painted(TilePainter.Stroke(tilemap, from, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
+            Painted(tiles.Fitted(tilemap, TilePainter.Stroke(tilemap, from, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
             _lastPaint = mouseWorld;
         }
         else if (!down)
@@ -723,7 +723,7 @@ internal sealed class SceneViewPanel : IDisposable
             _lastPaint = null;
             if (_paintsRectangle)
             {
-                Painted(TilePainter.Rectangle(tilemap, from, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
+                Painted(tiles.Fitted(tilemap, TilePainter.Rectangle(tilemap, from, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
             }
         }
     }

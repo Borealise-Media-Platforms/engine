@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -66,6 +66,16 @@ public sealed class Tilemap : Component
     [SerializeField]
     public int SortingOrder { get; set; }
 
+    /// <summary>Tiles painted as one, whose edges and corners fit themselves (<see cref="PaintAuto"/>, the palette in the editor).</summary>
+    [SerializeField]
+    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<AutoTile> AutoTiles { get; set; } = [];
+
+    /// <summary>Tiles that move.</summary>
+    [SerializeField]
+    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<TileAnimation> Animations { get; set; } = [];
+
     /// <summary>Painted cells, sorted by row then column (stable files and diffs).</summary>
     [SerializeField]
     [HideInInspector] // painted in the Scene view
@@ -112,6 +122,61 @@ public sealed class Tilemap : Component
 
         return changed;
     }
+
+    /// <summary>
+    /// Paints a cell with the tiles called <paramref name="name"/> in <see cref="AutoTiles"/>, or takes it away, and fits the cells
+    /// around it: dig a tunnel, build a wall. Returns true if anything changed.
+    /// </summary>
+    /// <exception cref="ArgumentException">The tilemap has no such tiles.</exception>
+    public bool PaintAuto(int x, int y, string name, bool there = true)
+    {
+        var auto = AutoTiles.Find(a => a.Name == name) ?? throw new ArgumentException($"The tilemap has no auto tiles called '{name}'.", nameof(name));
+        var has = auto.Has(GetTile(x, y), _columns);
+        var changes = there ? has ? [] : new List<TileCell> { new(x, y, auto.Middle(_columns)) } : has ? [new(x, y, -1)] : [];
+        return changes.Count > 0 && SetTiles(changes) | FitAuto(auto, Enumerable.Range(-1, 3).SelectMany(dy => Enumerable.Range(-1, 3).Select(dx => (x + dx, y + dy))));
+    }
+
+    /// <summary>Gives cells of <paramref name="auto"/> the edges and corners their neighbours ask for; all of the map's without <paramref name="cells"/>.</summary>
+    public bool FitAuto(AutoTile auto, IEnumerable<(int X, int Y)>? cells = null)
+    {
+        ArgumentNullException.ThrowIfNull(auto);
+        bool Same(int x, int y) => auto.Has(GetTile(x, y), _columns);
+        return SetTiles([.. (cells ?? _tiles.Keys).Where(c => Same(c.X, c.Y)).Select(c => new TileCell(c.X, c.Y, auto.Fit(c.X, c.Y, _columns, Same)))]);
+    }
+
+    /// <summary>Paints many cells and raises <see cref="Changed"/> once; a negative tile clears one.</summary>
+    public bool SetTiles(IReadOnlyCollection<TileCell> cells)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        var changed = false;
+        foreach (var (x, y, tile) in cells)
+        {
+            if (GetTile(x, y) == Math.Max(-1, tile))
+            {
+                continue;
+            }
+
+            changed = true;
+            if (tile < 0)
+            {
+                _tiles.Remove((x, y));
+            }
+            else
+            {
+                _tiles[(x, y)] = tile;
+            }
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(this);
+        }
+
+        return changed;
+    }
+
+    /// <summary>What a tile shows at a time: itself, or a frame of its animation.</summary>
+    public int Shown(int tile, double seconds) => Animations.Count == 0 ? tile : Animations.Find(a => a.Tile == tile)?.At(seconds) ?? tile;
 
     public void Clear()
     {

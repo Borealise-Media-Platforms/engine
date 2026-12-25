@@ -190,7 +190,7 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 
 ## Tiles, sprite sheets, prefabs and lists
 
-- **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off.
+- **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu in Structure saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
 - **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties: the plus adds an entry, the cross removes one.
