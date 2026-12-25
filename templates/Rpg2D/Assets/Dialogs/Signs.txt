@@ -1,0 +1,6 @@
+== village
+Sign: Mossfield. North: the old cave. East: the forest.
+Sign: Somebody scratched below it: "do not".
+
+== forest
+Sign: Red mushrooms: good. All other mushrooms: once.

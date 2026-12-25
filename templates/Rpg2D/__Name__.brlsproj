@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "name": "{{Name}}",
+  "profile": "2d",
+  "startupScene": "Scenes/Village.brls",
+  "window": { "title": "{{Name}}", "width": 1280, "height": 720, "vSync": true, "resizable": true },
+  "fixedTimestep": 0.016666668,
+  "scripts": { "project": "Scripts/{{Identifier}}.Scripts.csproj" }
+}

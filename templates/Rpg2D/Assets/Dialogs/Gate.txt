@@ -1,0 +1,8 @@
+[key] -> open
+Gate: Locked. The lock is old, but it is a good one.
+[not met_elder] Gate: Maybe somebody in the village knows more.
+
+== open
+Gate: The key turns.
+take key
+set gate_open

@@ -1,0 +1,39 @@
+[key] -> thanks
+[gate_open] -> thanks
+[met_bram] -> waiting
+
+Bram: Go away. I am hungry, and nobody bakes for the baker.
+[not met_elder] -> end
+* I need the key to the cave. -> key
+
+== key
+set met_bram
+Bram: The key? Hm. I would give it for a good soup.
+Bram: Three mushrooms from the forest. The red ones. Then we can talk about keys.
+* Three red mushrooms. Fine. -> end
+* Can you not go yourself? -> self
+
+== self
+Bram: Into the forest? At night? With the lantern out?
+Bram: No.
+
+== waiting
+[mushroom >= 3] -> give
+Bram: Three red mushrooms. The forest is east, just follow the path.
+[mushroom >= 1] Bram: You have some already, I can smell it. Three, I said.
+
+== give
+Bram: Oh! Oh, these are beautiful.
+* Here you are. -> soup
+* They are mine. -> mine
+
+== mine
+Bram: And the key is mine. See how that works?
+
+== soup
+take mushroom 3
+give key
+Bram: Here is the key. And come back when it is over, there will be soup.
+
+== thanks
+Bram: The soup is on. Do not let it get cold.

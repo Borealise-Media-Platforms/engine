@@ -1,0 +1,9 @@
+[lantern_lit] Lantern: It burns.
+[lantern_lit] -> end
+[ember] -> light
+Lantern: Cold and dark. There is an empty place in the middle, as big as a fist.
+
+== light
+Lantern: The ember jumps from your hands, as if it knew the way.
+take ember
+set lantern_lit

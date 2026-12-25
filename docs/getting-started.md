@@ -4,7 +4,7 @@ This walkthrough creates a game, runs it, edits it in the editor, and exports a 
 
 ## A finished game in the first minute
 
-Three templates are complete small games, with a title, an end, sound, points, keyboard and gamepad. Make one, play it, then
+Four templates are complete small games, with a title, an end, sound, points, keyboard and gamepad. Make one, play it, then
 change it: its README says what to change first, and its scripts are short and commented.
 
 ```bash
@@ -15,6 +15,7 @@ brls new Fox --template platformer-2d && brls run Fox
 |---|---|
 | `platformer-2d` | Two levels of running and jumping: coins, slimes, spikes, moving platforms, checkpoints |
 | `arena-2d` | Seen from above, five waves of enemies and a boss, with mouse, keyboard only, or both sticks |
+| `rpg-2d` | A role-playing game: a village, a forest and a cave, conversations with answers, quests, a sword, saving. People, chests and gates are plain text files |
 | `marble-3d` | A marble on a floating course in 3D: a ferry, a sweeper, a jump pad, crystals and stars |
 
 The project hub of the editor offers the same ones. Their pictures, sounds and scenes are made by `scripts/starter-games/make.py`

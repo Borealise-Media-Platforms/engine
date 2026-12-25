@@ -1,0 +1,9 @@
+Chest: Under old leaves there is a box. It says PIM, and below it: SECRET.
+* Open it. -> open
+* Leave it alone. -> end
+
+== open
+set {tag}
+give more_hearts
+Chest: A tin star on a string. You put it on.
+Chest: You feel braver. One more heart is yours.
