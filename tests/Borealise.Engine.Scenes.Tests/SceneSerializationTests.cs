@@ -118,6 +118,10 @@ public class SceneSerializationTests
         Assert.Same(effect, fox.Effect(SpriteEffectKind.Fire, 0.5f));
         Assert.NotSame(effect, fox.Effect(SpriteEffectKind.Outline));
 
+        fox.EffectTo(SpriteEffectKind.Ice, 1f, 1f);
+        Assert.False(fox.GetComponent<SpriteEffect>()!.Find(SpriteEffectKind.Ice)!.Shows); // there at once, and grows from nothing
+        fox.RemoveEffect(SpriteEffectKind.Ice);
+
         var saved = Serializer.Serialize(scene);
         var result = Serializer.Deserialize(saved, "Effects.brls");
 

@@ -176,6 +176,7 @@ public static class SpriteEffects
     {
         ArgumentNullException.ThrowIfNull(thing);
         var from = thing.GetComponent<SpriteEffect>()?.Find(kind)?.Amount ?? 0f;
+        thing.Effect(kind, seconds > 0f ? from : amount); // there from now on: its colour can be set
         return thing.Change("effect " + kind, seconds, t => thing.Effect(kind, from + ((amount - from) * t)), ease);
     }
 
