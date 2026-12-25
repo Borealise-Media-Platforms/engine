@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -440,10 +440,10 @@ public static class EditorPackageImporter
     }
 
     /// <summary>
-    /// The scripts project an import creates, as the Basic templates' (<c>templates/Basic2D/Scripts</c>): the engine's
+    /// The scripts project an import, or the first blocks, create, as the Basic templates' (<c>templates/Basic2D/Scripts</c>): the engine's
     /// gameplay API from its source tree, or the Borealise.Engine.Sdk package of an installed engine. Set as <c>scripts.project</c>.
     /// </summary>
-    private static void CreateScriptsProject(GameProject project, string engineRoot)
+    internal static void CreateScriptsProject(GameProject project, string engineRoot)
     {
         var file = System.IO.Path.Combine(project.RootDirectory, EditorPackageFile.ScriptsArea, Identifier(project) + ".Scripts.csproj");
         var root = System.IO.Path.GetFullPath(engineRoot).Replace('\\', '/').TrimEnd('/');

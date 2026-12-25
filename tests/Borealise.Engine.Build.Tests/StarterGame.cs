@@ -25,7 +25,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
 
     private readonly AssetDatabase _assets;
     private readonly SceneSerializer _serializer;
-    private readonly Type _game;
+    private readonly Type? _game; // null: a game of blocks has no rules in one place
     private string? _next;
     private long _frame;
 
@@ -33,7 +33,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
     {
         _assets = AssetDatabase.OpenReadOnly(project.AssetsDirectory, EngineImporters.All());
         _serializer = new SceneSerializer(registry, _assets);
-        _game = scripts.GetTypes().Single(t => t.Name is "Game" or "App");
+        _game = scripts.GetTypes().SingleOrDefault(t => t.Name is "Game" or "App");
         Project = project;
         Scene = Load(project.StartupScene);
     }
@@ -49,7 +49,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
     /// <summary>What the game says it is doing: Title, Playing, Won ...</summary>
     public string State => Get<object>(Current, "State").ToString()!;
 
-    private object Current => _game.GetProperty("Current")!.GetValue(null)!;
+    private object Current => _game!.GetProperty("Current")!.GetValue(null)!;
 
     public static async Task<StarterGame> CreateAsync(string template)
     {
@@ -63,7 +63,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
         // A beginner's first build has no warnings. From the engine's sources it builds the engine too, and another test may
         // hold one of those files for a moment: that is not the game's.
         Assert.DoesNotContain(code.Diagnostics, d => !d.ToString().Contains("MSB3026", StringComparison.Ordinal));
-        return new StarterGame(project, registry, registry.Types.Values.Single(t => t.Name is "Game" or "App").Assembly);
+        return new StarterGame(project, registry, registry.Types.Values.First(t => t.Name is "Game" or "App" or "Hero").Assembly);
     }
 
     /// <summary>A value of the running game's rules ("Score", "Hearts").</summary>

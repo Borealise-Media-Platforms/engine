@@ -114,7 +114,19 @@ public sealed partial class ScriptReloadController : IDisposable
     {
         if (_project is null)
         {
-            return;
+            if (_session.Project.Scripts?.Project is null || utcNow < _nextPoll)
+            {
+                return;
+            }
+
+            _nextPoll = utcNow + PollInterval;
+            _project = ScriptProject.ForEditor(_session.Project) ?? ScriptProject.For(_session.Project);
+            if (_project is null)
+            {
+                return;
+            }
+
+            StartBuild(); // the project has got its first script: blocks made one
         }
 
         if (_build is { IsCompleted: true } build)

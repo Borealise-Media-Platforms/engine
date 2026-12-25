@@ -32,4 +32,9 @@
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Physics3D\Borealise.Engine.Physics3D.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Terrain.Components\Borealise.Engine.Terrain.Components.csproj" />
   </ItemGroup>
+  <!-- The Blocks page: Blockly (Apache-2.0, page/vendor/blockly/LICENSE), the table of blocks and the class under them. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Blocks/page/**" LogicalName="blocks/$([System.String]::Copy('%(RecursiveDir)').Replace('\\', '/'))%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Blocks/BlockObject.txt" LogicalName="blocks/BlockObject.txt" />
+  </ItemGroup>
 </Project>

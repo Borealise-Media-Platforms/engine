@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blocks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="blocks.css">
+</head>
+<body>
+  <nav><h1 id="game"></h1><div id="files"></div><button id="new" class="main"></button><p id="how" class="hint"></p></nav>
+  <main>
+    <header><input id="search" type="search"><span id="state" role="status"></span><span class="gap"></span><button id="tidy"></button><button id="code"></button><button id="remove" class="danger"></button></header>
+    <div id="stacks"></div>
+    <pre id="cs" hidden></pre>
+    <section id="problems" hidden></section>
+  </main>
+  <script type="module" src="blocks.js"></script>
+</body>
+</html>
