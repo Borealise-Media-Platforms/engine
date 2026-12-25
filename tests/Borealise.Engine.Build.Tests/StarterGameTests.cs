@@ -78,6 +78,37 @@ public sealed class StarterGameTests
     }
 
     [Fact]
+    public async Task CoinYard_PlaysRounds_AlsoForOneAlone()
+    {
+        using var game = await StarterGame.CreateAsync("together-2d");
+        for (var frame = 0; frame < 60 * 20 && !game.All("Racer").Any(); frame++) // until it knows that no server answers
+        {
+            game.Frames(1);
+            await Task.Delay(5, TestContext.Current.CancellationToken);
+        }
+
+        var racer = game.One("Racer");
+        game.Frames(60 * 8);
+        Assert.Equal("Playing", game.State);
+        Assert.Equal(14, game.All("Coin").Count());
+
+        for (var coins = 0; coins < 3; coins++)
+        {
+            racer.Transform.Position = game.All("Coin").First().Transform.Position;
+            game.Frames(3);
+        }
+
+        Assert.True(StarterGame.Get<int>(racer, "Points") >= 3);
+        var start = racer.Transform.Position = Vector3.Zero;
+        game.Frames(20, Key.D);
+        Assert.True(racer.Transform.Position.X > start.X + 1f);
+        game.Frames(60 * 55);
+        Assert.Equal("Over", game.State);
+        game.Frames(60 * 8);
+        Assert.Equal(("Playing", 0), (game.State, StarterGame.Get<int>(racer, "Points")));
+    }
+
+    [Fact]
     public async Task Arena_IsWon_ByBeatingAllItsWaves()
     {
         using var game = await StarterGame.CreateAsync("arena-2d");

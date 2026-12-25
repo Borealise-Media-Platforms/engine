@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices.JavaScript;
 
@@ -127,6 +127,9 @@ internal static partial class WebStorage
 
         return true;
     }
+
+    [JSImport("host.showAddress", "brls-host")]
+    public static partial void ShowAddress(string address);
 
     [JSImport("host.storageOnLeave", "brls-host")]
     private static partial void StorageOnLeave([JSMarshalAs<JSType.Function>] Action save);

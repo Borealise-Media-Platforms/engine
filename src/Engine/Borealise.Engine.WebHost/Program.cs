@@ -56,6 +56,7 @@ internal static partial class Program
             await WebGLGraphicsDevice.ImportAsync(HostScript.Url).ConfigureAwait(true);
             await WebWindow.ImportAsync(HostScript.Url).ConfigureAwait(true);
             Application.UrlOpener = WebWindow.OpenUrl;
+            Application.PageHost = WebStorage.ShowAddress;
             Application.Page = Uri.TryCreate(JSHost.GlobalThis.GetPropertyAsJSObject("location")?.GetPropertyAsString("href"), UriKind.Absolute, out var page) ? page : null;
             Language.Device = JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("language") ?? "";
             try

@@ -105,6 +105,23 @@ public static class Application
     /// <summary>The address of the page the game runs in, with what stands behind the question mark; null outside a browser. Set by the host.</summary>
     public static Uri? Page { get; set; }
 
+    /// <summary>Changes what stands in the browser's address line without loading anything. Set by the host; null elsewhere.</summary>
+    public static Action<string>? PageHost { get; set; }
+
+    /// <summary>
+    /// Lets the page's address say where the player is, so that copying it brings somebody else there: what comes after the question
+    /// mark. Does nothing outside a browser.
+    /// </summary>
+    public static void ShowInAddress(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (Page is { } page && PageHost is { } show)
+        {
+            Page = new UriBuilder(page) { Query = query }.Uri;
+            show(Page.AbsoluteUri);
+        }
+    }
+
     private static bool _frameRequested;
 
     /// <summary>

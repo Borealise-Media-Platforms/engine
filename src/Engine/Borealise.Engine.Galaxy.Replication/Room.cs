@@ -365,6 +365,11 @@ public static partial class Room
             case RoomProtocol.Ready:
                 IsIn = true;
                 Log.Info($"In room {Name} with {People.Count - 1} others");
+                if (Server.Length == 0)
+                {
+                    Application.ShowInAddress(LinkWord + Name); // the address line is the link for friends
+                }
+
                 ShareScene();
                 _joining?.TrySetResult(true);
                 _joining = null;

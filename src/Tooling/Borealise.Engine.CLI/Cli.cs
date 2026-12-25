@@ -449,7 +449,7 @@ public static class Cli
         }
 
         var port = command.Int("--port", 7777);
-        using var server = new RoomServer(new GameServerOptions { Port = port, WebSocketPort = port, WebFolder = folder, MaxClients = 512, MaxClientsPerAddress = 64, Name = "Rooms" },
+        using var server = new RoomServer(new GameServerOptions { Port = port, WebSocketPort = port, WebFolder = folder, MaxClients = 512, MaxClientsPerAddress = 64, MaxMessagesPerSecond = 4000, Name = "Rooms" },
             new RoomLimits { PlayersPerRoom = command.Int("--players", 16) }, loggerFactory);
         try
         {

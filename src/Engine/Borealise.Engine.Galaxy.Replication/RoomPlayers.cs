@@ -40,6 +40,9 @@ public sealed class RoomPlayers : Component
     /// <summary>My character, once it is there.</summary>
     public SharedObject? Mine { get; private set; }
 
+    /// <summary>Whether it is still looking for the room.</summary>
+    public bool IsJoining { get; private set; }
+
     public override void Start()
     {
         if (Room.IsIn || !JoinOnStart)
@@ -60,7 +63,9 @@ public sealed class RoomPlayers : Component
             Room.Server = Server;
         }
 
+        IsJoining = true;
         await Room.Join(RoomName);
+        IsJoining = false;
         if (!IsDestroyed)
         {
             Appear();

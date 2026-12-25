@@ -89,7 +89,7 @@ public static class BuiltinModules
     {
         Requires = ["core"],
         RuntimeAssemblies = ["Borealise.Engine.Galaxy", "Borealise.Engine.Galaxy.Server", "Borealise.Engine.Galaxy.Replication", "Borealise.Engine.Galaxy.WebSockets", "Borealise.Engine.Http"],
-        Components = ["Borealise.Engine.NetworkObject", "Borealise.Engine.NetworkTransform", "Borealise.Engine.NetworkClient", "Borealise.Engine.NetworkServer"],
+        Components = ["Borealise.Engine.NetworkObject", "Borealise.Engine.NetworkTransform", "Borealise.Engine.NetworkClient", "Borealise.Engine.NetworkServer", "Borealise.Engine.SharedObject", "Borealise.Engine.RoomPlayers"],
     };
 
     public static ModuleDefinition UI { get; } = new("ui", "UI", "Screen-space UI documents, drawn over the scene; the same in 2D and 3D projects.")

@@ -19,7 +19,7 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
     private const int PerTick = 40;
     private readonly RoomLimits _limits = limits ?? new RoomLimits();
     private readonly Dictionary<(string Game, string Name), Room> _rooms = [];
-    private readonly Dictionary<uint, Room> _where = [];
+    private readonly Dictionary<uint, (Room Room, uint Number)> _where = [];
     private readonly Dictionary<uint, Queue<Message>> _catchingUp = [];
 
     public int Rooms => _rooms.Count;
@@ -29,12 +29,13 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
     protected override void OnClientDisconnected(uint clientId, DisconnectReason reason)
     {
         _catchingUp.Remove(clientId);
-        if (!_where.Remove(clientId, out var room))
+        if (!_where.Remove(clientId, out var place))
         {
             return;
         }
 
-        room.Players.RemoveAll(p => p.Id == clientId);
+        var (room, player) = place;
+        room.Players.RemoveAll(p => p.Id == player);
         if (room.Players.Count == 0)
         {
             _rooms.Remove(room.Key);
@@ -43,9 +44,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
         }
 
         var left = Message.Create(RoomProtocol.Left);
-        left.WriteVarUInt(clientId).WriteVarUInt(room.Host);
+        left.WriteVarUInt(player).WriteVarUInt(room.Host);
         ToRoom(room, left);
-        foreach (var (id, thing) in room.Objects.Where(o => o.Value.Owner == clientId).ToList())
+        foreach (var (id, thing) in room.Objects.Where(o => o.Value.Owner == player).ToList())
         {
             if ((thing.Flags & (RoomObjectTraits.Stays | RoomObjectTraits.InScene)) != 0)
             {
@@ -53,7 +54,7 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
             }
             else
             {
-                Remove(room, id, thing, clientId);
+                Remove(room, id, thing, player);
             }
         }
     }
@@ -65,30 +66,31 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
         {
             OnJoin(clientId, message);
         }
-        else if (_where.TryGetValue(clientId, out var room))
+        else if (_where.TryGetValue(clientId, out var place))
         {
+            var (room, player) = place;
             switch (message.Id)
             {
                 case RoomProtocol.Value:
-                    OnValue(room, clientId, message);
+                    OnValue(room, player, message);
                     break;
                 case RoomProtocol.Tell:
-                    OnTell(room, clientId, message);
+                    OnTell(room, player, message);
                     break;
                 case RoomProtocol.Spawn:
-                    OnSpawn(room, clientId, message);
+                    OnSpawn(room, player, message);
                     break;
                 case RoomProtocol.State:
-                    OnState(room, clientId, message);
+                    OnState(room, player, message);
                     break;
                 case RoomProtocol.ObjectValue:
-                    OnObjectValue(room, clientId, message);
+                    OnObjectValue(room, player, message);
                     break;
-                case RoomProtocol.Remove when Thing(room, message) is ({ } id, { } thing) && MayTake(thing, clientId):
-                    Remove(room, id, thing, clientId);
+                case RoomProtocol.Remove when Thing(room, message) is ({ } id, { } thing) && MayTake(thing, player):
+                    Remove(room, id, thing, player);
                     break;
-                case RoomProtocol.Owner when Thing(room, message) is ({ } id, { } thing) && MayTake(thing, clientId):
-                    Give(room, id, thing, clientId);
+                case RoomProtocol.Owner when Thing(room, message) is ({ } id, { } thing) && MayTake(thing, player):
+                    Give(room, id, thing, player);
                     break;
             }
         }
@@ -155,15 +157,15 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
 
         player = player.Length > RoomProtocol.MaxName ? player[..RoomProtocol.MaxName] : player;
         var joined = Message.Create(RoomProtocol.Joined);
-        joined.WriteVarUInt(clientId).Write(player);
+        joined.WriteVarUInt(++room.LastPlayer).Write(player);
         ToRoom(room, joined);
-        room.Players.Add((clientId, player));
-        _where[clientId] = room;
+        room.Players.Add((room.LastPlayer, player, clientId));
+        _where[clientId] = (room, room.LastPlayer);
 
         _catchingUp[clientId] = new Queue<Message>();
         var welcome = Message.Create(RoomProtocol.Welcome);
-        welcome.WriteVarUInt(clientId).WriteVarUInt(room.Host).Write(name).WriteVarUInt((uint)room.Players.Count);
-        foreach (var (id, called) in room.Players)
+        welcome.WriteVarUInt(room.LastPlayer).WriteVarUInt(room.Host).Write(name).WriteVarUInt((uint)room.Players.Count);
+        foreach (var (id, called, _) in room.Players)
         {
             welcome.WriteVarUInt(id).Write(called);
         }
@@ -219,9 +221,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
             return;
         }
 
-        foreach (var (id, _) in room.Players.Where(p => to == 0 ? p.Id != from : p.Id == to))
+        foreach (var (_, _, client) in room.Players.Where(p => to == 0 ? p.Id != from : p.Id == to))
         {
-            Post(id, Message.Create(RoomProtocol.Tell).WriteVarUInt(from).Write(name).Write(json));
+            Post(client, Message.Create(RoomProtocol.Tell).WriteVarUInt(from).Write(name).Write(json));
         }
     }
 
@@ -240,9 +242,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
 
         var (id, thing) = (++room.LastObject, new Shared(from, what, flags, state));
         room.Objects[id] = thing;
-        foreach (var (player, _) in room.Players)
+        foreach (var (player, _, client) in room.Players)
         {
-            Post(player, thing.Told(id, player == from ? token : 0));
+            Post(client, thing.Told(id, player == from ? token : 0));
         }
     }
 
@@ -255,9 +257,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
         }
 
         thing.State = state;
-        foreach (var (player, _) in room.Players.Where(p => p.Id != from))
+        foreach (var (_, _, client) in room.Players.Where(p => p.Id != from))
         {
-            Send(player, Message.Create(RoomProtocol.State).WriteVarUInt(id).Write((ReadOnlySpan<byte>)state), DeliveryMethod.Unreliable);
+            Send(client, Message.Create(RoomProtocol.State).WriteVarUInt(id).Write((ReadOnlySpan<byte>)state), DeliveryMethod.Unreliable);
         }
     }
 
@@ -271,9 +273,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
         }
 
         thing.Values[key] = json;
-        foreach (var (player, _) in room.Players.Where(p => p.Id != from))
+        foreach (var (_, _, client) in room.Players.Where(p => p.Id != from))
         {
-            Post(player, Message.Create(RoomProtocol.ObjectValue).WriteVarUInt(id).Write(key).Write(json));
+            Post(client, Message.Create(RoomProtocol.ObjectValue).WriteVarUInt(id).Write(key).Write(json));
         }
     }
 
@@ -302,9 +304,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
 
     private void ToRoom(Room room, Message message)
     {
-        foreach (var (id, _) in room.Players)
+        foreach (var (_, _, client) in room.Players)
         {
-            Post(id, message);
+            Post(client, message);
         }
     }
 
@@ -318,7 +320,7 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
     {
         public (string Game, string Name) Key { get; } = key;
 
-        public List<(uint Id, string Name)> Players { get; } = []; // in the order they came
+        public List<(uint Id, string Name, uint Client)> Players { get; } = []; // in the order they came
 
         public uint Host => Players[0].Id;
 
@@ -330,6 +332,9 @@ public sealed partial class RoomServer(GameServerOptions options, RoomLimits? li
         public HashSet<string> Gone { get; } = new(StringComparer.Ordinal);
 
         public uint LastObject { get; set; }
+
+        /// <summary>The number of who came last: 1 for the first, and never given twice.</summary>
+        public uint LastPlayer { get; set; }
     }
 
     private sealed class Shared(uint owner, string what, RoomObjectTraits flags, byte[] state)

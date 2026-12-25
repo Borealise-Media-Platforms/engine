@@ -10,8 +10,11 @@ import { contentFetch, contentTake } from './content';
 import { storageGet, storageKeys, storageOnLeave, storageRemove, storageSet } from './storage';
 import { verify } from './verify';
 
+/** Another address for the same page; it only ever names this site. */
+const showAddress = (address: string): void => history.replaceState(null, '', address);
+
 export const host = {
     verify, contentFetch, contentTake, audioOpen, audioPush, audioRunning, audioClose,
     captureOpen, captureRecord, captureAvailable, captureRead, captureClose,
-    storageKeys, storageGet, storageSet, storageRemove, storageOnLeave,
+    storageKeys, storageGet, storageSet, storageRemove, storageOnLeave, showAddress,
 };
