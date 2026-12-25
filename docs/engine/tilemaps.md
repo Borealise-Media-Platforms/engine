@@ -27,7 +27,7 @@ A sparse grid of tiles from one sprite sheet. Only painted cells are stored and 
 
 Collides with the `Tilemap` on the same GameObject.
 
-- **Shapes.** Each row's contiguous run of solid cells becomes one box. Characters therefore slide along floors without catching on the seams between tiles, and a 100-tile floor is one shape, not 100.
+- **Shapes.** The solid cells become their outline (`Outlines()`, a Box2D chain): nothing catches where one tile meets the next, on floors or on walls. Inside it a core of boxes, 0.2 of a cell smaller on each side, pushes out what got into the ground. Triggers and dynamic bodies use one box per run of cells in a row instead.
 - **Ignored tiles.** `IgnoredTiles` lists sheet indices that never collide, such as decoration or background.
 - **Body type.** Without a `Rigidbody2D` the body is static. A kinematic `Rigidbody2D` makes the map a moving platform.
 - **Changes.** Painting at run time rebuilds the collider at the next physics step. For example, digging a hole lets bodies fall through.
@@ -46,8 +46,6 @@ Select a GameObject with a `Tilemap`. Its inspector shows the sheet as a tile pa
 ## Limitations
 
 - There are no auto-tiling rules, animated tiles, or per-tile collision shapes: a solid tile collides as a full cell.
-- Vertical runs are not merged, so a wall is one box per row. A box collider pressed against such a wall catches on the seams
-  when it moves up: a jump along the wall stops where the next row begins. Give a character a circle that is a little wider
-  than its box, as the `platformer-2d` template does; a circle slides over the seams.
+- An outline is solid from outside only. A thing put deep into the ground is pushed out by the core, not always the shortest way.
 - The palette shows at most 1024 tiles.
-- Painting is not undoable yet (undo/redo is a later Milestone 8 stage).
+- The palette paints one tile at a time; there are no stamps of several.

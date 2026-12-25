@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Box2D.NET;
 using Borealise.Engine.Mathematics;
@@ -321,15 +321,113 @@ public sealed class TilemapCollider2D : Collider2D
         return runs;
     }
 
+    /// <summary>
+    /// The edges of the solid tiles as closed loops of cell corners, the solid side on the left: counter-clockwise around
+    /// tiles, clockwise around holes, without corners in straight lines.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<(int X, int Y)>> Outlines()
+    {
+        var solid = SolidRuns().SelectMany(r => Enumerable.Range(r.X, r.Width).Select(x => (X: x, r.Y))).ToHashSet();
+        var edges = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
+        void Edge((int X, int Y) from, (int X, int Y) to)
+        {
+            if (!edges.TryGetValue(from, out var ways))
+            {
+                edges[from] = ways = [];
+            }
+
+            ways.Add(to);
+        }
+
+        foreach (var (x, y) in solid.OrderBy(c => c.Y).ThenBy(c => c.X))
+        {
+            if (!solid.Contains((x, y - 1)))
+            {
+                Edge((x, y), (x + 1, y));
+            }
+
+            if (!solid.Contains((x + 1, y)))
+            {
+                Edge((x + 1, y), (x + 1, y + 1));
+            }
+
+            if (!solid.Contains((x, y + 1)))
+            {
+                Edge((x + 1, y + 1), (x, y + 1));
+            }
+
+            if (!solid.Contains((x - 1, y)))
+            {
+                Edge((x, y + 1), (x, y));
+            }
+        }
+
+        var loops = new List<IReadOnlyList<(int X, int Y)>>();
+        while (edges.Count > 0)
+        {
+            var start = edges.Keys.First();
+            var (at, way) = (start, (X: 0, Y: 0));
+            var loop = new List<(int X, int Y)>();
+            do
+            {
+                // Where two tiles touch by a corner two edges leave it: the left turn stays with the tile the loop goes around.
+                var ways = edges[at];
+                var left = (X: at.X - way.Y, Y: at.Y + way.X);
+                var next = ways.Count > 1 && ways.Contains(left) ? left : ways[0];
+                ways.Remove(next);
+                if (ways.Count == 0)
+                {
+                    edges.Remove(at);
+                }
+
+                var turned = (X: next.X - at.X, Y: next.Y - at.Y);
+                if (turned != way)
+                {
+                    loop.Add(at);
+                }
+
+                (at, way) = (next, turned);
+            }
+            while (at != start);
+            if (loop.Count > 1 && (loop[1].X - loop[0].X, loop[1].Y - loop[0].Y) is var first && (Math.Sign(first.Item1), Math.Sign(first.Item2)) == way)
+            {
+                loop.RemoveAt(0); // it began in the middle of a straight line
+            }
+
+            loops.Add(loop);
+        }
+
+        return loops;
+    }
+
+    /// <summary>
+    /// Smooth outlines, so that nothing catches where one tile meets the next, on walls neither; inside them a core of boxes a
+    /// little smaller than the tiles, which pushes out what got in. Triggers and dynamic bodies are plain boxes: an outline has
+    /// no inside to be in and no mass.
+    /// </summary>
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
+        const float Inset = 0.2f;
+        var outlined = !IsTrigger && AttachedRigidbody is not { BodyType: RigidbodyType2D.Dynamic };
         var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
         var shapes = new List<B2ShapeId>();
         foreach (var (x, y, width) in SolidRuns())
         {
             var center = new B2Vec2(((x + (width * 0.5f)) * cell.X + Offset.X) * scale.X, ((y + 0.5f) * cell.Y + Offset.Y) * scale.Y);
-            var box = b2MakeOffsetBox(width * cell.X * scale.X * 0.5f, cell.Y * scale.Y * 0.5f, center, B2MathFunction.b2MakeRot(0f));
+            var box = b2MakeOffsetBox((width - (outlined ? 2f * Inset : 0f)) * cell.X * scale.X * 0.5f, (1f - (outlined ? 2f * Inset : 0f)) * cell.Y * scale.Y * 0.5f, center, B2MathFunction.b2MakeRot(0f));
             shapes.Add(b2CreatePolygonShape(body, in definition, in box));
+        }
+
+        foreach (var loop in outlined ? Outlines() : [])
+        {
+            var chain = B2Types.b2DefaultChainDef();
+            chain.points = [.. loop.Select(p => new B2Vec2(((p.X * cell.X) + Offset.X) * scale.X, ((p.Y * cell.Y) + Offset.Y) * scale.Y))];
+            (chain.count, chain.isLoop, chain.enableSensorEvents) = (chain.points.Length, true, true);
+            (chain.materials, chain.materialCount) = ([definition.material], 1);
+            var id = b2CreateChain(body, in chain);
+            var segments = new B2ShapeId[b2Chain_GetSegmentCount(id)];
+            b2Chain_GetSegments(id, segments, segments.Length);
+            shapes.AddRange(segments);
         }
 
         return shapes;
