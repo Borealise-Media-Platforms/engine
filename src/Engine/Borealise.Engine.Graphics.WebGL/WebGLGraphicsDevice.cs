@@ -86,6 +86,9 @@ public sealed partial class WebGLGraphicsDevice : IGraphicsDevice
         _stream.Ints(width, height);
     }
 
+    /// <summary>No: a phone's vertex shader may have room for 256 vectors, and the arrays alone need that or more.</summary>
+    public bool SupportsMatrixArrays => false;
+
     public Texture2D CreateTexture(int width, int height, ReadOnlySpan<byte> rgba, SamplerState sampler, string debugName = "Texture")
     {
         CheckPixels(width, height, rgba);

@@ -58,7 +58,7 @@ public sealed partial class WebGLGraphicsDevice
 
         if (!command.Joints.IsEmpty || !command.Instances.IsEmpty)
         {
-            throw new NotSupportedException("WebGL rendering draws 2D: skinned and instanced draws are not supported.");
+            throw new NotSupportedException("OpenGL and WebGL rendering has no skinned or instanced draws (SupportsMatrixArrays is false).");
         }
 
         if ((command.State.DepthTest || command.State.DepthWrite) && _target is { HasDepth: false })
@@ -168,6 +168,9 @@ public sealed partial class WebGLGraphicsDevice
         }
     }
 
+    /// <summary>The inverse transpose, so that uneven scale keeps normals perpendicular to their surfaces.</summary>
+    private static Matrix4x4 NormalMatrix(Matrix4x4? world) => world is { } w && Matrix4x4.TryInvert(w, out var inverse) ? inverse.Transposed : Matrix4x4.Identity;
+
     /// <summary>Every value uniform, each draw: the renderer's own, the material's, zero for the rest (as a uniform block would be).</summary>
     private void WriteUniforms(WebGLShader shader, in DrawCommand command)
     {
@@ -175,6 +178,17 @@ public sealed partial class WebGLGraphicsDevice
         var values = shader.Values;
         s.Int(values.Count);
         Span<float> matrix = stackalloc float[16];
+
+        // The engine's depth range is Vulkan's, 0 to 1. GL's is -1 to 1, and it maps that to the same values in the depth buffer.
+        var viewProjection = command.ViewProjection;
+        if (command.State.DepthTest || command.State.DepthWrite)
+        {
+            viewProjection.M20 = (2f * viewProjection.M20) - viewProjection.M30;
+            viewProjection.M21 = (2f * viewProjection.M21) - viewProjection.M31;
+            viewProjection.M22 = (2f * viewProjection.M22) - viewProjection.M32;
+            viewProjection.M23 = (2f * viewProjection.M23) - viewProjection.M33;
+        }
+
         for (var i = 0; i < values.Count; i++)
         {
             var uniform = values[i];
@@ -182,8 +196,9 @@ public sealed partial class WebGLGraphicsDevice
             s.Ints(uniform.Index, (int)kind);
             UniformValue? value = uniform.Name switch
             {
-                "uViewProjection" => UniformValue.FromMatrix(command.ViewProjection),
+                "uViewProjection" => UniformValue.FromMatrix(viewProjection),
                 "uModel" => UniformValue.FromMatrix(command.World ?? Matrix4x4.Identity),
+                "uNormalMatrix" => UniformValue.FromMatrix(NormalMatrix(command.World)),
                 _ => command.Material.TryGetUniform(uniform.Name, out var v) && v.Kind == kind ? v : null,
             };
             switch (kind)
