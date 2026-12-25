@@ -92,15 +92,15 @@ def programs(p):
     b.when("be_when", clip(b, "HeroAir"), COND=b.block("logic_negate", BOOL=ground()))
     b.when("be_touch", b.block("be_remove", O=b.other), b.change("points", 10), sound(b, "coin"), NAME="Coin")
     above = b.compare(b.block("be_x", WHAT="Y", O=b.me), "GT", b.block("math_arithmetic", OP="ADD", A=b.block("be_x", WHAT="Y", O=b.other), B=b.n(0.3)))
-    b.when("be_touch", b.block("controls_if", extra={"hasElse": True}, IF0=above, DO0=[b.block("be_remove", O=b.other), b.change("points", 50), b.block("be_speed_y", O=b.me, N=b.n(9)), sound(b, "squash")], ELSE=[b.block("be_send", MSG="ouch")]), NAME="Slime", high=320)
+    b.when("be_touch", b.block("controls_if", extra={"hasElse": True}, IF0=above, DO0=[b.block("be_remove", O=b.other), b.change("points", 50), b.block("be_speed_y", O=b.me, N=b.n(9)), sound(b, "squash")], ELSE=[b.block("be_effect", O=b.other, KIND="Outline", N=b.n(100)), b.block("be_send", MSG="ouch")]), NAME="Slime", high=320)
     b.when("be_touch", b.block("be_send", MSG="ouch"), NAME="Spikes")
     b.when("be_when", b.block("be_send", MSG="ouch"), COND=b.compare(b.block("be_x", WHAT="Y", O=b.me), "LT", b.n(-8)))
-    b.when("be_message", b.change("lives", -1), sound(b, "hurt"), b.block("be_shake", N=b.n(40)), b.block("be_flash", O=b.me), b.block("be_place", O=b.me, X=b.mine("start x"), Y=b.mine("start y")), b.block("be_speed_y", O=b.me, N=b.n(0)),
+    b.when("be_message", b.change("lives", -1), sound(b, "hurt"), b.block("be_shake", N=b.n(40)), b.block("be_effect", O=b.me, KIND="Tint", N=b.n(100)), b.block("be_effect_to", O=b.me, KIND="Tint", N=b.n(0), S=b.n(1)), b.block("be_place", O=b.me, X=b.mine("start x"), Y=b.mine("start y")), b.block("be_speed_y", O=b.me, N=b.n(0)),
            b.block("controls_if", IF0=b.compare(b.get("lives"), "LT", b.n(1)), DO0=[b.block("be_scene", A=p.ref("Scenes/Level1.brls")[6:])]), MSG="ouch")
     b.save(p)
 
     b = Blocks("Coin")
-    b.when("be_start", b.block("be_wait", N=b.block("math_random_int", FROM=b.n(0), TO=b.n(1))), b.block("be_forever", DO=[
+    b.when("be_start", b.block("be_effect", O=b.me, KIND="Shine", N=b.n(60)), b.block("be_wait", N=b.block("math_random_int", FROM=b.n(0), TO=b.n(1))), b.block("be_forever", DO=[
         b.block("be_grow", O=b.me, N=b.n(115), S=b.n(0.5)), b.block("be_wait", N=b.n(0.5)), b.block("be_grow", O=b.me, N=b.n(100), S=b.n(0.5)), b.block("be_wait", N=b.n(0.5))]))
     b.save(p)
 
@@ -114,14 +114,14 @@ def programs(p):
     say = lambda text, place, size: b.block("be_write", TEXT=text, PLACE=place, N=b.n(size))
     b.when("be_start", b.block("be_recall", VAR=("best",)), say(b.s("Arrows and Space. Get to the flag!"), "middle", 36), b.block("be_wait", N=b.n(3)), say(b.s(""), "middle", 36))
     b.when("be_frame", say(b.join("Points ", b.get("points"), "    Lives ", b.get("lives")), "top left", 28), say(b.join("Best ", b.get("best")), "top right", 28))
-    b.when("be_touch", sound(b, "win"), b.block("controls_if", IF0=b.compare(b.get("points"), "GT", b.get("best")), DO0=[b.put("best", b.get("points")), b.block("be_keep", VAR=("best",))]),
+    b.when("be_touch", sound(b, "win"), b.block("be_effect", O=b.other, KIND="Rainbow", N=b.n(100)), b.block("controls_if", IF0=b.compare(b.get("points"), "GT", b.get("best")), DO0=[b.put("best", b.get("points")), b.block("be_keep", VAR=("best",))]),
            say(b.join("You did it! ", b.get("points"), " points"), "middle", 44), b.block("be_wait", N=b.n(3)), b.block("be_scene", A=p.ref("Scenes/Level1.brls")[6:]), NAME="Player")
     b.save(p)
 
 
 def make(templates):
     p = Project(templates, "Blocks2D")
-    for name, picture in (("tiles", art.tiles()), ("hero", art.hero()), ("slime", art.slime()), ("coin", art.coin()), ("flag", art.pole("#ff5c8a")), ("hills", art.hills(3, 52, 22, "#8a5a9c"))):
+    for name, picture in (("tiles", art.tiles()), ("hero", art.hero()), ("slime", art.slime()), ("coin", art.coin()), ("flag", art.pole("#ff5c8a")), ("tree", art.tree()), ("hills", art.hills(3, 52, 22, "#8a5a9c"))):
         p.picture(f"Textures/{name}.png", picture)
     p.picture("Textures/sky.png", art.sky(), filter="linear")
     for name, texture, columns, frames, rate in (("HeroIdle", "hero", 7, [0] * 14 + [1], 6), ("HeroRun", "hero", 7, [2, 3, 4, 5], 12), ("HeroAir", "hero", 7, [6], 1), ("Slime", "slime", 2, [0, 1], 4), ("Coin", "coin", 4, [0, 1, 2, 3], 8)):
@@ -152,6 +152,7 @@ def make(templates):
     s.add("Ground", (0, 0), tilemap([(x, y, art.DIRT if ground(x, y + 1) else art.GRASS) for x, y, _ in find("#")] + [(x, y, art.PLANK) for x, y, _ in find("=")], -5), ("TilemapCollider2D", {"friction": 0.0}))
     s.add("Spikes", (0, 0), tilemap([(x, y, art.SPIKE) for x, y, _ in find("^")], -4), ("TilemapCollider2D", {"isTrigger": True, "offset": vec(0, -0.55)}))
     s.add("Plants", (0, 0), tilemap([(x, y, art.BUSH if c == "t" else art.FLOWER) for x, y, c in find("tf")], -6))
+    s.add("Tree", (7, 2.2), sprite("Textures/tree.png", (3.3, 4.4), -20, 0), ("SpriteEffect", {"effects": [{"kind": "sway"}]}))
     x, y, _ = find("P")[0]
     s.add("Player", (x + 0.5, y + 0.5), sprite("Textures/hero.png", (1.15, 1.15), 10, pivot=vec(0.5, 0.435)), animated("Animations/HeroIdle.brlsanim"),
           ("Rigidbody2D", {"bodyType": "dynamic", "gravityScale": 2.5, "fixedRotation": True}), box((0.56, 0.96)), ("=Blocks.Hero", {}))

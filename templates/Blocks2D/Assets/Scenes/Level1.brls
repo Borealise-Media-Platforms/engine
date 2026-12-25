@@ -1692,6 +1692,73 @@
    ]
   },
   {
+   "id": "cf1e7c37-ecc7-5daf-8e46-0cea68af5a9f",
+   "name": "Tree",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 7,
+     "y": 2.2,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.SpriteRenderer",
+     "id": "f846ae3c-9153-5f43-8584-0f9231c83fdd",
+     "enabled": true,
+     "data": {
+      "texture": "asset:0539003f-c228-5f78-9468-a80944044638",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1.0
+      },
+      "size": {
+       "x": 3.3,
+       "y": 4.4
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "sourceRect": {
+       "x": 0,
+       "y": 0,
+       "width": 0,
+       "height": 0
+      },
+      "sortingOrder": -20
+     }
+    },
+    {
+     "type": "Borealise.Engine.SpriteEffect",
+     "id": "afbb1409-cbb8-5fbf-a23a-e2946a1e1d4b",
+     "enabled": true,
+     "data": {
+      "effects": [
+       {
+        "kind": "sway"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
    "id": "4c7c7872-141f-582a-b806-6a4e582db206",
    "name": "Player",
    "active": true,

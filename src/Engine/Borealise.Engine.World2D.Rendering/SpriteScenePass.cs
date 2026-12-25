@@ -18,6 +18,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     private static readonly Color DefaultAmbient = new(0.15f, 0.15f, 0.2f);
     private readonly Dictionary<(int Width, int Height), RenderTarget2D> _lightBuffers = []; // one per view size (editor: scene + game view)
     private readonly List<Light2D> _lights = [];
+    private readonly SpriteEffectMaterials _spriteEffects = new();
     private Texture2D? _lightDisc;
     private Material? _additive;
     private Material? _multiply;
@@ -34,6 +35,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var batch = context.Batch;
         var visible = context.View.VisibleWorldBounds;
         int drawn = 0, culled = 0;
+        _spriteEffects.Begin(context.Scene);
         foreach (var sprite in context.Scene.World.Pool<SpriteRenderer>().Components)
         {
             if (sprite.Texture.IsNone || !sprite.IsActiveAndEnabled || context.IsHidden(sprite.GameObject))
@@ -67,7 +69,23 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             }
 
             var source = sprite.SourceRect is { Width: > 0f, Height: > 0f } rect ? rect : (Rect?)null;
-            batch.Draw(resources.GetTexture(sprite.Texture), position, size, sprite.Color, transform.Rotation2D, sprite.Pivot, source, flip, -sprite.SortingOrder, resources.GetMaterial(sprite.Material));
+            var (texture, material, pivot) = (resources.GetTexture(sprite.Texture), resources.GetMaterial(sprite.Material), sprite.Pivot);
+            if (material is null && _spriteEffects.Of(sprite.GameObject) is { } effects)
+            {
+                var frame = source ?? new Rect(0f, 0f, texture.Width, texture.Height);
+                material = _spriteEffects.Get(services.Renderer.Device, effects, texture, frame, tile: false, resources.Time);
+                if (SpriteEffectMaterials.Reach(effects) is > 0f and var reach)
+                {
+                    // Room around the picture for a rim or a glow; the picture itself stays where it is.
+                    source = new Rect(frame.X - reach, frame.Y - reach, frame.Width + (2f * reach), frame.Height + (2f * reach));
+                    var room = new Vector2(size.X * reach / frame.Width, size.Y * reach / frame.Height);
+                    var larger = size + (room * 2f);
+                    pivot = new Vector2(larger.X > 0f ? ((pivot.X * size.X) + room.X) / larger.X : 0.5f, larger.Y > 0f ? ((pivot.Y * size.Y) + room.Y) / larger.Y : 0.5f);
+                    size = larger;
+                }
+            }
+
+            batch.Draw(texture, position, size, sprite.Color, transform.Rotation2D, pivot, source, flip, -sprite.SortingOrder, material);
             drawn++;
         }
 
@@ -175,6 +193,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     public void Dispose()
     {
         DisposeBuffers();
+        _spriteEffects.Dispose();
         _postShader?.Dispose();
         _postShader = null;
         _post = null;
@@ -228,6 +247,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     {
         var texture = services.Resources.GetTexture(tilemap.Texture);
         var material = services.Resources.GetMaterial(tilemap.Material);
+        var effects = material is null ? _spriteEffects.Of(tilemap.GameObject) : null;
         var transform = tilemap.Transform;
         var scale = transform.LossyScale;
         var size = Vector2.Scale(tilemap.CellSize, Vector2.Abs((Vector2)scale));
@@ -243,7 +263,9 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, WithinTile(tilemap.SourceRect(cell.Tile)), flip, -tilemap.SortingOrder, material);
+            var tile = tilemap.SourceRect(cell.Tile);
+            var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
+            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, WithinTile(tile), flip, -tilemap.SortingOrder, look);
             drawn++;
         }
     }

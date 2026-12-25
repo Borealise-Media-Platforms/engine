@@ -95,4 +95,31 @@ public sealed class Feet : Component, IAnimationEvents
 
 In code, `SpriteAnimator.FrameEvent` says the same. No event is lost when a frame of the game takes long.
 
+## Effects
+
+`SpriteEffect` puts ready effects on the `SpriteRenderer` or `Tilemap` of its object, without a shader or a material. Up to three work
+together: a rainbow with an outline, fire with a glow.
+
+| Kind | What it does | Size (pixels of the picture) |
+|---|---|---|
+| `Outline`, `Glow`, `Shadow` | a rim, light that breathes, a shadow behind the picture | how thick, how far |
+| `Tint`, `Grey`, `Rainbow` | one colour, no colours, all of them running | width of the bands |
+| `Shine`, `Hologram`, `Glitch` | a band of light, a projection, torn rows | width of the band, the lines, the rows |
+| `Fire`, `Ice`, `Ghost` | burns, is frozen, is half gone | size of flames, cracks, wavering |
+| `Wave`, `Sway` | moves like water (over a whole tilemap too), bends in the wind | size of the waves, how far it bends |
+| `Dissolve`, `Pixels` | falls apart with a burning edge, gets coarse | size of the pieces, of the pixels |
+
+`Amount` is how much of it (0 to 1), `Speed` how fast; a `Size` of 0 and a see-through `Color` are the effect's own.
+
+```csharp
+player.Effect(SpriteEffectKind.Rainbow);                         // on
+await enemy.EffectTo(SpriteEffectKind.Dissolve, 1f, 0.8f);       // falls apart in 0.8 seconds
+enemy.Destroy();
+player.RemoveEffect();                                           // all off
+```
+
+Sprites with the same picture and the same effect are drawn together. All effects are one built-in shader, so exported games, the
+browser included, have them without compiling anything. A sprite with a material of its own keeps it and shows no effects; how to
+write a shader is in [materials](../graphics/materials-and-lighting.md).
+
 The starter games `platformer-2d`, `arena-2d` and `rpg-2d` use the camera, the layers and the platforms from here.

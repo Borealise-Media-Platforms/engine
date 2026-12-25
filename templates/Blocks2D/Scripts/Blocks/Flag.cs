@@ -55,6 +55,7 @@ public sealed class Flag : BlockObject
     {
         var run = Run;
         Sound("a9493adf-008a-546b-9168-3f76f5dd5457", 70f);
+        Effect(other, "Rainbow", 100f, 0f);
         if ((Get("points") > Get("best")))
         {
             Set("best", Get("points"));

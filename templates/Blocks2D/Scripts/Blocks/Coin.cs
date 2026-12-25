@@ -20,6 +20,7 @@ public sealed class Coin : BlockObject
     private async void When1()
     {
         var run = Run;
+        Effect(GameObject, "Shine", 60f, 0f);
         await Wait(Any(0f, 1f));
         if (run != Run)
         {

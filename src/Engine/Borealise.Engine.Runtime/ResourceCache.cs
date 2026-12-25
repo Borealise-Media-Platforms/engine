@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -322,9 +322,13 @@ public sealed partial class ResourceCache : IDisposable
         return texture;
     }
 
+    /// <summary>What <see cref="SetTime"/> said last, for materials that are not assets.</summary>
+    public float Time { get; private set; }
+
     /// <summary>Sets <c>uTime</c> (seconds) on every loaded material whose shader uses it.</summary>
     public void SetTime(float seconds)
     {
+        Time = seconds;
         foreach (var loaded in _materials.Values)
         {
             if (loaded is not null && loaded.Material.Shader.HasUniform("uTime"))

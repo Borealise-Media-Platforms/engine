@@ -52,9 +52,9 @@ public sealed class Hero : BlockObject
             When47();
         }
 
-        if (Became(77, (Y(GameObject) < -8f)))
+        if (Became(79, (Y(GameObject) < -8f)))
         {
-            When75();
+            When77();
         }
 
     }
@@ -73,7 +73,7 @@ public sealed class Hero : BlockObject
 
         if (Called(other, "Spikes"))
         {
-            When72(other);
+            When74(other);
         }
 
     }
@@ -82,7 +82,7 @@ public sealed class Hero : BlockObject
     {
         if (message == "ouch")
         {
-            When80(sender);
+            When82(sender);
         }
 
     }
@@ -153,27 +153,29 @@ public sealed class Hero : BlockObject
         }
         else
         {
+            Effect(other, "Outline", 100f, 0f);
             Send("ouch");
         }
 
     }
 
-    private void When72(GameObject? other)
+    private void When74(GameObject? other)
     {
         Send("ouch");
     }
 
-    private void When75()
+    private void When77()
     {
         Send("ouch");
     }
 
-    private void When80(GameObject? other)
+    private void When82(GameObject? other)
     {
         Set("lives", Get("lives") + -1f);
         Sound("219e7e61-0e1b-5af8-91f7-020e1873968d", 70f);
         CameraFollow2D.Shake(40f / 100f);
-        GameObject?.GetComponent<SpriteRenderer>()?.Flash(new Color(1f, 0.4f, 0.4f));
+        Effect(GameObject, "Tint", 100f, 0f);
+        Effect(GameObject, "Tint", 0f, 1f);
         Place(GameObject, MyStartX, MyStartY);
         Speed(GameObject, null, 0f);
         if ((Get("lives") < 1f))
