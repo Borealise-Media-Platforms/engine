@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-25.
+
 using System.Buffers;
 using System.Globalization;
 using System.Text;
@@ -95,10 +99,9 @@ public static class Language
 
             foreach (var row in rows.Skip(1))
             {
-                for (var i = 0; i < Math.Min(row.Count, rows[0].Count); i++)
+                for (var i = 1; i < Math.Min(row.Count, rows[0].Count); i++) // the first column is the text itself
                 {
-                    // the first column is the text itself, except for the row that names the language
-                    if (row[0].Length > 0 && row[i].Length > 0 && (i > 0 || row[0] == "language name"))
+                    if (row[0].Length > 0 && row[i].Length > 0)
                     {
                         Tables[rows[0][i]][row[0]] = row[i];
                     }

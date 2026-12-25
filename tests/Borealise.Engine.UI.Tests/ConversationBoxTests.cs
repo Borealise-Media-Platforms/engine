@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-25.
+
 using Borealise.Engine.Core.Timing;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;

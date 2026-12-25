@@ -346,6 +346,7 @@ public sealed class StarterGameTests
         game.Frames(5);
         Assert.Equal("Title", game.State);
         Assert.Equal(["en", "pl"], Language.All);
+        Assert.Equal(("English", "Polski"), (Language.NameOf("en"), Language.NameOf("pl")));
         Language.Current = "en";
         Tap(game, Key.Enter);
         game.Frames(60);

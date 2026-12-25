@@ -119,6 +119,6 @@ Language.Current = "pl";        // kept for the next time. Without it: the langu
 foreach (var name in Language.All) { ... Language.NameOf(name) ... }   // for a menu: "English", "Polski"
 ```
 
-A text without a translation is shown as it is written. The table ships with every build. A game may have several, in folders of their
-own; a second one that says something else for the same text is named in the Console. Each text field can opt out with
+A text without a translation is shown as it is written. The table ships with every build. A game may have several, in
+folders of their own; where two translate the same text, the later one by path counts. Each text element can opt out with
 `Translated = false`: a player's name, for example.
