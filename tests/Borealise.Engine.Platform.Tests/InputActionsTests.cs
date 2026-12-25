@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.InputActions;
 
@@ -39,7 +39,7 @@ public sealed class InputActionsTests : IDisposable
     [Fact]
     public void Discovery_FindsSourcesByPriority_AndReportsTheBrokenOnes()
     {
-        Assert.Equal(["keyboard", "mouse", "pad"], _input.Processors.Select(p => p.Id));
+        Assert.Equal(["keyboard", "mouse", "gamepad", "pad"], _input.Processors.Select(p => p.Id));
         var problems = string.Join("\n", _input.Problems.Select(p => $"{p.Source}: {p.Message}"));
         Assert.Contains("NotAProcessor: Not a concrete InputProcessor", problems, StringComparison.Ordinal);
         Assert.Contains("AbstractSource: Not a concrete InputProcessor", problems, StringComparison.Ordinal);

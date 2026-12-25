@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Reflection;
 using Microsoft.Extensions.Logging;
@@ -101,11 +101,11 @@ internal static class GameStartup
         using (content)
         {
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.ScriptingBackend, package.Target);
-            if (createWindow is null && UseOpenGL(logger))
+            if (createWindow is null && UseOpenGL(package, logger))
             {
                 createWindow = options => new GameWindow(options with { OpenGL = true });
             }
-            else if (createWindow is not null && openGL is not null && !UseOpenGL(logger))
+            else if (createWindow is not null && openGL is not null && !UseOpenGL(package, logger))
             {
                 openGL = null; // the host's window draws with Vulkan
             }
@@ -140,9 +140,10 @@ internal static class GameStartup
     /// <summary>
     /// A desktop renders with Vulkan on a real GPU; without one (old GPUs, Vulkan below 1.3, only a CPU implementation)
     /// it falls back to OpenGL 3.3 rather than draw on the processor; a phone to OpenGL ES 3.0 rather than not start.
+    /// A 3D game stays with Vulkan, on the processor if need be: OpenGL draws 2D only.
     /// BRLS_GRAPHICS=opengl or vulkan overrides the choice.
     /// </summary>
-    private static bool UseOpenGL(ILogger logger)
+    private static bool UseOpenGL(GamePackage package, ILogger logger)
     {
         var forced = Environment.GetEnvironmentVariable("BRLS_GRAPHICS")?.ToUpperInvariant();
         if (forced is "OPENGL" or "VULKAN")
@@ -151,7 +152,7 @@ internal static class GameStartup
             return forced == "OPENGL";
         }
 
-        if (VulkanSupport.HardwareGpu(logger) is not null)
+        if (package.Modules?.Contains("world.3d") == true || VulkanSupport.HardwareGpu(logger) is not null)
         {
             return false;
         }

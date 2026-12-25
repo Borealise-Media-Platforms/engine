@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "guid": "812916f9-585a-5191-b8fa-c296007a2bde",
+  "settings": {
+    "filter": "point",
+    "wrap": "clamp",
+    "generateMipmaps": false,
+    "pixelsPerUnit": 16.0,
+    "svgScale": 1.0
+  }
+}

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -21,6 +21,53 @@ public class InputStateTests
         input.BeginFrame();
         Assert.False(input.TextEntry);
         Assert.Equal(("", false), (input.TextEntryName, input.TextEntryPassword));
+    }
+
+    private static GamepadReading Pad(float x = 0f, float y = 0f, params GamepadButton[] held) =>
+        new(new Vector2(x, y), Vector2.Zero, 0f, 0f, held.Aggregate(0u, (bits, b) => bits | GamepadReading.Bit(b)));
+
+    [Fact]
+    public void AGamepad_DrivesTheAxes_PastItsDeadZone()
+    {
+        var input = new InputState();
+        input.SetGamepad(Pad(0.15f, 0.1f)); // a stick at rest is never quite in the middle
+        Assert.Equal((0f, 0f), (input.GetAxis("Horizontal"), input.GetAxis("Vertical")));
+
+        input.SetGamepad(Pad(0.6f));
+        Assert.Equal(0.5f, input.GetAxis("Horizontal"), 0.001f);
+        input.SetKey(Key.D, true);
+        Assert.Equal(1f, input.GetAxis("Horizontal")); // both at once are no faster
+
+        input.SetKey(Key.D, false);
+        input.SetGamepad(Pad(0f, 0f, GamepadButton.DpadLeft, GamepadButton.DpadUp));
+        Assert.Equal((-1f, 1f), (input.GetAxis("Horizontal"), input.GetAxis("Vertical")));
+    }
+
+    [Fact]
+    public void GamepadButtons_AreEdgesForOneFrame_AndLetGoWithTheGamepad()
+    {
+        var input = new InputState();
+        input.BeginFrame();
+        input.SetGamepad(Pad(0f, 0f, GamepadButton.A));
+        Assert.True(input.WasGamepadButtonPressed(GamepadButton.A));
+        input.Capture(keyboard: true, mouse: false); // the debug UI has the game's input
+        Assert.False(input.IsGamepadButtonDown(GamepadButton.A));
+        input.ReleaseCapture();
+
+        input.BeginFrame();
+        input.SetGamepad(null);
+        Assert.False(input.GamepadConnected);
+        Assert.True(input.WasGamepadButtonReleased(GamepadButton.A));
+    }
+
+    [Fact]
+    public void GlfwsGamepad_IsReadTheEnginesWay()
+    {
+        var buttons = new byte[15];
+        (buttons[7], buttons[8], buttons[14]) = (1, 1, 1); // Start, the guide button (the system's), D-pad left
+        var pad = GlfwGamepad.Convert(buttons, [0.5f, -1f, 0f, 1f, -1f, 1f]);
+        Assert.Equal(GamepadReading.Bit(GamepadButton.Start) | GamepadReading.Bit(GamepadButton.DpadLeft), pad.Buttons);
+        Assert.Equal((new Vector2(0.5f, 1f), new Vector2(0f, -1f), 0f, 1f), (pad.LeftStick, pad.RightStick, pad.LeftTrigger, pad.RightTrigger));
     }
 
     [Fact]

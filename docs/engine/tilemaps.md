@@ -46,6 +46,8 @@ Select a GameObject with a `Tilemap`. Its inspector shows the sheet as a tile pa
 ## Limitations
 
 - There are no auto-tiling rules, animated tiles, or per-tile collision shapes: a solid tile collides as a full cell.
-- Vertical runs are not merged, so a wall is one box per row. That is harmless for collisions, only a few more shapes.
+- Vertical runs are not merged, so a wall is one box per row. A box collider pressed against such a wall catches on the seams
+  when it moves up: a jump along the wall stops where the next row begins. Give a character a circle that is a little wider
+  than its box, as the `platformer-2d` template does; a circle slides over the seams.
 - The palette shows at most 1024 tiles.
 - Painting is not undoable yet (undo/redo is a later Milestone 8 stage).

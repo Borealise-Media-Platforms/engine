@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Platform.Web;
@@ -20,6 +20,28 @@ public class WebEventsTests
         Assert.Equal("Backquote", WebEvents.KeyCodes[(int)Key.GraveAccent]);
         Assert.Equal("F12", WebEvents.KeyCodes[(int)Key.F12]);
         Assert.Equal(WebEvents.KeyCodes.Length - 1, WebEvents.KeyCodes.Skip(1).Distinct().Count());
+    }
+
+    [Fact]
+    public void Apply_ReadsTheGamepad_AndForgetsItWhenItIsGone()
+    {
+        var input = new InputState();
+        input.BeginFrame();
+        WebEvents.Apply([4, 1, 1, 1, 1, 0, WebEvents.PadButtons, 1 << (int)GamepadButton.Start, 1, WebEvents.PadLeft, 32767, 0, WebEvents.PadRight, 0, -32767, WebEvents.PadTriggers, 0, 32767], input);
+        Assert.True(input.GamepadConnected);
+        Assert.True(input.WasGamepadButtonPressed(GamepadButton.Start));
+        Assert.Equal((1f, -1f, 1f), (input.LeftStick.X, input.RightStick.Y, input.RightTrigger));
+
+        input.BeginFrame();
+        WebEvents.Apply([0, 1, 1, 1, 1, 0], input); // nothing new: it is held as it was
+        Assert.True(input.IsGamepadButtonDown(GamepadButton.Start));
+        Assert.False(input.WasGamepadButtonPressed(GamepadButton.Start));
+
+        input.BeginFrame();
+        WebEvents.Apply([1, 1, 1, 1, 1, 0, WebEvents.PadButtons, 0, 0], input);
+        Assert.False(input.GamepadConnected);
+        Assert.True(input.WasGamepadButtonReleased(GamepadButton.Start));
+        Assert.Equal(Vector2.Zero, input.LeftStick);
     }
 
     [Fact]

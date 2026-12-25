@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -88,6 +88,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private readonly IWindow _window;
     private readonly GameWindowOptions _options;
     private SilkInputBridge? _input;
+    private GlfwGamepad? _gamepad;
     private bool _running;
     private bool _closeFromCode;
     private bool _focused = true;
@@ -213,6 +214,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         _window.Initialize();
         ApplyInitialState();
         _input = new SilkInputBridge(_window.CreateInput(), Input);
+        _gamepad = new GlfwGamepad(GlfwProvider.GLFW.Value);
         _window.FocusChanged += focused =>
         {
             _focused = focused;
@@ -257,6 +259,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 var began = stopwatch.Elapsed.TotalSeconds;
                 Input.BeginFrame();
                 _window.DoEvents();
+                Input.SetGamepad(_gamepad?.Read());
                 WindowsMoveLoop.ThrowIfFailed();
                 ReadDisplayRate();
                 if (_terminated)

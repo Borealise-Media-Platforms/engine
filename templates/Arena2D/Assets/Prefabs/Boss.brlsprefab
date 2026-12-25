@@ -1,0 +1,105 @@
+{
+ "schemaVersion": 3,
+ "name": "Boss",
+ "gameObjects": [
+  {
+   "id": "969d5638-3e4f-5410-8498-d6e0f8508fd9",
+   "name": "Boss",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.SpriteRenderer",
+     "id": "0ab125ee-aff0-5c2a-bb15-e27a7b7efdde",
+     "enabled": true,
+     "data": {
+      "texture": "asset:ff18cf7b-9858-5074-a571-1a86d9262939",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1.0
+      },
+      "size": {
+       "x": 4.2,
+       "y": 4.2
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "sortingOrder": 6
+     }
+    },
+    {
+     "type": "Borealise.Engine.Rigidbody2D",
+     "id": "8232c49c-a7e2-5053-9349-513dd9be1727",
+     "enabled": true,
+     "data": {
+      "bodyType": "dynamic",
+      "gravityScale": 0.0,
+      "fixedRotation": true
+     }
+    },
+    {
+     "type": "Borealise.Engine.CircleCollider2D",
+     "id": "77194e4d-ca07-5831-8ec9-44b729254807",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "radius": 1.5,
+      "friction": 0.0
+     }
+    },
+    {
+     "type": "Borealise.Engine.Light2D",
+     "id": "3585d9c2-da83-59b9-85a7-0bb2d54dcbc0",
+     "enabled": true,
+     "data": {
+      "color": {
+       "r": 1,
+       "g": 0.25,
+       "b": 0.65,
+       "a": 1.0
+      },
+      "intensity": 1.0,
+      "radius": 6
+     }
+    },
+    {
+     "type": "{{Identifier}}.Boss",
+     "id": "90c8ef73-ee30-5d3a-8ec9-85d3a42fd6c5",
+     "enabled": true,
+     "data": {
+      "health": 60,
+      "points": 500,
+      "speed": 1.6,
+      "reach": 2.0,
+      "popSound": "asset:35a199ad-987f-5997-971a-ef5f7d759943",
+      "shotsInARing": 14,
+      "ringEvery": 1.8,
+      "shot": "asset:cb1d3783-3e1e-51b1-bd8a-4693368aa6c4"
+     }
+    }
+   ]
+  }
+ ]
+}

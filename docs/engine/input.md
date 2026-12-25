@@ -78,14 +78,27 @@ action until its controls are let go, for example when the window loses focus.
 
 ### Sources and discovery
 
-The engine ships two sources:
+The engine ships three sources:
 
 - `keyboard` (priority 100, required). Its controls are `Key` names.
 - `mouse` (priority 90). Its controls are `Left`, `Right`, `Middle`, `DeltaX`, `DeltaY`, `ScrollX` and `ScrollY`.
+- `gamepad` (priority 80). Its controls are `GamepadButton` names, `LeftX`, `LeftY`, `RightX`, `RightY`, `LeftTrigger` and
+  `RightTrigger`.
 
 While something listens, `KeyboardInputProcessor.KeyPressed` reports every key pressed that gameplay may see. A rebinding screen uses it to wait for the next key without polling the device.
 
-The engine has no gamepad or touch API yet. A source for one would be a new processor.
+The engine has no touch API yet. A source for one would be a new processor.
+
+### Gamepad
+
+`Input.GetAxis("Horizontal")` and `"Vertical"` include the left stick and the D-pad, so a game that moves by them works with a
+gamepad as it is. The rest is on the facade: `Input.GetGamepadButtonDown(GamepadButton.A)`, `Input.RightStick`,
+`Input.RightTrigger`, `Input.GamepadConnected`.
+
+- **One gamepad:** the first connected one with a known layout (GLFW's database on Windows and Linux, the browser's
+  "standard" mapping on the web). Buttons are named by place, as on an Xbox one; sticks have +Y up and a dead zone of 0.2.
+- **Browsers** show a gamepad to the page only after one of its buttons was pressed.
+- **Not yet:** Android, several gamepads, rumble, and Play Mode in the editor (its window has no GLFW behind it).
 
 To add a source, write a class that derives from `InputProcessor` and add the attribute. Nothing else needs editing.
 At start, the host calls `SceneInputActions.Create`, which does the following once per run (or once per Play Mode

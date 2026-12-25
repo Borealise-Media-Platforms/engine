@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-22.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine;
 
 /// <summary>
-/// Per-frame keyboard and mouse state fed by the platform backend. "Pressed" and "Released" are edges
+/// Per-frame keyboard, mouse and gamepad state fed by the platform backend. "Pressed" and "Released" are edges
 /// for the current frame; a press and release inside one frame reports both edges.
 /// </summary>
-public sealed class InputState
+public sealed partial class InputState
 {
     private static readonly int KeyCount = Enum.GetValues<Key>().Length;
     private static readonly int ButtonCount = Enum.GetValues<MouseButton>().Length;
@@ -160,7 +160,7 @@ public sealed class InputState
 
     private bool Visible(Key key) => !KeyboardHidden && !_keySuppressed[(int)key] && !_keyTakenByUI[(int)key];
 
-    /// <summary>Digital axis value in [-1, 1]. Built-in axes: "Horizontal" (A/D, arrows) and "Vertical" (S/W, arrows).</summary>
+    /// <summary>Axis value in [-1, 1]. Built-in axes: "Horizontal" (A/D, arrows) and "Vertical" (S/W, arrows), both also the gamepad's left stick and D-pad.</summary>
     /// <exception cref="KeyNotFoundException">No axis with this name is defined.</exception>
     public float GetAxis(string name)
     {
@@ -180,7 +180,7 @@ public sealed class InputState
             value += 1f;
         }
 
-        return value;
+        return Math.Clamp(value + PadAxis(name), -1f, 1f);
     }
 
     public void DefineAxis(string name, InputAxis axis)
@@ -197,6 +197,7 @@ public sealed class InputState
         Array.Clear(_keyReleased);
         Array.Clear(_buttonPressed);
         Array.Clear(_buttonReleased);
+        BeginGamepadFrame();
         _scroll = Vector2.Zero;
         _text.Clear();
         (_uiKeyboard, _uiMouse) = (false, false);
@@ -242,6 +243,8 @@ public sealed class InputState
         {
             Set(_buttonDown, _buttonPressed, _buttonReleased, i, false);
         }
+
+        SetGamepad(GamepadConnected ? default(GamepadReading) : null);
     }
 
     private static void Set(bool[] down, bool[] pressed, bool[] released, int index, bool isDown)

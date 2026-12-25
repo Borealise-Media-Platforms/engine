@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 3,
+ "name": "Heart",
+ "gameObjects": [
+  {
+   "id": "b79859f2-f442-5dac-82ae-b239b4028f93",
+   "name": "Heart",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.SpriteRenderer",
+     "id": "6229a1ef-5566-53ff-9cfa-c5bc483a0f1e",
+     "enabled": true,
+     "data": {
+      "texture": "asset:a58b8b3e-a485-538e-93ca-dabaa11786c4",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1.0
+      },
+      "size": {
+       "x": 0.9,
+       "y": 0.9
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "sortingOrder": 4
+     }
+    },
+    {
+     "type": "Borealise.Engine.CircleCollider2D",
+     "id": "0cc33478-1c41-59c6-8327-5a73d155752b",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.5,
+      "friction": 0.0
+     }
+    },
+    {
+     "type": "Borealise.Engine.Light2D",
+     "id": "7a68919b-dc75-54d7-939d-7ed058ea0e99",
+     "enabled": true,
+     "data": {
+      "color": {
+       "r": 1,
+       "g": 0.3,
+       "b": 0.45,
+       "a": 1.0
+      },
+      "intensity": 1.0,
+      "radius": 2.5
+     }
+    },
+    {
+     "type": "{{Identifier}}.HeartPickup",
+     "id": "6ef09793-c521-58fc-98a4-9ec1e5885bba",
+     "enabled": true,
+     "data": {
+      "sound": "asset:3ad51d78-7f86-5c65-954f-f906b9865632"
+     }
+    }
+   ]
+  }
+ ]
+}
