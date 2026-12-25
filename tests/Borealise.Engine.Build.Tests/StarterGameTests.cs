@@ -84,7 +84,7 @@ public sealed class StarterGameTests
         for (var frame = 0; frame < 60 * 20 && !game.All("Racer").Any(); frame++) // until it knows that no server answers
         {
             game.Frames(1);
-            await Task.Delay(5, TestContext.Current.CancellationToken);
+            Thread.Sleep(5); // no await here: the UI belongs to one thread
         }
 
         var racer = game.One("Racer");
