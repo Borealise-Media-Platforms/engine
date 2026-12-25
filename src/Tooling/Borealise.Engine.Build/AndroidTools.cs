@@ -26,8 +26,8 @@ public static class AndroidTools
     /// <summary>The Android SDK builds use: ANDROID_HOME, else a folder of this user's.</summary>
     public static string Sdk => Environment.GetEnvironmentVariable("ANDROID_HOME") is { Length: > 0 } home ? home : Path.Combine(Folder, "Sdk");
 
-    /// <summary>The JDK builds use: JAVA_HOME, else a folder of this user's.</summary>
-    public static string Jdk => Environment.GetEnvironmentVariable("JAVA_HOME") is { Length: > 0 } home ? home : Path.Combine(Folder, "jdk");
+    /// <summary>The JDK builds use: JAVA_HOME when Android's tools take its version, else a folder of this user's.</summary>
+    public static string Jdk => Environment.GetEnvironmentVariable("JAVA_HOME") is { Length: > 0 } home && HasJdk(home) ? home : Path.Combine(Folder, "jdk");
 
     /// <summary>What is missing, in words; empty when a build can start. .NET not answering counts as nothing missing: the build then says what is wrong.</summary>
     public static async Task<IReadOnlyList<string>> MissingAsync(string directory, CancellationToken cancellationToken)
@@ -62,7 +62,16 @@ public static class AndroidTools
     /// <summary>An SDK with something to build against and the tools to pack with.</summary>
     public static bool HasSdk(string folder) => HasAny(Path.Combine(folder, "platforms")) && HasAny(Path.Combine(folder, "build-tools"));
 
-    public static bool HasJdk(string folder) => File.Exists(Path.Combine(folder, "bin", OperatingSystem.IsWindows() ? "javac.exe" : "javac"));
+    /// <summary>A JDK of a version .NET's Android tools build with: 17 to 21. They refuse a newer one.</summary>
+    public static bool HasJdk(string folder) => File.Exists(Path.Combine(folder, "bin", OperatingSystem.IsWindows() ? "javac.exe" : "javac")) && JdkVersion(folder) is >= 17 and <= 21;
+
+    /// <summary>The first number of JAVA_VERSION="21.0.5" in the JDK's own file; 0 when it does not say.</summary>
+    private static int JdkVersion(string folder)
+    {
+        var file = Path.Combine(folder, "release");
+        var line = File.Exists(file) ? File.ReadLines(file).FirstOrDefault(l => l.StartsWith("JAVA_VERSION=", StringComparison.Ordinal)) : null;
+        return line is not null && int.TryParse(line["JAVA_VERSION=".Length..].Trim('"').Split('.')[0], out var version) ? version : 0;
+    }
 
     /// <summary>
     /// Installs what is missing. The caller has the user's yes to Google's <see cref="Licenses"/>. Null when done, else what went wrong.

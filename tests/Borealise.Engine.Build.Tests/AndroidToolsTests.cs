@@ -29,4 +29,19 @@ public sealed class AndroidToolsTests : IDisposable
         Assert.True(AndroidTools.HasSdk(_folder));
         Assert.False(AndroidTools.HasJdk(_folder));
     }
+
+    [Theory]
+    [InlineData("JAVA_VERSION=\"21.0.5\"", true)]
+    [InlineData("IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"17\"", true)]
+    [InlineData("JAVA_VERSION=\"25.0.1\"", false)] // the build would stop at XA0030
+    [InlineData("JAVA_VERSION=\"1.8.0_402\"", false)]
+    [InlineData("", false)]
+    public void OnlyAJdkThatAndroidBuildsTake_Counts(string release, bool good)
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "bin"));
+        File.WriteAllText(Path.Combine(_folder, "bin", OperatingSystem.IsWindows() ? "javac.exe" : "javac"), "");
+        Assert.False(AndroidTools.HasJdk(_folder));
+        File.WriteAllText(Path.Combine(_folder, "release"), release);
+        Assert.Equal(good, AndroidTools.HasJdk(_folder));
+    }
 }
