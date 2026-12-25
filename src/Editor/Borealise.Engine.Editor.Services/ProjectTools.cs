@@ -60,6 +60,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     private Task<BundleResult>? _bundle;
     private bool _runWhenDone;
     private WebPublisher? _web;
+    private AndroidPublisher? _android;
 
     /// <summary>Profile used by <see cref="StartBuild"/>; defaults to "release" (or the first profile).</summary>
     public string Profile { get; set; } = project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == "release")?.Name ?? project.EffectiveBuildProfiles[0].Name;
@@ -80,7 +81,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     public string EffectiveScriptingBackend =>
         ScriptingBackend ?? project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == Profile)?.ScriptingBackend ?? "jit";
 
-    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null || _web is { IsWorking: true };
+    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null || _web is { IsWorking: true } || _android is { IsWorking: true };
 
     /// <summary>Publish for the Browser: the build, the ZIP and the tools they need.</summary>
     public WebPublisher Web => _web ??= new WebPublisher(project, Report, zip => LogWebReady(_logger, zip), () => WebPublishWork.For(project, _web!.SiteDirectory, _logger));
@@ -92,11 +93,21 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         Web.Start();
     }
 
+    /// <summary>Publish for Android: the build, the APK and the tools they need.</summary>
+    public AndroidPublisher Android => _android ??= new AndroidPublisher(project, Report, apk => LogAndroidReady(_logger, apk), () => AndroidPublishWork.For(project, _logger));
+
+    /// <exception cref="InvalidOperationException">A build or validation is already running.</exception>
+    public void StartAndroidPublish()
+    {
+        EnsureIdle();
+        Android.Start();
+    }
+
     /// <summary>"Building (12 s)", "Validating (2 s)", or null when idle.</summary>
     public string? Status => _build is not null ? $"Building ({_clock.Elapsed.TotalSeconds:0} s)"
         : _validation is not null ? $"Validating ({_clock.Elapsed.TotalSeconds:0} s)"
         : _bundle is not null ? $"Packaging bundle ({_clock.Elapsed.TotalSeconds:0} s)"
-        : _web?.Status;
+        : _web?.Status ?? _android?.Status;
 
     /// <summary>The last content bundle built (<see cref="StartBundle"/>).</summary>
     public BundleResult? LastBundle { get; private set; }
@@ -228,7 +239,11 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         return true;
     }
 
-    public void Dispose() => _web?.Dispose();
+    public void Dispose()
+    {
+        _web?.Dispose();
+        _android?.Dispose();
+    }
 
     private void Run(string executable)
     {
@@ -261,6 +276,9 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
     [LoggerMessage(EventId = 5408, Level = LogLevel.Information, Message = "Ready for the browser: {Zip}")]
     private static partial void LogWebReady(ILogger logger, string zip);
+
+    [LoggerMessage(EventId = 5409, Level = LogLevel.Information, Message = "Ready for Android: {Apk}")]
+    private static partial void LogAndroidReady(ILogger logger, string apk);
 
     [LoggerMessage(EventId = 5400, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, string diagnostic);
