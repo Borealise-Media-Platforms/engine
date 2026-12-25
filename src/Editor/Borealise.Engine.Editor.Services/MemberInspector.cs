@@ -26,7 +26,7 @@ public enum MemberKind
     ComponentReference,
     Rect,
 
-    /// <summary>An array or a <see cref="List{T}"/> of values the inspector can edit (<see cref="InspectableMember.Element"/>).</summary>
+    /// <summary>An array, a <see cref="List{T}"/> or an <see cref="IReadOnlyList{T}"/> of values the inspector can edit (<see cref="InspectableMember.Element"/>).</summary>
     List,
 }
 
@@ -43,7 +43,7 @@ public sealed class InspectableMember
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
         Kind = Classify(Type, AssetExtensions is not null);
-        var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && Type.GetGenericTypeDefinition() == typeof(List<>) ? Type.GetGenericArguments()[0] : null;
+        var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
         if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
         {
             (Kind, Element) = (MemberKind.List, new InspectableMember(member, element, AssetType));
@@ -66,7 +66,7 @@ public sealed class InspectableMember
             array.SetValue(values[i], i);
         }
 
-        return Type.IsArray ? array : (System.Collections.IList)Activator.CreateInstance(Type, array)!;
+        return Type.IsInstanceOfType(array) ? array : (System.Collections.IList)Activator.CreateInstance(Type, array)!;
     }
 
     /// <summary>What a new entry of a list starts as.</summary>

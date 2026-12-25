@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -333,5 +333,113 @@ public class TilemapColliderTests
         }
 
         Assert.True(box.Transform.Position.Y < -0.5f, $"the box fell through the hole, y = {box.Transform.Position.Y}");
+    }
+
+    private static (Scene Scene, Tilemap Map) Level(IEnumerable<(int X, int Y)> tiles)
+    {
+        var scene = new Scene { RethrowScriptExceptions = true };
+        var map = scene.CreateGameObject("Level").AddComponent<Tilemap>();
+        foreach (var (x, y) in tiles)
+        {
+            map.SetTile(x, y, 0);
+        }
+
+        map.GameObject.AddComponent<TilemapCollider2D>().Friction = 0f;
+        return (scene, map);
+    }
+
+    private static Rigidbody2D Box(Scene scene, float x, float y)
+    {
+        var box = scene.CreateGameObject("Box");
+        box.Transform.Position = new Vector2(x, y);
+        box.AddComponent<BoxCollider2D>().Friction = 0f;
+        var body = box.AddComponent<Rigidbody2D>();
+        body.FixedRotation = true;
+        return body;
+    }
+
+    [Fact]
+    public void Outlines_GoAroundTilesAndHoles_AndKeepCornersApart()
+    {
+        var ring = from x in Enumerable.Range(0, 3) from y in Enumerable.Range(0, 3) where (x, y) != (1, 1) select (x, y);
+        var loops = Level(ring).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines();
+        Assert.Equal(2, loops.Count);
+        Assert.All(loops, l => Assert.Equal(4, l.Count));
+        Assert.Contains(loops, l => l.Contains((0, 0)) && l.Contains((3, 3)));
+        Assert.Contains(loops, l => l.Contains((1, 1)) && l.Contains((2, 2)));
+        Assert.Equal(2, Level([(0, 0), (1, 1)]).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines().Count);
+        Assert.Equal(6, Assert.Single(Level([(0, 0), (1, 0), (0, 1)]).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines()).Count);
+    }
+
+    [Fact]
+    public void ABoxPressedAgainstAWall_JumpsAllTheWayUp_AndRunsOverFloorsWithoutASnag()
+    {
+        var wall = Enumerable.Range(0, 12).Select(y => (3, y)).Concat(Enumerable.Range(-20, 40).Select(x => (x, -1)));
+        var (scene, _) = Level(wall);
+        var body = Box(scene, 2.45f, 0.5f);
+        scene.Start();
+        body.Velocity = new Vector2(5f, 13f);
+        var top = 0f;
+        for (var i = 0; i < 90; i++)
+        {
+            body.Velocity = new Vector2(5f, body.Velocity.Y); // held against it the whole way
+            scene.FixedUpdate(1f / 60f);
+            top = Math.Max(top, body.Transform.Position.Y);
+        }
+
+        Assert.InRange(top, 8.7f, 9.3f); // 13 * 13 / (2 * 9.81) above the start
+
+        for (var i = 0; i < 180; i++)
+        {
+            body.Velocity = new Vector2(-6f, body.Velocity.Y);
+            scene.FixedUpdate(1f / 60f);
+            Assert.True(body.Transform.Position.Y > 0.45f && (i < 110 || body.Transform.Position.Y < 0.55f), $"step {i}: {body.Transform.Position}");
+            if (body.Transform.Position.X < -19f)
+            {
+                break;
+            }
+        }
+    }
+
+    [Fact]
+    public void WhatIsInsideTheGround_IsPushedOut_AndRaysHitItsTop()
+    {
+        var (scene, _) = Level(from x in Enumerable.Range(-5, 10) from y in Enumerable.Range(-6, 6) select (x, y));
+        var body = Box(scene, 0.3f, -0.4f);
+        scene.Start();
+        for (var i = 0; i < 240; i++)
+        {
+            scene.FixedUpdate(1f / 60f);
+        }
+
+        Assert.True(body.Transform.Position.Y > -0.7f, $"at {body.Transform.Position}");
+        var hit = PhysicsWorld2D.For(scene).Raycast(new Vector2(-3.5f, 2f), Vector2.Down, 5f);
+        Assert.Equal(0f, hit!.Point.Y, 2);
+    }
+
+    private sealed class Feet : Component, ICollisionHandler2D
+    {
+        public int Entered, Left;
+
+        public void OnCollisionEnter2D(Collision2D collision) => Entered++;
+
+        public void OnCollisionExit2D(Collision2D collision) => Left++;
+    }
+
+    [Fact]
+    public void WalkingOverTiles_IsOneCollision()
+    {
+        // Two steps: the box leaves one edge of the ground for the next and never the ground itself.
+        var (scene, _) = Level(Enumerable.Range(0, 20).Select(x => (x, -1)).Concat(Enumerable.Range(0, 3).Select(y => (6, y))));
+        var body = Box(scene, 1f, 0.5f);
+        var feet = body.GameObject.AddComponent<Feet>();
+        scene.Start();
+        for (var i = 0; i < 200; i++)
+        {
+            body.Velocity = new Vector2(i < 100 ? 4f : -2f, body.Velocity.Y);
+            scene.FixedUpdate(1f / 60f);
+        }
+
+        Assert.Equal((1, 0), (feet.Entered, feet.Left));
     }
 }

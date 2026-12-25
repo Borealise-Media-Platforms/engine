@@ -198,6 +198,7 @@ public sealed partial class InputState
         Array.Clear(_buttonPressed);
         Array.Clear(_buttonReleased);
         BeginGamepadFrame();
+        BeginTouchFrame();
         _scroll = Vector2.Zero;
         _text.Clear();
         (_uiKeyboard, _uiMouse) = (false, false);
@@ -245,6 +246,8 @@ public sealed partial class InputState
         }
 
         SetGamepad(GamepadConnected ? default(GamepadReading) : null);
+        SetScreenGamepad(default);
+        ReleaseTouches();
     }
 
     private static void Set(bool[] down, bool[] pressed, bool[] released, int index, bool isDown)

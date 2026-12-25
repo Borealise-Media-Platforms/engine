@@ -20,7 +20,7 @@ Box2D types never appear in the public API: game code sees engine components, `V
 | `Rigidbody2D` | `BodyType` (`Dynamic`, `Kinematic`, `Static`), `GravityScale`, `LinearDamping`, `AngularDamping`, `FixedRotation`, `Continuous` (bullet CCD) |
 | `BoxCollider2D` | `Size`, plus the common collider settings |
 | `CircleCollider2D` | `Radius` (scaled by the larger axis of the transform's scale), plus the common collider settings |
-| `TilemapCollider2D` | `IgnoredTiles`; one box per row run of solid tiles (see [tilemaps](tilemaps.md)) |
+| `TilemapCollider2D` | `IgnoredTiles`; the outline of the solid tiles (see [tilemaps](tilemaps.md)) |
 
 Common collider settings: `IsTrigger`, `Offset`, `Density` (mass = density × area), `Friction` (0.6), `Bounciness` (0–1).
 
@@ -55,6 +55,7 @@ public sealed class Crate : Component, ICollisionHandler2D
 }
 ```
 
+- **Pairs.** Enter and exit are told once per pair of colliders, however many shapes of a tilemap a body moves over.
 - **Collisions.** `OnCollisionEnter2D` and `OnCollisionExit2D` receive a `Collision2D`.
   - It contains `Collider`, `Other`, `GameObject` (the other object), `Rigidbody` (the other body), `Normal` and `Point`.
   - `Normal` points from the receiving collider towards the other one.

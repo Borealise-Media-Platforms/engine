@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Timing;
@@ -82,6 +82,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Diagnostics = CreateDiagnostics?.Invoke();
         Diagnostics?.Install(); // before the scene starts, so Start() can already draw and register commands
         ContentBundles.SetHost(new Runtime.ContentBundleHost(session.Assets, session.Registry, loggerFactory.CreateLogger("Bundles"))); // as a built game has
+        Save.SetFolder(SaveFolder); // apart from what the built game keeps on this computer
         Start(copy.Scene);
         State = PlayState.Playing;
         LogEntered(_logger, copy.Scene.Name);
@@ -98,12 +99,35 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         PlayScene?.Unload(); // its components dispose the bundles they loaded
         (PlayScene, _freshScene) = (null, false);
         _pendingBuild = null; // holds game code: it must not outlive Play Mode (hot reload unloads that code)
+        Save.SetFolder(null);
         ContentBundles.SetHost(null);
         Diagnostics?.Uninstall();
         Diagnostics = null;
         AdvancedThisFrame = false;
         State = PlayState.Editing;
         LogExited(_logger);
+    }
+
+    /// <summary>What games played in the editor keep (<see cref="Save"/>).</summary>
+    private string SaveFolder => Path.Combine(session.Project.RootDirectory, "Library", "Saves");
+
+    public bool HasSaves => Directory.Exists(SaveFolder) && Directory.EnumerateFiles(SaveFolder).Any();
+
+    /// <summary>Forgets what games played in the editor kept, to start as a new player does.</summary>
+    public void ClearSaves()
+    {
+        try
+        {
+            Directory.Delete(SaveFolder, recursive: true);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // nothing was kept yet
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogSavesNotCleared(_logger, ex, SaveFolder);
+        }
     }
 
     public void TogglePause()
@@ -167,6 +191,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         }
 
         PlayScene.Update(time);
+        Save.Tick();
         if (_quitRequested)
         {
             Stop(); // after the frame: game code asked to quit
@@ -338,6 +363,9 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         _freshScene = true;
         scene.Start();
     }
+
+    [LoggerMessage(EventId = 5390, Level = LogLevel.Error, Message = "Could not clear the saved games in '{Folder}'")]
+    private static partial void LogSavesNotCleared(ILogger logger, Exception exception, string folder);
 
     [LoggerMessage(EventId = 4000, Level = LogLevel.Information, Message = "Play Mode: '{Scene}'")]
     private static partial void LogEntered(ILogger logger, string scene);

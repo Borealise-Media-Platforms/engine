@@ -1,6 +1,6 @@
 # {{Name}}
 
-A finished little platformer. Run with A and D or the arrows, jump with Space, land on the slimes. A gamepad works too.
+A finished little platformer. Run with A and D or the arrows, jump with Space, land on the slimes. A gamepad works too, and on a phone a stick and buttons appear.
 
 ## Change something first
 

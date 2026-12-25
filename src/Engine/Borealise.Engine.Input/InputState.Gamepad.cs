@@ -17,7 +17,7 @@ public sealed partial class InputState
     private readonly bool[] _padDown = new bool[PadButtonCount];
     private readonly bool[] _padPressed = new bool[PadButtonCount];
     private readonly bool[] _padReleased = new bool[PadButtonCount];
-    private GamepadReading _pad;
+    private GamepadReading _pad, _real, _onScreen;
 
     public bool GamepadConnected { get; private set; }
 
@@ -44,7 +44,24 @@ public sealed partial class InputState
     public void SetGamepad(GamepadReading? reading)
     {
         (GamepadConnected, Gamepad) = (reading is not null, reading);
-        var pad = reading ?? default;
+        _real = reading ?? default;
+        CombinePads();
+    }
+
+    /// <summary>What on-screen controls hold down, as a gamepad beside the real one; before the scripts of a frame.</summary>
+    public void SetScreenGamepad(GamepadReading reading)
+    {
+        if (reading != _onScreen)
+        {
+            _onScreen = reading;
+            CombinePads();
+        }
+    }
+
+    private void CombinePads()
+    {
+        var pad = new GamepadReading(Vector2.ClampMagnitude(_real.LeftStick + _onScreen.LeftStick, 1f), Vector2.ClampMagnitude(_real.RightStick + _onScreen.RightStick, 1f),
+            _real.LeftTrigger + _onScreen.LeftTrigger, _real.RightTrigger + _onScreen.RightTrigger, _real.Buttons | _onScreen.Buttons);
         _pad = pad with { LeftStick = PastDeadZone(pad.LeftStick), RightStick = PastDeadZone(pad.RightStick), LeftTrigger = Math.Clamp(pad.LeftTrigger, 0f, 1f), RightTrigger = Math.Clamp(pad.RightTrigger, 0f, 1f) };
         for (var i = 0; i < PadButtonCount; i++)
         {

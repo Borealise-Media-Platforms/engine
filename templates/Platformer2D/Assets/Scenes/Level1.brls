@@ -49,8 +49,26 @@
      }
     },
     {
-     "type": "Borealise.Engine.AudioSource",
+     "type": "Borealise.Engine.TouchControls",
      "id": "cbaf8e44-aa52-5efd-97e9-8f2b59cbd992",
+     "enabled": true,
+     "data": {
+      "show": "onTouchScreens",
+      "leftStick": true,
+      "rightStick": false,
+      "buttons": [
+       "a"
+      ],
+      "labels": [
+       "Jump"
+      ],
+      "size": 1.0,
+      "opacity": 0.45
+     }
+    },
+    {
+     "type": "Borealise.Engine.AudioSource",
+     "id": "31c55da0-7024-5e7c-8392-2a8a2a9ffe8f",
      "enabled": true,
      "data": {
       "clip": null,

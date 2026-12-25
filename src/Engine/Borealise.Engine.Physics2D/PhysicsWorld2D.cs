@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Box2D.NET;
 using Borealise.Engine.ECS;
@@ -31,8 +31,9 @@ public sealed class PhysicsWorld2D : GameSystem
     private readonly Scene _scene;
     private readonly Dictionary<GameObject, Binding> _bindings = [];
     private readonly Dictionary<ShapeKey, Collider2D> _shapes = [];
-    private readonly HashSet<Pair> _touching = [];
-    private readonly HashSet<Pair> _overlapping = [];
+    // How many of their shapes touch: a tilemap has many, and leaving one of them is not leaving the tilemap.
+    private readonly Dictionary<Pair, int> _touching = [];
+    private readonly Dictionary<Pair, int> _overlapping = [];
     private readonly HashSet<GameObject> _dirty = [];
     private readonly Dictionary<GameObject, (Vector2 Velocity, float AngularVelocity)> _carried = [];
     private bool _flushing;
@@ -289,13 +290,13 @@ public sealed class PhysicsWorld2D : GameSystem
 
         // Box2D reports no end events for removed shapes; synthesise exits for the other side.
         var gone = binding.Colliders.ToHashSet();
-        foreach (var pair in _touching.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
+        foreach (var pair in _touching.Keys.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
         {
             _touching.Remove(pair);
             CollisionExit(pair.A, pair.B);
         }
 
-        foreach (var pair in _overlapping.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
+        foreach (var pair in _overlapping.Keys.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
         {
             _overlapping.Remove(pair);
             TriggerExit(pair.A, pair.B);
@@ -450,7 +451,17 @@ public sealed class PhysicsWorld2D : GameSystem
         {
             var pair = new Pair(a, b);
             var set = trigger ? _overlapping : _touching;
-            if (begin ? !set.Add(pair) : !set.Remove(pair))
+            var shapes = set.GetValueOrDefault(pair) + (begin ? 1 : -1);
+            if (shapes > 0)
+            {
+                set[pair] = shapes;
+            }
+            else if (!set.Remove(pair))
+            {
+                continue; // ended already, with a collider that went away
+            }
+
+            if (begin ? shapes != 1 : shapes != 0)
             {
                 continue;
             }

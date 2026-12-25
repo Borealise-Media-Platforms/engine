@@ -65,16 +65,17 @@ public sealed class Screens : Component
 
     private void Show(GameState state)
     {
+        GetComponent<TouchControls>()!.Enabled = state == GameState.Playing; // the stick and buttons of a phone
         _cover.Visible = state != GameState.Playing;
         _top.Visible = state != GameState.Title;
         _button.Visible = state != GameState.LevelDone;
         (_heading.Text, _text.Text, _button.Text, _hint.Text) = state switch
         {
-            GameState.Title => (Title, Story, "Play", "A D or arrows to run, Space to jump. A gamepad works too."),
+            GameState.Title => (Title, Game.Best > 0 ? $"{Story} Best so far: {Game.Best}." : Story, "Play", Application.TouchScreen ? "The stick runs, the button jumps." : "A D or arrows to run, Space to jump. A gamepad works too."),
             GameState.Paused => ("Pause", "Take your time.", "Go on", "Escape or Start"),
             GameState.LevelDone => ("Done!", $"{Game.Score} points so far", "", ""),
-            GameState.Won => ("You made it!", $"{Game.Score} points in {Game.Seconds:0} seconds. Best: {Game.Best}", "Play again", "Enter or A"),
-            GameState.Lost => ("Out of hearts", $"{Game.Score} points. Best: {Game.Best}", "Try again", "Enter or A"),
+            GameState.Won => ("You made it!", $"{Game.Score} points in {Game.Seconds:0} seconds. Best: {Game.Best}", "Play again", Application.TouchScreen ? "" : "Enter or A"),
+            GameState.Lost => ("Out of hearts", $"{Game.Score} points. Best: {Game.Best}", "Try again", Application.TouchScreen ? "" : "Enter or A"),
             _ => ("", "", "", ""),
         };
     }

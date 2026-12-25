@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -146,6 +146,7 @@ public sealed partial class GameRuntime(
             ModuleIntegration.CreatePasses(_options.Modules, _renderer, _resources, loggerFactory, new RenderSettings(_options.GpuSkinning, _options.GpuInstancing)));
         _screenLayers = ModuleIntegration.CreateScreenLayers(_options.Modules, new ScreenServices(window, _renderer, _resources, _assets, _uiFont));
         Application.SetHostWindow(new RuntimeWindow(window, _device, _assets));
+        Save.SetFolder(SaveFolder(project.Name));
         LogStarting(_logger, project.Name, project.StartupScene);
 
         if (_options.Diagnostics is { } diagnostics)
@@ -264,6 +265,7 @@ public sealed partial class GameRuntime(
         }
 
         RenderPresentation();
+        Save.Tick();
 
         // Frames run FixedUpdate* → Update → Render: a frame ends after rendering.
         if (_options.Diagnostics is { } diagnostics)
@@ -311,6 +313,11 @@ public sealed partial class GameRuntime(
         }
     }
 
+    /// <summary>The player's own folder for this game; a browser keeps it between visits (the web host's storage).</summary>
+    private static string SaveFolder(string game) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        string.Concat(game.Split(Path.GetInvalidFileNameChars())) is { Length: > 0 } name ? name.TrimEnd('.', ' ') : "Game", "Saves");
+
     public void Resize(int width, int height) => _device.ResizeBackBuffer(width, height);
 
     public void Unload()
@@ -323,6 +330,7 @@ public sealed partial class GameRuntime(
         StopPresentation();
         Application.QuitRequested -= OnQuitRequested;
         Application.SetHostWindow(null);
+        Save.SetFolder(null); // writes what is left
         DownloadableContent.SetHost(null);
         ContentBundles.SetHost(null);
 

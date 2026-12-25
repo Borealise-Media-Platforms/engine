@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
@@ -30,6 +30,7 @@ public sealed class UISystem : GameSystem
     private readonly List<UIContext> _contexts = [];
     private readonly List<(UIContext Context, bool Modal, int Order)> _updating = [], _drawing = []; // this frame's order, kept as lists to fill again
     private bool _worldHoldsPointer;
+    private bool _controlsHoldPointer;
     private Vector2 _windowSize = Vector2.One; // the last with an area
     private float _framebufferScale = 1f;
     private static readonly GameLog Log = GameLog.For<UISystem>();
@@ -64,6 +65,9 @@ public sealed class UISystem : GameSystem
     public Scene Scene { get; }
 
     public IReadOnlyList<UIContext> Contexts => _contexts;
+
+    /// <summary>The on-screen sticks and buttons that are on.</summary>
+    internal List<TouchControls> TouchControls { get; } = [];
 
     /// <exception cref="InvalidOperationException">The scene already has a UI system.</exception>
     public static UISystem Attach(Scene scene, UIServices services)
@@ -154,7 +158,13 @@ public sealed class UISystem : GameSystem
         var view = input.ForUI;
         var pressed = view.WasMouseButtonPressed(MouseButton.Left);
         _worldHoldsPointer &= !pressed && (view.IsMouseButtonDown(MouseButton.Left) || view.WasMouseButtonReleased(MouseButton.Left));
-        var blocked = _worldHoldsPointer;
+        ReadTouchControls(input, windowSize);
+        var blocked = _worldHoldsPointer || _controlsHoldPointer;
+        if (_controlsHoldPointer)
+        {
+            input.CaptureForUI(keyboard: false, mouse: true);
+        }
+
         SortForDrawing(_updating);
         var tabOwner = view.WasKeyPressed(Key.Tab) ? TabOwner() : null;
         for (var i = _updating.Count - 1; i >= 0; i--) // the last drawn first: of two contexts with one order, the one seen on top gets the click
@@ -178,6 +188,19 @@ public sealed class UISystem : GameSystem
 
         _updating.Clear(); // let disposed contexts go
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
+    }
+
+    private void ReadTouchControls(InputState input, Vector2 window)
+    {
+        var (reading, pointer) = (default(GamepadReading), false);
+        foreach (var controls in TouchControls.ToArray())
+        {
+            var one = controls.Read(this, input, window, ref pointer);
+            reading = new GamepadReading(reading.LeftStick + one.LeftStick, reading.RightStick + one.RightStick, 0f, 0f, reading.Buttons | one.Buttons);
+        }
+
+        _controlsHoldPointer = pointer;
+        input.SetScreenGamepad(reading);
     }
 
     /// <summary>

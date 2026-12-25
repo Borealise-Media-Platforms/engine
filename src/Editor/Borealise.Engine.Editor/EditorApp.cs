@@ -644,6 +644,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
                 new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", Action: () => _context.PlayMode.TogglePause(), Enabled: _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
+                new("Clear Saved Game", Action: _context.PlayMode.ClearSaves, Enabled: !_context.PlayMode.IsPlaying && _context.PlayMode.HasSaves),
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
         }),

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Android.Views;
 using Borealise.Engine.Mathematics;
@@ -31,9 +31,9 @@ internal sealed class AndroidInput
                 _queue.FingerDown(e.GetPointerId(index), At(e, index));
                 return true;
             case MotionEventActions.Move:
-                if (_queue.Finger is { } moved && e.FindPointerIndex(moved) is >= 0 and var at)
+                for (var i = 0; i < e.PointerCount; i++)
                 {
-                    _queue.FingerMoved(moved, At(e, at));
+                    _queue.FingerMoved(e.GetPointerId(i), At(e, i));
                 }
 
                 return true;
@@ -41,9 +41,9 @@ internal sealed class AndroidInput
                 _queue.FingerUp(e.GetPointerId(index), At(e, index));
                 return true;
             case MotionEventActions.Cancel:
-                if (_queue.Finger is { } held)
+                for (var i = 0; i < e.PointerCount; i++)
                 {
-                    _queue.FingerUp(held, new Vector2(-10_000f, -10_000f)); // the system took the gesture: let go beside everything, so nothing is clicked
+                    _queue.FingerUp(e.GetPointerId(i), new Vector2(-10_000f, -10_000f)); // the system took the gesture: let go beside everything, so nothing is clicked
                 }
 
                 return true;

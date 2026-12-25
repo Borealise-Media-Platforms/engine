@@ -228,6 +228,7 @@ def level(p, file, label, rows, following, number):
 
     s.add("Game", (0, 0), (".Game", {"nextLevel": following and p.ref(following), "firstLevel": p.ref("Scenes/Level1.brls"), "startHearts": 3, "winSound": p.ref("Audio/win.wav"), "loseSound": p.ref("Audio/lose.wav")}),
           (".Screens", {"title": "{{Name}}", "story": "Get to the flag. Coins on the way are yours.", "levelName": label}),
+          ("TouchControls", {"show": "onTouchScreens", "leftStick": True, "rightStick": False, "buttons": ["a"], "labels": ["Jump"], "size": 1.0, "opacity": 0.45}),
           ("AudioSource", {"clip": None, "volume": 0.7, "group": "Effects"}))
     s.add("Music", (0, 0), ("AudioSource", {"clip": p.ref("Audio/music.wav"), "volume": 0.5, "loop": True, "playOnStart": True, "group": "Music"}),
           ("AudioMixer", {"masterVolume": 1.0, "groups": [{"name": "Music", "parent": "", "volume": 0.7}, {"name": "Effects", "parent": "", "volume": 0.9}]}))

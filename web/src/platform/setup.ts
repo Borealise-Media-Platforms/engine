@@ -63,14 +63,34 @@ function hookPointer(canvas: HTMLCanvasElement): void {
         const r = canvas.getBoundingClientRect();
         push(6, Math.round((e.clientX - r.left) * 64), Math.round((e.clientY - r.top) * 64));
     };
+    // Every finger on its own, by a small number (browsers give any); the first one is the mouse too, below.
+    const fingers: number[] = [];
+    const finger = (e: PointerEvent, down: boolean) => {
+        if (e.pointerType === 'mouse') return;
+        let n = fingers.indexOf(e.pointerId);
+        if (n < 0) {
+            if (e.type !== 'pointerdown') return;
+            n = fingers.indexOf(-1);
+            if (n < 0) n = fingers.length;
+            fingers[n] = e.pointerId;
+        }
+        const r = canvas.getBoundingClientRect();
+        const word = (v: number) => Math.max(0, Math.min(65535, Math.round(v * 8)));
+        push(13, n * 2 + (down ? 1 : 0), (word(e.clientX - r.left) << 16) | word(e.clientY - r.top));
+        if (!down) fingers[n] = -1;
+    };
     canvas.addEventListener('pointerdown', e => {
+        finger(e, true);
+        canvas.setPointerCapture(e.pointerId);
+        if (!e.isPrimary) return;
         at(e);
         const b = button(e.button);
         if (b >= 0) push(4, b, e.pointerType === 'mouse' ? 0 : 1); // a finger or a pen: the game tells it from a mouse
-        canvas.setPointerCapture(e.pointerId);
         canvas.focus();
     });
     const up = (e: PointerEvent) => {
+        finger(e, false);
+        if (!e.isPrimary) return;
         at(e);
         if (e.type === 'pointerup' && e.pointerType !== 'mouse') syncKeyboard();
         const b = button(e.button);
@@ -78,7 +98,7 @@ function hookPointer(canvas: HTMLCanvasElement): void {
     };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
-    canvas.addEventListener('pointermove', at);
+    canvas.addEventListener('pointermove', e => { finger(e, true); if (e.isPrimary) at(e); });
     canvas.addEventListener('touchend', syncKeyboard);
     canvas.addEventListener('mousedown', e => e.preventDefault()); // the mouse event a tap emulates would focus the canvas and close the keyboard; pointerdown focuses it
     canvas.addEventListener('contextmenu', e => e.preventDefault());

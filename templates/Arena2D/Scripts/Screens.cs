@@ -73,14 +73,15 @@ public sealed class Screens : Component
     private void Show(GameState state)
     {
         var game = Game.Current;
+        GetComponent<TouchControls>()!.Enabled = state == GameState.Playing; // the stick and buttons of a phone
         _cover.Visible = state != GameState.Playing;
         _top.Visible = state != GameState.Title;
         (_heading.Text, _text.Text, _button.Text, _hint.Text) = state switch
         {
-            GameState.Title => (Title, Story, "Play", "W A S D to move, the mouse to shoot, Shift to dash. Or hold Space: it aims by itself. A gamepad works too."),
+            GameState.Title => (Title, Game.Best > 0 ? $"{Story} Best so far: {Game.Best}." : Story, "Play", (Application.TouchScreen ? "Left stick runs, right stick shoots, the button dashes." : "W A S D to move, the mouse to shoot, Shift to dash. Or hold Space: it aims by itself. A gamepad works too.")),
             GameState.Paused => ("Pause", "Take your time.", "Go on", "Escape or Start"),
-            GameState.Won => ("All of them!", $"{game.Score} points. Best: {Game.Best}", "Play again", "Enter or A"),
-            GameState.Lost => ("Out of hearts", $"{game.Score} points. Best: {Game.Best}", "Try again", "Enter or A"),
+            GameState.Won => ("All of them!", $"{game.Score} points. Best: {Game.Best}", "Play again", Application.TouchScreen ? "" : "Enter or A"),
+            GameState.Lost => ("Out of hearts", $"{game.Score} points. Best: {Game.Best}", "Try again", Application.TouchScreen ? "" : "Enter or A"),
             _ => ("", "", "", ""),
         };
     }
