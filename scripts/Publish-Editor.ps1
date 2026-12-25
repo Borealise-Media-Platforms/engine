@@ -61,6 +61,11 @@ New-Item -ItemType Directory -Force -Path $native | Out-Null
 Get-ChildItem -Path (Join-Path $runtimes "$Runtime/native") -File | Move-Item -Destination $native -Force
 Remove-Item -Recurse -Force $runtimes
 
+# The same Windows libraries as in exported games: they need no C++ runtime. Assimp and CefSharp do, see below.
+if ($Runtime -eq "win-x64") {
+    Get-ChildItem (Join-Path $root "src/Engine/Borealise.Engine.GameHost/Native/win-x64") -Filter *.dll | Copy-Item -Destination $native -Force
+}
+
 # The private runtime: the shared framework and hostfxr of the SDK that built the editor, the version its runtime
 # config was written for. Copied from the dotnet installation: the portable publish restores no runtime pack.
 $dotnet = Get-Item (Get-Command dotnet).Source
@@ -140,6 +145,8 @@ foreach ($file in Get-ChildItem -Path $browserHost -File -Recurse) {
     Copy-Item -Force $file.FullName $target
 }
 Remove-Item -Recurse -Force $browserHost
+
+& (Join-Path $PSScriptRoot "Copy-VisualCppRuntime.ps1") -Folder $native, $chromium
 
 # Without a deps.json the host resolves the app's managed assemblies through DependencyLayout (and the crash handler
 # through its own resolver).

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
@@ -9,9 +9,10 @@ using Borealise.Engine.Runtime;
 namespace Borealise.Engine.Build;
 
 /// <summary>
-/// Microsoft's C++ runtime (<c>vcruntime140.dll</c>, <c>msvcp140.dll</c>): GLFW, OpenAL Soft and CefSharp import it and
-/// a fresh Windows does not have it, so without it next to them the game does not start there. Their NuGet packages
-/// do not bring it: whoever builds puts the files of the Visual C++ Redistributable in a folder (<see cref="FolderVariable"/>).
+/// Microsoft's C++ runtime (<c>vcruntime140.dll</c>, <c>msvcp140.dll</c>): a fresh Windows does not have it. The engine's own
+/// libraries need none (<see cref="GamePackager.UseOwnWindowsLibraries"/>); CefSharp, the embedded browser, imports it, and so may
+/// a game's own libraries. Only licensed Visual Studio users may hand its files out, so the engine does not bring them:
+/// whoever builds and may puts them in a folder (<see cref="FolderVariable"/>).
 /// </summary>
 public static partial class VisualCppRuntime
 {

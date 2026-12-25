@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using System.Reflection;
@@ -399,6 +399,24 @@ public static class GamePackager
         foreach (var file in Directory.GetFiles(packageDirectory, "*.so*"))
         {
             File.Move(file, Path.Combine(native, Path.GetFileName(file)));
+        }
+    }
+
+    /// <summary>
+    /// Replaces the NuGet packages' native libraries with our copies of the same versions, where there is one: those start on
+    /// a Windows without the Visual C++ Redistributable, whose files people who make games may not be allowed to hand out.
+    /// </summary>
+    /// <param name="libraries"><see cref="EngineLocation.WindowsLibraries"/>.</param>
+    public static void UseOwnWindowsLibraries(string packageDirectory, string libraries)
+    {
+        var native = Path.Combine(packageDirectory, GamePackage.NativeFolder);
+        foreach (var own in Directory.EnumerateFiles(libraries, "*.dll"))
+        {
+            var shipped = Path.Combine(native, Path.GetFileName(own));
+            if (File.Exists(shipped)) // a game without sound has no soft_oal.dll
+            {
+                File.Copy(own, shipped, overwrite: true);
+            }
         }
     }
 
