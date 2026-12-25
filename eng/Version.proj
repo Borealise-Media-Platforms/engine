@@ -18,6 +18,9 @@
     <BrlsVersioningDll>$(BrlsVersioningTool)Borealise.Engine.Versioning.dll</BrlsVersioningDll>
     <BrlsVersionSession Condition="'$(BrlsVersionSession)' == ''">$(BRLS_VERSION_SESSION)</BrlsVersionSession>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <!-- The dotnet that runs this build: the editor finds one in ~/.dotnet too, where PATH may not lead. -->
+    <BrlsDotnet>$(DOTNET_HOST_PATH)</BrlsDotnet>
+    <BrlsDotnet Condition="'$(BrlsDotnet)' == ''">dotnet</BrlsDotnet>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,7 +30,7 @@
 
   <!-- The generator itself, built into artifacts/ (own obj folder, so it never races the solution's build of it). -->
   <Target Name="BuildGenerator" Inputs="@(BrlsVersioningSource)" Outputs="$(BrlsVersioningDll)" Condition="'$(BrlsVersionSession)' == ''">
-    <Exec Command="dotnet build &quot;$(BrlsVersioningProject)&quot; -c Release -o &quot;$(BrlsVersioningTool)&quot; -p:BrlsVersioningToolBuild=true -nologo -v:q -nodeReuse:false -clp:NoSummary" />
+    <Exec Command="&quot;$(BrlsDotnet)&quot; build &quot;$(BrlsVersioningProject)&quot; -c Release -o &quot;$(BrlsVersioningTool)&quot; -p:BrlsVersioningToolBuild=true -nologo -v:q -nodeReuse:false -clp:NoSummary" />
     <Touch Files="$(BrlsVersioningDll)" />
   </Target>
 
@@ -39,7 +42,7 @@
     <Error Condition="'$(BrlsVersionSession)' != '' and !Exists('$(_BrlsSession)version.props')"
            Code="BRLV002" Text="BrlsVersionSession '$(BrlsVersionSession)' has no version.props; create it with Borealise.Engine.Versioning resolve --allocate." />
     <Exec Condition="'$(BrlsVersionSession)' == ''" StandardOutputImportance="high"
-          Command="dotnet &quot;$(BrlsVersioningDll)&quot; resolve --root &quot;$(BrlsRoot.TrimEnd('\/'))&quot; --out &quot;$(_BrlsSession.TrimEnd('\/'))&quot; --configuration $(Configuration) --sdk &quot;$(BrlsSdkVersion)&quot; --msbuild &quot;$(MSBuildVersion)&quot;" />
+          Command="&quot;$(BrlsDotnet)&quot; &quot;$(BrlsVersioningDll)&quot; resolve --root &quot;$(BrlsRoot.TrimEnd('\/'))&quot; --out &quot;$(_BrlsSession.TrimEnd('\/'))&quot; --configuration $(Configuration) --sdk &quot;$(BrlsSdkVersion)&quot; --msbuild &quot;$(MSBuildVersion)&quot;" />
 
     <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsVersion/text()"><Output TaskParameter="Result" PropertyName="_Version" /></XmlPeek>
     <XmlPeek XmlInputPath="$(_BrlsSession)version.props" Query="/Project/PropertyGroup/BrlsPackageVersion/text()"><Output TaskParameter="Result" PropertyName="_PackageVersion" /></XmlPeek>
