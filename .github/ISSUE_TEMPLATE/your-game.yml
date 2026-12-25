@@ -1,0 +1,24 @@
+name: Show your game
+description: Made something with the engine? We put it on borealise.app/engine/games with a link to you.
+title: "Game: "
+labels: ["game"]
+body:
+  - type: input
+    id: name
+    attributes: { label: Its name }
+    validations: { required: true }
+  - type: input
+    id: by
+    attributes: { label: Who made it, description: The name to show. }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: Where to play it, description: "itch.io, your own page, anywhere." }
+    validations: { required: true }
+  - type: textarea
+    id: text
+    attributes: { label: Two sentences about it }
+    validations: { required: true }
+  - type: textarea
+    id: picture
+    attributes: { label: A picture, description: "Drop a screenshot here, 1280 x 720 or larger. By sending it you agree that we show it on the page." }

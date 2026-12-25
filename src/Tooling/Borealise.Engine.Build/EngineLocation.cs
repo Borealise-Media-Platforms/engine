@@ -55,6 +55,10 @@ public static class EngineLocation
     /// <summary>Windows libraries for exported games that need no C++ runtime of Microsoft's (<c>README.md</c> there).</summary>
     public static string WindowsLibraries(string root) => Path.Combine(Path.GetDirectoryName(GameHostProject(root))!, "Native", "win-x64");
 
+    public static string AndroidHostProject(string root) => IsInstalled(root)
+        ? Path.Combine(root, InstalledFolder, "GameHost.Android", "Borealise.Engine.GameHost.Android.csproj")
+        : Path.Combine(root, "src", "Engine", "Borealise.Engine.GameHost.Android", "Borealise.Engine.GameHost.Android.csproj");
+
     public static string WebHostProject(string root) => IsInstalled(root)
         ? Path.Combine(root, InstalledFolder, "WebHost", "Borealise.Engine.WebHost.csproj")
         : Path.Combine(root, "src", "Engine", "Borealise.Engine.WebHost", "Borealise.Engine.WebHost.csproj");

@@ -51,6 +51,8 @@ public static class Cli
                           [--obfuscate [--obfuscate-scheme letters|unicode]]
                                 Export a standalone game (default: the "release" profile into Builds/<profile>)
                                 --obfuscate renames the game's code (JIT exports; seed: BRLS_OBFUSCATION_SEED)
+          tools android [--accept-licenses]
+                                Get what Android builds need: .NET's android workload, Google's Android SDK and a JDK
           package build <project> [--profile name] [--configuration ...] [--output folder] [--signing-key key.pem]
                                 Build only the content packages (.brlspack) and their signed manifest
           package inspect <file.brlspack> [--project <project>] [--entries]
@@ -114,6 +116,7 @@ public static class Cli
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
                 "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
                 "validate" => CommandLine.Parse(args, [], [], optionalValues: ["--run"]),
+                "tools" => CommandLine.Parse(args, [], ["--accept-licenses"]),
                 "version" => CommandLine.Parse(args, [], ["--json", "--verbose"]),
                 _ => throw new FormatException($"Unknown command '{args[0]}'."),
             };
@@ -138,6 +141,7 @@ public static class Cli
                 "build" => await BuildAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "analyze" => await AnalyzeAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "package" => await PackageCommand.RunAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
+                "tools" => await ToolsAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "version" => VersionCommand.Run(command, output),
                 _ => await ValidateAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
             };
@@ -152,6 +156,37 @@ public static class Cli
             output.WriteLine($"error: {ex.Message}");
             return Failed;
         }
+    }
+
+    private static async Task<int> ToolsAsync(CommandLine command, TextWriter output, CancellationToken cancellationToken)
+    {
+        if (command.Positional is not ["android"])
+        {
+            throw new FormatException("Say which tools: brls tools android");
+        }
+
+        var engineRoot = EngineLocation.FindRoot();
+        if (await AndroidTools.MissingAsync(engineRoot, cancellationToken).ConfigureAwait(false) is not { Count: > 0 } missing)
+        {
+            output.WriteLine($"Everything for Android builds is there: {AndroidTools.Sdk}, {AndroidTools.Jdk}");
+            return Ok;
+        }
+
+        output.WriteLine($"Missing for Android builds: {string.Join(", ", missing)}. Together {AndroidTools.Size}.");
+        if (!command.Has("--accept-licenses"))
+        {
+            output.WriteLine($"Google asks you to agree to its licences first: {AndroidTools.Licenses}\nWhen you do, run: brls tools android --accept-licenses");
+            return Failed;
+        }
+
+        if (await AndroidTools.InstallAsync(engineRoot, output.WriteLine, cancellationToken).ConfigureAwait(false) is { } failed)
+        {
+            output.WriteLine($"error: {failed}");
+            return Failed;
+        }
+
+        output.WriteLine("Ready. Build with: brls build <project> --target android");
+        return Ok;
     }
 
     private static int New(CommandLine command, TextWriter output)

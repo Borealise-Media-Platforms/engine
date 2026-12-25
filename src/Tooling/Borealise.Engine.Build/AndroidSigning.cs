@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 namespace Borealise.Engine.Build;
 
@@ -67,7 +67,7 @@ public sealed record AndroidSigning(string Keystore, string? OldKeystore = null,
     {
         if (FindApkSigner() is not { } jar)
         {
-            return [BuildDiagnostic.Error("BRLB132", "apksigner was not found: install the Android SDK's build-tools and set ANDROID_HOME.")];
+            return [BuildDiagnostic.Error("BRLB132", "apksigner was not found: get the Android tools with: brls tools android.")];
         }
 
         var java = Environment.GetEnvironmentVariable("JAVA_HOME") is { Length: > 0 } home ? Path.Combine(home, "bin", "java") : "java";
@@ -86,9 +86,7 @@ public sealed record AndroidSigning(string Keystore, string? OldKeystore = null,
 
     private static string? FindApkSigner()
     {
-        var sdk = Environment.GetEnvironmentVariable("ANDROID_HOME") is { Length: > 0 } home
-            ? home
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android", "Sdk");
+        var sdk = AndroidTools.Sdk;
         var tools = Path.Combine(sdk, "build-tools");
         return !Directory.Exists(tools) ? null : Directory.EnumerateDirectories(tools)
             .OrderByDescending(d => Version.TryParse(Path.GetFileName(d).Split('-')[0], out var version) ? version : new Version())

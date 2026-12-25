@@ -11,11 +11,18 @@ adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 
 ## Toolchain
 
-- The .NET `android` workload: `dotnet workload install android`.
-- The Android SDK and a JDK. Set `ANDROID_HOME` and `JAVA_HOME`. Without them the build looks in
-  `%LOCALAPPDATA%\Android\Sdk` and `%LOCALAPPDATA%\Android\jdk`, where the workload's installer puts them:
-  `dotnet build -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...`.
-- The engine's sources: the build publishes `src/Engine/Borealise.Engine.GameHost.Android` (`BRLB401` without it).
+Beside the .NET SDK a build needs .NET's `android` workload, Google's Android SDK and a JDK, about 4 GB together. One command gets
+what is missing, into `Android/Sdk` and `Android/jdk` of your local application data (`~/.local/share` on Linux):
+
+```bash
+brls tools android                      # says what is missing
+brls tools android --accept-licenses    # gets it; you agree to Google's licences with that
+```
+
+- `ANDROID_HOME` and `JAVA_HOME` name others that are there already.
+- Without them a build stops at once with `BRLB418`.
+- A .NET that belongs to the system (a Linux package) takes a workload only from root; the command then says what to run.
+- It works with the engine's sources and with an installed engine, which has the host's startup project in `Engine/GameHost.Android` and builds it from its packages.
 
 - A Linux build machine needs glibc 2.33 or newer: the SDK's zip tool (`libZipSharpNative`) does not load on older
   ones (`XAJVC7000`).
@@ -46,7 +53,7 @@ Android 13 and later then know the app by the new key, older versions by the old
 
 ## What the APK contains
 
-The host is `Borealise.Engine.GameHost.Android`, a .NET for Android app. It runs on CoreCLR, so the game's C# loads from its
+The host is `Borealise.Engine.GameHost.Android`, a .NET for Android app. It runs on the Mono runtime of .NET for Android, with a JIT, so the game's C# loads from its
 signed packages at run time, the same way as on the desktop (`jit` scripting backend only, `BRLB129` for `aot`). Like
 the desktop host, it references only the game's modules (`ModuleBootstrap`).
 
@@ -91,7 +98,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 
 ## Input
 
-- The first finger acts as the mouse: the left button, at the finger's position. Others are ignored until it lifts.
+- Every finger is in `Input.Touches`; the first one is the mouse as well: the left button, at its position. [Touch controls](../engine/input.md#touch) put a stick and buttons on the screen.
 - Input goes to the game through `HostInputEvents`: one press of a key a frame and text apart from keys, in the order they
   came, and a tap's press and release in two frames, so nothing is lost at a low frame rate.
 - Keys from a hardware keyboard, or the emulator's, map to `Key`. Back is Escape.
@@ -106,5 +113,5 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 - Modules with native code that has no Android build: `browser`, `browser.audio`, `browser.2d`, `browser.3d` and
   `devtools` (`BRLB128`).
 - Running the build (`brls build --run`): install the APK with `adb` (`BRLB130`).
-- Multi-touch and gestures: only the first finger counts. Portrait orientation.
+- Portrait orientation.
 - The Discord SDK has no Android library: Discord presence turns itself off.
