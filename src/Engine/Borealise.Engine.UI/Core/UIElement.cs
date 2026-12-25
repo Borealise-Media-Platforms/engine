@@ -372,6 +372,12 @@ public partial class UIElement
 
     public void InvalidateLayout() => Context?.MarkLayoutDirty();
 
+    /// <summary>Whether its text is looked up in the game's translations (<see cref="Language"/>). Turn it off for what players write themselves: names, messages.</summary>
+    public bool Translated { get; set => SetLayout(ref field, value); } = true;
+
+    /// <summary>A text of this element as it is shown.</summary>
+    protected string Shown(string text) => Translated ? Language.Text(text) : text;
+
     public void InvalidateVisual() => Context?.MarkVisualDirty();
 
     public override string ToString() => $"{GetType().Name} '{Name}' {Bounds}";

@@ -18,7 +18,7 @@ public readonly record struct TileCell(int X, int Y, int Tile);
 /// painted cells are stored and rendered.
 /// </summary>
 [ComponentId("Borealise.Engine.Tilemap")]
-public sealed class Tilemap : Component
+public sealed class Tilemap : Component, IFades
 {
     private readonly Dictionary<(int X, int Y), int> _tiles = [];
     private int _tileWidth = 16;
@@ -57,6 +57,9 @@ public sealed class Tilemap : Component
 
     [SerializeField]
     public Color Color { get; set; } = Color.White;
+
+    /// <summary>How much of it is there, 0 to 1: the color's fourth part.</summary>
+    float IFades.Alpha { get => Color.A; set => Color = Color with { A = value }; }
 
     [SerializeField]
     [AssetType(AssetTypes.Material)]

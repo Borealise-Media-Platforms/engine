@@ -29,6 +29,7 @@ public sealed partial class UIContext : IDisposable
     private readonly List<UIElement> _ticking = []; // every element, gathered again only after the tree changed
     private bool _treeChanged = true, _walking;
     private bool _layoutDirty = true;
+    private int _language;
     private ReactiveScope? _mountScope;
     private UIElement? _mounted;
 
@@ -171,7 +172,7 @@ public sealed partial class UIContext : IDisposable
     internal bool VisualDirty { get; set; } = true;
 
     /// <summary>It changed since it was last drawn, or was shown, hidden or put in another order.</summary>
-    internal bool NeedsDraw => (Visible, SortOrder) != _drawn || (Visible && (VisualDirty || _layoutDirty));
+    internal bool NeedsDraw => (Visible, SortOrder) != _drawn || (Visible && (VisualDirty || _layoutDirty || _language != Language.Version));
 
     private (bool Visible, int SortOrder) _drawn;
 
@@ -275,6 +276,12 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Recomputes layout now if anything changed (normally done by <see cref="Update"/>).</summary>
     public void LayoutIfDirty()
     {
+        if (_language != Language.Version)
+        {
+            _language = Language.Version; // every text may be another one now
+            MarkLayoutDirty();
+        }
+
         if (!_layoutDirty)
         {
             return;

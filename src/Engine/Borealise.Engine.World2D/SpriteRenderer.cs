@@ -9,7 +9,7 @@ namespace Borealise.Engine;
 
 /// <summary>Draws a texture as a quad at the GameObject's transform.</summary>
 [ComponentId("Borealise.Engine.SpriteRenderer")]
-public sealed class SpriteRenderer : Component
+public sealed class SpriteRenderer : Component, IFades
 {
     [SerializeField]
     [AssetType(AssetTypes.Texture)]
@@ -17,6 +17,9 @@ public sealed class SpriteRenderer : Component
 
     [SerializeField]
     public Color Color { get; set; } = Color.White;
+
+    /// <summary>How much of it is there, 0 to 1: the color's fourth part.</summary>
+    float IFades.Alpha { get => Color.A; set => Color = Color with { A = value }; }
 
     /// <summary>Size in world units before the transform's scale.</summary>
     [SerializeField]

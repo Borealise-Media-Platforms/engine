@@ -147,6 +147,7 @@ public sealed partial class GameRuntime(
         _screenLayers = ModuleIntegration.CreateScreenLayers(_options.Modules, new ScreenServices(window, _renderer, _resources, _assets, _uiFont));
         Application.SetHostWindow(new RuntimeWindow(window, _device, _assets));
         Save.SetFolder(SaveFolder(project.Name));
+        GameLanguages.Load(_assets, loggerFactory.CreateLogger("Language")); // after the saves: the player's choice is there
         FileDialog.SetHost(SystemFileDialogs.Find());
         _drawOnDemand = project.Window.DrawOnDemand ?? project.Profile == Modules.ProjectProfile.App;
         window.FilesDropped += OnFilesDropped;

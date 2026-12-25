@@ -104,7 +104,7 @@ public static class AssetImporters
         new AnimatorControllerImporter(),
         new MaterialImporter(),
         new TextImporter("Shader", AssetTypes.Shader, ".glsl", ".vert", ".frag"),
-        new TextImporter("Text", AssetTypes.Text, ".txt", ".md"),
+        new TextImporter("Text", AssetTypes.Text, ".txt", ".md", ".csv"),
         new TextImporter("Web", AssetTypes.Web, ".html", ".htm", ".css", ".js", ".mjs"),
         new AudioImporter(),
         new MagicImporter("Font", AssetTypes.Font, new Dictionary<string, Func<byte[], string?>>

@@ -13,7 +13,7 @@ namespace Borealise.Engine;
 /// clip that is already playing does nothing, so state logic can simply say what should be shown.
 /// </summary>
 [ComponentId("Borealise.Engine.SpriteAnimator")]
-public sealed partial class SpriteAnimator : Component
+public sealed partial class SpriteAnimator : Component, IPlaysAsset
 {
     private readonly Dictionary<Guid, SpriteAnimationClip?> _clips = [];
     private SpriteAnimationClip? _current;
@@ -85,6 +85,10 @@ public sealed partial class SpriteAnimator : Component
     }
 
     /// <summary>Freezes on the current frame; <see cref="Resume"/> continues.</summary>
+    string IPlaysAsset.Plays => AssetTypes.Animation;
+
+    void IPlaysAsset.PlayAsset(AssetRef asset) => Play(asset, restart: true);
+
     public void Pause() => IsPlaying = false;
 
     public void Resume() => IsPlaying = _current is not null;

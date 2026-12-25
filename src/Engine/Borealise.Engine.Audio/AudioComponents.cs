@@ -17,8 +17,12 @@ namespace Borealise.Engine;
 /// (the editor's edit mode, tests without one) playback calls do nothing.
 /// </summary>
 [ComponentId("Borealise.Engine.AudioSource")]
-public sealed class AudioSource : Component
+public sealed class AudioSource : Component, IPlaysAsset
 {
+    string IPlaysAsset.Plays => AssetTypes.Audio;
+
+    void IPlaysAsset.PlayAsset(AssetRef asset) => PlayOneShot(asset);
+
     private IAudioVoice? _voice;
     private float _volume = 1f;
     private float _pitch = 1f;

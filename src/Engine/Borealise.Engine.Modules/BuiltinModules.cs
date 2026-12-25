@@ -25,7 +25,7 @@ public static class BuiltinModules
             "Borealise.Engine.IO", "Borealise.Engine.Bundles", "ZstdSharp", "K4os.Compression.LZ4", // scenes load content bundles; bundles are packages
             "Borealise.Engine.Security", "System.Security.Cryptography.ProtectedData", // games keep sign-in tokens protected
         ],
-        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.HierarchyStyle", "Borealise.Engine.TweenMotion"],
+        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.HierarchyStyle", "Borealise.Engine.TweenMotion", "Borealise.Engine.ShownWhen", "Borealise.Engine.Cutscene"],
     };
 
     public static ModuleDefinition Platform { get; } = new("platform", "Platform", "Window, Vulkan surface and input devices (GLFW).")
@@ -97,7 +97,7 @@ public static class BuiltinModules
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.UI", "Borealise.Engine.Reactivity"],
         AssetTypes = ["UILayout"],
-        Components = ["Borealise.Engine.UIDocument", "Borealise.Engine.TouchControls"],
+        Components = ["Borealise.Engine.UIDocument", "Borealise.Engine.TouchControls", "Borealise.Engine.ConversationBox", "Borealise.Engine.Talk"],
     };
 
     public static ModuleDefinition DevTools { get; } = new("devtools", "Developer tools", "In-game debug UI (ImGui). The project switch decides; without one, Debug builds include it and Release builds do not.")

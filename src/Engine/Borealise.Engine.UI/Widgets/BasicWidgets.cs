@@ -47,7 +47,7 @@ public class Label : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var style = ResolveStyle();
-        Block.Get(this, Text, style, Wrap ? availableWidth : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
+        Block.Get(this, Shown(Text), style, Wrap ? availableWidth : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
         return Block.Size;
     }
 
@@ -55,7 +55,7 @@ public class Label : UIElement
     {
         base.Paint(painter, style);
         var content = ContentBounds;
-        if (Ellipsis && !Wrap && Block.Get(this, Text, style, float.PositiveInfinity, TextAlign.Left, false, LineSpacing, LetterSpacing) is { Lines.Count: 1 } whole
+        if (Ellipsis && !Wrap && Block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Left, false, LineSpacing, LetterSpacing) is { Lines.Count: 1 } whole
             && Block.Size.X > content.Width + 0.5f)
         {
             var text = TextBlock.Shorten(whole, content.Width * Block.PixelScale);
@@ -64,7 +64,7 @@ public class Label : UIElement
             return;
         }
 
-        var layout = Block.Get(this, Text, style, Wrap || Alignment != TextAlign.Left ? content.Width : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
+        var layout = Block.Get(this, Shown(Text), style, Wrap || Alignment != TextAlign.Left ? content.Width : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
         Draw(painter, layout, Block.Size.Y, style, content);
     }
 

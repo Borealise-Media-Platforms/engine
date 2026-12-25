@@ -56,6 +56,7 @@ internal static partial class Program
             await WebGLGraphicsDevice.ImportAsync(HostScript.Url).ConfigureAwait(true);
             await WebWindow.ImportAsync(HostScript.Url).ConfigureAwait(true);
             Application.UrlOpener = WebWindow.OpenUrl;
+            Language.Device = JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("language") ?? "";
             try
             {
                 return await GameApplication.RunAsync(
