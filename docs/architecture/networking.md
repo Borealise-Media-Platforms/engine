@@ -193,6 +193,14 @@ Two ways to run a server as its own process, outside the editor:
   [`samples/GalaxyServer`](../../samples/GalaxyServer) — a standalone relay server that references only the networking
   layer and nothing else of the engine.
 
+### Rooms
+
+Most games do not need a server that knows them. [`Room`](../engine/rooms.md) puts players into a room of a
+[`RoomServer`](../../src/Engine/Borealise.Engine.Galaxy.Server/RoomServer.cs), which only passes on what they send and remembers it for
+those who come later; `brls host [folder]` runs one, with the game's web build on the same port. Its messages are in
+[`RoomProtocol`](../../src/Engine/Borealise.Engine.Galaxy/RoomProtocol.cs). The players' computers are the source of truth there, so
+use the replication below when nobody may cheat.
+
 ## State replication
 
 `Borealise.Engine.Galaxy.Replication` replicates scene state, server-authoritative, as engine components:

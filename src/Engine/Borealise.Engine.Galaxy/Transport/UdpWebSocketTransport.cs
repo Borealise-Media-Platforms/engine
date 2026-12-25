@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using System.Net;
@@ -11,10 +11,10 @@ namespace Borealise.Engine.Galaxy.Transport;
 /// A server's UDP socket and a WebSocket listener as one transport: desktop clients come over UDP, browser clients
 /// over WebSocket (<see cref="WebSocketServerTransport"/>), and the server serves both alike.
 /// </summary>
-public sealed class UdpWebSocketTransport(int webSocketPort) : ITransport
+public sealed class UdpWebSocketTransport(int webSocketPort, WebFiles? files = null) : ITransport
 {
     private readonly UdpTransport _udp = new();
-    private readonly WebSocketServerTransport _webSockets = new();
+    private readonly WebSocketServerTransport _webSockets = new() { Files = files };
     private bool _webSocketsFirst;
 
     /// <summary>The WebSocket listener's endpoint once bound.</summary>

@@ -376,7 +376,7 @@ public sealed class Cutscene : Component
     {
         if (thing is { IsDestroyed: false })
         {
-            HoldAll(thing.Components.Where(c => c != this && c.GetType().Assembly.GetName().Name?.StartsWith("Borealise.Engine", StringComparison.Ordinal) != true));
+            HoldAll(thing.Scripts);
         }
     }
 

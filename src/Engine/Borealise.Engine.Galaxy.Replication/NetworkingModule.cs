@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Scenes;
 
@@ -20,6 +20,8 @@ public sealed class NetworkingModule : IEngineModule, IDiagnosticsIntegration
         components.Register<NetworkTransform>();
         components.Register<NetworkClient>();
         components.Register<NetworkServer>();
+        components.Register<SharedObject>();
+        components.Register<RoomPlayers>();
     }
 
     public IEnumerable<Diagnostics.IMetricsProvider> CreateMetricsProviders(Func<Scene?> scene) => [new NetworkMetrics()];

@@ -28,6 +28,9 @@ public sealed class GameObject
     /// <summary>Stable identity, persisted in scene files. The Transform shares this id.</summary>
     public Guid Id { get; internal set; }
 
+    /// <summary>The components the game itself brings: its scripts, without what is in the engine.</summary>
+    public IEnumerable<Component> Scripts => Components.Where(c => c.GetType().Assembly.GetName().Name?.StartsWith("Borealise.Engine", StringComparison.Ordinal) != true);
+
     public string Name { get; set; }
 
     /// <summary>

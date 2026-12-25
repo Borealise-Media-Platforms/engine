@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -42,6 +42,14 @@ public sealed partial class Scene
     public SystemScheduler Systems { get; } = new();
 
     public bool IsRunning { get; private set; }
+
+    /// <summary>True while <see cref="Unload"/> destroys everything: what goes now goes with the scene, and was not taken away by the game.</summary>
+    public bool IsUnloading { get; private set; }
+
+    private HashSet<Guid> _atStart = [];
+
+    /// <summary>Whether the object was there when the scene began, and not made while it runs. Everybody who plays this scene has it, with the same id.</summary>
+    public bool HadAtStart(GameObject thing) => thing is not null && _atStart.Contains(thing.Id);
 
     public ILogger Logger { get; set; } = NullLogger.Instance;
 
@@ -262,6 +270,7 @@ public sealed partial class Scene
         try
         {
             IsRunning = true;
+            _atStart = [.. _gameObjects.Select(o => o.Id)];
             foreach (var component in _allComponents.ToArray())
             {
                 if (component.GameObject.ActiveInHierarchy && !component.Awoken)
@@ -364,6 +373,7 @@ public sealed partial class Scene
         {
             Synchronization.Clear();
             _destroyQueue.Clear();
+            IsUnloading = true;
             foreach (var root in _roots.ToArray())
             {
                 DestroyNow(root);
@@ -373,6 +383,7 @@ public sealed partial class Scene
         }
         finally
         {
+            IsUnloading = false;
             SceneContext.Exit(previous);
         }
 

@@ -36,7 +36,7 @@ In the editor's **Project Hub**, New Project asks for 2D, 3D or App first, then 
 | `empty-2d` | 2D | A camera in an empty scene. |
 | `basic-2d` | 2D | A player moved by a C# component, a goal, and a `.brlss` mission. |
 | `empty-3d` | 3D | A perspective camera, a directional light and ambient light. |
-| `platformer-2d`, `arena-2d`, `rpg-2d` | 2D | Finished games ([getting started](../getting-started.md#a-finished-game-in-the-first-minute)). |
+| `platformer-2d`, `arena-2d`, `rpg-2d`, `together-2d` | 2D | Finished games ([getting started](../getting-started.md#a-finished-game-in-the-first-minute)). |
 | `blocks-2d` | 2D | A finished game made of [blocks](blocks.md), without code. |
 | `marble-3d` | 3D | A finished game. |
 | `empty-app` | App | A window with a text and a button. |

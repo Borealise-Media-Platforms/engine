@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Galaxy.Security;
 
@@ -24,11 +24,17 @@ public sealed class GameServerOptions
     /// off. Browsers on https need wss: put a TLS proxy in front of it.</summary>
     public int WebSocketPort { get; set; }
 
+    /// <summary>A folder with a web build that the WebSocket port gives out too, so that the game and its server have one address; null: none.</summary>
+    public string? WebFolder { get; set; }
+
     /// <summary>Maximum number of connected clients. Further connection attempts are refused as server-full.</summary>
     public int MaxClients { get; set; } = 64;
 
     /// <summary>Most of them from one address (<see cref="GalaxyServer.MaxConnectionsPerAddress"/>).</summary>
     public int MaxClientsPerAddress { get; set; } = GalaxyConstants.MaxConnectionsPerAddress;
+
+    /// <summary>Messages taken from one client in a second; the rest is dropped (<see cref="GalaxyServer.MaxMessagesPerSecond"/>).</summary>
+    public int MaxMessagesPerSecond { get; set; } = GalaxyConstants.MaxMessagesPerSecond;
 
     /// <summary>Simulation ticks per second. The loop keeps this rate as closely as the clock allows.</summary>
     public int TickRate { get; set; } = 30;
@@ -51,6 +57,11 @@ public sealed class GameServerOptions
         if (MaxClients < 1)
         {
             throw new ArgumentOutOfRangeException(nameof(MaxClients), MaxClients, "MaxClients must be at least 1.");
+        }
+
+        if (MaxMessagesPerSecond < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(MaxMessagesPerSecond), MaxMessagesPerSecond, "MaxMessagesPerSecond must be at least 1.");
         }
 
         if (MaxClientsPerAddress < 1)

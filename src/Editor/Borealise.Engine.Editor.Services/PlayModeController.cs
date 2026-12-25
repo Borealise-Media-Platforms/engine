@@ -85,6 +85,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Save.SetFolder(SaveFolder); // apart from what the built game keeps on this computer
         Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
         Story.Begin();
+        Application.GameName = session.Project.Name;
         Start(copy.Scene);
         State = PlayState.Playing;
         LogEntered(_logger, copy.Scene.Name);
