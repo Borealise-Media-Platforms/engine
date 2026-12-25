@@ -152,6 +152,7 @@ def make(templates):
     s = SceneFile(p, "Scenes/Arena.brls", p)
     s.add("Game", (0, 0), (".Game", {"arena": p.ref("Scenes/Arena.brls"), "startHearts": 5, "comboSeconds": 2.0, "winSound": p.ref("Audio/win.wav"), "loseSound": p.ref("Audio/lose.wav")}),
           (".Screens", {"title": "{{Name}}", "story": "Five waves. The last one is big."}),
+          ("TouchControls", {"show": "onTouchScreens", "leftStick": True, "rightStick": True, "buttons": ["b"], "labels": ["Dash"], "size": 1.0, "opacity": 0.45}),
           (".Waves", {"secondsBetweenEnemies": 0.4, "secondsBetweenWaves": 2.5, **{k: p.ref(f"Prefabs/{k.title()}.brlsprefab") for k in ("chaser", "dasher", "shooter", "boss", "heart")}, "mark": p.ref("Prefabs/SpawnMark.brlsprefab"), "waveSound": p.ref("Audio/wave.wav")}),
           ("AudioSource", {"clip": None, "volume": 0.7, "group": "Effects"}))
     s.add("Music", (0, 0), ("AudioSource", {"clip": p.ref("Audio/music.wav"), "volume": 0.5, "loop": True, "playOnStart": True, "group": "Music"}),

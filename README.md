@@ -115,6 +115,8 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 
 ## Documentation
 
+**Making a game?** The [guides on borealise.app](https://borealise.app/engine/docs/) take you from installing it to publishing.
+
 **Start here:** [Getting started](docs/getting-started.md) · [Architecture overview](docs/architecture/overview.md) ·
 [Building and exporting](docs/build-system/building.md) · [Editor](docs/editor/editor.md) · [Editor extensions](docs/editor/extensions.md) · [Editor packages](docs/editor/packages.md)
 
@@ -122,7 +124,8 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 <summary><strong>Engine</strong></summary>
 
 - [Scenes, ECS, lifecycle, scene format, standalone runtime](docs/engine/scenes-and-runtime.md)
-- [Input: keys, actions, contexts, discoverable input sources](docs/engine/input.md)
+- [Input: keys, actions, contexts, touch, discoverable input sources](docs/engine/input.md)
+- [Saving](docs/engine/saving.md)
 - [Project profiles](docs/engine/project-profiles.md) and [engine modules](docs/engine/modules.md)
 - [Assets: metas, GUIDs, importers, prefabs](docs/engine/assets.md) and [model import](docs/engine/models.md)
 - [C# scripting and hot reload](docs/engine/csharp-scripting.md)

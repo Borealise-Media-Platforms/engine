@@ -110,6 +110,9 @@ public static class Input
 
     public static Vector2 ScrollDelta => State.ScrollDelta;
 
+    /// <summary>Every finger on a touch screen; the first one is the left mouse button as well.</summary>
+    public static IReadOnlyList<Touch> Touches => State.Touches;
+
     public static bool GamepadConnected => State.GamepadConnected;
 
     public static bool GetGamepadButton(GamepadButton button) => State.IsGamepadButtonDown(button);

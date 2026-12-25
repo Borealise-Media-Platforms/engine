@@ -48,8 +48,26 @@
      }
     },
     {
-     "type": "{{Identifier}}.Waves",
+     "type": "Borealise.Engine.TouchControls",
      "id": "b033d7c5-860f-5afb-b539-12915a4b0a20",
+     "enabled": true,
+     "data": {
+      "show": "onTouchScreens",
+      "leftStick": true,
+      "rightStick": true,
+      "buttons": [
+       "b"
+      ],
+      "labels": [
+       "Dash"
+      ],
+      "size": 1.0,
+      "opacity": 0.45
+     }
+    },
+    {
+     "type": "{{Identifier}}.Waves",
+     "id": "3f36a2f1-9cb3-5ce7-8de4-59b2a7692a4a",
      "enabled": true,
      "data": {
       "secondsBetweenEnemies": 0.4,
@@ -65,7 +83,7 @@
     },
     {
      "type": "Borealise.Engine.AudioSource",
-     "id": "3f36a2f1-9cb3-5ce7-8de4-59b2a7692a4a",
+     "id": "2c173129-c0fa-513e-bae6-97e5cea826d2",
      "enabled": true,
      "data": {
       "clip": null,

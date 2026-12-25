@@ -21,6 +21,9 @@ internal static class WebEvents
     /// <summary>The gamepad, three events when anything of it changed: buttons (a: bits, b: connected), then left and right stick (a, b) and triggers (a, b), in 1/32767.</summary>
     public const int PadButtons = 9, PadLeft = 10, PadRight = 11, PadTriggers = 12;
 
+    /// <summary>A finger: its number times two, plus one while it is down; then x and y in eighths of a pixel, 16 bits each.</summary>
+    public const int Finger = 13;
+
     /// <summary>KeyboardEvent.code for each <see cref="Key"/>, by value; "" for <see cref="Key.Unknown"/>.</summary>
     public static string[] KeyCodes { get; } = [.. Enum.GetValues<Key>().Select(CodeOf)];
 
@@ -69,6 +72,9 @@ internal static class WebEvents
                     break;
                 case MouseMove:
                     input.SetMousePosition(new Vector2(e[1] / 64f, e[2] / 64f));
+                    break;
+                case Finger:
+                    input.SetTouch(e[1] >> 1, new Vector2((e[2] >>> 16) / 8f, (e[2] & 0xFFFF) / 8f), (e[1] & 1) != 0);
                     break;
                 case Wheel:
                     input.AddScroll(new Vector2(e[1] / 1000f, e[2] / 1000f));

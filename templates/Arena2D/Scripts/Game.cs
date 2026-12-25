@@ -48,7 +48,7 @@ public sealed class Game : Component
     /// <summary>What a point counts now: 1 to 5.</summary>
     public int Combo { get; private set; } = 1;
 
-    public override void Awake() => (Current, Hearts) = (this, StartHearts);
+    public override void Awake() => (Current, Hearts, Best) = (this, StartHearts, Save.Get("best", 0));
 
     public override void Start()
     {
@@ -117,6 +117,7 @@ public sealed class Game : Component
     private void End(GameState state, AssetRef sound)
     {
         Best = Math.Max(Best, Score);
+        Save.Set("best", Best); // still there tomorrow, in a browser too
         PlaySound(sound);
         Go(state);
     }

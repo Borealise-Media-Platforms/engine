@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Collections.Concurrent;
 using Borealise.Engine.Mathematics;
@@ -37,6 +37,7 @@ public sealed class HostInputEvents
     /// <summary>A finger came down. True when it is the pointer now.</summary>
     public bool FingerDown(int id, Vector2 position)
     {
+        _events.Enqueue((Kind.Any, s => s.SetTouch(id, position, down: true)));
         if (_finger is not null)
         {
             return false;
@@ -57,6 +58,7 @@ public sealed class HostInputEvents
 
     public void FingerMoved(int id, Vector2 position)
     {
+        _events.Enqueue((Kind.Any, s => s.SetTouch(id, position, down: true)));
         if (id == _finger)
         {
             _events.Enqueue((Kind.Any, s => s.SetMousePosition(position)));
@@ -65,6 +67,7 @@ public sealed class HostInputEvents
 
     public void FingerUp(int id, Vector2 position)
     {
+        _events.Enqueue((Kind.Any, s => s.SetTouch(id, position, down: false)));
         if (id != _finger)
         {
             return;

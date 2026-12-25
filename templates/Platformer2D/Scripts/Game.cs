@@ -54,7 +54,7 @@ public sealed class Game : Component
 
     public bool IsPlaying => State == GameState.Playing;
 
-    public override void Awake() => Current = this;
+    public override void Awake() => (Current, Best) = (this, Save.Get("best", 0));
 
     public override void Start() => Go(Running ? GameState.Playing : GameState.Title);
 
@@ -141,6 +141,7 @@ public sealed class Game : Component
     private void End(GameState state, AssetRef sound)
     {
         Best = Math.Max(Best, Score);
+        Save.Set("best", Best); // still there tomorrow, in a browser too
         Running = false;
         Play(sound);
         Go(state);
