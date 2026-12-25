@@ -24,6 +24,9 @@ internal static class WebEvents
     /// <summary>A finger: its number times two, plus one while it is down; then x and y in eighths of a pixel, 16 bits each.</summary>
     public const int Finger = 13;
 
+    /// <summary>The mouse moved while the page holds its cursor (pointer lock): how far, in 1/64 CSS pixel.</summary>
+    public const int MouseMoved = 14;
+
     /// <summary>KeyboardEvent.code for each <see cref="Key"/>, by value; "" for <see cref="Key.Unknown"/>.</summary>
     public static string[] KeyCodes { get; } = [.. Enum.GetValues<Key>().Select(CodeOf)];
 
@@ -72,6 +75,9 @@ internal static class WebEvents
                     break;
                 case MouseMove:
                     input.SetMousePosition(new Vector2(e[1] / 64f, e[2] / 64f));
+                    break;
+                case MouseMoved:
+                    input.AddMouseMove(new Vector2(e[1] / 64f, e[2] / 64f));
                     break;
                 case Finger:
                     input.SetTouch(e[1] >> 1, new Vector2((e[2] >>> 16) / 8f, (e[2] & 0xFFFF) / 8f), (e[1] & 1) != 0);

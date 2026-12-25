@@ -146,9 +146,31 @@ public class InputStateTests
         input.AddScroll(new Vector2(0f, 1f));
         Assert.Equal(new Vector2(0f, 2f), input.ScrollDelta);
 
+        Assert.Equal(new Vector2(5f, -3f), input.MouseDelta); // in the same frame, as the wheel
+
         input.BeginFrame();
-        Assert.Equal(new Vector2(5f, -3f), input.MouseDelta);
+        Assert.Equal(Vector2.Zero, input.MouseDelta);
         Assert.Equal(Vector2.Zero, input.ScrollDelta);
+    }
+
+    [Fact]
+    public void AHeldMouse_TurnsWithoutMoving_AndIsLetGoForThingsToClick()
+    {
+        var input = new InputState();
+        input.SetMousePosition(new Vector2(10f, 10f));
+        input.MouseLocked = true;
+        Assert.True(input.MouseIsHeld);
+        input.BeginFrame();
+        input.AddMouseMove(new Vector2(4f, 0f));
+        input.AddMouseMove(new Vector2(4f, 1f));
+        Assert.Equal((new Vector2(8f, 1f), new Vector2(10f, 10f)), (input.MouseDelta, input.MousePosition));
+
+        input.NeedPointer();
+        Assert.False(input.MouseIsHeld);
+        input.BeginFrame();
+        Assert.Equal((true, true, Vector2.Zero), (input.MouseIsHeld, input.PointerNeeded, input.MouseDelta)); // one frame longer, for the press that closed it
+        input.BeginFrame();
+        Assert.False(input.PointerNeeded);
     }
 
     [Fact]

@@ -170,6 +170,84 @@ public sealed class StarterGameTests
     ];
 
     [Fact]
+    public async Task Island_IsLitByWalkingToEveryLantern()
+    {
+        using var game = await StarterGame.CreateAsync("island-3d");
+        game.Frames(10, Key.W);
+        Assert.Equal("Title", game.State);
+        game.Frames(1, Key.Enter);
+        var player = game.One("Player").GameObject;
+        game.Frames(30, Key.W);
+        Assert.InRange(player.Transform.Position.Z, 12.5f, 13.6f); // away from the camera
+        game.Frames(1, Key.Escape);
+        Assert.Equal(("Paused", false), (game.State, game.Input.MouseLocked));
+        game.Frames(1);
+        game.Frames(2, Key.Enter);
+        Assert.True(game.Input.MouseLocked);
+
+        // The engine finds the way for the player too, up the stairs and over the bridge, and the guards sleep.
+        var guards = game.All("Guard").Select(g => g.GameObject).ToList();
+        guards.ForEach(g => g.SetActive(false));
+        var way = player.AddComponent<Agent3D>();
+        way.Speed = 7f;
+        void Go(Vector3 to, Func<bool> there, string what)
+        {
+            game.Scene.RunGameCode(() => way.GoTo(to), "test", "test", "test");
+            for (var frame = 0; frame < 60 * 40 && !there(); frame++)
+            {
+                game.Frames(1);
+            }
+
+            Assert.True(there(), $"{what} at {to}: the player is at {player.Transform.Position}, {way.Way.Count} to go, looking {way.IsLooking}");
+        }
+
+        foreach (var (lantern, i) in game.All("Lantern").Select((l, i) => (l, i)).ToList())
+        {
+            var at = lantern.Transform.Position;
+            Go(at + new Vector3(0f, 0f, 1f), () => game.Rule<int>("Lit") == i + 1, lantern.GameObject.Name);
+        }
+
+        Assert.Equal(3, game.Rule<int>("Hearts"));
+        Go(new Vector3(0f, 0f, 17.8f), () => game.State == "Won", "Gate");
+        game.Frames(1, Key.Enter);
+        game.Frames(3);
+        Assert.Equal(("Playing", 0, 1), (game.State, game.Rule<int>("Lit"), game.Loads));
+    }
+
+    [Fact]
+    public async Task Island_GuardsWalkTheirRounds_AndCatchWhoStandsStill()
+    {
+        using var game = await StarterGame.CreateAsync("island-3d");
+        game.Frames(1, Key.Enter);
+        var player = game.One("Player").GameObject;
+        player.Transform.Position = new Vector3(-16f, 0.1f, 14f); // far from everybody
+        var guards = game.All("Guard").Select(g => g.GameObject).ToList();
+        var been = guards.Select(_ => new HashSet<string>()).ToList();
+        for (var frame = 0; frame < 60 * 75; frame++)
+        {
+            game.Frames(1);
+            foreach (var (guard, seen) in guards.Zip(been))
+            {
+                foreach (var place in game.Scene.GameObjects.Where(g => g.Name.StartsWith(guard.Name + " Place", StringComparison.Ordinal) && Vector3.Distance(g.Transform.Position, guard.Transform.Position) < 1f))
+                {
+                    seen.Add(place.Name);
+                }
+            }
+        }
+
+        Assert.Equal([4, 4, 3], been.Select(b => b.Count)); // the second one also goes down from the hill and up again
+        Assert.Equal("Playing", game.State);
+
+        player.Transform.Position = new Vector3(2f, 0.1f, -1f);
+        for (var second = 0; second < 90 && game.State == "Playing"; second++)
+        {
+            game.Frames(60);
+        }
+
+        Assert.Equal(("Lost", 0), (game.State, game.Rule<int>("Hearts")));
+    }
+
+    [Fact]
     public async Task Marble_RollsToTheGoal()
     {
         using var game = await StarterGame.CreateAsync("marble-3d");

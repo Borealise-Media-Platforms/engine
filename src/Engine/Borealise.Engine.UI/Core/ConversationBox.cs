@@ -61,6 +61,7 @@ public sealed class ConversationBox : Component
             return;
         }
 
+        Input.NeedPointer(); // answers can be clicked
         var all = LettersPerSecond <= 0f || (_letters += Time.UnscaledDeltaTime * LettersPerSecond) >= talk.Text.Length;
         if (all && talk.Answers.Count > 0)
         {

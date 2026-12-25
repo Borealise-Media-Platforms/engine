@@ -31,6 +31,9 @@ public sealed partial class InputState
     private readonly bool[] _keyTakenByUI = new bool[KeyCount];
     private readonly System.Text.StringBuilder _text = new();
     private Vector2 _previousMousePosition;
+    private Vector2 _moved;
+    private bool _pointerNeeded;
+    private bool _pointerWasNeeded;
     private bool _keyboardCaptured;
     private bool _mouseCaptured;
     private bool _uiKeyboard;
@@ -51,8 +54,17 @@ public sealed partial class InputState
     /// </summary>
     public bool TouchScreen { get; set; }
 
-    /// <summary>Cursor movement since the previous frame.</summary>
-    public Vector2 MouseDelta { get; private set; }
+    /// <summary>Mouse movement since the previous frame, also while the cursor is hidden and held (<see cref="MouseLocked"/>).</summary>
+    public Vector2 MouseDelta => MousePosition - _previousMousePosition + _moved;
+
+    /// <summary>
+    /// The game wants the cursor hidden and held in place, so that the mouse turns a view without leaving the window. The window does it
+    /// (<see cref="MouseIsHeld"/>); a browser only after a click, and Escape ends it there.
+    /// </summary>
+    public bool MouseLocked { get; set; }
+
+    /// <summary>Whether the window has to hold the cursor now: the game wants it and nothing on the screen needs a pointer this frame.</summary>
+    public bool MouseIsHeld => MouseLocked && !_pointerNeeded;
 
     /// <summary>Wheel movement this frame; positive Y is away from the user.</summary>
     public Vector2 ScrollDelta => MouseHidden ? Vector2.Zero : _scroll;
@@ -209,8 +221,9 @@ public sealed partial class InputState
             _keyTakenByUI[i] &= _keyDown[i];
         }
 
-        MouseDelta = MousePosition - _previousMousePosition;
         _previousMousePosition = MousePosition;
+        _moved = Vector2.Zero;
+        (_pointerWasNeeded, _pointerNeeded) = (_pointerNeeded, false);
     }
 
     public void SetKey(Key key, bool down)
@@ -227,6 +240,15 @@ public sealed partial class InputState
         Set(_buttonDown, _buttonPressed, _buttonReleased, (int)button, down);
 
     public void SetMousePosition(Vector2 position) => MousePosition = position;
+
+    /// <summary>The mouse moved while its cursor is held: the host reports how far, the position stays.</summary>
+    public void AddMouseMove(Vector2 delta) => _moved += delta;
+
+    /// <summary>Something on the screen asks the player now, or did in the last frame (<see cref="NeedPointer"/>): characters and cameras wait.</summary>
+    public bool PointerNeeded => _pointerNeeded || _pointerWasNeeded;
+
+    /// <summary>Something on the screen is to be clicked in this frame: the cursor is there in spite of <see cref="MouseLocked"/>.</summary>
+    public void NeedPointer() => _pointerNeeded = true;
 
     public void AddScroll(Vector2 delta) => _scroll += delta;
 

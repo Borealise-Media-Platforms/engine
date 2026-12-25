@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -24,6 +24,7 @@ public sealed class WebWindow : IGameWindow
     private TaskCompletionSource? _closed;
     private string _title;
     private bool _fullscreen;
+    private bool _mouseHeld;
 
     /// <summary>Hooks the canvas's events; brls.js must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="InvalidOperationException">The page has no element with id <paramref name="canvasId"/>.</exception>
@@ -153,6 +154,11 @@ public sealed class WebWindow : IGameWindow
 
         try
         {
+            if (_mouseHeld != Input.MouseIsHeld)
+            {
+                WebInterop.HoldMouse(_mouseHeld = Input.MouseIsHeld);
+            }
+
             Input.BeginFrame();
             var (width, height) = (FramebufferWidth, FramebufferHeight);
             Poll();

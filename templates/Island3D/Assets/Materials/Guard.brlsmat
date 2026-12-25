@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "shader": "builtin:standard",
+  "blend": "Opaque",
+  "properties": {
+    "_BaseColor": [
+      0.75,
+      0.22,
+      0.32,
+      1.0
+    ],
+    "_Metallic": 0.0,
+    "_Roughness": 0.85,
+    "_EmissiveColor": [
+      0.12,
+      0.01,
+      0.03,
+      1.0
+    ]
+  }
+}

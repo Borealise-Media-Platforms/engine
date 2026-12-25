@@ -11,7 +11,7 @@ import { storageGet, storageKeys, storageOnLeave, storageRemove, storageSet } fr
 import { verify } from './verify';
 
 /** Another address for the same page; it only ever names this site. */
-const showAddress = (address: string): void => history.replaceState(null, '', address);
+const showAddress = (address: string): void => history.replaceState(history.state, '', address);
 
 export const host = {
     verify, contentFetch, contentTake, audioOpen, audioPush, audioRunning, audioClose,
