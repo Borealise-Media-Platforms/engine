@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -51,7 +51,7 @@ public sealed class RecentProjects(string file)
 /// progress goes to the log (the Console), and <see cref="Update"/> (called each editor frame) finishes up on the
 /// main thread.
 /// </summary>
-public sealed partial class BuildController(GameProject project, ILoggerFactory loggerFactory)
+public sealed partial class BuildController(GameProject project, ILoggerFactory loggerFactory) : IDisposable
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger("Build");
     private readonly Stopwatch _clock = new();
@@ -59,6 +59,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     private Task<BuildResult>? _build;
     private Task<BundleResult>? _bundle;
     private bool _runWhenDone;
+    private WebPublisher? _web;
 
     /// <summary>Profile used by <see cref="StartBuild"/>; defaults to "release" (or the first profile).</summary>
     public string Profile { get; set; } = project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == "release")?.Name ?? project.EffectiveBuildProfiles[0].Name;
@@ -79,13 +80,23 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     public string EffectiveScriptingBackend =>
         ScriptingBackend ?? project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == Profile)?.ScriptingBackend ?? "jit";
 
-    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null;
+    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null || _web is { IsWorking: true };
+
+    /// <summary>Publish for the Browser: the build, the ZIP and the tools they need.</summary>
+    public WebPublisher Web => _web ??= new WebPublisher(project, Report, zip => LogWebReady(_logger, zip), () => WebPublishWork.For(project, _web!.SiteDirectory, _logger));
+
+    /// <exception cref="InvalidOperationException">A build or validation is already running.</exception>
+    public void StartWebPublish()
+    {
+        EnsureIdle();
+        Web.Start();
+    }
 
     /// <summary>"Building (12 s)", "Validating (2 s)", or null when idle.</summary>
     public string? Status => _build is not null ? $"Building ({_clock.Elapsed.TotalSeconds:0} s)"
         : _validation is not null ? $"Validating ({_clock.Elapsed.TotalSeconds:0} s)"
         : _bundle is not null ? $"Packaging bundle ({_clock.Elapsed.TotalSeconds:0} s)"
-        : null;
+        : _web?.Status;
 
     /// <summary>The last content bundle built (<see cref="StartBundle"/>).</summary>
     public BundleResult? LastBundle { get; private set; }
@@ -217,6 +228,8 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         return true;
     }
 
+    public void Dispose() => _web?.Dispose();
+
     private void Run(string executable)
     {
         try
@@ -245,6 +258,9 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
             throw new InvalidOperationException("A build or validation is already running.");
         }
     }
+
+    [LoggerMessage(EventId = 5408, Level = LogLevel.Information, Message = "Ready for the browser: {Zip}")]
+    private static partial void LogWebReady(ILogger logger, string zip);
 
     [LoggerMessage(EventId = 5400, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, string diagnostic);
