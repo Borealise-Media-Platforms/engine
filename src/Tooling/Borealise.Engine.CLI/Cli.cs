@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Build;
+using Borealise.Engine.Build.ArtImport;
 using Borealise.Engine.Build.Blocks;
 using Borealise.Engine.Graphics.Vulkan;
 using Borealise.Engine.Modules;
@@ -44,6 +45,9 @@ public static class Cli
                                 Open the project in the editor; without one, the Project Hub (--frames: close after N frames)
           blocks <project> [--port N] [--compile]
                                 Program the game with blocks, in the browser (--compile only writes their scripts again)
+          import <project> [file...]
+                                Turn Aseprite files, Tiled maps and LDtk worlds in Assets into sprites, animations and
+                                prefabs (all of them, or the files named; the editor does it by itself)
           run <project> [--frames N] [--screenshot file.png] [--profile report.txt]
                                 Play the project from its sources
           server <project> [--port N] [--tick-rate N]
@@ -115,6 +119,7 @@ public static class Cli
                 "editor" => CommandLine.Parse(args, ["--frames"], []),
                 "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation"]),
                 "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
+                "import" => CommandLine.Parse(args, [], []),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
@@ -141,6 +146,7 @@ public static class Cli
                 "modules" => ModulesCommand(command, output),
                 "editor" => await EditorAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "run" => Run(command, loggerFactory),
+                "import" => ImportArt(command, output),
                 "blocks" => await BlocksAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "server" => await ServerAsync(command, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "build" => await BuildAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
@@ -290,6 +296,41 @@ public static class Cli
     }
 
     /// <summary>The Blocks page without an editor, or the scripts of all blocks written again.</summary>
+    private static int ImportArt(CommandLine command, TextWriter output)
+    {
+        var project = GameProject.Load(command.Positional.Count > 0 ? command.Positional[0] : throw new ArgumentException("Which project? brls import <project> [file...]"));
+        var assets = ContentCompiler.OpenAssets(project);
+        var files = command.Positional.Skip(1).Select(f => Path.GetRelativePath(assets.AssetsDirectory, File.Exists(f) ? Path.GetFullPath(f) : Path.Combine(assets.AssetsDirectory, f)).Replace('\\', '/')).ToList();
+        if (files.Find(f => f.StartsWith("..", StringComparison.Ordinal) || !ArtImporter.Knows(f) || !File.Exists(Path.Combine(assets.AssetsDirectory, f))) is { } wrong)
+        {
+            output.WriteLine($"{wrong}: not a file in {assets.AssetsDirectory} that can be imported ({string.Join(", ", ArtImporter.Extensions)}).");
+            return Failed;
+        }
+
+        files = files.Count > 0 ? files : [.. assets.Assets.Select(a => a.Path).Where(ArtImporter.Knows).Order(StringComparer.Ordinal)];
+        var failed = 0;
+        foreach (var file in files)
+        {
+            try
+            {
+                var done = ArtImporter.Import(assets, EngineModuleSet.CreateRegistry(project.Profile), file);
+                output.WriteLine($"{file} -> {string.Join(", ", done.Files)}");
+                foreach (var note in done.Notes)
+                {
+                    output.WriteLine($"  {note}");
+                }
+            }
+            catch (ArtImportException ex)
+            {
+                failed++;
+                output.WriteLine($"{file}: {ex.Message}");
+            }
+        }
+
+        output.WriteLine(files.Count == 0 ? $"Nothing to import: no {string.Join(", ", ArtImporter.Extensions)} in {assets.AssetsDirectory}." : $"{files.Count - failed} imported, {failed} failed.");
+        return failed == 0 ? Ok : Failed;
+    }
+
     private static async Task<int> BlocksAsync(CommandLine command, TextWriter output, CancellationToken cancellationToken)
     {
         var project = GameProject.Load(command.Single("project"));

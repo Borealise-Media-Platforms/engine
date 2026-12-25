@@ -115,7 +115,7 @@ public static class BuiltinModules
         RuntimeAssemblies = ["Borealise.Engine.World2D", "Borealise.Engine.World2D.Rendering"],
         AssetTypes = ["Animation"],
         Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.PostProcess2D",
-            "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D", "Borealise.Engine.SpriteEffect"],
+            "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D", "Borealise.Engine.SpriteEffect", "Borealise.Engine.MapObject"],
     };
 
     public static ModuleDefinition World3D { get; } = new("world.3d", "3D world", "Meshes, models and their animation, 3D lights, shadows, environment and sky, and their rendering.")

@@ -53,6 +53,21 @@ public static class PrefabLinks
             root["transform"]![place] = before["gameObjects"]![0]!["transform"]![place]!.DeepClone(); // where one copy stands is its own matter
         }
 
+        return Write(session, prefab, path, before, after, copy.Id);
+    }
+
+    /// <summary>Gives a prefab a new content that came from outside (a map drawn again) and updates every copy of it. Returns how many, and in how many files.</summary>
+    /// <exception cref="InvalidOperationException">The prefab is gone.</exception>
+    /// <exception cref="SerializationException">The prefab's file cannot be read.</exception>
+    public static (int Copies, int Files) Replace(EditorSession session, Guid prefab, string json)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var path = PathOf(session, prefab);
+        return Write(session, prefab, path, Read(session, prefab, path), JObject.Parse(json), null);
+    }
+
+    private static (int Copies, int Files) Write(EditorSession session, Guid prefab, string path, JObject before, JObject after, Guid? but)
+    {
         // The other files first: they are read while the prefab still is what their copies were made from.
         var changed = new Dictionary<string, string>();
         var copies = 0;
@@ -67,7 +82,7 @@ public static class PrefabLinks
         }
 
         var scene = JObject.Parse(session.Serializer.Serialize(session.Scene));
-        var here = Update(scene, prefab, before, after, copy.Id);
+        var here = Update(scene, prefab, before, after, but);
         session.Assets.WriteText(path, after.ToString());
         foreach (var (file, json) in changed)
         {

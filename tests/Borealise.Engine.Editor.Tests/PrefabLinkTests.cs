@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Build.ArtImport;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Runtime;
 using Borealise.Engine.Scenes;
+using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine.Editor.Tests;
 
@@ -86,6 +88,31 @@ public sealed class PrefabLinkTests : IDisposable
         Assert.Equal(1, Named("Plain").GetComponent<SpriteRenderer>()!.SortingOrder);
         _session.OpenScene("Scenes/Other.brls");
         Check();
+    }
+
+    [Fact]
+    public void AMapDrawnAgain_ChangesItsCopies_AndLeavesWhatWasPutInThem()
+    {
+        void Draw(string things)
+        {
+            File.WriteAllText(Path.Combine(_root, "Assets", "level.tmx"), $"""<map orientation="orthogonal" width="4" height="4" tilewidth="8" tileheight="8"><objectgroup name="things">{things}</objectgroup></map>""");
+            _session.Assets.Refresh();
+            ArtImporter.Import(_session.Assets, _session.Registry, "level.tmx", (prefab, json) => PrefabLinks.Replace(_session, prefab, json));
+        }
+
+        Draw("""<object id="1" name="door" x="8" y="8"><point/></object>""");
+        Assert.True(_session.Assets.TryGetGuid("level.brlsprefab", out var map));
+        var copy = _session.Scene.Instantiate(new AssetRef(map));
+        (copy.Name, copy.Prefab) = ("Level", new AssetRef(map));
+        copy.Transform.Position = new Vector3(7f, 0f, 0f);
+        _session.Scene.CreateGameObject("Boss", copy.Transform);
+        _session.Edited("Edit");
+
+        Draw("""<object id="1" name="door" x="16" y="8"><point/></object><object id="2" name="chest" x="0" y="0"><point/></object>""");
+        var level = Named("Level");
+        Assert.Equal((7f, 9f), (level.Transform.Position.X, Named("door").Transform.Position.X));
+        Assert.Equal(["things", "Boss"], level.Transform.Children.Select(c => c.GameObject.Name));
+        Assert.NotNull(Named("chest"));
     }
 
     [Fact]

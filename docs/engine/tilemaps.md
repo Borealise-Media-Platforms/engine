@@ -23,6 +23,29 @@ A sparse grid of tiles from one sprite sheet. Only painted cells are stored and 
 
 **Rendering.** `SceneRenderer` draws the painted cells through the sprite batch with per-cell view culling, so the counters report tiles together with sprites. Tiles are drawn without the outermost 0.02 texel, so sheets without gaps do not bleed into each other as thin lines.
 
+## Tiles that fit themselves: `AutoTiles`
+
+Grass with its edges and corners is painted as one. In the Tilemap's **Auto Tiles** add an entry for it:
+
+| Property | Meaning |
+|---|---|
+| `First` | sheet index of the top-left tile of its block: 3 x 3 tiles, corners outside and the middle inside, as most packs draw them |
+| `Size` | 4 when the block has a fourth column and row with the pieces one tile wide |
+| `InsideCorners` | the top-left one of 2 x 2 tiles for corners that go inwards, laid out as around a hole; -1 without them |
+| `Middles`, `Sprinkle` | other pictures for the middle (a flower, a stone) and how many of the cells get one |
+
+The tile palette has a button for each. Brush, Rectangle and Fill paint with it, Ctrl erases, and the edges follow. In a game:
+
+```csharp
+_map.PaintAuto(x, y, "Ground", there: false);   // dig: the walls around the hole get their edges, the collider follows
+```
+
+## Tiles that move: `Animations`
+
+An entry says which painted `Tile` shows which `Frames` and how fast: every water tile of the map moves at once.
+
+Maps drawn in Tiled or LDtk bring both of their own: [importing art](importing-art.md).
+
 ## `TilemapCollider2D` (Physics2D)
 
 Collides with the `Tilemap` on the same GameObject.
