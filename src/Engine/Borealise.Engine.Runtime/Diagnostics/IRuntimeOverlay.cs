@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Scenes;
@@ -42,4 +42,7 @@ public interface IRuntimeOverlay : IDisposable
     /// <param name="camera">The scene's view (for world-space debug draws); null without a camera.</param>
     /// <param name="target">Where the game was rendered; null for the back buffer.</param>
     void Render(Camera2D? camera, RenderTarget2D? target);
+
+    /// <summary>Ends the frame without drawing it, when it shows nothing; false when it has something to show and must be drawn.</summary>
+    bool TrySkipFrame() => false;
 }

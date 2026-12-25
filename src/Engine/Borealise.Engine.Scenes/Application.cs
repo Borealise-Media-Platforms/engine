@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 
@@ -98,6 +98,29 @@ public static class Application
     /// notification. A desktop window updates while minimized anyway. Off by default: it costs battery.
     /// </summary>
     public static bool RunInBackground { get; set; }
+
+    private static bool _frameRequested;
+
+    /// <summary>
+    /// Files were dropped on the window, by their full paths. Runs in the scene, like a component's code. Take your handler away
+    /// again in <c>OnDestroy</c>.
+    /// </summary>
+    public static event Action<IReadOnlyList<string>>? FilesDropped;
+
+    /// <summary>For the host, inside the scene.</summary>
+    public static void RaiseFilesDropped(IReadOnlyList<string> paths) => FilesDropped?.Invoke(paths);
+
+    /// <summary>
+    /// Draws the next frame although nothing in the interface changed. Only for an app (see <c>drawOnDemand</c>) that moves
+    /// something else than its interface; ask again every frame as long as it moves.
+    /// </summary>
+    public static void RequestFrame() => Volatile.Write(ref _frameRequested, true);
+
+    /// <summary>For the host: whether a frame was asked for since the last one.</summary>
+    public static bool FrameRequested => Volatile.Read(ref _frameRequested);
+
+    /// <summary>For the host, as it draws one.</summary>
+    public static void FrameDrawn() => Volatile.Write(ref _frameRequested, false);
 
     /// <summary>Raised by <see cref="Quit"/>; the host closes the window at the end of the frame.</summary>
     public static event Action? QuitRequested;

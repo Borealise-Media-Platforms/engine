@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 namespace Borealise.Engine.Modules.Tests;
 
@@ -34,6 +34,16 @@ public sealed class ModuleResolverTests
         Assert.True(resolution.Succeeded);
         Assert.Equal(["core", "audio", "discord", "graphics", "assets", "networking", "particles", "platform", "runtime", "browser", "browser.audio", "scripting", "ui", "world.3d", "browser.3d", "particles.3d", "physics.3d", "terrain"], Ids(resolution));
         Assert.DoesNotContain(resolution.Modules, m => m.ExclusiveProfile == ProjectProfile.TwoD);
+    }
+
+    [Fact]
+    public void Apps_GetTheInterface_AndNoWorld()
+    {
+        var resolution = Resolve(ProjectProfile.App);
+        Assert.True(resolution.Succeeded);
+        Assert.Contains("ui", Ids(resolution));
+        Assert.DoesNotContain(resolution.Modules, m => m.ExclusiveProfile is not null);
+        Assert.Equal("not available in App", resolution.Excluded.Single(e => e.Module.Id == "world.2d").Reason);
     }
 
     [Fact]

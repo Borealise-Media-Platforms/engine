@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Core.Timing;
 
@@ -66,6 +66,17 @@ public interface IGameWindow
 
     /// <summary>Window and taskbar icon at one or more resolutions; empty restores the default.</summary>
     void SetIcon(IReadOnlyList<WindowIcon> images);
+
+    /// <summary>Files were dropped on the window (full paths), while its events are handled. Only desktop windows raise it.</summary>
+    event Action<IReadOnlyList<string>>? FilesDropped
+    {
+        add
+        {
+        }
+        remove
+        {
+        }
+    }
 
     /// <summary>Size limits in screen coordinates while resizable (0 = no limit).</summary>
     void SetSizeLimits(int minWidth, int minHeight, int maxWidth, int maxHeight);

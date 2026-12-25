@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Core.Timing;
 
@@ -51,6 +51,24 @@ public class DesktopFrameRateTests
     }
 
     [Fact]
+    public void AnIdleApp_IsUpdatedButNotDrawn()
+    {
+        var window = new HostedWindow(new GameWindowOptions(), null);
+        window.Resize(100, 100, 100, 100);
+        var loop = new CountingLoop();
+        var frames = new GameFrames(window, loop);
+        frames.Run(0);
+        Assert.False(frames.Rested);
+        loop.Idle = true;
+        Assert.True(frames.Run(0.1));
+        Assert.True(frames.Rested);
+        loop.Idle = false;
+        frames.Run(0.2);
+        Assert.False(frames.Rested);
+        Assert.Equal((3, 2), (loop.Updates, loop.Renders));
+    }
+
+    [Fact]
     public void AHostedWindow_LeavesThePaceToItsHost()
     {
         IGameWindow window = new HostedWindow(new GameWindowOptions(), null);
@@ -65,6 +83,8 @@ public class DesktopFrameRateTests
         public int FixedUpdates { get; private set; }
 
         public int Renders { get; private set; }
+
+        public bool Idle { get; set; }
 
         public void Load(IGameWindow window)
         {

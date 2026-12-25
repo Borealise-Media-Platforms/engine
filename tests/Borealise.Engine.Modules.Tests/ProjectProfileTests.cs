@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 namespace Borealise.Engine.Modules.Tests;
 
@@ -9,6 +9,7 @@ public sealed class ProjectProfileTests
     [Theory]
     [InlineData("2d", ProjectProfile.TwoD)]
     [InlineData("3D", ProjectProfile.ThreeD)]
+    [InlineData("App", ProjectProfile.App)]
     public void ProfilesParseFromTheirIds_InAnyCase(string text, ProjectProfile expected)
     {
         Assert.Equal(expected, ProjectProfiles.Parse(text));

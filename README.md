@@ -125,6 +125,7 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 
 - [Scenes, ECS, lifecycle, scene format, standalone runtime](docs/engine/scenes-and-runtime.md)
 - [Input: keys, actions, contexts, touch, discoverable input sources](docs/engine/input.md)
+- [Apps: programs that are no games](docs/engine/apps.md)
 - [Saving](docs/engine/saving.md)
 - [Project profiles](docs/engine/project-profiles.md) and [engine modules](docs/engine/modules.md)
 - [Assets: metas, GUIDs, importers, prefabs](docs/engine/assets.md) and [model import](docs/engine/models.md)

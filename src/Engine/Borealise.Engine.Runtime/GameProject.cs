@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Modules;
@@ -50,6 +50,12 @@ public sealed class WindowSettings
     public int MaxWidth { get; set; }
 
     public int MaxHeight { get; set; }
+
+    /// <summary>
+    /// Draws only when the interface changes, and sleeps in between. Null: the profile decides, apps do and games do not. A scene
+    /// with something that moves on its own needs it off, or <see cref="Application.RequestFrame"/>.
+    /// </summary>
+    public bool? DrawOnDemand { get; set; }
 
     /// <summary>Initial top-left position in screen coordinates; both null centers the window.</summary>
     public int? X { get; set; }
@@ -276,7 +282,7 @@ public sealed class GameProject
     public string Name { get; set; } = "Game";
 
     /// <summary>
-    /// The project's primary rendering mode, "2d" or "3d" (<c>"profile"</c>). Required from schema version 2; null only
+    /// The project's primary rendering mode, "2d", "3d" or "app" (<c>"profile"</c>). Required from schema version 2; null only
     /// for a version 1 file that has not been migrated yet (<see cref="NeedsProfileMigration"/>).
     /// </summary>
     public ProjectProfile? Profile { get; set; }

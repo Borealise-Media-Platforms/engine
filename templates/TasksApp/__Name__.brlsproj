@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "{{Name}}",
+  "profile": "app",
+  "startupScene": "Scenes/Main.brls",
+  "window": {
+    "title": "{{Name}}",
+    "width": 1040,
+    "height": 720,
+    "minWidth": 360,
+    "minHeight": 480,
+    "vSync": true,
+    "resizable": true
+  },
+  "scripts": {
+    "project": "Scripts/{{Identifier}}.Scripts.csproj"
+  }
+}

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.CLI;
@@ -30,6 +30,8 @@ public sealed class ProjectProfileBuildTests : IDisposable
     [InlineData("empty-2d", ProjectProfile.TwoD)]
     [InlineData("basic-2d", ProjectProfile.TwoD)]
     [InlineData("empty-3d", ProjectProfile.ThreeD)]
+    [InlineData("empty-app", ProjectProfile.App)]
+    [InlineData("tasks-app", ProjectProfile.App)]
     public void ProjectsFromTemplates_DeclareTheTemplatesProfile_AndContentOfOnlyThatProfile(string id, ProjectProfile profile)
     {
         var project = GameProject.Load(ProjectTemplates.Create(Templates.Single(t => t.Id == id), "Game", Path.Combine(_root, id), EngineLocation.FindRoot()));

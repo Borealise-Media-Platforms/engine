@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Modules;
 using Borealise.Engine.Serialization;
@@ -90,6 +90,7 @@ public sealed class ProjectProfileMigrationTests : IDisposable
         var conflict = Assert.Throws<ProfileConflictException>(() => ProjectProfileMigration.Resolve(project));
         Assert.Contains("Prefabs/Crate.brlsprefab", conflict.Message, StringComparison.Ordinal);
         Assert.Throws<ProfileConflictException>(() => ProjectProfileMigration.Migrate(project));
+        Assert.Throws<InvalidOperationException>(() => ProjectProfileMigration.Migrate(project, ProjectProfile.App)); // it has a world, even two
         Assert.Equal(original, File.ReadAllText(ProjectFile)); // nothing written without a decision
 
         Assert.Equal(ProjectProfile.TwoD, ProjectProfileMigration.Migrate(project, ProjectProfile.TwoD).Profile);

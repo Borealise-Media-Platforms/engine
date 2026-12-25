@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -117,7 +117,7 @@ internal sealed partial class HubWindow
     private void AskProfile(GameProject project, ProfileInference conflict)
     {
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        foreach (var profile in ProjectProfiles.All)
+        foreach (var profile in ProjectProfiles.All.Where(p => p != ProjectProfile.App))
         {
             var make = new Button { Content = $"Make it {profile.DisplayName()}" };
             make.Click += (_, _) => Migrate(project, profile);

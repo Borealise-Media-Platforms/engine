@@ -238,7 +238,7 @@ data.Set("score", () => coins.Value * 10)        // computed, one-way
 - `AccentGradient` for highlighted fills, and the skeleton colors and timing (`Skeleton`, `SkeletonHighlight`,
   `ShimmerSeconds`, `SkeletonPulse`).
 
-The defaults are `DesignTokens.Midnight()`, a dark violet-blue theme, and `MidnightHighContrast()`.
+The defaults are `DesignTokens.Midnight()`, a dark violet-blue theme, `Light()` for apps people use by day, and `MidnightHighContrast()`.
 
 - `Design.Current` is a `Signal<DesignTokens>` and `Design.Tokens` reads it. Setting it (`Design.Current.Value = tokens with { Accent = ... }`)
   rebuilds the theme of every context that called `UseDesign()`.

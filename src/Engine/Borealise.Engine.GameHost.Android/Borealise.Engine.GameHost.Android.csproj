@@ -34,7 +34,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources</BrlsGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources;BrlsUpright</BrlsGameProperties>
+    <DefineConstants Condition="'$(BrlsUpright)' == 'true'">$(DefineConstants);BRLS_UPRIGHT</DefineConstants>
     <!-- The game's launcher icon (AndroidIcon in the build tool); without one, Android's default. -->
     <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' != ''">brlsIcon=@mipmap/ic_launcher</AndroidManifestPlaceholders>
     <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' == ''">brlsIcon=@android:drawable/sym_def_app_icon</AndroidManifestPlaceholders>

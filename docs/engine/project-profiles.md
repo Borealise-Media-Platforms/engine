@@ -1,6 +1,6 @@
 # Project profiles
 
-Every project is either **2D** or **3D**. The profile is the project's primary rendering mode. It decides which engine modules the project gets, which editor tools open, and which runtime modules an export ships. The two profiles are mutually exclusive. There is no hybrid profile, and a project never becomes one through its content.
+Every project is **2D**, **3D** or an **app**. The profile is the project's primary rendering mode. It decides which engine modules the project gets, which editor tools open, and which runtime modules an export ships. An [app](apps.md) has an interface and no world, and draws only when something changes. The profiles are mutually exclusive. There is no hybrid profile, and a project never becomes one through its content.
 
 > Status: the profile is stored, validated, migrated and chosen at creation (phase 1), and the editor's Scene view follows it. It selects the project's [engine modules](modules.md), which the game host starts and validation enforces (phase 2). Build-time stripping of the other profile's assemblies follows in phase 3; until then, exports still contain every engine module.
 
@@ -15,20 +15,21 @@ Every project is either **2D** or **3D**. The profile is the project's primary r
 }
 ```
 
-- `profile` is `"2d"` or `"3d"`, in any case, and is required from schema version 2. Any other value, a number, or a missing profile in a version 2 file fails to load with a `SerializationException` that names `profile`.
-- In code it is `GameProject.Profile` (`Borealise.Engine.Modules.ProjectProfile.TwoD` / `ThreeD`). `Borealise.Engine.Modules` has no engine dependencies, so tooling, runtime and editor all read the same definition.
+- `profile` is `"2d"`, `"3d"` or `"app"`, in any case, and is required from schema version 2. Any other value, a number, or a missing profile in a version 2 file fails to load with a `SerializationException` that names `profile`.
+- In code it is `GameProject.Profile` (`Borealise.Engine.Modules.ProjectProfile.TwoD` / `ThreeD` / `App`). `Borealise.Engine.Modules` has no engine dependencies, so tooling, runtime and editor all read the same definition.
 
 ## Creating a project
 
 ```bat
 scripts\brls.cmd new MyGame --profile 2d            :: Empty 2D Project (empty-2d)
 scripts\brls.cmd new MyGame --profile 3d            :: Empty 3D Project (empty-3d)
+scripts\brls.cmd new MyApp --profile app            :: Empty App (empty-app)
 scripts\brls.cmd new MyGame --template basic-2d     :: the template's profile
 ```
 
 `brls new` needs a profile: `--profile`, or a `--template` (each template declares one). A template of the other profile is refused (`--profile 3d --template basic-2d`). `brls new --list` shows each template's profile.
 
-In the editor's **Project Hub**, New Project asks for 2D or 3D first, then offers that profile's templates, starting with its empty one.
+In the editor's **Project Hub**, New Project asks for 2D, 3D or App first, then offers that profile's templates, starting with its empty one.
 
 | Template | Profile | Contents |
 |---|---|---|
@@ -37,6 +38,8 @@ In the editor's **Project Hub**, New Project asks for 2D or 3D first, then offer
 | `empty-3d` | 3D | A perspective camera, a directional light and ambient light. |
 | `platformer-2d`, `arena-2d`, `rpg-2d` | 2D | Finished games ([getting started](../getting-started.md#a-finished-game-in-the-first-minute)). |
 | `marble-3d` | 3D | A finished game. |
+| `empty-app` | App | A window with a text and a button. |
+| `tasks-app` | App | A finished to-do app ([apps](apps.md)). |
 
 A template is a folder in `templates/` with a `template.json`: `id`, `name`, `description` and `profile`. Its `.brlsproj` must declare the same profile; `ProjectTemplates.Create` checks this.
 

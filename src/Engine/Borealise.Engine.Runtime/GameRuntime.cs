@@ -147,6 +147,9 @@ public sealed partial class GameRuntime(
         _screenLayers = ModuleIntegration.CreateScreenLayers(_options.Modules, new ScreenServices(window, _renderer, _resources, _assets, _uiFont));
         Application.SetHostWindow(new RuntimeWindow(window, _device, _assets));
         Save.SetFolder(SaveFolder(project.Name));
+        FileDialog.SetHost(SystemFileDialogs.Find());
+        _drawOnDemand = project.Window.DrawOnDemand ?? project.Profile == Modules.ProjectProfile.App;
+        window.FilesDropped += OnFilesDropped;
         LogStarting(_logger, project.Name, project.StartupScene);
 
         if (_options.Diagnostics is { } diagnostics)
@@ -225,6 +228,7 @@ public sealed partial class GameRuntime(
         }
 
         CurrentScene?.Update(time);
+        Save.Tick();
         if (_pendingScene is { } path)
         {
             _pendingScene = null;
@@ -239,6 +243,8 @@ public sealed partial class GameRuntime(
 
     public void Render(FrameTime time, float interpolation)
     {
+        _draws--;
+        Application.FrameDrawn();
         StartFrame();
         var gpu = _options.Diagnostics?.GpuTimer;
         var fresh = _freshScene;
@@ -265,7 +271,6 @@ public sealed partial class GameRuntime(
         }
 
         RenderPresentation();
-        Save.Tick();
 
         // Frames run FixedUpdate* → Update → Render: a frame ends after rendering.
         if (_options.Diagnostics is { } diagnostics)
@@ -318,7 +323,20 @@ public sealed partial class GameRuntime(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
         string.Concat(game.Split(Path.GetInvalidFileNameChars())) is { Length: > 0 } name ? name.TrimEnd('.', ' ') : "Game", "Saves");
 
-    public void Resize(int width, int height) => _device.ResizeBackBuffer(width, height);
+    /// <summary>An app at rest: nobody asked for a frame, nothing loads, and the interface looks as it was last drawn.</summary>
+    public bool Idle => _drawOnDemand && _draws <= 0 && !Application.FrameRequested && CurrentScene is { } scene && !_freshScene && !IsLoading && _splash is null && _loadingView is null
+        && _pendingScene is null && _pendingBuild is null && _quitFade is null && _options.ExitAfterFrames is null && _screenLayers.All(l => !l.NeedsDraw(scene))
+        && _options.Overlay?.TrySkipFrame() != false;
+
+    public void Exposed() => _draws = 2;
+
+    private void OnFilesDropped(IReadOnlyList<string> paths) => CurrentScene?.RunGameCode(() => Application.RaiseFilesDropped(paths), nameof(Application), nameof(Application.FilesDropped), "the window");
+
+    public void Resize(int width, int height)
+    {
+        _draws = 3;
+        _device.ResizeBackBuffer(width, height);
+    }
 
     public void Unload()
     {
@@ -331,6 +349,8 @@ public sealed partial class GameRuntime(
         Application.QuitRequested -= OnQuitRequested;
         Application.SetHostWindow(null);
         Save.SetFolder(null); // writes what is left
+        FileDialog.SetHost(null);
+        _window.FilesDropped -= OnFilesDropped;
         DownloadableContent.SetHost(null);
         ContentBundles.SetHost(null);
 
@@ -426,6 +446,8 @@ public sealed partial class GameRuntime(
     }
 
     /// <summary>A scene switched in during this frame's update; its first frame is drawn black.</summary>
+    private bool _drawOnDemand;
+    private int _draws = 3; // frames to draw though nothing changed: the first ones, and after the window was resized or uncovered
     private bool _freshScene;
 
     private void SwitchTo(Scene next)

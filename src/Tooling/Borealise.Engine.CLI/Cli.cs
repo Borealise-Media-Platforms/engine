@@ -30,8 +30,8 @@ public static class Cli
           version [--json] [--verbose]
                                 The same as --version; --json: complete metadata; --verbose: also the build host and what
                                 the next build of this engine tree would get (eng/version.json, Git state, build counter)
-          new <Name> --profile 2d|3d [--template <id>] [--path <parent folder>]
-                                Create a 2D or 3D project (Empty 2D / Empty 3D, or a template of that profile; see `brls new --list`)
+          new <Name> --profile 2d|3d|app [--template <id>] [--path <parent folder>]
+                                Create a 2D, 3D or app project (its empty template, or a template of that profile; see `brls new --list`)
           sln <project>           Write a Visual Studio solution (.sln) for the project, so it opens from a double-click
           modules list [project]  Engine modules: profiles, activation, dependencies (and their status in the project)
           modules validate <project>
@@ -206,7 +206,7 @@ public static class Cli
         var name = command.Single("project name");
         ProjectProfile? profile = command.Value("--profile") is { } text ? ProjectProfiles.Parse(text) : null;
         var id = command.Value("--template") ?? (profile is { } p ? ProjectTemplates.DefaultTemplateId(p)
-            : throw new FormatException("Choose the project's profile: --profile 2d or --profile 3d."));
+            : throw new FormatException("Choose the project's profile: --profile 2d or --profile 3d, or --profile app for a program with an interface and no world."));
         var template = templates.FirstOrDefault(t => t.Id == id)
             ?? throw new FormatException($"Unknown template '{id}'; available: {string.Join(", ", templates.Select(t => t.Id))}.");
         if (profile is { } wanted && wanted != template.Profile)

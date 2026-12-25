@@ -18,6 +18,8 @@ brls new Fox --template platformer-2d && brls run Fox
 | `rpg-2d` | A role-playing game: a village, a forest and a cave, conversations with answers, quests, a sword, saving. People, chests and gates are plain text files |
 | `marble-3d` | A marble on a floating course in 3D: a ferry, a sweeper, a jump pad, crystals and stars |
 
+Not a game? `brls new Todo --template tasks-app` is a finished to-do app, and `--profile app` an empty one ([apps](engine/apps.md)).
+
 The project hub of the editor offers the same ones. Their pictures, sounds and scenes are made by `scripts/starter-games/make.py`
 in the engine's sources; nothing in them is anybody else's, and what you make of them is yours. The 2D ones also run in a
 browser ([web export](build-system/web-export.md)).

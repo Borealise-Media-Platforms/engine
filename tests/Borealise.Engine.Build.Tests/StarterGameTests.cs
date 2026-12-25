@@ -4,6 +4,8 @@
 
 using System.Reflection;
 using Borealise.Engine.Mathematics;
+using Borealise.Engine.UI;
+using Widgets = Borealise.Engine.UI.Widgets;
 
 namespace Borealise.Engine.Build.Tests;
 
@@ -288,6 +290,53 @@ public sealed class StarterGameTests
         return wall || spikes || slime ? [Key.Right, Key.Space] : [Key.Right];
     }
 
+    [Fact]
+    public async Task TasksApp_AddsSearchesTicksRemovesAndRemembers()
+    {
+        Save.SetFolder(null);
+        using var app = await StarterGame.CreateAsync("tasks-app");
+        app.Frames(40);
+        var ui = UISystem.For(app.Scene)!.Contexts.Single();
+        IEnumerable<UIElement> All() => ui.Root.Descendants();
+        string[] Titles() => [.. All().OfType<Widgets.Checkbox>().Select(c => c.Parent!.Children.OfType<Widgets.Label>().First().Text)];
+        Widgets.TextField Field(string name) => All().OfType<Widgets.TextField>().Single(f => f.Name == name);
+        void Click(UIElement on)
+        {
+            app.Frames(1, i => i.SetMousePosition(on.Bounds.Center));
+            app.Frames(1, i => i.SetMouseButton(MouseButton.Left, true));
+            app.Frames(30, i => i.SetMouseButton(MouseButton.Left, false));
+        }
+
+        Assert.Equal(4, Titles().Length);
+        Click(Field("New task"));
+        Field("New task").Text = "Water the plants";
+        app.Frames(1, Key.Enter);
+        app.Frames(30);
+        Assert.Equal(("Water the plants", 5, ""), (Titles()[0], Titles().Length, Field("New task").Text));
+
+        Click(All().OfType<Widgets.Checkbox>().First());
+        Assert.Contains("Water the plants", Titles()[3..]); // done ones are last
+        Field("Search").Text = "PLANTS";
+        app.Frames(30);
+        Assert.Equal(["Water the plants"], Titles());
+        Click(All().OfType<Widgets.Button>().Single(b => b.Tooltip == "Remove"));
+        Assert.Empty(Titles());
+        Field("Search").Text = "";
+        ui.SetFocus(null);
+        app.Frames(2, Key.ControlLeft);
+        app.Frames(1, Key.ControlLeft, Key.Z);
+        app.Frames(30);
+        Assert.Contains("Water the plants", Titles());
+
+        app.RequestLoad(app.Project.StartupScene); // as starting it again
+        app.Frames(40);
+        ui = UISystem.For(app.Scene)!.Contexts.Single();
+        Assert.Contains("Water the plants", Titles());
+        Click(ui.Root.Find("Ideas")!);
+        Assert.Equal(["Change this app: its code is in Scripts"], Titles());
+        Save.SetFolder(null);
+    }
+
     /// <summary>Plays the role-playing game as somebody who takes the first answer everywhere and walks the shortest way.</summary>
     [Fact]
     public async Task Rpg_IsPlayedToItsEnd_ThenLost_AndTakenUpAgain()
@@ -326,12 +375,19 @@ public sealed class StarterGameTests
         if (StoryOf(game, "ember") == 0)
         {
             Assert.Equal(0, StoryOf(game, "guard_gone"));
+            var (way, ember) = ((Vector2)game.Scene.Find("To the Village")!.Transform.Position, (Vector2)game.Scene.Find("Ember")!.Transform.Position);
             for (var i = 0; i < 40 && StoryOf(game, "guard_gone") == 0; i++)
             {
-                Fight(game, 120);
+                Hearts(game).SetValue(null, 60); // it plays the story, not the fight
+                // Away from the ember first: beside it the key talks and does not hit. The guard comes along.
+                Walk(game, () => way, Vector2.Distance(way, ember) - 2.5f, () => StoryOf(game, "guard_gone") > 0, "the open");
+                Fight(game, 120, onTheWay: true);
             }
 
-            Talk(game, "Ember");
+            if (StoryOf(game, "ember") == 0) // not taken in the fight
+            {
+                Talk(game, "Ember");
+            }
         }
 
         Assert.Equal((1, 1), (StoryOf(game, "guard_gone"), StoryOf(game, "ember")));
@@ -375,10 +431,13 @@ public sealed class StarterGameTests
     {
         var talker = game.Scene.Find(who)!;
         var reach = StarterGame.Get<float>(talker.Components.Single(c => c.GetType().Name == "Talker"), "Reach");
-        Walk(game, () => (Vector2)talker.Transform.Position, reach - 0.15f, () => false, who);
-        for (var i = 0; i < 30 && game.State == "Playing"; i++)
+        for (var tries = 0; tries < 10 && game.State == "Playing"; tries++) // a shadow may push the player away just then
         {
-            Tap(game, Key.Space);
+            Walk(game, () => (Vector2)talker.Transform.Position, reach - 0.15f, () => false, who);
+            for (var i = 0; i < 10 && game.State == "Playing"; i++)
+            {
+                Tap(game, Key.Space);
+            }
         }
 
         Assert.True(game.State == "Talking", $"{who} says nothing");
@@ -399,13 +458,17 @@ public sealed class StarterGameTests
     }
 
     /// <summary>Goes at the nearest shadow and hits it, for some frames.</summary>
-    private static void Fight(StarterGame game, int frames)
+    /// <param name="onTheWay">Leaves whoever stands near alone: the key that hits also talks and takes, and that is for <see cref="Talk"/>.</param>
+    private static void Fight(StarterGame game, int frames, bool onTheWay = false)
     {
         for (var i = 0; i < frames && game.State == "Playing" && game.All("Shadow").Any(); i++)
         {
-            var here = (Vector2)game.One("Hero").Transform.Position;
+            var hero = game.One("Hero");
+            var here = (Vector2)hero.Transform.Position;
             var way = (Vector2)game.All("Shadow").MinBy(s => Vector2.Distance((Vector2)s.Transform.Position, here))!.Transform.Position - here;
-            game.Frames(1, i % 6 == 0 ? [Key.Space, .. Toward(way, 0.2f)] : Toward(way, 0.2f));
+            var toward = Toward(way.Magnitude < 3f ? way : NextStep(game, here, here + way) - here, 0.2f); // around the walls
+            var hits = i % 6 == 0 && !(onTheWay && hero.GetType().GetProperty("Near")!.GetValue(hero) is not null);
+            game.Frames(1, hits ? [Key.Space, .. toward] : toward);
         }
 
         while (game.State == "Talking")
@@ -419,6 +482,7 @@ public sealed class StarterGameTests
 
     private static void Walk(StarterGame game, Func<Vector2> to, float near, Func<bool> there, string name)
     {
+        var fought = -60;
         for (var frame = 0; frame < 60 * 90; frame++)
         {
             if (there() || (near > 0f && Vector2.Distance((Vector2)game.One("Hero").Transform.Position, to()) < near))
@@ -428,9 +492,10 @@ public sealed class StarterGameTests
 
             Assert.Equal("Playing", game.State);
             var here = (Vector2)game.One("Hero").Transform.Position;
-            if (StoryOf(game, "sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
+            if (frame - fought > 30 && StoryOf(game, "sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
             {
-                Fight(game, 30);
+                Fight(game, 30, onTheWay: true);
+                fought = frame; // then on for a while: this one may be behind a wall
                 continue;
             }
 

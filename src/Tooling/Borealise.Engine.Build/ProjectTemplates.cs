@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -15,14 +15,14 @@ public sealed record ProjectTemplate(string Id, string Name, string Description,
 
 /// <summary>
 /// Project creation from <c>templates/*</c>. A template is a folder with a <c>template.json</c> (<c>id</c>, <c>name</c>,
-/// <c>description</c> and <c>profile</c>, "2d" or "3d", which its .brlsproj must declare too). Tokens are replaced in file names (<c>__Name__</c>, <c>__Identifier__</c>) and in text files
+/// <c>description</c> and <c>profile</c>, "2d", "3d" or "app", which its .brlsproj must declare too). Tokens are replaced in file names (<c>__Name__</c>, <c>__Identifier__</c>) and in text files
 /// (<c>{{Name}}</c>, <c>{{Identifier}}</c>, <c>{{EngineRoot}}</c>, <c>{{EngineVersion}}</c>: an installed engine's package version). Every new project gets its own content encryption key.
 /// </summary>
 public static class ProjectTemplates
 {
     public const string ManifestFile = "template.json";
 
-    /// <summary>The template <c>brls new --profile</c> uses: <c>empty-2d</c> or <c>empty-3d</c>.</summary>
+    /// <summary>The template <c>brls new --profile</c> uses: <c>empty-2d</c>, <c>empty-3d</c> or <c>empty-app</c>.</summary>
     public static string DefaultTemplateId(ProjectProfile profile) => "empty-" + profile.Id();
 
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)

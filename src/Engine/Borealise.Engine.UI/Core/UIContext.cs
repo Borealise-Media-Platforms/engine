@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Graphics;
@@ -169,6 +169,13 @@ public sealed partial class UIContext : IDisposable
     public UIStatistics Statistics { get; } = new();
 
     internal bool VisualDirty { get; set; } = true;
+
+    /// <summary>It changed since it was last drawn, or was shown, hidden or put in another order.</summary>
+    internal bool NeedsDraw => (Visible, SortOrder) != _drawn || (Visible && (VisualDirty || _layoutDirty));
+
+    private (bool Visible, int SortOrder) _drawn;
+
+    internal void Drawn() => _drawn = (Visible, SortOrder);
 
     public bool IsDisposed { get; private set; }
 

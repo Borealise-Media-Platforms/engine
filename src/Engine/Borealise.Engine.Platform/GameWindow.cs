@@ -71,6 +71,17 @@ public interface IGameLoop
     /// <param name="interpolation">Fraction of a fixed step elapsed since the last <see cref="FixedUpdate"/>, for smoothing.</param>
     void Render(FrameTime time, float interpolation);
 
+    /// <summary>
+    /// After <see cref="Update"/>: the picture on the screen is still right and nothing moves. The frame is not drawn then, and a
+    /// desktop window sleeps until something happens to it. Games never are, apps most of the time.
+    /// </summary>
+    bool Idle => false;
+
+    /// <summary>The system lost the window's picture (another window lay over it): draw it again though nothing changed.</summary>
+    void Exposed()
+    {
+    }
+
     /// <summary>Framebuffer size changed (pixels).</summary>
     void Resize(int width, int height);
 
@@ -92,6 +103,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     private bool _running;
     private bool _closeFromCode;
     private bool _focused = true;
+    private unsafe GlfwCallbacks.WindowRefreshCallback? _refresh; // GLFW holds only its address
     private volatile bool _terminated;
 
     /// <exception cref="WindowCreationException">There is no display to open a window on.</exception>
@@ -223,6 +235,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 Input.ReleaseAll();
             }
         };
+        _window.FileDrop += paths => FilesDropped?.Invoke(paths);
         _window.FramebufferResize += size =>
         {
             if (size.X > 0 && size.Y > 0)
@@ -239,6 +252,9 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             using var sleep = new PreciseSleep();
             var pacer = new FramePacer(() => stopwatch.Elapsed.TotalSeconds, sleep.Sleep);
             var hidden = false;
+            var slept = 0d; // sleep that an event ended is not told to the game: what it starts moving would jump
+            double Now() => stopwatch.Elapsed.TotalSeconds - slept;
+            OnExposed(game.Exposed);
 
             // A logout or `kill` ends the game as closing its window does: it saves and tells its server it left.
             using var terminate = OperatingSystem.IsLinux() ? PosixSignalRegistration.Create(PosixSignal.SIGTERM, Terminate) : null;
@@ -249,15 +265,24 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 WindowsMoveLoop.Attach(win32.Hwnd, () =>
                 {
                     Input.BeginFrame();
-                    frames.Run(stopwatch.Elapsed.TotalSeconds);
+                    frames.Run(Now());
                 });
             }
 
             while (!_window.IsClosing)
             {
-                pacer.Wait(DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate)); // before the events, so the frame acts on fresh input
-                var began = stopwatch.Elapsed.TotalSeconds;
+                var rate = DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate);
+                pacer.Wait(frames.Rested && rate is 0 or > MostIdleUpdates ? MostIdleUpdates : rate); // before the events, so the frame acts on fresh input
                 Input.BeginFrame();
+                var began = stopwatch.Elapsed.TotalSeconds;
+                if (frames.Rested && !hidden)
+                {
+                    GlfwProvider.GLFW.Value.WaitEventsTimeout(IdleSeconds);
+                    var waited = stopwatch.Elapsed.TotalSeconds - began;
+                    slept += waited < IdleSeconds * 0.95 ? Math.Max(0d, waited - (1d / 60d)) : 0d;
+                    began += waited;
+                }
+
                 _window.DoEvents();
                 Input.SetGamepad(_gamepad?.Read());
                 WindowsMoveLoop.ThrowIfFailed();
@@ -278,7 +303,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 }
 
                 // X11 leaves a minimized window its size, so the framebuffer alone does not tell.
-                hidden = !frames.Run(stopwatch.Elapsed.TotalSeconds, visible: _window.WindowState != WindowState.Minimized);
+                hidden = !frames.Run(Now(), visible: _window.WindowState != WindowState.Minimized);
                 FrameWorkSeconds = hidden ? 0d : stopwatch.Elapsed.TotalSeconds - began;
             }
         }
@@ -291,6 +316,24 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
             game.Unload();
             _running = false;
+        }
+    }
+
+    /// <summary>Nothing drawn means no VSync to wait for: a mouse sends a thousand moves a second.</summary>
+    private const int MostIdleUpdates = 120;
+
+    /// <inheritdoc/>
+    public event Action<IReadOnlyList<string>>? FilesDropped;
+
+    /// <summary>An idle app still updates this often: clocks, a blinking caret, answers from the network.</summary>
+    private const double IdleSeconds = 0.1;
+
+    private unsafe void OnExposed(Action exposed)
+    {
+        if (_window.Native?.Glfw is { } handle)
+        {
+            _refresh = _ => exposed();
+            GlfwProvider.GLFW.Value.SetWindowRefreshCallback((WindowHandle*)handle, _refresh);
         }
     }
 

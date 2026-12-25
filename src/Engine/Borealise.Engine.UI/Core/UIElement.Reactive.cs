@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -107,7 +107,10 @@ public partial class UIElement
         _animations ??= [];
         _animations.RemoveAll(a => a.Property == animation.Property); // a new animation of a property replaces the running one
         _animations.Add(animation);
-        Context?.MarkVisualDirty();
+        if (!animation.IsTimer)
+        {
+            Context?.MarkVisualDirty();
+        }
     }
 
     internal void StopAnimations(string? property = null)
@@ -132,15 +135,17 @@ public partial class UIElement
 
         // A step can change the list (an After action starts, replaces or stops animations of this element): step a
         // snapshot, skip what was removed meanwhile, and remove finished ones by reference, not by a stale index.
+        var shows = false;
         foreach (var animation in animations.ToArray())
         {
+            shows |= !animation.IsTimer;
             if (animations.Contains(animation) && !animation.Step(deltaSeconds))
             {
                 animations.Remove(animation);
             }
         }
 
-        return true;
+        return shows; // waiting for an After changes nothing; what it does then says so itself
     }
 
     private void DisposeTree()
