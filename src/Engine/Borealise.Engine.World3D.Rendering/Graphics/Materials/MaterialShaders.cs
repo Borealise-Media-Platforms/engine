@@ -520,9 +520,9 @@ public static class MaterialShaders
                 discard;
             }
 
-            vec4 packed = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z);
-            packed -= packed.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
-            fragColor = packed;
+            vec4 depth = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z);
+            depth -= depth.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+            fragColor = depth;
         }
         """);
 

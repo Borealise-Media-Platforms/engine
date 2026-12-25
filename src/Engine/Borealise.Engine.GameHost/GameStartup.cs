@@ -140,7 +140,6 @@ internal static class GameStartup
     /// <summary>
     /// A desktop renders with Vulkan on a real GPU; without one (old GPUs, Vulkan below 1.3, only a CPU implementation)
     /// it falls back to OpenGL 3.3 rather than draw on the processor; a phone to OpenGL ES 3.0 rather than not start.
-    /// A 3D game stays with Vulkan, on the processor if need be: OpenGL draws 2D only.
     /// BRLS_GRAPHICS=opengl or vulkan overrides the choice.
     /// </summary>
     private static bool UseOpenGL(GamePackage package, ILogger logger)
@@ -152,7 +151,7 @@ internal static class GameStartup
             return forced == "OPENGL";
         }
 
-        if (package.Modules?.Contains("world.3d") == true || VulkanSupport.HardwareGpu(logger) is not null)
+        if (VulkanSupport.HardwareGpu(logger) is not null)
         {
             return false;
         }
