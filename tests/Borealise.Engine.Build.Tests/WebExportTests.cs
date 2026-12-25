@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Xml.Linq;
 using Borealise.Engine.Modules;
@@ -22,6 +22,15 @@ public sealed class WebExportTests : IDisposable
 
     private static ModuleResolution Resolve(ProjectProfile profile, IReadOnlyDictionary<string, IReadOnlyList<string>> usage) =>
         ModuleResolver.Resolve(ModuleCatalog.Builtin, profile, usage: usage);
+
+    [Fact]
+    public void MissingWasmTools_AreNamed_WithTheCommandThatGetsThem()
+    {
+        Assert.True(WebExport.NeedsWasmTools("x.csproj : error NETSDK1147: To build this project, the following workloads must be installed: wasm-tools"));
+        Assert.False(WebExport.NeedsWasmTools("error CS1002: ; expected"));
+        Assert.Contains("/home/me/.dotnet/dotnet workload install wasm-tools", WebExport.WasmToolsHint("/home/me/.dotnet/dotnet"), StringComparison.Ordinal);
+        Assert.Contains("\"C:/Program Files/dotnet/dotnet.exe\" workload", WebExport.WasmToolsHint("C:/Program Files/dotnet/dotnet.exe"), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void BrowserBootstrap_PlaysAudioSilently_CompilesTheGameIn_AndIsNotNativeAot()

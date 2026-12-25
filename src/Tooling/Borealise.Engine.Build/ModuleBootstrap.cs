@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Text;
 using Borealise.Engine.Modules;
@@ -109,6 +109,11 @@ public static class ModuleBootstrap
             text.Append("    <ProjectReference Include=\"$(MSBuildProjectDirectory)\\..\\").Append(project).Append('\\').Append(project)
                 .Append(".csproj\" GlobalPropertiesToRemove=\"$(BrlsGameProperties)\" Condition=\"'$(BrlsEnginePackages)' != 'true'\" />\n")
                 .Append("    <PackageReference Include=\"").Append(project).Append("\" Condition=\"'$(BrlsEnginePackages)' == 'true'\" />\n");
+        }
+
+        if (browser && !resolution.Modules.Any(m => m.Id == "audio"))
+        {
+            text.Append("    <Compile Remove=\"WebAudio*.cs\" />\n"); // made of the audio module's types, which this game does not have
         }
 
         if (aot is not null)

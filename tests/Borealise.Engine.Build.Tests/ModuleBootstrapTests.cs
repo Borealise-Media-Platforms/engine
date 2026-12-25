@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Xml.Linq;
 using Borealise.Engine.Modules;
@@ -31,6 +31,19 @@ public sealed class ModuleBootstrapTests
         var references = XDocument.Parse(props).Descendants("ProjectReference").Select(r => (string)r.Attribute("Include")!).ToList();
         Assert.Equal([@"$(MSBuildProjectDirectory)\..\Borealise.Engine.Physics2D\Borealise.Engine.Physics2D.csproj", @"$(MSBuildProjectDirectory)\..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj"], references);
         Assert.Contains(XDocument.Parse(props).Descendants("Compile"), c => (string?)c.Attribute("Remove") == "HostModules.cs");
+    }
+
+    [Fact]
+    public void ABrowserGameWithoutAudio_LeavesOutTheHostsWebAudio()
+    {
+        string[] Removed(params string[] used)
+        {
+            var resolution = Resolve(ProjectProfile.TwoD, used.ToDictionary(m => m, m => (IReadOnlyList<string>)["AudioSource in Scenes/Main.brls"]));
+            return [.. XDocument.Parse(ModuleBootstrap.Props(resolution, "x.cs", browser: true)).Descendants("Compile").Select(c => (string?)c.Attribute("Remove")).OfType<string>()];
+        }
+
+        Assert.Contains("WebAudio*.cs", Removed());
+        Assert.DoesNotContain("WebAudio*.cs", Removed("audio"));
     }
 
     [Fact]

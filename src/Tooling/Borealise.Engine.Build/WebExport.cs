@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.IO.Compression;
 using System.Net;
@@ -57,10 +57,10 @@ public static partial class WebExport
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
-        var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.WebHost", "Borealise.Engine.WebHost.csproj");
+        var hostProject = EngineLocation.WebHostProject(engineRoot);
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found (browser builds need the engine's sources): {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found: {hostProject}")];
         }
 
         var publish = Path.Combine(workDirectory, "WebHost");
@@ -100,6 +100,11 @@ public static partial class WebExport
             return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
+        if (NeedsWasmTools(result.Output))
+        {
+            return [BuildDiagnostic.Error("BRLB416", WasmToolsHint(Versioning.DotnetProgram.Path))];
+        }
+
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
@@ -120,6 +125,17 @@ public static partial class WebExport
         }
 
         return diagnostics;
+    }
+
+    /// <summary>.NET's own complaint (NETSDK1147) names the workload, not where its command is or what to do without rights.</summary>
+    public static bool NeedsWasmTools(string output) => (output ?? throw new ArgumentNullException(nameof(output))).Contains("NETSDK1147", StringComparison.Ordinal);
+
+    public static string WasmToolsHint(string dotnet)
+    {
+        ArgumentNullException.ThrowIfNull(dotnet);
+        var program = dotnet.Contains(' ', StringComparison.Ordinal) ? $"\"{dotnet}\"" : dotnet;
+        return $"Browser builds need .NET's WebAssembly tools. Install them once (a large download) and build again: {program} workload install wasm-tools"
+            + $" ({(OperatingSystem.IsWindows() ? "in a terminal opened as administrator" : "with sudo in front if .NET belongs to the system")}).";
     }
 
     /// <summary>
