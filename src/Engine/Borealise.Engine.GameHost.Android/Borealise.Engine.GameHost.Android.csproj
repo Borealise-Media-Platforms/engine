@@ -68,8 +68,6 @@
     <PackageReference Include="Borealise.Engine.Graphics.OpenGL" />
     <PackageReference Include="Borealise.Engine.Runtime" />
     <PackageReference Include="Borealise.Engine.Security" />
-    <!-- Its Linux libraries resolve for Android's runtime ids and cannot load there; Native\ has the right ones. -->
-    <PackageReference Include="Silk.NET.OpenAL.Soft.Native" ExcludeAssets="all" />
   </ItemGroup>
   <ItemGroup Condition="'$(BrlsEnginePackages)' != 'true'">
     <ProjectReference Include="..\Borealise.Engine.GameAssemblies\Borealise.Engine.GameAssemblies.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />

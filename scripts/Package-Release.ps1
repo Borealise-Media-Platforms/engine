@@ -103,6 +103,10 @@ Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Va
     <BrlsEnginePackages>true</BrlsEnginePackages>
     <Version>$version</Version>
   </PropertyGroup>
+  <!-- OpenAL Soft's Linux libraries resolve for Android's runtime ids too and cannot load there: GameHost.Android/Native has the right ones. -->
+  <ItemGroup Condition="'`$(BrlsTarget)' == 'android'">
+    <PackageReference Include="Silk.NET.OpenAL.Soft.Native" ExcludeAssets="all" />
+  </ItemGroup>
 </Project>
 "@
 $engineVersions = ($libraries | ForEach-Object { "    <PackageVersion Include=`"$($_.Name)`" Version=`"$version`" />" }) -join "`n"
