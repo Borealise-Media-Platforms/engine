@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using Avalonia.Controls;
@@ -35,7 +35,7 @@ internal sealed class AboutDialog : ShellDialog
 
         Content = Body(
             new TextBlock { Text = $"Borealise.Engine {EngineVersion.Version}", FontSize = 16, FontWeight = FontWeight.SemiBold },
-            Note($"{EngineCredits.Line}. {EngineCredits.With}."),
+            Note($"{EngineCredits.Line}. {EngineCredits.Origin}."),
             Note(EngineVersion.IsDevelopmentBuild ? "Development build: built with dotnet build, no build number." : $"Build {EngineVersion.Build} of the {EngineVersion.Channel} channel."),
             Rows(rows),
             copy);
