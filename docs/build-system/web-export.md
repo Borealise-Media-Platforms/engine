@@ -100,7 +100,7 @@ The host downloads `<Game>_Data/` into the in-memory file system, and the engine
 
 Modules a browser cannot run fail the build with `BRLB125`:
 
-- `world.3d`, `particles.3d`, `physics.3d`, `terrain`: 3D needs the Vulkan backend.
+- `terrain`: terrain worlds are not made for a browser yet. Other 3D games run, on WebGL 2.
 - `browser*`: the embedded browser (CEF) is native code.
 - `devtools`: ImGui is native code. Debug builds leave it out for this target.
 

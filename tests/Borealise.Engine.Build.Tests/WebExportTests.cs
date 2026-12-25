@@ -63,10 +63,11 @@ public sealed class WebExportTests : IDisposable
     [Fact]
     public void CheckModules_RejectsWhatABrowserCannotRun()
     {
-        var threeD = WebExport.CheckModules(Resolve(ProjectProfile.ThreeD, new Dictionary<string, IReadOnlyList<string>> { ["world.3d"] = ["MeshRenderer in Scenes/Main.brls"] })).ToList(); // a module is in once the game uses it
+        var threeD = WebExport.CheckModules(Resolve(ProjectProfile.ThreeD, new Dictionary<string, IReadOnlyList<string>> { ["world.3d"] = ["MeshRenderer in Scenes/Main.brls"], ["terrain"] = ["WorldTerrain in Scenes/Main.brls"] })).ToList(); // a module is in once the game uses it
         var twoD = WebExport.CheckModules(Resolve(ProjectProfile.TwoD, new Dictionary<string, IReadOnlyList<string>>()));
 
-        Assert.Contains(threeD, d => d.Code == "BRLB125" && d.Message.Contains("'world.3d'", StringComparison.Ordinal));
+        var only = Assert.Single(threeD); // 3D itself runs on WebGL 2
+        Assert.True(only.Code == "BRLB125" && only.Message.Contains("'terrain'", StringComparison.Ordinal));
         Assert.Empty(twoD);
     }
 

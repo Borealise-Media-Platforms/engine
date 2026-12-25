@@ -42,6 +42,8 @@ internal sealed class WebGLShader : Shader, IWebGLObject
         _byName = uniforms.ToDictionary(u => u.Name, StringComparer.Ordinal);
         Samplers = [.. uniforms.Where(u => u.Kind is null)];
         Values = [.. uniforms.Where(u => u.Kind is not null && !u.IsArray)];
+        PerDraw = [.. Values.Select(u => u.Name is "uViewProjection" or "uModel" or "uNormalMatrix")];
+        Sent = new UniformValue?[Values.Count];
         Properties = [
             .. uniforms.Where(u => u.Kind is { } && !u.IsArray && !Material.IsRendererOwned(u.Name)).Select(u => new ShaderProperty(u.Name, (ShaderPropertyKind)(int)u.Kind!.Value))
                 .OrderBy(p => p.Name, StringComparer.Ordinal),
@@ -56,8 +58,17 @@ internal sealed class WebGLShader : Shader, IWebGLObject
     /// <summary>The samplers, in texture unit order.</summary>
     public IReadOnlyList<WebGLUniform> Samplers { get; }
 
-    /// <summary>The non-array value uniforms, set on every draw.</summary>
+    /// <summary>The non-array value uniforms.</summary>
     public IReadOnlyList<WebGLUniform> Values { get; }
+
+    /// <summary>Which of <see cref="Values"/> come from the draw instead of the material.</summary>
+    public bool[] PerDraw { get; }
+
+    /// <summary>What each of <see cref="Values"/> holds: a program keeps its uniforms until they are set again. Null: never set.</summary>
+    public UniformValue?[] Sent { get; }
+
+    /// <summary>The material whose values the program holds, and its <see cref="Material.Version"/> then.</summary>
+    public (Material? Material, int Version) Holds { get; set; }
 
     public override IReadOnlyList<ShaderProperty> Properties { get; }
 

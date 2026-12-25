@@ -93,6 +93,15 @@ internal sealed class WebGLStream
         _words[Count++] = value;
     }
 
+    /// <summary>A word to fill in later with <see cref="Set"/>, such as a count.</summary>
+    public int Reserve()
+    {
+        Int(0);
+        return Count - 1;
+    }
+
+    public void Set(int word, int value) => _words[word] = value;
+
     public void Float(float value) => Int(BitConverter.SingleToInt32Bits(value));
 
     public void Ints(params ReadOnlySpan<int> values)

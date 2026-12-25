@@ -63,10 +63,6 @@ public sealed class WebPublisher(GameProject project, Action<IEnumerable<BuildDi
         }
     }
 
-    protected override string? Impossible() => Project.Profile == ProjectProfile.ThreeD
-        ? "3D games do not run in the browser yet, only 2D ones: 3D needs Vulkan, which browsers do not have. Build it for Windows or Linux instead."
-        : null;
-
     protected override async Task<PublishState> WorkAsync(bool install, CancellationToken cancellationToken)
     {
         var steps = work();

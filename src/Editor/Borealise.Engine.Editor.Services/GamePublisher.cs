@@ -20,9 +20,6 @@ public enum PublishStep
     Packing,
     Done,
     Failed,
-
-    /// <summary>This project cannot run there: trying again would not help.</summary>
-    Impossible,
 }
 
 /// <param name="Text">What is going on, or went wrong, for the user.</param>
@@ -105,9 +102,6 @@ public abstract class GamePublisher(GameProject project, string place, Action<IE
         }
     }
 
-    /// <summary>Why this project cannot go there at all, told before anything is built; null when it can.</summary>
-    protected virtual string? Impossible() => null;
-
     protected abstract Task<PublishState> WorkAsync(bool install, CancellationToken cancellationToken);
 
     protected void Report(IEnumerable<BuildDiagnostic> diagnostics) => report(diagnostics);
@@ -123,12 +117,6 @@ public abstract class GamePublisher(GameProject project, string place, Action<IE
     {
         if (IsWorking)
         {
-            return;
-        }
-
-        if (Impossible() is { } why)
-        {
-            State = new(PublishStep.Impossible, why);
             return;
         }
 
