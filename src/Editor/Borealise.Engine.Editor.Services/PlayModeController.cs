@@ -67,7 +67,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             throw new InvalidOperationException("Already in Play Mode.");
         }
 
-        var copy = session.Serializer.Deserialize(session.Serializer.Serialize(session.Scene), session.ScenePath ?? session.Scene.Name);
+        var copy = session.Serializer.Deserialize(session.Capture(), session.ScenePath ?? session.Scene.Name);
         foreach (var diagnostic in copy.Diagnostics)
         {
             LogCopyDiagnostic(_logger, diagnostic.ToString());

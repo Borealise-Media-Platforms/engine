@@ -140,7 +140,18 @@ public sealed class Conversation
 
     public bool Over { get; private set; }
 
-    /// <summary>Whether a line begins a part, and its name.</summary>
+    /// <summary>The part it is in; empty at the top.</summary>
+    public string Part { get; private set; } = "";
+
+    /// <summary>Whether a text is a conversation: somebody speaks in it, and every line means something.</summary>
+    public static bool IsConversation(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var kinds = text.Split('\n').Where(l => !IsPart(l.Trim())).Select(l => ConversationLine.Read(l).Kind).ToHashSet();
+        return kinds.Contains(ConversationLineKind.Says) && !kinds.Contains(ConversationLineKind.Wrong);
+    }
+
+    /// <summary>Whether a line begins a part.</summary>
     public static bool IsPart(string line) => line is not null && line.StartsWith("==", StringComparison.Ordinal);
 
     public void Answer(int index)
@@ -256,7 +267,7 @@ public sealed class Conversation
             return;
         }
 
-        _at = found + 1;
+        (_at, Part) = (found + 1, part);
     }
 
     private void Wrong(int line, string what) => GameLog.For<Conversation>().Warn($"{_file}, line {line + 1}: {what}.");

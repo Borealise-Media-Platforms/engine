@@ -99,6 +99,7 @@ public sealed class ConversationBoxTests : IDisposable
         var width = title.Bounds.Width;
         Assert.Equal(width, name.Bounds.Width);
         context.Drawn();
+        context.VisualDirty = false; // as after a frame
         Assert.False(context.NeedsDraw);
         Language.Current = "pl";
         Assert.True(context.NeedsDraw);

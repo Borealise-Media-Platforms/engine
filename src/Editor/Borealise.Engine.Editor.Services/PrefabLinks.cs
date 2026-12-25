@@ -81,7 +81,7 @@ public static class PrefabLinks
             }
         }
 
-        var scene = JObject.Parse(session.Serializer.Serialize(session.Scene));
+        var scene = JObject.Parse(session.Capture());
         var here = Update(scene, prefab, before, after, but);
         session.Assets.WriteText(path, after.ToString());
         foreach (var (file, json) in changed)
@@ -105,7 +105,7 @@ public static class PrefabLinks
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(copy);
         var prefab = Read(session, copy.Prefab.Guid, PathOf(session, copy.Prefab.Guid));
-        var scene = JObject.Parse(session.Serializer.Serialize(session.Scene));
+        var scene = JObject.Parse(session.Capture());
         var items = (JArray)scene["gameObjects"]!;
         var mine = Tree(items, copy.Id.ToString());
         Replace(items, mine, new Merge(mine, Tree(prefab)).Run(mine)); // against itself nothing counts as changed

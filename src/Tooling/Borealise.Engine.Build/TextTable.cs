@@ -95,9 +95,13 @@ public static partial class TextTable
     /// <summary>A text file is a conversation when somebody speaks in it and every line means something.</summary>
     private static List<string> InConversation(string text)
     {
-        var lines = text.Split('\n').Select(l => l.Trim()).Where(l => !Conversation.IsPart(l)).Select(ConversationLine.Read).ToList();
-        return lines.Exists(l => l.Kind == ConversationLineKind.Wrong) || !lines.Exists(l => l.Kind == ConversationLineKind.Says) ? []
-            : [.. lines.Where(l => l.Kind is ConversationLineKind.Says or ConversationLineKind.Answer).SelectMany(l => l.Kind == ConversationLineKind.Says ? new[] { l.Who, l.Text } : [l.Text])];
+        return !Conversation.IsConversation(text) ? []
+            : [.. text.Split('\n').Where(l => !Conversation.IsPart(l.Trim())).Select(ConversationLine.Read).SelectMany(l => l.Kind switch
+            {
+                ConversationLineKind.Says => new[] { l.Who, l.Text },
+                ConversationLineKind.Answer => [l.Text],
+                _ => [],
+            })];
     }
 
     private static List<string> InJson(string file, Func<JProperty, bool> wanted)

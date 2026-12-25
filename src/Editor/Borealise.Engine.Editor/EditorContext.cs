@@ -128,6 +128,9 @@ internal sealed class EditorContext
     /// <summary>A terrain world (<c>.brlsterrain</c>) to edit next frame, through the WorldTerrain that uses it in the open scene.</summary>
     public Guid? OpenTerrainRequest { get; set; }
 
+    /// <summary>A conversation (a text file's asset) to open in the Conversations window next frame.</summary>
+    public Guid? OpenConversationRequest { get; set; }
+
     /// <summary>An animator controller (<c>.brlsanimator</c>) to open in the Animator window next frame.</summary>
     public string? OpenAnimatorRequest { get; set; }
 
@@ -232,7 +235,11 @@ internal sealed class EditorContext
 
     public bool CanPaste => _copied.Count > 0;
 
-    public void Copy(IReadOnlyList<GameObject> gameObjects) => _copied = [.. GroupDrag.TopLevel(gameObjects).Select(Session.Serializer.SerializePrefab)];
+    public void Copy(IReadOnlyList<GameObject> gameObjects)
+    {
+        Session.Preview.PutBack();
+        _copied = [.. GroupDrag.TopLevel(gameObjects).Select(Session.Serializer.SerializePrefab)];
+    }
 
     /// <summary>Puts what was copied beside the selected object and selects it.</summary>
     public void Paste()

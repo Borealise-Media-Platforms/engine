@@ -76,6 +76,9 @@ internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, boo
             case AssetTypes.Scene: context.OpenSceneRequest = Path; break;
             case AssetTypes.UILayout: context.OpenUILayoutRequest = full; break;
             case AssetTypes.AnimatorController: context.OpenAnimatorRequest = full; break;
+            case AssetTypes.Text when File.Exists(full) && new FileInfo(full).Length < 1 << 20 && Conversation.IsConversation(File.ReadAllText(full)):
+                context.OpenConversationRequest = guid;
+                break;
             case AssetTypes.Terrain: context.OpenTerrainRequest = guid; break;
             case AssetTypes.Script or AssetTypes.Text or AssetTypes.Json or AssetTypes.Shader or AssetTypes.Animation or AssetTypes.Material:
                 context.OpenScriptRequest = full;
