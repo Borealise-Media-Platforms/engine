@@ -146,6 +146,7 @@ public sealed partial class GameRuntime(
             ModuleIntegration.CreatePasses(_options.Modules, _renderer, _resources, loggerFactory, new RenderSettings(_options.GpuSkinning, _options.GpuInstancing)));
         _screenLayers = ModuleIntegration.CreateScreenLayers(_options.Modules, new ScreenServices(window, _renderer, _resources, _assets, _uiFont));
         Application.SetHostWindow(new RuntimeWindow(window, _device, _assets));
+        Application.GameName = project.Name;
         Save.SetFolder(SaveFolder(project.Name));
         GameLanguages.Load(_assets, loggerFactory.CreateLogger("Language")); // after the saves: the player's choice is there
         FileDialog.SetHost(SystemFileDialogs.Find());

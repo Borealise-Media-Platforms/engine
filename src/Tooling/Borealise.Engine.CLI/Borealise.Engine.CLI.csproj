@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Galaxy.Server\Borealise.Engine.Galaxy.Server.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.Vulkan.ShaderCompiler\Borealise.Engine.Graphics.Vulkan.ShaderCompiler.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />

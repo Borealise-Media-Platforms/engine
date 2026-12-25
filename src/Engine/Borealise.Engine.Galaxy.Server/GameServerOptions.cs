@@ -24,6 +24,9 @@ public sealed class GameServerOptions
     /// off. Browsers on https need wss: put a TLS proxy in front of it.</summary>
     public int WebSocketPort { get; set; }
 
+    /// <summary>A folder with a web build that the WebSocket port gives out too, so that the game and its server have one address; null: none.</summary>
+    public string? WebFolder { get; set; }
+
     /// <summary>Maximum number of connected clients. Further connection attempts are refused as server-full.</summary>
     public int MaxClients { get; set; } = 64;
 

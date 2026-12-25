@@ -99,6 +99,12 @@ public static class Application
     /// </summary>
     public static bool RunInBackground { get; set; }
 
+    /// <summary>The name of the game, from its project. Set by the host.</summary>
+    public static string GameName { get; set; } = "Game";
+
+    /// <summary>The address of the page the game runs in, with what stands behind the question mark; null outside a browser. Set by the host.</summary>
+    public static Uri? Page { get; set; }
+
     private static bool _frameRequested;
 
     /// <summary>

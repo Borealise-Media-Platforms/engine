@@ -38,8 +38,10 @@ public enum ForceMode2D
 /// teleports the body.
 /// </summary>
 [ComponentId("Borealise.Engine.Rigidbody2D")]
-public sealed class Rigidbody2D : Component
+public sealed class Rigidbody2D : Component, IGivesWay
 {
+    private RigidbodyType2D? _own; // what it was before somebody else moves it
+
     private RigidbodyType2D _bodyType;
     private float _gravityScale = 1f;
     private float _linearDamping;
@@ -51,6 +53,23 @@ public sealed class Rigidbody2D : Component
 
     [SerializeField]
     public RigidbodyType2D BodyType { get => _bodyType; set => Set(ref _bodyType, value); }
+
+    bool IGivesWay.GivesWay
+    {
+        get => _own is not null;
+        set
+        {
+            if (value && _own is null)
+            {
+                (_own, BodyType) = (BodyType, RigidbodyType2D.Kinematic);
+                Velocity = default;
+            }
+            else if (!value && _own is { } own)
+            {
+                (_own, BodyType) = (null, own);
+            }
+        }
+    }
 
     [SerializeField]
     public float GravityScale { get => _gravityScale; set => Set(ref _gravityScale, value); }

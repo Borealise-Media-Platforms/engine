@@ -20,6 +20,8 @@ public sealed class NetworkingModule : IEngineModule, IDiagnosticsIntegration
         components.Register<NetworkTransform>();
         components.Register<NetworkClient>();
         components.Register<NetworkServer>();
+        components.Register<SharedObject>();
+        components.Register<RoomPlayers>();
     }
 
     public IEnumerable<Diagnostics.IMetricsProvider> CreateMetricsProviders(Func<Scene?> scene) => [new NetworkMetrics()];

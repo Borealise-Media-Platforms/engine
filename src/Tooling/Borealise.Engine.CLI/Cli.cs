@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Build;
+using Borealise.Engine.Galaxy.Server;
 using Borealise.Engine.Build.ArtImport;
 using Borealise.Engine.Build.Blocks;
 using Borealise.Engine.Graphics.Vulkan;
@@ -46,6 +47,8 @@ public static class Cli
           texts <project> [language...]
                                 Collect what there is to translate into Assets/Texts.csv, a table for any spreadsheet
                                 (the game's own language first: brls texts . en pl de)
+          host [folder]         Rooms for playing together, and a web build at the same address: brls host Builds/web
+                                [--port 7777] [--players 16: most in one room]
           blocks <project> [--port N] [--compile]
                                 Program the game with blocks, in the browser (--compile only writes their scripts again)
           import <project> [file...]
@@ -124,6 +127,7 @@ public static class Cli
                 "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
                 "import" or "texts" => CommandLine.Parse(args, [], []),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
+                "host" => CommandLine.Parse(args, ["--port", "--players"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
                 "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
@@ -152,6 +156,7 @@ public static class Cli
                 "import" => ImportArt(command, output),
                 "texts" => Texts(command, output),
                 "blocks" => await BlocksAsync(command, output, cancellationToken).ConfigureAwait(false),
+                "host" => await HostAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "server" => await ServerAsync(command, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "build" => await BuildAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "analyze" => await AnalyzeAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
@@ -427,6 +432,46 @@ public static class Cli
             loggerFactory,
             (window, log) => VulkanGraphicsDevice.Create(((Borealise.Engine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
             Audio.OpenAL.OpenALAudioDevice.Create) == 0 ? Ok : Failed;
+    }
+
+    /// <summary>Rooms for players, and the game's web build at the same address when a folder with one is given.</summary>
+    private static async Task<int> HostAsync(CommandLine command, TextWriter output, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
+    {
+        var folder = command.Positional.Count switch
+        {
+            0 => null,
+            1 => Path.GetFullPath(command.Positional[0]),
+            _ => throw new FormatException("One folder at a time: brls host [folder with a web build]"),
+        };
+        if (folder is not null && !File.Exists(Path.Combine(folder, "index.html")))
+        {
+            throw new ArgumentException($"There is no web build in {folder}. Make one first: brls build <project> --target web --output <folder>");
+        }
+
+        var port = command.Int("--port", 7777);
+        using var server = new RoomServer(new GameServerOptions { Port = port, WebSocketPort = port, WebFolder = folder, MaxClients = 512, MaxClientsPerAddress = 64, Name = "Rooms" },
+            new RoomLimits { PlayersPerRoom = command.Int("--players", 16) }, loggerFactory);
+        try
+        {
+            server.Start();
+        }
+        catch (System.Net.Sockets.SocketException ex)
+        {
+            throw new IOException($"Port {port} cannot be used: {ex.Message}. Another one: --port {port + 1}", ex);
+        }
+
+        output.WriteLine(folder is null ? $"Rooms are open on port {port}. In the game: Room.Server = \"<this computer's address>:{port}\"" : $"The game and its rooms: http://localhost:{port}/");
+        if (folder is not null)
+        {
+            foreach (var address in System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName()).Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(a)))
+            {
+                output.WriteLine($"  for others in your network: http://{address}:{port}/");
+            }
+        }
+
+        output.WriteLine("Ctrl+C ends it.");
+        await Task.Run(() => server.Run(cancellationToken), CancellationToken.None).ConfigureAwait(false);
+        return Ok;
     }
 
     private static async Task<int> ServerAsync(CommandLine command, ILoggerFactory loggerFactory, CancellationToken cancellationToken)

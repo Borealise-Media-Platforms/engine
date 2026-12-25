@@ -36,8 +36,10 @@ public enum ForceMode
 /// colliders are static.
 /// </summary>
 [ComponentId("Borealise.Engine.Rigidbody")]
-public sealed class Rigidbody : Component
+public sealed class Rigidbody : Component, IGivesWay
 {
+    private RigidbodyType? _own; // what it was before somebody else moves it
+
     private RigidbodyType _bodyType;
     private float _mass = 1f;
     private bool _useGravity = true;
@@ -50,6 +52,23 @@ public sealed class Rigidbody : Component
 
     [SerializeField]
     public RigidbodyType BodyType { get => _bodyType; set => Set(ref _bodyType, value); }
+
+    bool IGivesWay.GivesWay
+    {
+        get => _own is not null;
+        set
+        {
+            if (value && _own is null)
+            {
+                (_own, BodyType) = (BodyType, RigidbodyType.Kinematic);
+                Velocity = default;
+            }
+            else if (!value && _own is { } own)
+            {
+                (_own, BodyType) = (null, own);
+            }
+        }
+    }
 
     /// <summary>Kilograms (dynamic bodies).</summary>
     [SerializeField]

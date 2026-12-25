@@ -25,12 +25,16 @@ public sealed class WebSocketServerTransport : ITransport
     private const int MaxQueued = 4096;
     private const int PeerQueue = 256;
     private static readonly TimeSpan UpgradeTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentQueue<(byte[] Buffer, int Length, IPEndPoint Remote)> _received = new();
     private readonly ConcurrentDictionary<IPEndPoint, (Channel<byte[]> Outgoing, IPAddress? Client)> _peers = new();
     private readonly AutoResetEvent _arrived = new(false);
     private readonly CancellationTokenSource _stop = new();
     private TcpListener? _listener;
+
+    /// <summary>What an ordinary request for a page gets; null (the default): nothing but WebSockets are answered.</summary>
+    public WebFiles? Files { get; init; }
 
     /// <summary>Listens on <paramref name="local"/> (TCP; the UDP port of the same number is a different port).</summary>
     public IPEndPoint Bind(IPEndPoint local)
@@ -124,7 +128,7 @@ public sealed class WebSocketServerTransport : ITransport
             {
                 using var upgrade = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 upgrade.CancelAfter(UpgradeTimeout);
-                if (_peers.Count >= MaxPeers || await UpgradeAsync(stream, upgrade.Token).ConfigureAwait(false) is not { } forwarded)
+                if (_peers.Count >= MaxPeers || await UpgradeAsync(stream, upgrade).ConfigureAwait(false) is not { } forwarded)
                 {
                     return;
                 }
@@ -149,16 +153,17 @@ public sealed class WebSocketServerTransport : ITransport
                     outgoing.Writer.TryComplete();
                 }
             }
-            catch (Exception ex) when (ex is IOException or SocketException or WebSocketException or OperationCanceledException or ObjectDisposedException or ChannelClosedException)
+            catch (Exception ex) when (ex is IOException or SocketException or WebSocketException or OperationCanceledException or ObjectDisposedException or ChannelClosedException or UnauthorizedAccessException or UriFormatException)
             {
             }
         }
     }
 
-    /// <summary>Reads the HTTP upgrade request and answers it (RFC 6455); its X-Forwarded-For, empty without one. Anything else gets a 400 and null.</summary>
+    /// <summary>Reads the HTTP upgrade request and answers it (RFC 6455); its X-Forwarded-For, empty without one. A page gets its file (<see cref="Files"/>), anything else a 400; both null.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5350", Justification = "RFC 6455 fixes SHA-1 for the handshake's accept key; it protects nothing.")]
-    private static async Task<string?> UpgradeAsync(NetworkStream stream, CancellationToken cancellation)
+    private async Task<string?> UpgradeAsync(NetworkStream stream, CancellationTokenSource limit)
     {
+        var cancellation = limit.Token;
         var request = new byte[MaxRequestBytes];
         var length = 0;
         int end;
@@ -185,7 +190,7 @@ public sealed class WebSocketServerTransport : ITransport
 
         string? key = null;
         var forwarded = "";
-        var upgrade = false;
+        var (upgrade, brotli) = (false, false);
         var lines = Encoding.ASCII.GetString(request, 0, end).Split("\r\n");
         foreach (var line in lines.Skip(1))
         {
@@ -209,6 +214,17 @@ public sealed class WebSocketServerTransport : ITransport
             {
                 upgrade = value.Equals("websocket", StringComparison.OrdinalIgnoreCase);
             }
+            else if (name.Equals("Accept-Encoding", StringComparison.OrdinalIgnoreCase))
+            {
+                brotli = value.Split(',').Any(v => v.Trim().Split(';')[0].Equals("br", StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        if (Files is { } files && !upgrade && lines[0].Split(' ') is ["GET", var target, _])
+        {
+            limit.CancelAfter(DownloadTimeout);
+            await files.AnswerAsync(stream, target, brotli, cancellation).ConfigureAwait(false);
+            return null;
         }
 
         if (!lines[0].StartsWith("GET ", StringComparison.Ordinal) || !upgrade || key is not { Length: > 0 and <= 64 })
