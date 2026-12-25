@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Scenes;
@@ -31,6 +31,7 @@ internal static class StructureSnapshot
             hash.Add(visibility.IsLockedSelf(gameObject));
             hash.Add(visibility.IsPinned(gameObject));
             hash.Add(gameObject.PersistsAcrossLoads);
+            hash.Add(gameObject.Prefab);
         }
 
         return hash.ToHashCode();

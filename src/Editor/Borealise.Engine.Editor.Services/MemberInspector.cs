@@ -24,6 +24,10 @@ public enum MemberKind
     Enum,
     GameObjectReference,
     ComponentReference,
+    Rect,
+
+    /// <summary>An array or a <see cref="List{T}"/> of values the inspector can edit (<see cref="InspectableMember.Element"/>).</summary>
+    List,
 }
 
 /// <summary>A persisted component member as the inspector sees it: display name, kind, and safe get/set.</summary>
@@ -39,7 +43,34 @@ public sealed class InspectableMember
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
         Kind = Classify(Type, AssetExtensions is not null);
+        var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && Type.GetGenericTypeDefinition() == typeof(List<>) ? Type.GetGenericArguments()[0] : null;
+        if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
+        {
+            (Kind, Element) = (MemberKind.List, new InspectableMember(member, element, AssetType));
+        }
     }
+
+    private InspectableMember(MemberInfo list, Type element, string? assetType) =>
+        (_member, Type, DisplayName, AssetType, Kind) = (list, element, "", assetType, Classify(element, isAssetPath: false));
+
+    /// <summary>What a <see cref="MemberKind.List"/> holds: its kind and type. It has no value of its own.</summary>
+    public InspectableMember? Element { get; }
+
+    /// <summary>A new list or array of this member's type with <paramref name="values"/>.</summary>
+    public System.Collections.IList NewList(IReadOnlyList<object?> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var array = Array.CreateInstance((Element ?? throw new InvalidOperationException($"{DisplayName} is not a list.")).Type, values.Count);
+        for (var i = 0; i < values.Count; i++)
+        {
+            array.SetValue(values[i], i);
+        }
+
+        return Type.IsArray ? array : (System.Collections.IList)Activator.CreateInstance(Type, array)!;
+    }
+
+    /// <summary>What a new entry of a list starts as.</summary>
+    public object? NewValue() => Type == typeof(string) ? "" : Type == typeof(Color) ? Color.White : Type.IsValueType ? Activator.CreateInstance(Type) : null;
 
     public string DisplayName { get; }
 
@@ -129,6 +160,7 @@ public sealed class InspectableMember
         _ when type == typeof(Vector2) => MemberKind.Vector2,
         _ when type == typeof(Vector3) => MemberKind.Vector3,
         _ when type == typeof(Color) => MemberKind.Color,
+        _ when type == typeof(Rect) => MemberKind.Rect,
         _ when type.IsEnum => MemberKind.Enum,
         _ when type == typeof(GameObject) => MemberKind.GameObjectReference,
         _ when typeof(Component).IsAssignableFrom(type) => MemberKind.ComponentReference,

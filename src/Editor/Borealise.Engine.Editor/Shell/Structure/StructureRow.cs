@@ -38,7 +38,7 @@ internal sealed class StructureRow : Grid
         name.Children.AddRange([
             arrow,
             Glyph(icon, new SolidColorBrush(Avalonia.Media.Color.FromArgb((byte)(color.W * 255), (byte)(color.X * 255), (byte)(color.Y * 255), (byte)(color.Z * 255))), 18),
-            new TextBlock { Text = gameObject.Name, FontSize = 12, Foreground = ShellTheme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) },
+            new TextBlock { Text = gameObject.Name, FontSize = 12, Foreground = gameObject.Prefab.IsNone ? ShellTheme.Text : PrefabCopy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) },
         ]);
         Children.Add(name);
         Column(1, flags.Hidden ? Icons.EyeOff : Icons.Eye, flags.Hidden, "Hidden in the Scene view (this object and its children)", () => actions.Hide(gameObject));
@@ -51,6 +51,9 @@ internal sealed class StructureRow : Grid
             e.Handled = !e.GetCurrentPoint(this).Properties.IsRightButtonPressed;
         };
     }
+
+    /// <summary>The name of a prefab's copy, as in Unity.</summary>
+    private static readonly IBrush PrefabCopy = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x7F, 0xB8, 0xFF));
 
     public Guid Id { get; }
 

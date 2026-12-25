@@ -43,6 +43,15 @@ internal sealed partial class StructurePanel
             }
 
             menu.Items.Add(delete);
+            menu.Items.Add(new Separator());
+            var prefab = new MenuItem { Header = gameObject.Prefab.IsNone ? "Make a prefab" : "Make a new prefab" };
+            ToolTip.SetTip(prefab, "Saves it with everything below it in Assets/Prefabs, to put in scenes many times");
+            prefab.Click += (_, _) => _editor.Shell(() =>
+            {
+                new Panels.ProjectActions(_editor.ShellContext).CreatePrefab(gameObject, "Prefabs");
+                _editor.ShellContext.Session.Selection.Select(gameObject);
+            });
+            menu.Items.Add(prefab);
         };
         menu.Items.Add(new MenuItem { Header = "" }); // something to open: the items come at Opening
         return menu;

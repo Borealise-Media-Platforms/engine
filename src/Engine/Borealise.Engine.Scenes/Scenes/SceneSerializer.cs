@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -35,7 +35,7 @@ public sealed class SceneSerializer
     public const int CurrentSchemaVersion = 3;
 
     private static readonly HashSet<string> RootKeys = ["schemaVersion", "name", "gameObjects"];
-    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "transform", "components"];
+    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "prefab", "transform", "components"];
     private static readonly HashSet<string> ComponentKeys = ["type", "id", "enabled", "data"];
 
     private readonly ComponentRegistry _registry;
@@ -174,6 +174,11 @@ public sealed class SceneSerializer
                 pendingParents.Add((gameObject, parent));
             }
 
+            if (item["prefab"] is JValue { Value: string link } && AssetRef.TryParse(link, out var prefab))
+            {
+                gameObject.Prefab = prefab;
+            }
+
             ReadTransform(gameObject.Transform, item["transform"], serializer, diagnostics);
             ReadComponents(gameObject, item["components"], componentsById, pendingData, diagnostics);
         }
@@ -293,7 +298,7 @@ public sealed class SceneSerializer
             }
         }
 
-        output.Add(new JObject
+        var written = new JObject
         {
             ["id"] = gameObject.Id.ToString(),
             ["name"] = gameObject.Name,
@@ -306,7 +311,13 @@ public sealed class SceneSerializer
                 ["localScale"] = JToken.FromObject(transform.LocalScale, serializer),
             },
             ["components"] = components,
-        });
+        };
+        if (!gameObject.Prefab.IsNone)
+        {
+            written["parent"]!.Parent!.AddAfterSelf(new JProperty("prefab", gameObject.Prefab.ToString()));
+        }
+
+        output.Add(written);
 
         foreach (var child in transform.Children)
         {

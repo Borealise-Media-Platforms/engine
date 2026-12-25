@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using Avalonia;
@@ -37,7 +37,7 @@ internal static class PropertyEditors
         return new PropertyRow(label, box, () => Show(box, Format(get())), dx => set(integer ? Math.Round(get() + Math.Round(dx)) : get() + (dx * step)));
     }
 
-    public static PropertyRow Vector(string label, int count, Func<double[]> get, Action<double[]> set, double step)
+    public static PropertyRow Vector(string label, int count, Func<double[]> get, Action<double[]> set, double step, string[]? names = null)
     {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(",", Enumerable.Repeat("*", count))) };
         var boxes = new TextBox[count];
@@ -58,7 +58,7 @@ internal static class PropertyEditors
                 return true;
             });
             var cell = new DockPanel { Margin = new Thickness(0, 0, i < count - 1 ? 3 : 0, 0) };
-            var badge = new Border { Background = AxisBrushes[i], Width = 16, Child = new TextBlock { Text = AxisNames[i], FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+            var badge = new Border { Background = AxisBrushes[i], Width = 16, Child = new TextBlock { Text = (names ?? AxisNames)[i], FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             DockPanel.SetDock(badge, Dock.Left);
             cell.Children.AddRange([badge, boxes[i]]);
             Grid.SetColumn(cell, i);

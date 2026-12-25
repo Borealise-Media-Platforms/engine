@@ -93,6 +93,9 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>ImGui is told of no buttons under the shell's tabs, so a drag there is asked of the window: it is one undo step.</summary>
+    private bool ShellDragging => Borealise.Engine.Editor.Shell.Properties.PropertyRow.Scrubbing || (ShellSurfaceView != ShellSurface.Workspace && _context.Window.Input.IsMouseButtonDown(MouseButton.Left));
+
     /// <summary>Under the shell's Scene tab the view fills the surface; elsewhere the ImGui window, unless the shell owns it.</summary>
     private void DrawSceneView()
     {

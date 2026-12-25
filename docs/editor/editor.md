@@ -139,7 +139,7 @@ frame):
   scripts have compiled; when they do not, the Console says so and it does not start.
 
 The shell no longer shows the ImGui workspace: the selection's position is edited in Properties and the snap steps in
-the Scene bar. Values Properties cannot edit yet (lists, nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+the Scene bar. Values Properties cannot edit yet (nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration
@@ -187,6 +187,13 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 - **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. Lists are changed on the shown object only.
 
 `Selection`, `GroupDrag` and `SceneEditing.InFrame` in `Editor.Services` hold the logic.
+
+## Tiles, sprite sheets, prefabs and lists
+
+- **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off.
+- **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
+- **Prefabs:** "Make a prefab" in an object's menu in Structure saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
+- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties: the plus adds an entry, the cross removes one.
 
 ## Scene files and unsaved changes
 
