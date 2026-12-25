@@ -87,7 +87,7 @@ async function run(): Promise<void> {
         const exit: number = await runMain();
         if (exit !== 0) fail(messages[exit] ?? `${say.stopped} (${exit})\n${say.details}`);
     } catch (e) {
-        fail(typeof WebAssembly === 'undefined' ? say.old : say.start);
+        fail(typeof WebAssembly === 'undefined' || /SIMD/.test(String(e)) ? say.old : say.start); // SIMD: games with 3D physics
         throw e;
     }
 }

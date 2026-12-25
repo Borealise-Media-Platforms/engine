@@ -69,7 +69,8 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
   `deferred.brlspack`, which the game starts without: it is downloaded once a source has wanted it for a few seconds
   with the sound on, and that source then plays (`GameContent.Deferred`, `IAssetReader.IsDeferred`).
 - **Builds without SIMD**: browsers turn WebAssembly SIMD off on CPUs without SSE4.1, so the host is built with
-  `WasmEnableSIMD=false`, one build for every browser.
+  `WasmEnableSIMD=false`, one build for every browser. Games with 3D physics are built with it, since
+  BEPUphysics is too slow without: on such a CPU they say that the browser is too old.
 
 ## The start screen
 
@@ -118,6 +119,10 @@ The validator also checks the site:
 
 Other limits:
 
+- **3D.** It looks as on a computer, shadows included, but the processor does more: C# is interpreted, animated models are moved by
+  the processor, and copies are drawn one by one. The template `island-3d` (60 to 70 objects in view, three guards) needs about 11 ms a frame
+  for drawing and 6 ms for each step of the game on a Xeon E-2288G, without the graphics card's part. Keep the number of
+  objects small, and try the game on the computers it is meant for.
 - **Memory.** The packages live in memory twice: as downloads, and in the in-memory file system.
 - **Threads.** The game runs on one thread, the page's. Code that blocks on another thread, or starts one, fails.
 - **Input.** There is no IME text composition. On touch screens a tap on the canvas opens the phone keyboard while a game UI text field is focused (`InputState.TextEntry`, a hidden `<input>` focused from the tap); keys that arrive without a `code` (soft keyboards) match by `key`.
