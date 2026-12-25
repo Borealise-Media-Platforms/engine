@@ -72,7 +72,13 @@ internal sealed class PropertiesPanel : DockPanel
             }
         };
         _search.TextChanged += (_, _) => Filter();
-        _add = new ComponentPicker(editor, type => Edit("Add Component", o => o.AddComponent(type)));
+        _add = new ComponentPicker(editor, type => Edit("Add Component", o =>
+        {
+            if (ReferenceEquals(o, _shown) || o.Components.All(c => c.GetType() != type)) // of several, some may have it already
+            {
+                o.AddComponent(type);
+            }
+        }));
     }
 
     /// <summary>The width the window would give it.</summary>
