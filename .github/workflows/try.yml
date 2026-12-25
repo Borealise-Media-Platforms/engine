@@ -1,0 +1,35 @@
+name: Try the kit
+on: { push: { branches: [try-windows] } }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: powershell
+        run: "& ([scriptblock]::Create((Get-Content try.ps1 -Raw))) -Kit"
+      - name: Export takes only the game
+        shell: powershell
+        run: |
+          $k = "$env:LOCALAPPDATA\Programs\Borealise Tools\world-kit"; cd $k
+          .\borealise.exe new encore mine; .\borealise.exe new room secret; Set-Content secret\notes.txt hidden
+          cd mine; ..\borealise.exe export; cd ..; $z = Get-ChildItem -Filter "encore*.zip" | Select-Object -First 1; $z.Name
+          Expand-Archive $z.FullName $env:RUNNER_TEMP\g; $bad = Get-ChildItem $env:RUNNER_TEMP\g -Recurse | Where-Object Name -in 'secret','notes.txt'; "leaked: $(@($bad).Count)"
+          $e = Get-ChildItem $env:RUNNER_TEMP\g -Recurse -Filter encore.exe | Select-Object -First 1
+          $p = Start-Process $e.FullName -ArgumentList '--no-browser' -PassThru; Start-Sleep 12; (Invoke-WebRequest http://localhost:5380/ -UseBasicParsing).StatusCode; $p.Kill()
+          if ($bad) { exit 1 }
+      - name: The window, the game in it, and closing
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type 'using System;using System.Runtime.InteropServices;public class M{[DllImport("user32")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32")]public static extern void mouse_event(uint f,int x,int y,uint d,IntPtr e);public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(150);mouse_event(2,0,0,0,IntPtr.Zero);mouse_event(4,0,0,0,IntPtr.Zero);}}'
+          function Shot($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$env:RUNNER_TEMP\s$n.png") }
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Borealise Tools\world-kit\borealise.exe" -PassThru; Start-Sleep 18
+          [M]::Click(140, 240); Start-Sleep 2; Shot 0; [Windows.Forms.SendKeys]::SendWait('^aSala{ENTER}'); Start-Sleep 12; Shot 1
+          Get-ChildItem "$HOME\Borealise Worlds"
+          [M]::Click(940, 46); Start-Sleep 25; Shot 2
+          $p.Refresh(); $null = $p.CloseMainWindow(); Start-Sleep 12; $p.Refresh(); "closed: $($p.HasExited)"; "rooms left: $(@(Get-Process Borealise.GameRoom -ErrorAction SilentlyContinue).Count)"; Shot 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: "${{ runner.temp }}/s*.png" }
