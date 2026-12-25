@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 namespace Borealise.Engine.Modules;
 
@@ -97,7 +97,7 @@ public static class BuiltinModules
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.UI", "Borealise.Engine.Reactivity"],
         AssetTypes = ["UILayout"],
-        Components = ["Borealise.Engine.UIDocument"],
+        Components = ["Borealise.Engine.UIDocument", "Borealise.Engine.TouchControls"],
     };
 
     public static ModuleDefinition DevTools { get; } = new("devtools", "Developer tools", "In-game debug UI (ImGui). The project switch decides; without one, Debug builds include it and Release builds do not.")
