@@ -438,7 +438,7 @@ def scene(p, name, map_, light, music, fill):
           ("AudioSource", {"clip": None, "volume": 0.7, "group": "Effects"}))
     s.add("Music", (0, 0), ("AudioSource", {"clip": ref(f"Audio/{music}.wav"), "volume": 0.5, "loop": True, "playOnStart": True, "group": "Music"}),
           ("AudioMixer", {"masterVolume": 1.0, "groups": [{"name": "Music", "parent": "", "volume": 0.7}, {"name": "Effects", "parent": "", "volume": 0.9}]}))
-    s.add("Main Camera", (w / 2, h / 2), ("Camera", {"projection": "orthographic", "orthographicSize": 5.0, "backgroundColor": color(0.05, 0.06, 0.1)}), (".CameraFollow", {"target": s.id("Hero"), "mapSize": vec(w, h)}))
+    s.add("Main Camera", (w / 2, h / 2), ("Camera", {"projection": "orthographic", "orthographicSize": 5.0, "backgroundColor": color(0.05, 0.06, 0.1)}), ("CameraFollow2D", {"target": s.id("Hero"), "sharpness": 8.0, "min": vec(0, 0), "max": vec(w, h)}))
     s.add("Light of the World", (0, 0), ("GlobalLight2D", {"color": color(*light[:3]), "intensity": light[3]}), (".Dawn", {"when": "lantern_lit", "brightness": 1.0, "color": color(1, 0.97, 0.9)}))
     s.add("Ground", (0, 0), tilemap({c: fill if t in SOLID and t != WATER else t for c, t in g.items()}, -20))
     s.add("Solid", (0, 0), tilemap({c: t for c, t in g.items() if t in SOLID}, -10), ("TilemapCollider2D", {"friction": 0.0}))

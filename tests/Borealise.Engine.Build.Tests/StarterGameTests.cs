@@ -263,7 +263,7 @@ public sealed class StarterGameTests
         float NextFloor() => Enumerable.Range(1, 60).Select(i => i * 0.25f).FirstOrDefault(d => Floor(at.X + d), 99f);
 
         // A gap too wide to jump has a platform going through it.
-        var platform = game.All("MovingPlatform").Select(p => p.Transform.Position).Where(p => MathF.Abs(p.X - at.X) < 6f).OrderBy(p => MathF.Abs(p.X - at.X)).Cast<Vector3?>().FirstOrDefault();
+        var platform = game.All("MovingPlatform2D").Select(p => p.Transform.Position).Where(p => MathF.Abs(p.X - at.X) < 6f).OrderBy(p => MathF.Abs(p.X - at.X)).Cast<Vector3?>().FirstOrDefault();
         bool Wide(float from) => Enumerable.Range(0, 20).All(i => !Floor(from + (i * 0.25f)));
         Key[] To(float x, params Key[] also) => at.X < x - 0.3f ? [Key.Right, .. also] : at.X > x + 0.3f ? [Key.Left, .. also] : also;
 

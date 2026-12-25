@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using Borealise.Engine.Mathematics;
@@ -24,8 +24,9 @@ public sealed class SpriteAnimationClip
     public const int CurrentSchemaVersion = 1;
     private const string AssetPrefix = "asset:";
 
-    private SpriteAnimationClip(Guid texture, int frameWidth, int frameHeight, int columns, int[] frames, float frameRate, bool loop)
+    private SpriteAnimationClip(Guid texture, int frameWidth, int frameHeight, int columns, int[] frames, float frameRate, bool loop, IReadOnlyDictionary<int, string> events)
     {
+        Events = events;
         Texture = texture;
         FrameWidth = frameWidth;
         FrameHeight = frameHeight;
@@ -46,6 +47,9 @@ public sealed class SpriteAnimationClip
 
     /// <summary>Sheet indices in playback order (may repeat).</summary>
     public IReadOnlyList<int> Frames { get; }
+
+    /// <summary>What happens when a frame of the clip (from 0) shows: <c>"events": { "2": "step" }</c>.</summary>
+    public IReadOnlyDictionary<int, string> Events { get; }
 
     /// <summary>Frames per second.</summary>
     public float FrameRate { get; }
@@ -133,11 +137,24 @@ public sealed class SpriteAnimationClip
             Error("frames", "'frames' must be a non-empty array of sheet indices.");
         }
 
+        var events = new Dictionary<int, string>();
+        foreach (var (frame, name) in (root["events"] as JObject ?? []).Properties().Select(p => (p.Name, (string?)(p.Value as JValue))))
+        {
+            if (int.TryParse(frame, NumberStyles.None, CultureInfo.InvariantCulture, out var at) && at < frames.Count && name is { Length: > 0 })
+            {
+                events[at] = name;
+            }
+            else
+            {
+                Error($"events.{frame}", "An event is a frame of the clip, counted from 0, and a name.");
+            }
+        }
+
         if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
         {
             throw new SerializationException(sourceName, string.Join(" ", diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Message)), diagnostics);
         }
 
-        return new SpriteAnimationClip(texture, width, height, columns, [.. frames], rate, root.Value<bool?>("loop") ?? true);
+        return new SpriteAnimationClip(texture, width, height, columns, [.. frames], rate, root.Value<bool?>("loop") ?? true, events);
     }
 }

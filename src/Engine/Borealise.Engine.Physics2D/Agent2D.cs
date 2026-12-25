@@ -1,0 +1,323 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-25.
+
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.Scenes;
+using Borealise.Engine.Serialization;
+
+namespace Borealise.Engine;
+
+/// <summary>What an <see cref="Agent2D"/> does by itself.</summary>
+public enum AgentTask
+{
+    /// <summary>Nothing, until code says <see cref="Agent2D.GoTo"/>.</summary>
+    Wait,
+
+    /// <summary>Goes after the target while it is within sight distance.</summary>
+    Chase,
+
+    /// <summary>Runs from the target.</summary>
+    Flee,
+
+    /// <summary>From one of its points to the next, round and round.</summary>
+    Patrol,
+
+    /// <summary>Strolls around where it started.</summary>
+    Wander,
+}
+
+/// <summary>
+/// Somebody who finds the way in a level seen from above: around the walls of the tilemaps with a <see cref="TilemapCollider2D"/>, to a place, after
+/// the player, from point to point. With a <see cref="Rigidbody2D"/> it walks by its velocity, without one it is just moved.
+/// </summary>
+[ComponentId("Borealise.Engine.Agent2D")]
+public sealed class Agent2D : Component
+{
+    private readonly List<Vector2> _way = [];
+    private readonly Random _dice = new();
+    private Tilemap[] _walls = [];
+    private Vector2? _goal;
+    private Vector2 _home, _stuckAt;
+    private float _lookAgain, _rest, _stuck;
+    private int _point;
+
+    [SerializeField]
+    public AgentTask Task { get; set; }
+
+    [SerializeField]
+    public GameObject? Target { get; set; }
+
+    /// <summary>Where <see cref="AgentTask.Patrol"/> goes: empty objects in the scene.</summary>
+    [SerializeField]
+    public GameObject[] Points { get; set; } = [];
+
+    [SerializeField]
+    public float Speed { get; set; } = 3f;
+
+    /// <summary>Close enough to where it goes, or to the target.</summary>
+    [SerializeField]
+    public float StopDistance { get; set; } = 0.1f;
+
+    /// <summary>How far away it notices the target; also how far it strolls.</summary>
+    [SerializeField]
+    public float Sight { get; set; } = 8f;
+
+    /// <summary>It notices the target only when no wall is between them.</summary>
+    [SerializeField]
+    public bool NeedsToSee { get; set; }
+
+    /// <summary>How long it rests at a point, or between strolls.</summary>
+    [SerializeField]
+    public float RestSeconds { get; set; } = 1f;
+
+    /// <summary>Half its width: it does not take gaps it does not fit through straight.</summary>
+    [SerializeField]
+    public float Radius { get; set; } = 0.35f;
+
+    /// <summary>The way it walks now, 1 long; zero while it stands. For its picture.</summary>
+    public Vector2 Direction { get; private set; }
+
+    public bool IsMoving => Direction != Vector2.Zero;
+
+    /// <summary>Whether it is after its target right now.</summary>
+    public bool Noticed { get; private set; }
+
+    /// <summary>Where it still has to go through.</summary>
+    public IReadOnlyList<Vector2> Way => _way;
+
+    /// <summary>It got where <see cref="GoTo"/> or its task sent it.</summary>
+    public event Action<Agent2D>? Arrived;
+
+    /// <summary>Sends it to a place; false when there is no way there. What its task says comes after.</summary>
+    public bool GoTo(Vector2 place)
+    {
+        _goal = place;
+        return Look(place, near: false);
+    }
+
+    /// <summary>Stands still; its task goes on when it has one.</summary>
+    public void Stop()
+    {
+        _goal = null;
+        _way.Clear();
+        Walk(Vector2.Zero);
+    }
+
+    /// <summary>The walls changed in another way than by tiles (a tilemap came or went): looks for them again.</summary>
+    public void FindWalls() => _walls = [.. GameObject.Scene.FindObjectsOfType<TilemapCollider2D>().Where(c => c is { IsActiveAndEnabled: true, IsTrigger: false }).Select(c => c.GetComponent<Tilemap>()).OfType<Tilemap>()];
+
+    public override void Start()
+    {
+        _home = _stuckAt = (Vector2)Transform.Position;
+        FindWalls();
+    }
+
+    public override void FixedUpdate()
+    {
+        var here = (Vector2)Transform.Position;
+        _rest -= Time.DeltaTime;
+        _lookAgain -= Time.DeltaTime;
+        if (_goal is null)
+        {
+            Think(here);
+        }
+
+        while (_way.Count > 0 && Vector2.Distance(here, _way[0]) < (_way.Count > 1 ? MathF.Max(0.15f, Speed * Time.DeltaTime) : MathF.Max(StopDistance, Speed * Time.DeltaTime)))
+        {
+            _way.RemoveAt(0);
+            if (_way.Count == 0)
+            {
+                _goal = null;
+                _rest = RestSeconds;
+                Arrived?.Invoke(this);
+            }
+        }
+
+        if (_way.Count > 1 && Clear(here, _way[1]))
+        {
+            _way.RemoveAt(0); // straight on instead of from cell to cell
+        }
+
+        Walk(_way.Count == 0 ? Vector2.Zero : (_way[0] - here).Normalized);
+        Unstick(here);
+    }
+
+    private void Think(Vector2 here)
+    {
+        var target = Target is { IsDestroyed: false, ActiveInHierarchy: true } ? (Vector2?)Target.Transform.Position : null;
+        Noticed = Task is AgentTask.Chase or AgentTask.Flee && target is { } seen && Vector2.Distance(here, seen) <= Sight && (!NeedsToSee || Clear(here, seen, 0.05f));
+        switch (Task)
+        {
+            case AgentTask.Chase or AgentTask.Flee when !Noticed:
+                _way.Clear();
+                break;
+            case AgentTask.Chase when Vector2.Distance(here, target!.Value) <= StopDistance:
+                _way.Clear();
+                break;
+            case AgentTask.Chase when _lookAgain <= 0f || _way.Count == 0:
+                Look(target!.Value, near: true);
+                break;
+            case AgentTask.Flee when _lookAgain <= 0f || _way.Count == 0:
+                var away = (here - target!.Value).Normalized;
+                Look(here + ((away == Vector2.Zero ? Vector2.UnitX : away) * 4f), near: true);
+                break;
+            case AgentTask.Patrol when _way.Count == 0 && _rest <= 0f && Points.Length > 0:
+                if (Points[_point++ % Points.Length] is { IsDestroyed: false } point)
+                {
+                    Look((Vector2)point.Transform.Position, near: true);
+                }
+
+                break;
+            case AgentTask.Wander when _way.Count == 0 && _rest <= 0f:
+                Look(_home + (new Vector2(_dice.NextSingle() - 0.5f, _dice.NextSingle() - 0.5f) * Sight), near: true);
+                break;
+        }
+    }
+
+    /// <summary>Looks for the way.</summary>
+    private bool Look(Vector2 to, bool near)
+    {
+        _lookAgain = 0.4f + (_dice.NextSingle() * 0.2f); // not everybody in the same frame
+        _way.Clear();
+        var here = (Vector2)Transform.Position;
+        if (_walls.Length == 0 || Clear(here, to))
+        {
+            _way.Add(to);
+            return true;
+        }
+
+        var grid = _walls[0];
+        var (from, goal) = (grid.WorldToCell(here), grid.WorldToCell(to));
+        var (left, bottom, right, top) = (Math.Min(from.X, goal.X) - 40, Math.Min(from.Y, goal.Y) - 40, Math.Max(from.X, goal.X) + 40, Math.Max(from.Y, goal.Y) + 40);
+        var cells = TilePath.Find(from, goal, (x, y) => (x, y) != from && (x < left || y < bottom || x > right || y > top || Wall(grid, x, y)), near: near);
+        if (cells.Count == 0)
+        {
+            return false;
+        }
+
+        _way.AddRange(cells.Skip(1).Select(c => Middle(grid, c.X, c.Y)));
+        if (cells[^1] == goal)
+        {
+            _way.Add(to);
+        }
+
+        return true;
+    }
+
+    private static Vector2 Middle(Tilemap grid, int x, int y) => (grid.CellToWorld(x, y) + grid.CellToWorld(x + 1, y + 1)) * 0.5f;
+
+    private bool Wall(Tilemap grid, int x, int y)
+    {
+        if (grid.GetTile(x, y) >= 0)
+        {
+            return true;
+        }
+
+        for (var i = 1; i < _walls.Length; i++)
+        {
+            var (otherX, otherY) = _walls[i].WorldToCell(Middle(grid, x, y));
+            if (_walls[i].GetTile(otherX, otherY) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Clear(Vector2 from, Vector2 to, float? radius = null)
+    {
+        foreach (var wall in _walls)
+        {
+            var size = wall.CellSize;
+            var corner = wall.CellToWorld(0, 0);
+            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => wall.GetTile(x, y) >= 0, (radius ?? Radius) / MathF.Max(size.X, 0.001f)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void Walk(Vector2 direction)
+    {
+        Direction = direction;
+        if (GetComponent<Rigidbody2D>() is { } body)
+        {
+            body.Velocity = direction * Speed;
+        }
+        else if (direction != Vector2.Zero)
+        {
+            Transform.Position += (Vector3)(direction * MathF.Min(Speed * Time.DeltaTime, Vector2.Distance((Vector2)Transform.Position, _way[0])));
+        }
+    }
+
+    /// <summary>Somebody else, or a corner, is in the way: after a moment it looks for another one.</summary>
+    private void Unstick(Vector2 here)
+    {
+        _stuck = IsMoving && Vector2.Distance(here, _stuckAt) < 0.05f ? _stuck + Time.DeltaTime : 0f;
+        if (_stuck == 0f)
+        {
+            _stuckAt = here;
+        }
+        else if (_stuck > 0.6f)
+        {
+            _stuck = 0f;
+            if (_goal is { } goal)
+            {
+                Look(goal, near: true);
+            }
+            else
+            {
+                _way.Clear();
+                _lookAgain = 0f;
+            }
+        }
+    }
+}
+
+/// <summary>Travels to a place and back, and carries who stands on it. Needs a <see cref="Rigidbody2D"/> that is kinematic.</summary>
+[ComponentId("Borealise.Engine.MovingPlatform2D")]
+public sealed class MovingPlatform2D : Component
+{
+    private Vector2 _from, _to;
+    private float _rest;
+
+    /// <summary>How far away the other end is.</summary>
+    [SerializeField]
+    public Vector2 Travel { get; set; } = new(4f, 0f);
+
+    [SerializeField]
+    public float Speed { get; set; } = 2f;
+
+    /// <summary>How long it waits at both ends.</summary>
+    [SerializeField]
+    public float RestSeconds { get; set; }
+
+    public override void Start()
+    {
+        _from = (Vector2)Transform.Position;
+        _to = _from + Travel;
+    }
+
+    public override void FixedUpdate()
+    {
+        if (GetComponent<Rigidbody2D>() is not { } body)
+        {
+            return;
+        }
+
+        _rest -= Time.DeltaTime;
+        var way = _to - (Vector2)Transform.Position;
+        if (way.Magnitude < Speed * Time.DeltaTime)
+        {
+            (_from, _to) = (_to, _from);
+            _rest = RestSeconds;
+            way = _to - (Vector2)Transform.Position;
+        }
+
+        body.Velocity = _rest > 0f ? Vector2.Zero : way.Normalized * Speed;
+    }
+}

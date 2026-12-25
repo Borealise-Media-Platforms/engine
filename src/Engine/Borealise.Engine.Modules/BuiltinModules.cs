@@ -25,7 +25,7 @@ public static class BuiltinModules
             "Borealise.Engine.IO", "Borealise.Engine.Bundles", "ZstdSharp", "K4os.Compression.LZ4", // scenes load content bundles; bundles are packages
             "Borealise.Engine.Security", "System.Security.Cryptography.ProtectedData", // games keep sign-in tokens protected
         ],
-        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.HierarchyStyle"],
+        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.HierarchyStyle", "Borealise.Engine.TweenMotion"],
     };
 
     public static ModuleDefinition Platform { get; } = new("platform", "Platform", "Window, Vulkan surface and input devices (GLFW).")
@@ -114,7 +114,8 @@ public static class BuiltinModules
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.World2D", "Borealise.Engine.World2D.Rendering"],
         AssetTypes = ["Animation"],
-        Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.PostProcess2D"],
+        Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.PostProcess2D",
+            "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D"],
     };
 
     public static ModuleDefinition World3D { get; } = new("world.3d", "3D world", "Meshes, models and their animation, 3D lights, shadows, environment and sky, and their rendering.")
@@ -140,7 +141,8 @@ public static class BuiltinModules
         Profiles = TwoD,
         Requires = ["world.2d"],
         RuntimeAssemblies = ["Borealise.Engine.Physics2D", "Box2D.NET"],
-        Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.TilemapCollider2D"],
+        Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.TilemapCollider2D",
+            "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.MovingPlatform2D"],
     };
 
     public static ModuleDefinition Physics3D { get; } = new("physics.3d", "3D physics", "Rigidbodies, colliders, joints and the character controller (BEPUphysics 2).")

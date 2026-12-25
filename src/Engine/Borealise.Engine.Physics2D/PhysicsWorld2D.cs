@@ -6,6 +6,7 @@ using Box2D.NET;
 using Borealise.Engine.ECS;
 using Borealise.Engine.Mathematics;
 using static Box2D.NET.B2Bodies;
+using static Box2D.NET.B2Joints;
 using static Box2D.NET.B2Contacts;
 using static Box2D.NET.B2MathFunction;
 using static Box2D.NET.B2Shapes;
@@ -36,6 +37,9 @@ public sealed class PhysicsWorld2D : GameSystem
     private readonly Dictionary<Pair, int> _overlapping = [];
     private readonly HashSet<GameObject> _dirty = [];
     private readonly Dictionary<GameObject, (Vector2 Velocity, float AngularVelocity)> _carried = [];
+    private readonly Dictionary<Joint2D, B2JointId> _joints = [];
+    private B2BodyId _ground;
+    private bool _hasGround;
     private bool _flushing;
     private B2WorldId _world;
     private bool _hasWorld;
@@ -121,10 +125,120 @@ public sealed class PhysicsWorld2D : GameSystem
         }
 
         SyncToPhysics();
+        Join();
         Core.Diagnostics.Profiler.Count("Physics bodies", _bindings.Count);
         b2World_Step(_world, fixedDeltaTime, SubSteps);
         SyncFromPhysics();
         DispatchEvents();
+    }
+
+    /// <summary>A joint came, or went.</summary>
+    internal static void Joined(Joint2D joint)
+    {
+        if (joint.GameObject is not { } owner || !owner.Scene.IsRunning)
+        {
+            return;
+        }
+
+        var world = For(owner.Scene);
+        joint.Dirty = true;
+        if (joint.IsActiveAndEnabled && !joint.IsDestroyed)
+        {
+            world._joints.TryAdd(joint, default);
+        }
+        else if (world._joints.Remove(joint, out var id) && world._hasWorld && b2Joint_IsValid(id))
+        {
+            b2DestroyJoint(id, true);
+        }
+    }
+
+    /// <summary>Makes the joints that are new, changed, or went with a body that was built again.</summary>
+    private void Join()
+    {
+        foreach (var (joint, id) in _joints.ToList())
+        {
+            if (joint.IsDestroyed || !joint.IsActiveAndEnabled)
+            {
+                _joints.Remove(joint);
+                continue;
+            }
+
+            if (b2Joint_IsValid(id))
+            {
+                if (!joint.Dirty)
+                {
+                    continue;
+                }
+
+                b2DestroyJoint(id, true);
+                _joints[joint] = default;
+            }
+
+            var body = joint.GetComponent<Rigidbody2D>();
+            var other = joint.ConnectedBody;
+            if (body is not { HasBody: true } || other is { HasBody: false } || other == body)
+            {
+                continue; // once there is something to tie
+            }
+
+            var anchor = At(body.GameObject, joint.Anchor);
+            var end = other is not null ? At(other.GameObject, joint.ConnectedAnchor) : joint.ConnectedAnchor == Vector2.Zero ? anchor : joint.ConnectedAnchor;
+            var first = other is not null ? other.Body : Ground();
+            _joints[joint] = Create(joint, first, body.Body, end, anchor);
+            joint.Dirty = false;
+        }
+    }
+
+    private static Vector2 At(GameObject owner, Vector2 local) => (Vector2)owner.Transform.TransformPoint(new Vector3(local.X, local.Y, 0f));
+
+    private B2BodyId Ground()
+    {
+        if (!_hasGround || !b2Body_IsValid(_ground))
+        {
+            var definition = b2DefaultBodyDef();
+            _ground = b2CreateBody(_world, in definition);
+            _hasGround = true;
+        }
+
+        return _ground;
+    }
+
+    private B2JointId Create(Joint2D joint, B2BodyId first, B2BodyId second, Vector2 end, Vector2 anchor)
+    {
+        // Both frames stand upright in the world now: the angle of a hinge is 0 as things are placed.
+        static B2Transform Frame(B2BodyId body, Vector2 at)
+        {
+            var (position, rotation) = (Rigidbody2D.Convert(b2Body_GetPosition(body)), b2Body_GetRotation(body));
+            var angle = -b2Rot_GetAngle(in rotation);
+            var off = at - position;
+            var (sin, cos) = MathF.SinCos(angle);
+            return new B2Transform { p = Rigidbody2D.Convert(new Vector2((off.X * cos) - (off.Y * sin), (off.X * sin) + (off.Y * cos))), q = b2MakeRot(angle) };
+        }
+
+        var apart = Vector2.Distance(end, anchor);
+        if (joint is HingeJoint2D hinge)
+        {
+            var turn = b2DefaultRevoluteJointDef();
+            (turn.@base.bodyIdA, turn.@base.bodyIdB, turn.@base.localFrameA, turn.@base.localFrameB, turn.@base.collideConnected) = (first, second, Frame(first, end), Frame(second, anchor), joint.EnableCollision);
+            (turn.enableLimit, turn.lowerAngle, turn.upperAngle) = (hinge.UseLimits, Math.Min(hinge.LowerAngle, hinge.UpperAngle) * Mathf.Deg2Rad, Math.Max(hinge.LowerAngle, hinge.UpperAngle) * Mathf.Deg2Rad);
+            (turn.enableMotor, turn.maxMotorTorque, turn.motorSpeed) = (hinge.MotorTorque > 0f, hinge.MotorTorque, hinge.MotorSpeed * Mathf.Deg2Rad);
+            return b2CreateRevoluteJoint(_world, in turn);
+        }
+
+        var line = b2DefaultDistanceJointDef();
+        (line.@base.bodyIdA, line.@base.bodyIdB, line.@base.localFrameA, line.@base.localFrameB, line.@base.collideConnected) = (first, second, Frame(first, end), Frame(second, anchor), joint.EnableCollision);
+        line.enableSpring = true;
+        if (joint is SpringJoint2D spring)
+        {
+            (line.length, line.hertz, line.dampingRatio) = (Math.Max(spring.Distance > 0f ? spring.Distance : apart, 0.01f), spring.Frequency, spring.DampingRatio);
+        }
+        else
+        {
+            var length = Math.Max(joint is RopeJoint2D { Length: > 0f } rope ? rope.Length : apart, 0.01f);
+            (line.length, line.hertz, line.enableLimit, line.minLength, line.maxLength) = (Math.Min(Math.Max(apart, 0.01f), length), 0f, true, 0f, length); // slack until it is tight
+        }
+
+        return b2CreateDistanceJoint(_world, in line);
     }
 
     /// <summary>Marks the body of a component's GameObject for rebuilding (no-op outside running scenes).</summary>
@@ -159,6 +273,12 @@ public sealed class PhysicsWorld2D : GameSystem
 
         // Hosts move objects before the new scene starts: build the body at its first step either way.
         For(owner.Scene)._dirty.Add(owner);
+        if (component is Joint2D joint)
+        {
+            previous.Systems.Get<PhysicsWorld2D>()?._joints.Remove(joint);
+            For(owner.Scene)._joints.TryAdd(joint, default);
+            joint.Dirty = true;
+        }
     }
 
     /// <summary>Brings bodies up to date before a component reads or drives its body.</summary>
@@ -351,7 +471,7 @@ public sealed class PhysicsWorld2D : GameSystem
             b2DestroyWorld(_world);
         }
 
-        _hasWorld = false;
+        _hasWorld = _hasGround = false;
         _shapes.Clear();
         _touching.Clear();
         _overlapping.Clear();

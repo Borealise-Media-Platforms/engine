@@ -176,15 +176,20 @@
      }
     },
     {
-     "type": "{{Identifier}}.CameraFollow",
+     "type": "Borealise.Engine.CameraFollow2D",
      "id": "e6aa6829-8a10-5b8e-8346-862380d0cf9d",
      "enabled": true,
      "data": {
       "target": "7dfc7962-8f82-575b-a8c2-399bdf32aa07",
       "sharpness": 6.0,
-      "minX": 9.9,
-      "maxX": 90.1,
-      "minY": 2.9
+      "min": {
+       "x": 0,
+       "y": -2.7
+      },
+      "max": {
+       "x": 100,
+       "y": 100
+      }
      }
     }
    ]
@@ -370,11 +375,14 @@
      }
     },
     {
-     "type": "{{Identifier}}.Parallax",
+     "type": "Borealise.Engine.Parallax2D",
      "id": "95c522db-63c8-5724-99dd-2fd0f1e4c2a6",
      "enabled": true,
      "data": {
-      "distance": 1.0
+      "distance": {
+       "x": 1,
+       "y": 1
+      }
      }
     }
    ]
@@ -404,11 +412,14 @@
    },
    "components": [
     {
-     "type": "{{Identifier}}.Parallax",
+     "type": "Borealise.Engine.Parallax2D",
      "id": "d8c7d33f-1ec6-58df-a417-629be8abe363",
      "enabled": true,
      "data": {
-      "distance": 0.85
+      "distance": {
+       "x": 0.85,
+       "y": 0.85
+      }
      }
     }
    ]
@@ -603,11 +614,14 @@
    },
    "components": [
     {
-     "type": "{{Identifier}}.Parallax",
+     "type": "Borealise.Engine.Parallax2D",
      "id": "2fe7d70e-6196-54e2-b5ac-4c9a5fe1b099",
      "enabled": true,
      "data": {
-      "distance": 0.6
+      "distance": {
+       "x": 0.6,
+       "y": 0.6
+      }
      }
     }
    ]
@@ -4610,7 +4624,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.MovingPlatform",
+     "type": "Borealise.Engine.MovingPlatform2D",
      "id": "826f3d70-c6ab-5332-b4fa-6337173d8658",
      "enabled": true,
      "data": {

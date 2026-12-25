@@ -183,12 +183,17 @@
      }
     },
     {
-     "type": "{{Identifier}}.CameraFollow",
+     "type": "Borealise.Engine.CameraFollow2D",
      "id": "dfc88505-83cd-5088-bdff-674371d31932",
      "enabled": true,
      "data": {
       "target": "43394285-0dfe-5964-83de-9d8fcdb6b027",
-      "mapSize": {
+      "sharpness": 8.0,
+      "min": {
+       "x": 0,
+       "y": 0
+      },
+      "max": {
        "x": 30,
        "y": 18
       }

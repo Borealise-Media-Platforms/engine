@@ -114,35 +114,6 @@ public sealed class Spikes : Component, ITriggerHandler2D
     }
 }
 
-/// <summary>Travels between where it starts and Travel away from there.</summary>
-public sealed class MovingPlatform : Component
-{
-    public Vector2 Travel = new(4f, 0f);
-    public float Speed = 2f;
-
-    private Rigidbody2D _body = null!;
-    private Vector2 _from, _to;
-
-    public override void Start()
-    {
-        _body = GetComponent<Rigidbody2D>()!;
-        _from = (Vector2)Transform.Position;
-        _to = _from + Travel;
-    }
-
-    public override void FixedUpdate()
-    {
-        var way = _to - (Vector2)Transform.Position;
-        if (way.Magnitude < Speed * Time.DeltaTime)
-        {
-            (_from, _to) = (_to, _from);
-            way = _to - (Vector2)Transform.Position;
-        }
-
-        _body.Velocity = way.Normalized * Speed;
-    }
-}
-
 /// <summary>Whoever falls after touching it comes back here.</summary>
 public sealed class Checkpoint : Component, ITriggerHandler2D
 {

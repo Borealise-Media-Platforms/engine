@@ -92,6 +92,6 @@ Physics2D.Gravity = new Vector2(0, -20);
 ## Limitations
 
 - Colliders on child objects are not merged into a parent's compound body.
-- There are no joints, no polygon or edge colliders, and no collision layers yet. Box2D supports all of these, so adding them is wiring, not new physics.
+- There are no polygon or edge colliders, and no collision layers yet. Joints, agents and moving platforms: [ready parts for 2D games](game-2d.md).
 - Transforms update at the fixed rate, without interpolation. Fast bodies can stutter on high-refresh displays.
 - Rebuilding a body (for example after changing `Size`) ends its current contacts and starts them again, so exit and enter callbacks fire.

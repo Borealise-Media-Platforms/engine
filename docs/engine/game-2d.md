@@ -1,0 +1,98 @@
+# Ready parts for 2D games
+
+What nearly every 2D game needs, as components to add in the editor (**Add Component**) and to use from code.
+
+## The camera: `CameraFollow2D`
+
+Put it on the object with the `Camera` and set **Target**.
+
+| | |
+|---|---|
+| **Sharpness** | how quickly it catches up; 0 sticks to the target |
+| **Min**, **Max** | the level's lower left and upper right corner: the view never shows more. Both the same: no limits |
+| **Dead Zone** | how far the target moves from the middle before the camera goes along |
+| **Look Ahead** | shows more of where the target goes |
+| **Others** | more players: the camera shows them all, and goes further away when they part |
+| **Follow** | 1 follows, 0.1 only leans towards the target: an arena that fits the screen |
+
+`CameraFollow2D.Shake(0.5f)` shakes the view, `Snap()` jumps to the target after a teleport. A **`CameraZone2D`** gives a part of the level a view of
+its own: a boss room the camera does not leave, with **View Size** nearer or further away.
+
+**`Parallax2D`** makes a layer move less than the level: **Distance** 1 is the sky, 0 the level itself, below 0 in front of it. **Drift** lets
+clouds go by themselves. With **Repeats After** (the width of one picture) three pictures side by side never end.
+
+## Movement: tweens
+
+```csharp
+door.Transform.MoveTo(open, 0.5f);
+coin.Transform.ScaleTo(1.3f, 0.1f).Loop(2);            // larger, and back
+sprite.FadeTo(0f, 0.4f).Then(() => GameObject.Destroy());
+enemySprite.Flash(Color.Red);
+```
+
+`MoveTo`, `MoveBy`, `ScaleTo`, `TurnBy`, `Shake`, `ColorTo`, `FadeTo`, `Flash`, and `GameObject.Change("fuel", 1f, t => ...)` for anything else. The
+last argument is the `Ease`: `Out` (the default), `In`, `InOut`, `Linear`, `Back`, `Bounce`, `Elastic`. `After(seconds)` waits, `Loop()` repeats,
+`WhilePaused()` goes on while the game is paused, `Stop()` ends it.
+
+One after the other is `await`:
+
+```csharp
+public async void Open()
+{
+    await Transform.MoveBy(new Vector2(0, 3), 0.8f, Ease.InOut);
+    await lamp.GetComponent<SpriteRenderer>()!.FadeTo(1f, 0.3f);
+    Say("Come in.");
+}
+```
+
+A tween belongs to its object and ends with it; code that waits for it then does not go on. A new movement of an object takes over from the one before.
+
+Without code: **`TweenMotion`** moves, turns and scales its object for ever. A coin that floats, a saw, a title that breathes.
+
+## Finding the way: `Agent2D`
+
+For levels seen from above. It walks around every tilemap that has a `TilemapCollider2D`, by its `Rigidbody2D` when it has one.
+
+| Task | |
+|---|---|
+| **Chase** | after the target while it is within **Sight** (with **Needs To See**, only when no wall is between them) |
+| **Flee** | away from it |
+| **Patrol** | from one of its **Points** (empty objects) to the next |
+| **Wander** | strolls around where it started |
+| **Wait** | until code says `GoTo(place)`; false when there is no way |
+
+`Direction` and `IsMoving` are for its picture, `Noticed` for an exclamation mark, `Arrived` for what comes next. Games on a grid ask `TilePath.Find`
+themselves: for a path to show before a move, or how far something is.
+
+It does not jump: for a level seen from the side, let enemies walk to and fro.
+
+## Physics
+
+- **`HingeJoint2D`**: a door, a wheel, a seesaw, a chain. **Use Limits** stops it at two angles, **Motor Torque** drives it.
+- **`RopeJoint2D`**: at most so far apart, slack below. Turn it off to cut it.
+- **`SpringJoint2D`**: pulls to a distance and swings.
+
+Each goes on an object with a `Rigidbody2D`, tied to **Connected Body** or, without one, to its place in the world.
+
+**`MovingPlatform2D`** takes a kinematic body to **Travel** and back.
+
+## Frames that do something
+
+An animation clip may name its frames, counted from 0:
+
+```json
+{ "frames": [0, 1, 2, 3], "frameRate": 10, "events": { "1": "step", "3": "step" } }
+```
+
+A component on the same object hears them:
+
+```csharp
+public sealed class Feet : Component, IAnimationEvents
+{
+    public void OnAnimationEvent(string name) => GetComponent<AudioSource>()?.Play();
+}
+```
+
+In code, `SpriteAnimator.FrameEvent` says the same. No event is lost when a frame of the game takes long.
+
+The starter games `platformer-2d`, `arena-2d` and `rpg-2d` use the camera, the layers and the platforms from here.

@@ -53,7 +53,7 @@ object there where the hero appears.
 | `Scripts/Dialog.cs` | reads the conversations |
 | `Scripts/Hero.cs` | walking, talking, the sword, getting hurt |
 | `Scripts/Things.cs` | people and things to talk to, exits, shadows, hearts |
-| `Scripts/View.cs` | the camera, who is in front, daylight at the end |
+| `Scripts/View.cs` | who is in front, daylight at the end |
 | `Scripts/Screens.cs` | hearts, the box with the words, the title and the end |
 
 `brls run .` plays it, `brls build . --configuration release` makes the game you can give away.
