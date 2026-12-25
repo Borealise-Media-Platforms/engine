@@ -10,6 +10,7 @@ using Borealise.Engine.Core.Timing;
 using Borealise.Engine.DebugUI.ImGuiBackend;
 using Borealise.Engine.Editor.Panels;
 using Borealise.Engine.Build;
+using Borealise.Engine.Build.Blocks;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Vulkan;
@@ -495,6 +496,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _context.PlayMode.Stop();
         _packageImport.Dispose();
         _build.Dispose();
+        _blocks?.Dispose();
         _scripts.Dispose();
         _uiEditor.Dispose();
         _inspector.Dispose();
@@ -681,6 +683,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Open Build Folder", Action: () => OpenFolder(_build.OutputDirectory), Enabled: Directory.Exists(_build.OutputDirectory)),
             ];
         }),
+        new("Blocks", () =>
+        [
+            new("Open Blocks...", Action: () => OpenBlocks(null)),
+            .. BlockPage.Names(_context.Session.Project) is { Count: > 0 } names ? (MenuEntry[])[MenuEntry.Separator, .. names.Select(n => new MenuEntry(n, Action: () => OpenBlocks(n)))] : [],
+        ]),
         new("Tools", () => _extensions.MenuEntries()),
         new("Window", () =>
         [
@@ -1265,6 +1272,28 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     /// Makes the ZIP for a game site, from the files on the disk: open scripts and the scene are asked about first. While
     /// something is being built, or its end was not seen yet, only its window comes up.
     /// </summary>
+    private BlockPage? _blocks;
+
+    /// <summary>The Blocks page in the browser, for one object or the list of them. The page ends with the editor.</summary>
+    internal void OpenBlocks(string? name)
+    {
+        try
+        {
+            _blocks ??= BlockPage.Start(_context.Session.Project);
+        }
+        catch (System.Net.HttpListenerException ex)
+        {
+            EditorLog.ActionFailed(_logger, ex, "Open the Blocks page");
+            return;
+        }
+
+        var address = _blocks.Of(name);
+        if (!Application.OpenUrl(address))
+        {
+            EditorLog.Warning(_logger, $"No browser could be started. Open this address yourself: {address}");
+        }
+    }
+
     private void PublishForTheBrowser() => Publish("Publish for the Browser", _build.Web, _build.StartWebPublish, "web");
 
     /// <summary>Makes the APK for a phone, like <see cref="PublishForTheBrowser"/>.</summary>

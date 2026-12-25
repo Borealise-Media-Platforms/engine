@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Build;
+using Borealise.Engine.Build.Blocks;
 using Borealise.Engine.Graphics.Vulkan;
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -41,6 +42,8 @@ public static class Cli
                                 Save the profile of a project made before profiles (inferred from its scenes; required when they mix 2D and 3D)
           editor [project] [--frames N]
                                 Open the project in the editor; without one, the Project Hub (--frames: close after N frames)
+          blocks <project> [--port N] [--compile]
+                                Program the game with blocks, in the browser (--compile only writes their scripts again)
           run <project> [--frames N] [--screenshot file.png] [--profile report.txt]
                                 Play the project from its sources
           server <project> [--port N] [--tick-rate N]
@@ -111,6 +114,7 @@ public static class Cli
                 "modules" => CommandLine.Parse(args, [], []),
                 "editor" => CommandLine.Parse(args, ["--frames"], []),
                 "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation"]),
+                "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
@@ -137,6 +141,7 @@ public static class Cli
                 "modules" => ModulesCommand(command, output),
                 "editor" => await EditorAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "run" => Run(command, loggerFactory),
+                "blocks" => await BlocksAsync(command, output, cancellationToken).ConfigureAwait(false),
                 "server" => await ServerAsync(command, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "build" => await BuildAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "analyze" => await AnalyzeAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
@@ -282,6 +287,37 @@ public static class Cli
             output.WriteLine($"error: {ex.Message}");
             return Failed;
         }
+    }
+
+    /// <summary>The Blocks page without an editor, or the scripts of all blocks written again.</summary>
+    private static async Task<int> BlocksAsync(CommandLine command, TextWriter output, CancellationToken cancellationToken)
+    {
+        var project = GameProject.Load(command.Single("project"));
+        if (command.Has("--compile"))
+        {
+            var wrong = BlockPage.CompileAll(project);
+            foreach (var (name, problem) in wrong)
+            {
+                output.WriteLine($"{name}: {problem.What}");
+            }
+
+            output.WriteLine($"{BlockPage.Names(project).Count} objects made of blocks, {wrong.Count} problems.");
+            return wrong.Count == 0 ? Ok : Failed;
+        }
+
+        using var page = BlockPage.Start(project, command.Value("--port") is { } port ? int.Parse(port, System.Globalization.CultureInfo.InvariantCulture) : 0);
+        output.WriteLine($"Blocks of {project.Name}: {page.Address}\nCtrl+C ends it.");
+        _ = Application.OpenUrl(page.Address);
+        try
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ctrl+C
+        }
+
+        return Ok;
     }
 
     private static int Migrate(CommandLine command, TextWriter output)

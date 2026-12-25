@@ -222,13 +222,13 @@ class SceneFile:
         return guid(self.project.name, self.path, name)
 
     def add(self, name, at=(0, 0), *components, parent=None, scale=(1, 1, 1), rotation=None, active=True):
-        """components: (type, data). A type without a dot is one of the engine's, one starting with '.' is the game's own script."""
+        """components: (type, data). A type without a dot is one of the engine's, one starting with '.' is the game's own script, one starting with '=' a full name."""
         assert all(o["name"] != name for o in self.objects), name
         x, y, z = (*at, 0)[:3]
         self.objects.append({
             "id": self.id(name), "name": name, "active": active, "parent": self.id(parent) if parent else None,
             "transform": {"localPosition": vec(x, y, z), "localRotation": rotation or vec(0, 0, 0, 1), "localScale": vec(*scale)},
-            "components": [{"type": "{{Identifier}}" + kind if kind[0] == "." else "Borealise.Engine." + kind, "id": self.id(f"{name}/{i}"), "enabled": True, "data": data}
+            "components": [{"type": "{{Identifier}}" + kind if kind[0] == "." else kind[1:] if kind[0] == "=" else "Borealise.Engine." + kind, "id": self.id(f"{name}/{i}"), "enabled": True, "data": data}
                            for i, (kind, data) in enumerate(components)],
         })
 

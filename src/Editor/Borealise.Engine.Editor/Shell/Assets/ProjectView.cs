@@ -226,10 +226,22 @@ internal sealed class ProjectView : ShellPanel
         {
             Navigate(_folder with { Relative = entry.Path });
         }
+        else if (entry is { InScripts: true } && BlocksOf(entry) is { } blocks)
+        {
+            _editor.OpenBlocks(blocks);
+        }
         else
         {
             entry?.Open(_editor.ShellContext);
         }
+    }
+
+    /// <summary>The object made of blocks that a file under Scripts/Blocks is about: its blocks, or the script they became.</summary>
+    private string? BlocksOf(ProjectEntry entry)
+    {
+        const string Blocks = ".blocks.json";
+        var name = entry.Name.EndsWith(Blocks, StringComparison.Ordinal) ? entry.Name[..^Blocks.Length] : Path.GetFileNameWithoutExtension(entry.Name);
+        return entry.Path.Replace('\\', '/').StartsWith("Blocks/", StringComparison.Ordinal) && Build.Blocks.BlockPage.Names(_editor.ShellContext.Session.Project).Contains(name) ? name : null;
     }
 
     /// <summary>The entry under the pointer, by hit test: the pressed row keeps the pointer during a drag.</summary>
