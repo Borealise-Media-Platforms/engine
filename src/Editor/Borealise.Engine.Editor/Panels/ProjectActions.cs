@@ -80,6 +80,15 @@ internal sealed class ProjectActions(EditorContext context)
     public void CreateUILayout(string folder) =>
         CreateDocument(FreePath(folder, "New UI", ".brlsui"), "UI layout", Services.UILayoutDocument.CreateNew, full => context.OpenUILayoutRequest = full);
 
+    /// <summary>Writes a sprite animation under a free name; null when that failed (logged).</summary>
+    public Guid? CreateAnimation(string folder, string name, string json)
+    {
+        Guid? guid = null;
+        var path = FreePath(folder, string.Concat(name.Split(Path.GetInvalidFileNameChars())), Serialization.SpriteAnimationClip.Extension);
+        Try($"Create animation {path}", () => guid = Assets.WriteText(path, json));
+        return guid;
+    }
+
     public void CreatePrefab(GameObject gameObject, string folder)
     {
         ArgumentNullException.ThrowIfNull(gameObject);
@@ -87,6 +96,7 @@ internal sealed class ProjectActions(EditorContext context)
         Try($"Create prefab {path}", () =>
         {
             context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path));
+            context.Changed("Create Prefab"); // the object is the prefab's copy now
             EditorLog.PrefabCreated(context.Logger, path, gameObject.Name);
         });
     }

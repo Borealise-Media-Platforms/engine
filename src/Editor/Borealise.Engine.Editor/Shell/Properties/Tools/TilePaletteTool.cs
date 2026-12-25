@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
+using Borealise.Engine.Editor.Services;
 using Borealise.Engine.World2D;
 
 namespace Borealise.Engine.Editor.Shell.Properties.Tools;
@@ -22,6 +23,7 @@ internal sealed class TilePaletteTool : ComponentTool
     private readonly Tilemap _tilemap;
     private readonly CheckBox _paint = new() { Content = "Paint in Scene view (B)", FontSize = 12, MinHeight = 0 };
     private readonly ToggleButton _eraser = new() { Content = "Eraser", FontSize = 12, Padding = new Thickness(8, 2) };
+    private readonly List<(ToggleButton Button, TileTool Tool)> _tools = [];
     private readonly TextBlock _count = Note("");
     private readonly WrapPanel _tiles = new();
     private readonly List<ToggleButton> _buttons = [];
@@ -34,7 +36,17 @@ internal sealed class TilePaletteTool : ComponentTool
         _eraser.Click += (_, _) => editor.ShellContext.Tiles.Tile = -1;
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.AddRange([_paint, _eraser]);
-        Children.AddRange([Heading("Tile palette"), row, _count, _tiles]);
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        foreach (var (tool, tip) in new[] { (TileTool.Brush, "Paint cell by cell"), (TileTool.Rectangle, "Drag a rectangle (Shift + drag with the other tools)"), (TileTool.Fill, "Replace the tiles that touch and look alike, or fill a place closed off by tiles") })
+        {
+            var button = new ToggleButton { Content = tool.ToString(), FontSize = 12, Padding = new Thickness(8, 2) };
+            ToolTip.SetTip(button, tip);
+            button.Click += (_, _) => (editor.ShellContext.Tiles.Tool, editor.ShellContext.Tiles.Active) = (tool, true);
+            _tools.Add((button, tool));
+            tools.Children.Add(button);
+        }
+
+        Children.AddRange([Heading("Tile palette"), row, tools, _count, _tiles]);
     }
 
     public override void Refresh()
@@ -42,7 +54,12 @@ internal sealed class TilePaletteTool : ComponentTool
         var brush = _editor.ShellContext.Tiles;
         _paint.IsChecked = brush.Active;
         _eraser.IsChecked = brush.Tile < 0;
-        _count.Text = $"{_tilemap.Count} tiles. Left drag paints, Ctrl + left drag erases.";
+        _count.Text = $"{_tilemap.Count} tiles. Left drag paints, with Ctrl it erases, with Shift it draws a rectangle. I takes the tile under the mouse.";
+        foreach (var (button, tool) in _tools)
+        {
+            button.IsChecked = brush.Active && brush.Tool == tool;
+        }
+
         var file = SheetFile();
         var shown = (_tilemap.Texture, _tilemap.TileWidth, _tilemap.TileHeight, _tilemap.Columns, file is null ? default : File.GetLastWriteTimeUtc(file));
         if (shown != _shown)

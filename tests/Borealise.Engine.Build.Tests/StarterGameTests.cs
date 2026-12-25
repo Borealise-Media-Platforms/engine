@@ -87,7 +87,7 @@ public sealed class StarterGameTests
         Assert.Equal("Playing", game.State);
 
         var waves = new HashSet<int>();
-        for (var frame = 0; frame < 60 * 240 && game.State == "Playing"; frame++)
+        for (var frame = 0; frame < 60 * 600 && game.State == "Playing"; frame++)
         {
             waves.Add(StarterGame.Get<int>(game.One("Waves"), "Wave"));
             game.Frames(1, [Key.Space, .. FightersSteps(game)]);

@@ -379,7 +379,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         EndShellDrag();
 
         // A drag, a typed value or a paint stroke becomes one undo step once the interaction is over.
-        if (!_context.PlayMode.IsPlaying && !ImGui.IsAnyItemActive() && !ImGui.IsAnyMouseDown())
+        if (!_context.PlayMode.IsPlaying && !ImGui.IsAnyItemActive() && !ImGui.IsAnyMouseDown() && !ShellDragging)
         {
             _context.Session.History.Commit();
         }

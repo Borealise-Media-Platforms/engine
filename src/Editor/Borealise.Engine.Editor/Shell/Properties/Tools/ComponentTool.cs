@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -34,6 +34,7 @@ internal abstract class ComponentTool : StackPanel
 
     private static ComponentTool? BuiltIn(EditorApp editor, Component component) => component switch
     {
+        SpriteRenderer sprite => new SpriteSheetTool(editor, sprite),
         Tilemap tilemap => new TilePaletteTool(editor, tilemap),
         MeshRenderer renderer => new BlendShapesTool(editor, renderer),
         Browser.BrowserSurface surface => new BrowserSurfaceTool(editor, surface),

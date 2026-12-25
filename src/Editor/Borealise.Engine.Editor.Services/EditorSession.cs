@@ -151,11 +151,22 @@ public sealed class EditorSession
         SceneReplaced?.Invoke();
     }
 
-    /// <summary>Saves <paramref name="root"/> and its children as a prefab asset and returns its GUID.</summary>
+    /// <summary>Saves <paramref name="root"/> and its children as a prefab asset, whose copy it is from then on, and returns its GUID.</summary>
     public Guid CreatePrefab(GameObject root, string relativePath)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Assets.WriteText(relativePath, Serializer.SerializePrefab(root));
+        var link = root.Prefab;
+        root.Prefab = AssetRef.None; // a prefab is not a copy of itself, nor of the one this object came from
+        try
+        {
+            root.Prefab = new AssetRef(Assets.WriteText(relativePath, Serializer.SerializePrefab(root)));
+            return root.Prefab.Guid;
+        }
+        catch
+        {
+            root.Prefab = link;
+            throw;
+        }
     }
 
     private void Replace(Scene scene, string? path)
@@ -170,6 +181,14 @@ public sealed class EditorSession
         History.Reset();
         _savedSnapshot = path is null ? null : Serializer.Serialize(scene);
         SceneReplaced?.Invoke();
+    }
+
+    /// <summary>Puts <paramref name="json"/> in place of the edit scene, as one undo step; objects are found again by their ids.</summary>
+    internal void Rewrite(string json, string label)
+    {
+        History.Commit();
+        Restore(json);
+        Edited(label);
     }
 
     /// <summary>Undo/redo: rebuilds the scene from a snapshot; file and selection (by id) are kept.</summary>

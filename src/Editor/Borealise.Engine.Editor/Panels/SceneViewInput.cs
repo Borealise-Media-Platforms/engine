@@ -97,6 +97,7 @@ internal readonly record struct SceneViewInput(
         Key.E => ImGuiKey.E,
         Key.R => ImGuiKey.R,
         Key.B => ImGuiKey.B,
+        Key.I => ImGuiKey.I,
         Key.F => ImGuiKey.F,
         Key.Delete => ImGuiKey.Delete,
         Key.Left => ImGuiKey.LeftArrow,

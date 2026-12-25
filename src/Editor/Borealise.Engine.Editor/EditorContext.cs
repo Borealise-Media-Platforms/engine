@@ -150,6 +150,7 @@ internal sealed class EditorContext
                 instance.Transform.Position = p;
             }
 
+            instance.Prefab = new AssetRef(prefab);
             Session.Selection.Select(instance);
             Changed("Instantiate Prefab");
             return instance;
@@ -158,6 +159,33 @@ internal sealed class EditorContext
         {
             EditorLog.ActionFailed(Logger, ex, "Instantiate prefab");
             return null;
+        }
+    }
+
+    /// <summary>Saves a prefab's copy to the prefab and updates the others (<see cref="PrefabLinks.Apply"/>).</summary>
+    public void ApplyPrefab(GameObject copy) => WithPrefab("Apply prefab", () =>
+    {
+        var (copies, files) = PrefabLinks.Apply(Session, copy);
+        EditorLog.PrefabApplied(Logger, copy.Name, copies, files);
+    });
+
+    public void RevertPrefab(GameObject copy) => WithPrefab("Revert to prefab", () => PrefabLinks.Revert(Session, copy));
+
+    private void WithPrefab(string action, Action run)
+    {
+        if (PlayMode.IsPlaying)
+        {
+            EditorLog.Warning(Logger, $"{action}: stop the game first.");
+            return;
+        }
+
+        try
+        {
+            run();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or Serialization.SerializationException or Newtonsoft.Json.JsonException)
+        {
+            EditorLog.ActionFailed(Logger, ex, action);
         }
     }
 

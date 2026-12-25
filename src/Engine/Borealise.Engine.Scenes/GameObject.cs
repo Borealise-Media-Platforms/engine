@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Scenes;
@@ -29,6 +29,12 @@ public sealed class GameObject
     public Guid Id { get; internal set; }
 
     public string Name { get; set; }
+
+    /// <summary>
+    /// The prefab this object is a copy of, on the copy's root; none for others. Set by the editor, which keeps copies in step
+    /// with their prefab. It changes nothing in a running game.
+    /// </summary>
+    public AssetRef Prefab { get; set; }
 
     /// <summary>The scene this object is in; changes when <see cref="DontDestroyOnLoad"/> carries it into a newly loaded scene.</summary>
     public Scene Scene { get; internal set; }

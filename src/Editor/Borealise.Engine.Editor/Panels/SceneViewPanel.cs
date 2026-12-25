@@ -31,6 +31,7 @@ internal sealed class SceneViewPanel : IDisposable
     private readonly SceneView3D _view3D;
     private GizmoHandle _hovered;
     private Vector2? _lastPaint;
+    private bool _paintsRectangle; // from _lastPaint, once the button is let go
     private readonly GroupDrag _group = new();
     private Vector2 _mouseWorld;
     private Vector2? _pressed; // a press beside the handles, not yet a click or a drag
@@ -220,7 +221,9 @@ internal sealed class SceneViewPanel : IDisposable
         if (PaintTarget() is { } tilemap)
         {
             var (x, y) = tilemap.WorldToCell(_mouseWorld);
-            DrawQuad(batch, [tilemap.CellToWorld(x, y), tilemap.CellToWorld(x + 1, y), tilemap.CellToWorld(x + 1, y + 1), tilemap.CellToWorld(x, y + 1)], new Color(0.3f, 0.9f, 1f), upp);
+            var (x2, y2) = _paintsRectangle && _lastPaint is { } corner ? tilemap.WorldToCell(corner) : (x, y);
+            (x, x2, y, y2) = (Math.Min(x, x2), Math.Max(x, x2) + 1, Math.Min(y, y2), Math.Max(y, y2) + 1);
+            DrawQuad(batch, [tilemap.CellToWorld(x, y), tilemap.CellToWorld(x2, y), tilemap.CellToWorld(x2, y2), tilemap.CellToWorld(x, y2)], new Color(0.3f, 0.9f, 1f), upp);
         }
         else if (_context.SelectedAll is { Count: > 0 } selected)
         {
@@ -675,26 +678,65 @@ internal sealed class SceneViewPanel : IDisposable
         _group.Begin(target.Transform, GroupDrag.TopLevel(all));
     }
 
+    /// <summary>The palette's tool: a stroke, a rectangle (also with Shift) or a fill; Ctrl erases, I or Alt+click takes the tile under the mouse.</summary>
     private void Paint(Tilemap tilemap, Vector2 mouseWorld, SceneViewInput input)
     {
         _hovered = GizmoHandle.None;
-        if (input.Hovered && input.WasPressed(MouseButton.Left))
+        var tiles = _context.Tiles;
+        var pressed = input.Hovered && input.WasPressed(MouseButton.Left);
+        if ((pressed && input.Alt) || (input.Focused && !input.Typing && input.WasKeyPressed(Key.I)))
         {
-            _lastPaint = mouseWorld;
-        }
-
-        if (_lastPaint is { } from && input.IsDown(MouseButton.Left))
-        {
-            if (TilePainter.Stroke(tilemap, from, mouseWorld, input.Ctrl ? -1 : _context.Tiles.Tile) > 0)
+            var (x, y) = tilemap.WorldToCell(mouseWorld);
+            if (tilemap.GetTile(x, y) is var under and >= 0)
             {
-                _context.Changed("Paint Tiles");
+                tiles.Tile = under;
             }
 
+            return;
+        }
+
+        if (pressed)
+        {
+            _paintsRectangle = input.Shift || tiles.Tool == TileTool.Rectangle;
+            _lastPaint = mouseWorld;
+            if (!_paintsRectangle && tiles.Tool == TileTool.Fill)
+            {
+                _lastPaint = null;
+                Painted(TilePainter.Fill(tilemap, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
+                return;
+            }
+        }
+
+        if (_lastPaint is not { } from)
+        {
+            return;
+        }
+
+        var down = input.IsDown(MouseButton.Left);
+        if (!_paintsRectangle && down)
+        {
+            Painted(TilePainter.Stroke(tilemap, from, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
             _lastPaint = mouseWorld;
         }
-        else
+        else if (!down)
         {
             _lastPaint = null;
+            if (_paintsRectangle)
+            {
+                Painted(TilePainter.Rectangle(tilemap, from, mouseWorld, input.Ctrl ? -1 : tiles.Tile));
+            }
+        }
+    }
+
+    private void Painted(int cells)
+    {
+        if (cells > 0)
+        {
+            _context.Changed("Paint Tiles");
+        }
+        else if (cells < 0)
+        {
+            EditorLog.Warning(_context.Logger, "Nothing filled: this empty place is open. Close it off with tiles first, or draw a rectangle.");
         }
     }
 

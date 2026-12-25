@@ -35,6 +35,7 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly StackPanel _header = new();
     private GameObject? _shown;
     private int _count;
+    private (Guid Root, AssetRef Prefab) _prefab;
     private Component[] _components = [];
 
     public PropertiesPanel(EditorApp editor)
@@ -107,9 +108,10 @@ internal sealed class PropertiesPanel : DockPanel
             components = [.. components.Where(c => all.All(o => o.Components.Any(other => other.GetType() == c.GetType())))];
         }
 
-        if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components) || all.Count != _count)
+        var prefab = PrefabLinks.RootOf(selected) is { } copy ? (copy.Id, copy.Prefab) : default;
+        if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components) || all.Count != _count || prefab != _prefab)
         {
-            (_shown, _components, _count) = (selected, components, all.Count);
+            (_shown, _components, _count, _prefab) = (selected, components, all.Count, prefab);
             Rebuild();
         }
 
@@ -160,6 +162,11 @@ internal sealed class PropertiesPanel : DockPanel
         if (_count > 1)
         {
             _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; the values are those of '{shown.Name}'.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
+        }
+
+        else if (PrefabLinks.RootOf(shown) is { } copy)
+        {
+            _categories.Children.Add(PrefabBar(copy));
         }
 
         _categories.Children.Add(Category("Transform", TransformRows(shown.Transform), null));
@@ -225,6 +232,38 @@ internal sealed class PropertiesPanel : DockPanel
         PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => EditAxes("Rotate", t.LocalEulerAngles, Vector(v), o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5),
         PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => EditAxes("Scale", t.LocalScale, Vector(v), o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01),
     ];
+
+    /// <summary>The prefab this object is a copy of (or a part of one), and what can be done about it.</summary>
+    private StackPanel PrefabBar(GameObject copy)
+    {
+        var path = _editor.ShellContext.Session.Assets.Get(copy.Prefab.Guid)?.Path;
+        var buttons = new WrapPanel();
+        void Add(string text, string tip, Action<GameObject> run, bool enabled = true)
+        {
+            var button = new Button { Content = text, FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 0, 4, 0), IsEnabled = enabled };
+            ToolTip.SetTip(button, tip);
+            var id = copy.Id;
+            button.Click += (_, _) => _editor.Shell(() =>
+            {
+                if (_editor.ShellScene?.FindById(id) is { } now)
+                {
+                    run(now);
+                }
+            });
+            buttons.Children.Add(button);
+        }
+
+        Add("Apply to all", "Saves this object to the prefab and updates every other copy, in the project's other scenes too. What was changed on a copy stays.", _editor.ShellContext.ApplyPrefab, path is not null);
+        Add("Revert", "Makes this copy like the prefab again; its name and place stay", _editor.ShellContext.RevertPrefab, path is not null);
+        Add("Unlink", "Makes it an ordinary object, which no longer follows the prefab", o =>
+        {
+            o.Prefab = AssetRef.None;
+            _editor.ShellContext.Changed("Unlink Prefab");
+        });
+        var bar = new StackPanel { Spacing = 4, Margin = new Thickness(10, 8) };
+        bar.Children.AddRange([new TextBlock { Text = path is null ? "Copy of a prefab that no longer exists" : ReferenceEquals(copy, _shown) ? $"Copy of {path}" : $"Part of '{copy.Name}', a copy of {path}", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, buttons]);
+        return bar;
+    }
 
     private PropertyRow[] MemberRows(Component component) =>
         [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, value => _editor.ShellSetMember(component, member, value)))];

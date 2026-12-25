@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -17,14 +17,18 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 /// </summary>
 internal sealed class PropertyRow : Grid
 {
+    private readonly TextBlock _name;
     private Point? _scrubFrom;
+
+    /// <summary>A number is being dragged by its name: the whole drag is one undo step.</summary>
+    public static bool Scrubbing { get; private set; }
 
     public PropertyRow(string label, Control editor, Action refresh, Action<double>? scrub = null)
     {
         (Label, Refresh, Scrub) = (label, refresh, scrub);
         ColumnDefinitions = new ColumnDefinitions("2*,3,3*");
         MinHeight = 24;
-        var name = new TextBlock
+        var name = _name = new TextBlock
         {
             Text = label,
             FontSize = 12,
@@ -39,7 +43,7 @@ internal sealed class PropertyRow : Grid
         {
             nameCell.PointerPressed += (_, e) =>
             {
-                _scrubFrom = e.GetPosition(this);
+                (_scrubFrom, Scrubbing) = (e.GetPosition(this), true);
                 e.Pointer.Capture(nameCell);
                 e.Handled = true;
             };
@@ -54,9 +58,10 @@ internal sealed class PropertyRow : Grid
             };
             nameCell.PointerReleased += (_, e) =>
             {
-                _scrubFrom = null;
+                (_scrubFrom, Scrubbing) = (null, false);
                 e.Pointer.Capture(null);
             };
+            nameCell.PointerCaptureLost += (_, _) => (_scrubFrom, Scrubbing) = (null, false);
         }
 
         var bar = new Border { Background = ShellTheme.AccentSoft, Margin = new Thickness(0, 3) };
@@ -65,6 +70,14 @@ internal sealed class PropertyRow : Grid
         SetColumn(bar, 1);
         SetColumn(editor, 2);
         Children.AddRange([nameCell, bar, editor]);
+    }
+
+    /// <summary>For an entry of a list: a narrow name.</summary>
+    public PropertyRow Compact()
+    {
+        ColumnDefinitions = new ColumnDefinitions("22,3,*");
+        _name.Margin = new Thickness(3, 0, 0, 0);
+        return this;
     }
 
     public string Label { get; }

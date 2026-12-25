@@ -99,4 +99,7 @@ A reference can name a part of an asset, a **sub-asset**: `"asset:<guid>#mesh/Bo
 - **Format:** a `.brlsprefab` is a scene document holding a single root object and its children.
 - **Instantiating:** every object and component gets a fresh id. References inside the prefab (for example a turret's reference to its own barrel) are rewritten to point at the new copy, so any number of instances can coexist.
 - **In a running scene:** all data is loaded before `Awake` and `OnEnable` run.
-- **Limitation:** instances are unlinked copies. Prefab overrides and propagating prefab edits to existing instances are not implemented.
+- **Links:** a copy put in a scene by the editor remembers its prefab (`GameObject.Prefab`, `"prefab"` in the file, on the copy's root). Copies made by a running game do not; there the link means nothing.
+- **Apply to all** (Properties, `PrefabLinks.Apply`) saves a copy to the prefab and updates all others: in the open scene as one undo step, and in the project's other scenes and prefabs directly in their files, which undo does not bring back. What was changed on a copy stays: a value follows the prefab only where the copy still had the prefab's old value. The root's name and place are each copy's own.
+- **Revert** makes a copy like its prefab again, **Unlink** makes it an ordinary object.
+- **Limitation:** objects are matched by name under their parent. An object renamed in the prefab counts as a removed one and a new one, so changes made to it on other copies are lost. There is no prefab stage: edit a copy in a scene, then apply it.
