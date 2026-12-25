@@ -63,7 +63,7 @@ public sealed class WebPublisherTests : IDisposable
         web.Start();
         await web.Working;
 
-        Assert.Equal((WebPublishStep.Done, false), (web.State.Step, web.IsWorking));
+        Assert.Equal((PublishStep.Done, false), (web.State.Step, web.IsWorking));
         Assert.Equal([web.Zip], _ready);
         Assert.True(web.HasNews); // nobody looked yet: the menu shows it instead of building again
         web.Seen();
@@ -83,7 +83,7 @@ public sealed class WebPublisherTests : IDisposable
     {
         using var web = Publisher(Work(), "3d");
         web.Start();
-        Assert.Equal(WebPublishStep.Impossible, web.State.Step);
+        Assert.Equal(PublishStep.Impossible, web.State.Step);
         Assert.Contains("3D games do not run in the browser yet", web.State.Text, StringComparison.Ordinal);
         Assert.Empty(_did);
     }
@@ -94,12 +94,12 @@ public sealed class WebPublisherTests : IDisposable
         using var web = Publisher(Work(tools: false));
         web.Start();
         await web.Working;
-        Assert.Equal((WebPublishStep.NeedsTools, 0), (web.State.Step, _did.Count));
+        Assert.Equal((PublishStep.NeedsTools, 0), (web.State.Step, _did.Count));
         Assert.Contains(WebTools.Size, web.State.Text, StringComparison.Ordinal);
 
         web.InstallAndGoOn();
         await web.Working;
-        Assert.Equal(WebPublishStep.Done, web.State.Step);
+        Assert.Equal(PublishStep.Done, web.State.Step);
         Assert.Equal(["install", "build"], _did);
     }
 
@@ -109,7 +109,7 @@ public sealed class WebPublisherTests : IDisposable
         using var web = Publisher(Work(tools: false, may: false));
         web.Start();
         await web.Working;
-        Assert.Equal((WebPublishStep.Failed, 0), (web.State.Step, _did.Count));
+        Assert.Equal((PublishStep.Failed, 0), (web.State.Step, _did.Count));
         Assert.EndsWith("workload install wasm-tools", web.State.Command, StringComparison.Ordinal);
 
         using var failing = Publisher(Work(tools: false, install: "No space left on device"));
@@ -127,7 +127,7 @@ public sealed class WebPublisherTests : IDisposable
         using var web = Publisher(work);
         web.Start();
         await web.Working;
-        Assert.Equal(WebPublishStep.NeedsTools, web.State.Step);
+        Assert.Equal(PublishStep.NeedsTools, web.State.Step);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class WebPublisherTests : IDisposable
         using var web = Publisher(Work(tools: false, missing: "Browser builds need libatomic."));
         web.Start();
         await web.Working;
-        Assert.Equal((WebPublishStep.Failed, "Browser builds need libatomic."), (web.State.Step, web.State.Text));
+        Assert.Equal((PublishStep.Failed, "Browser builds need libatomic."), (web.State.Step, web.State.Text));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class WebPublisherTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(web.Zip)!);
         File.WriteAllText(web.Zip, "the last one");
         web.Start();
-        while (web.State.Step != WebPublishStep.Building)
+        while (web.State.Step != PublishStep.Building)
         {
             await Task.Delay(5, TestContext.Current.CancellationToken);
         }
@@ -154,7 +154,7 @@ public sealed class WebPublisherTests : IDisposable
         Assert.NotNull(web.Status);
         web.Cancel();
         await web.Working;
-        Assert.Equal((WebPublishStep.Idle, "the last one"), (web.State.Step, File.ReadAllText(web.Zip)));
+        Assert.Equal((PublishStep.Idle, "the last one"), (web.State.Step, File.ReadAllText(web.Zip)));
     }
 
     [Fact]

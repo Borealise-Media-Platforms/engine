@@ -676,6 +676,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Validate Project", Action: () => GuardUnsaved(_build.StartValidation), Enabled: idle),
                 MenuEntry.Separator,
                 new("Publish for the Browser...", Action: PublishForTheBrowser),
+                new("Publish for Android...", Action: PublishForAndroid),
                 MenuEntry.Separator,
                 new("Open Build Folder", Action: () => OpenFolder(_build.OutputDirectory), Enabled: Directory.Exists(_build.OutputDirectory)),
             ];
@@ -1264,10 +1265,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     /// Makes the ZIP for a game site, from the files on the disk: open scripts and the scene are asked about first. While
     /// something is being built, or its end was not seen yet, only its window comes up.
     /// </summary>
-    private void PublishForTheBrowser()
+    private void PublishForTheBrowser() => Publish("Publish for the Browser", _build.Web, _build.StartWebPublish, "web");
+
+    /// <summary>Makes the APK for a phone, like <see cref="PublishForTheBrowser"/>.</summary>
+    private void PublishForAndroid() => Publish("Publish for Android", _build.Android, _build.StartAndroidPublish, "android");
+
+    private void Publish(string window, GamePublisher job, Action start, string target)
     {
-        void Show() => OpenWindow("Publish for the Browser", () => EditorLog.Warning(_logger, "Publishing for the browser needs the editor's own window; use 'brls build --target web'."));
-        if (_build.IsBusy || _build.Web.HasNews)
+        void Show() => OpenWindow(window, () => EditorLog.Warning(_logger, $"This needs the editor's own window; use 'brls build --target {target}'."));
+        if (_build.IsBusy || job.HasNews)
         {
             Show();
             return;
@@ -1275,7 +1281,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
         {
-            _build.StartWebPublish();
+            start();
             Show();
         }));
     }

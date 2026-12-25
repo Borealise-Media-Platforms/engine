@@ -211,6 +211,7 @@ internal sealed partial class ShellWindow : Window
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),
+            "Publish for Android" => new Dialogs.AndroidPublishDialog(_game),
             "Open Scene" => new Dialogs.OpenSceneDialog(_game),
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
