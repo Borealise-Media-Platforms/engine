@@ -122,7 +122,7 @@ frame):
   brings the tab to the front (`ShellPanel.WantsFront`). `--focus
   <tab>` brings a tab to the front.
 
-- **Windows** (`Shell/Dialogs`): About, Preferences, Diagnostics Settings, Build Settings and Import Package (with the file picker) open as the shell's own windows (`EditorApp.ShellWindows`;
+- **Windows** (`Shell/Dialogs`): About, Preferences, Diagnostics Settings, Build Settings, Publish for the Browser and Import Package (with the file picker) open as the shell's own windows (`EditorApp.ShellWindows`;
   one of each, a second request brings it forward). Without the shell the ImGui windows open instead.
 - **Keys.** The engine's view hears its own; in a panel the menus' shortcuts run through `ShellMenu.RunShortcut`, except that
   undo and the clipboard keys belong to a text field while it has the keyboard. A value typed and not yet entered is applied
@@ -324,6 +324,12 @@ Selecting a `.brlsmat` in the Project panel shows it in the Inspector ([format](
 - **Build menu (`BuildController`).** Build Settings (profile, output folder), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
   - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
+- **Publish for the Browser (`WebPublisher`, `WebPublishDialog`).** Build menu and Build Settings: makes `Builds/<name>-web.zip` of a 2D project, a ZIP that
+  itch.io takes as it is (`WebZip`: `index.html` at the top, its limits checked), without a terminal.
+  - Open scripts and the scene are asked about first. A 3D project is told that browsers cannot run it before anything is built.
+  - .NET's WebAssembly tools are installed after asking (`WebTools`). When .NET belongs to the system the window gives the command
+    to run instead, and on Linux it names a missing libatomic or Python before the download.
+  - "Try It" serves `Builds/web` on this computer only (`LocalSite`), for as long as the editor runs.
 - **Same pipeline.** Everything `brls` does is available here; the command line remains for automation and CI.
 
 ## Diagnostics panels

@@ -489,6 +489,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         SaveLayout();
         _context.PlayMode.Stop();
         _packageImport.Dispose();
+        _build.Dispose();
         _scripts.Dispose();
         _uiEditor.Dispose();
         _inspector.Dispose();
@@ -670,6 +671,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                     }
                 }, Enabled: idle),
                 new("Validate Project", Action: () => GuardUnsaved(_build.StartValidation), Enabled: idle),
+                MenuEntry.Separator,
+                new("Publish for the Browser...", Action: PublishForTheBrowser),
                 MenuEntry.Separator,
                 new("Open Build Folder", Action: () => OpenFolder(_build.OutputDirectory), Enabled: Directory.Exists(_build.OutputDirectory)),
             ];
@@ -1211,6 +1214,26 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     private void SaveScreenshot(string path) => Screenshot.Save(_context.Device, path);
 
     /// <summary>Builds what is on disk, so unsaved scene changes are resolved first (Save / Don't Save / Cancel).</summary>
+    /// <summary>
+    /// Makes the ZIP for a game site, from the files on the disk: open scripts and the scene are asked about first. While
+    /// something is being built, or its end was not seen yet, only its window comes up.
+    /// </summary>
+    private void PublishForTheBrowser()
+    {
+        void Show() => OpenWindow("Publish for the Browser", () => EditorLog.Warning(_logger, "Publishing for the browser needs the editor's own window; use 'brls build --target web'."));
+        if (_build.IsBusy || _build.Web.HasNews)
+        {
+            Show();
+            return;
+        }
+
+        GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
+        {
+            _build.StartWebPublish();
+            Show();
+        }));
+    }
+
     private void StartBuild(bool run) => GuardUnsaved(() => _build.StartBuild(run));
 
     private void DrawBuildSettings()
