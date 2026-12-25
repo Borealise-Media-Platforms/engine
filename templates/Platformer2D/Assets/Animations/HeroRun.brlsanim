@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "texture": "asset:78c2d2a4-42f5-5a2e-9d38-bcf0c86deeb8",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "columns": 7,
+  "frames": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "frameRate": 12,
+  "loop": true
+}

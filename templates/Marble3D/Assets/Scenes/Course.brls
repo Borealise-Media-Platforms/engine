@@ -1,0 +1,3510 @@
+{
+ "schemaVersion": 3,
+ "name": "Course",
+ "gameObjects": [
+  {
+   "id": "ddc8fad5-2344-543f-981b-6492804ec7f7",
+   "name": "Game",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "{{Identifier}}.Game",
+     "id": "4a8926a4-ddcc-5bf9-a90f-11a56b1b5a07",
+     "enabled": true,
+     "data": {
+      "course": "asset:a35fcf4d-918c-52a2-8705-fdccbb731469",
+      "parSeconds": 60.0,
+      "winSound": "asset:64cd5705-002c-5dea-bb71-53f5b36cd92c"
+     }
+    },
+    {
+     "type": "{{Identifier}}.Screens",
+     "id": "5d8981e2-e4a1-5c1f-948f-58dbfec71213",
+     "enabled": true,
+     "data": {
+      "title": "{{Name}}",
+      "story": "Roll to the light at the end. Mind the edges."
+     }
+    },
+    {
+     "type": "Borealise.Engine.AudioSource",
+     "id": "99ac4010-5d7e-508f-a734-2602df07d6ff",
+     "enabled": true,
+     "data": {
+      "clip": null,
+      "volume": 0.8,
+      "group": "Effects"
+     }
+    }
+   ]
+  },
+  {
+   "id": "04296b69-3a4b-536c-9714-a5e9b60c8215",
+   "name": "Music",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.AudioSource",
+     "id": "100c0441-6676-5e05-a0fd-4a0401865ca3",
+     "enabled": true,
+     "data": {
+      "clip": "asset:beaad9e6-8c09-5eed-aaf4-1a284878b907",
+      "volume": 0.6,
+      "loop": true,
+      "playOnStart": true,
+      "group": "Music"
+     }
+    },
+    {
+     "type": "Borealise.Engine.AudioMixer",
+     "id": "05f9e251-a28a-5319-91ce-4102e897b219",
+     "enabled": true,
+     "data": {
+      "masterVolume": 1.0,
+      "groups": [
+       {
+        "name": "Music",
+        "parent": "",
+        "volume": 0.7
+       },
+       {
+        "name": "Effects",
+        "parent": "",
+        "volume": 0.9
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "9a10f36c-2e54-552e-9d80-84e1b4039ac5",
+   "name": "Main Camera",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 5,
+     "z": 11
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.Camera",
+     "id": "ce4e35cb-59e2-5a5d-9778-c4d0296f21fc",
+     "enabled": true,
+     "data": {
+      "projection": "Perspective",
+      "fieldOfView": 60.0,
+      "nearClip": 0.1,
+      "farClip": 300.0,
+      "backgroundColor": {
+       "r": 0.2,
+       "g": 0.2,
+       "b": 0.45,
+       "a": 1.0
+      },
+      "toneMapping": "Aces",
+      "exposure": 1.15
+     }
+    },
+    {
+     "type": "{{Identifier}}.OrbitCamera",
+     "id": "ad6740f0-cd85-5f7d-a556-9f4f0a7060fd",
+     "enabled": true,
+     "data": {
+      "target": "088a4158-300d-53b7-9231-b9e15bc29226",
+      "distance": 9.0,
+      "height": 5.0,
+      "turnSpeed": 130.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "62c909e0-fa95-584f-ac30-3609334300bb",
+   "name": "Sun",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 20,
+     "z": 0
+    },
+    "localRotation": {
+     "x": -0.418082,
+     "y": 0.270273,
+     "z": 0.131821,
+     "w": 0.857195
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.Light",
+     "id": "0a707429-d06b-5a0b-ab1b-f6a77f6b741e",
+     "enabled": true,
+     "data": {
+      "type": "Directional",
+      "color": {
+       "r": 1,
+       "g": 0.9,
+       "b": 0.78,
+       "a": 1.0
+      },
+      "intensity": 1.5,
+      "shadows": true,
+      "shadowStrength": 0.75,
+      "shadowDistance": 45
+     }
+    }
+   ]
+  },
+  {
+   "id": "5d24d805-5af3-500d-96a8-0c59cd4e30d4",
+   "name": "Ambient Light",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.AmbientLight",
+     "id": "da3820cf-a183-5736-b5e1-ccab414087a6",
+     "enabled": true,
+     "data": {
+      "color": {
+       "r": 0.5,
+       "g": 0.48,
+       "b": 0.72,
+       "a": 1.0
+      },
+      "intensity": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "8c323bda-1038-589b-bc2f-b7c2854e01cb",
+   "name": "Sky",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.SceneEnvironment",
+     "id": "bfa5ef38-9d61-5ef2-b741-4036334c35b3",
+     "enabled": true,
+     "data": {
+      "sky": "asset:d4a88715-b11b-5423-99c8-52ddb7057cee",
+      "intensity": 0.7
+     }
+    }
+   ]
+  },
+  {
+   "id": "854af8d1-29a7-5655-b741-d9d6bcc19bc6",
+   "name": "Effects",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -50,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.ParticleSystem",
+     "id": "4c64d3c8-28a5-503a-a58b-722d58032694",
+     "enabled": true,
+     "data": {
+      "settings": {
+       "main": {
+        "duration": 1.0,
+        "startLifetime": {
+         "mode": "randomBetweenConstants",
+         "min": 0.4,
+         "max": 1.0
+        },
+        "startSpeed": {
+         "mode": "randomBetweenConstants",
+         "min": 2,
+         "max": 6
+        },
+        "startSize": {
+         "mode": "randomBetweenConstants",
+         "min": 0.06,
+         "max": 0.16
+        },
+        "startColor": {
+         "mode": "randomBetweenColors",
+         "colorMin": {
+          "r": 0.4,
+          "g": 0.95,
+          "b": 1,
+          "a": 1.0
+         },
+         "colorMax": {
+          "r": 1,
+          "g": 0.9,
+          "b": 0.55,
+          "a": 1.0
+         }
+        },
+        "gravityModifier": {
+         "max": 0.7
+        },
+        "maxParticles": 400,
+        "simulationSpace": "world"
+       },
+       "emission": {
+        "rateOverTime": {
+         "max": 0
+        }
+       },
+       "shape": {
+        "kind": "sphere",
+        "radius": 0.3
+       },
+       "renderer": {
+        "blend": "additive"
+       },
+       "colorOverLifetime": {
+        "enabled": true,
+        "color": {
+         "mode": "gradient",
+         "gradientMax": {
+          "colorKeys": [
+           {
+            "time": 0,
+            "color": {
+             "r": 1,
+             "g": 1,
+             "b": 1,
+             "a": 1.0
+            }
+           },
+           {
+            "time": 1,
+            "color": {
+             "r": 1,
+             "g": 1,
+             "b": 1,
+             "a": 1.0
+            }
+           }
+          ],
+          "alphaKeys": [
+           {
+            "time": 0,
+            "alpha": 1
+           },
+           {
+            "time": 1,
+            "alpha": 0
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "088a4158-300d-53b7-9231-b9e15bc29226",
+   "name": "Marble",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.55,
+     "z": 2
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "bf35192c-baf1-5d96-b5b4-a4bd304ae673",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:76d41187-f2b7-599a-af30-bb5c9e786941"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "cb3efda3-0a21-5ada-a1fb-70d12221a349",
+     "enabled": true,
+     "data": {
+      "radius": 0.5,
+      "friction": 0.9,
+      "bounciness": 0.2
+     }
+    },
+    {
+     "type": "Borealise.Engine.Rigidbody",
+     "id": "2d811da4-9977-5ad8-a2f1-cc2fefbb91c3",
+     "enabled": true,
+     "data": {
+      "mass": 1.0,
+      "angularDamping": 0.4,
+      "linearDamping": 0.05,
+      "continuous": true
+     }
+    },
+    {
+     "type": "{{Identifier}}.Marble",
+     "id": "6f35c697-b196-5439-83be-e944422cd1f8",
+     "enabled": true,
+     "data": {
+      "push": 14.0,
+      "topSpeed": 9.0,
+      "jumpSpeed": 6.5,
+      "fallsBelow": -8.0,
+      "jumpSound": "asset:0547d8cf-df07-5e7e-a5ef-03a5e98f90a3",
+      "knockSound": "asset:d074f9b3-1156-5ac8-b1e2-448d8bea4173",
+      "fallSound": "asset:edee9ca9-7d04-5acd-8ba0-be9ee3b0b947"
+     }
+    }
+   ]
+  },
+  {
+   "id": "13a9aca8-e420-534d-8ca5-d14740a41026",
+   "name": "Start",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -0.4,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 9,
+     "y": 0.8,
+     "z": 9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "820f988e-ace5-5a59-bf57-3ae6dbbcfb3d",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "167ae80d-c765-5c36-a5ee-ee5d62ec8864",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "0960d1b0-b44c-5505-9ca1-acf46c07db80",
+   "name": "Start Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.005,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.9,
+     "y": 1,
+     "z": 0.9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "0d93d41d-f7c7-5031-8da2-0cc7019ddfa1",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:afafa91c-65a4-5468-a33f-0ccd576727ba"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ee59e990-0ede-5ce7-8909-2c864fe349a5",
+   "name": "Start Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -4.85,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 8.549999999999999,
+     "y": 8.1,
+     "z": 8.549999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "f1f89dcb-8538-5683-b231-661d622b6b58",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "25ca6621-39aa-5ac3-a6b8-ab4ec3093932",
+   "name": "Islet",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -8,
+     "y": -0.4,
+     "z": -2
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 3,
+     "y": 0.8,
+     "z": 3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "8299cf87-d3d2-5f04-a5f5-aa92172e7ac7",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "ee0c340b-750c-5b10-962a-b9497a32ea04",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "c4ff987a-653e-5ca0-b266-8a6957c099a4",
+   "name": "Islet Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -8,
+     "y": 0.005,
+     "z": -2
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1,
+     "z": 0.3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "f8135db9-5f13-5b02-8087-d3c83834be96",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:05a0e3fb-e2a8-598d-a8fa-81337b4482ab"
+     }
+    }
+   ]
+  },
+  {
+   "id": "92c46315-3ffc-5264-ae6b-5562744097ab",
+   "name": "Islet Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -8,
+     "y": -2.1500000000000004,
+     "z": -2
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 2.8499999999999996,
+     "y": 2.7,
+     "z": 2.8499999999999996
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "0674b293-a19e-5d6d-92e3-a7a3a8f25b0d",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "551079ce-a624-5d1c-893b-832fee3a7fa4",
+   "name": "Bridge",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -0.4,
+     "z": -9.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 3,
+     "y": 0.8,
+     "z": 10
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "de38de8b-5180-5a42-b516-720f20978b95",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "a0be6da4-1683-5700-998f-9d67cb6304a0",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "48f6eb4b-cbb9-567f-9600-51eea39b9471",
+   "name": "Bridge Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.005,
+     "z": -9.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1,
+     "z": 1.0
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "a78cd86f-dd3a-5796-8361-7235e9e86d0b",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:7cf593ec-4855-59c2-957b-fb62586217d6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e56f886c-26e3-53f6-a44a-93670a4ba152",
+   "name": "Slalom",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -0.4,
+     "z": -19
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 9,
+     "y": 0.8,
+     "z": 9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "ded0a7e9-da31-5921-a794-1ad786b20f24",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "4690eaa6-dd66-54c5-98ee-86f364d7f5a8",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "e691fbf7-fde3-5602-9713-50874a38c7c2",
+   "name": "Slalom Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.005,
+     "z": -19
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.9,
+     "y": 1,
+     "z": 0.9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "774d2822-d32b-5506-aa01-1340480fd0ea",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:afafa91c-65a4-5468-a33f-0ccd576727ba"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e966fdf1-441f-5cf7-93f3-4307038993e0",
+   "name": "Slalom Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -4.85,
+     "z": -19
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 8.549999999999999,
+     "y": 8.1,
+     "z": 8.549999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6f3309eb-a3cc-5cd3-94bb-f653c750a2c1",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "51ed9a01-f754-5ffa-afd7-702b33b712f0",
+   "name": "Block 1",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -1.5,
+     "y": 0.6,
+     "z": -16.3
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 3.6,
+     "y": 1.2,
+     "z": 0.8
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c6240387-565a-51e8-861f-578cbce1b4df",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b16eb5d4-2e2f-5824-86af-45e4c3d354dc"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "8b842c16-e1aa-5a21-b785-6366229806b9",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "8a5445e4-e656-5a32-9928-57d629e6d504",
+   "name": "Block 2",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 1.8,
+     "y": 0.6,
+     "z": -19
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 3.6,
+     "y": 1.2,
+     "z": 0.8
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "056a1944-e120-5d2f-88db-207482a42dcd",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b16eb5d4-2e2f-5824-86af-45e4c3d354dc"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "169b6e3a-bdd3-5c84-a45b-633e95969b67",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "90ac27b5-9233-55cc-8bf9-635deb0705e8",
+   "name": "Block 3",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -1.5,
+     "y": 0.6,
+     "z": -21.7
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 3.6,
+     "y": 1.2,
+     "z": 0.8
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "f38f4bca-802b-54a7-a007-12ff9f0b278d",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b16eb5d4-2e2f-5824-86af-45e4c3d354dc"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "84009545-7fb0-51b3-8923-1a0bb4bf186a",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "8373cead-19a4-58a3-b1f1-52416be0b5f6",
+   "name": "Ramp",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.6119429999418673,
+     "z": -27.40298574998547
+    },
+    "localRotation": {
+     "x": 0.122183,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.992508
+    },
+    "localScale": {
+     "x": 4.5,
+     "y": 0.8,
+     "z": 8.34621125123532
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "5e7daa7b-5bae-5ccf-a674-b4630fbe7b14",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "266e4164-65c6-5fc5-af03-bb77c16344c4",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "3c6bcc33-e748-5744-b573-f3d650344e4f",
+   "name": "Ramp Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 1.006,
+     "z": -27.5
+    },
+    "localRotation": {
+     "x": 0.122183,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.992508
+    },
+    "localScale": {
+     "x": 0.45,
+     "y": 1,
+     "z": 0.834621125123532
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "7ea1e089-d155-5831-9e65-b5ddf3980779",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:f78b560d-da9e-5be6-9817-4d9621de1743"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cec0a443-0f91-5c4c-bc78-fdb396fa89fc",
+   "name": "Lookout",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 1.6,
+     "z": -34.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 6,
+     "y": 0.8,
+     "z": 6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "5f6319e0-0fca-5c18-8399-e6f5ad7ecc68",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "16b308c6-1a8b-5869-bb5a-09174b416c00",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "0ddd345b-4324-5c43-9d51-9bb25611db80",
+   "name": "Lookout Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 2.005,
+     "z": -34.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.6,
+     "y": 1,
+     "z": 0.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "a2f62791-26b5-5991-9f29-8b46c2e95667",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:65655c6c-1d18-5ea0-a188-e696c06d3e8a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "02ed4356-90b7-52a7-89f1-862802b48108",
+   "name": "Lookout Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -1.5000000000000002,
+     "z": -34.5
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 5.699999999999999,
+     "y": 5.4,
+     "z": 5.699999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "23ff103e-d555-5a9f-94b7-9f13ff8c561e",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "2683e3c3-1b84-5003-90d6-15b6c9261bea",
+   "name": "Checkpoint 1",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 2,
+     "z": -34.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "5f1e8518-d7d8-5cc0-a312-e02df40ab0af",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "size": {
+       "x": 4,
+       "y": 3,
+       "z": 0.6
+      },
+      "center": {
+       "x": 0,
+       "y": 1.5,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Checkpoint",
+     "id": "df2c0849-c983-571f-b9eb-faae9c6b6849",
+     "enabled": true,
+     "data": {
+      "sound": "asset:c8003fb9-6ccc-522e-b873-20e235995974"
+     }
+    }
+   ]
+  },
+  {
+   "id": "063f97b8-0ddb-5848-86c3-40105000a764",
+   "name": "Checkpoint 1 Left",
+   "active": true,
+   "parent": "2683e3c3-1b84-5003-90d6-15b6c9261bea",
+   "transform": {
+    "localPosition": {
+     "x": -2.0,
+     "y": 1.1,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1.1,
+     "z": 0.3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "feabcd30-a512-5ddd-829b-805da74e9a90",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:033abb24-8294-5fee-a049-05a8b16e0b5e"
+     }
+    }
+   ]
+  },
+  {
+   "id": "95e3fd50-425f-518f-a634-06aa10cf3318",
+   "name": "Checkpoint 1 Right",
+   "active": true,
+   "parent": "2683e3c3-1b84-5003-90d6-15b6c9261bea",
+   "transform": {
+    "localPosition": {
+     "x": 2.0,
+     "y": 1.1,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1.1,
+     "z": 0.3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "831a6245-d1cd-56a1-9e63-8132603f0d18",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:033abb24-8294-5fee-a049-05a8b16e0b5e"
+     }
+    }
+   ]
+  },
+  {
+   "id": "8fc80159-c960-5712-ac2f-973087a985a7",
+   "name": "Ferry",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 1.6,
+     "z": -39.8
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 4,
+     "y": 0.8,
+     "z": 4
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "2c2d853f-abf7-5655-90f4-570fb162cd8a",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:f81256d5-8498-5ee3-bc58-41f171719250"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "4bec61c5-f0cf-5967-941c-5beead60e83f",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    },
+    {
+     "type": "Borealise.Engine.Rigidbody",
+     "id": "26537585-5900-5110-b98a-600d20b1edfc",
+     "enabled": true,
+     "data": {
+      "bodyType": "Kinematic"
+     }
+    },
+    {
+     "type": "{{Identifier}}.Mover",
+     "id": "1c57f451-24f1-5225-9cfe-c04b4a5a09ec",
+     "enabled": true,
+     "data": {
+      "travel": {
+       "x": 0,
+       "y": 0,
+       "z": -5.4
+      },
+      "seconds": 7.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "14d5d054-b863-5cca-aaef-3873d13092af",
+   "name": "Mill",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 1.6,
+     "z": -52.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 10.5,
+     "y": 0.8,
+     "z": 10.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "0b9474cd-a7df-584f-b836-9b88a166932a",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "b241ea7c-82c4-5bd7-8f80-d704c6fef1d0",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "2b25c776-2663-5c4e-b1f7-34562d002b89",
+   "name": "Mill Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 2.005,
+     "z": -52.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1.05,
+     "y": 1,
+     "z": 1.05
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "9a48df6a-48db-5eb7-a5d2-86e5d3934dfe",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:0a02cd5a-1742-5427-978b-913dbcecacdd"
+     }
+    }
+   ]
+  },
+  {
+   "id": "767462b4-c76e-559d-a92d-2d7c3e7d3b3f",
+   "name": "Mill Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": -3.5250000000000004,
+     "z": -52.5
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 9.975,
+     "y": 9.450000000000001,
+     "z": 9.975
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c744bda6-b88b-50d6-a249-73941ea35936",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cacfe49a-36f1-5d17-9182-8aeb6c6bd675",
+   "name": "Sweeper",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 2.45,
+     "z": -52.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 8.6,
+     "y": 0.6,
+     "z": 0.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "ea64d8fb-eea7-53d8-a438-a0b07fd437a4",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:6a30bc3f-a659-50be-8cab-503321f471e0"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "4ab3ecb0-9d59-5c37-b47f-bc46464b3c0c",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    },
+    {
+     "type": "Borealise.Engine.Rigidbody",
+     "id": "658aa516-9965-5476-8a97-d0cb0c3ce3c3",
+     "enabled": true,
+     "data": {
+      "bodyType": "Kinematic"
+     }
+    },
+    {
+     "type": "{{Identifier}}.Turner",
+     "id": "bb4088df-ab98-55d4-989e-faa5e78bb6ce",
+     "enabled": true,
+     "data": {
+      "degreesPerSecond": 75.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "bc3994f2-5afa-5d71-b3b8-a474878140c9",
+   "name": "Sweeper Post",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 2.5,
+     "z": -52.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1.2,
+     "y": 0.5,
+     "z": 1.2
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "38ae3929-7296-57c1-aa5a-e21067c6273e",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:b16eb5d4-2e2f-5824-86af-45e4c3d354dc"
+     }
+    },
+    {
+     "type": "Borealise.Engine.CylinderCollider",
+     "id": "87604169-5f4d-58dd-a999-7043b62441c4",
+     "enabled": true,
+     "data": {
+      "radius": 0.5,
+      "height": 2.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "eb1a5ecc-6c29-56a5-b8b4-e7394f3b9d46",
+   "name": "Plank",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 10,
+     "y": 1.6,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 10,
+     "y": 0.8,
+     "z": 2.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c81e39c8-552a-51ac-a2a1-98196051f9f4",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "b4e75307-bd72-5f57-8348-8a702c4f7cdc",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "54629ce5-e3a6-5479-bd0a-9bb5b7c41127",
+   "name": "Plank Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 10,
+     "y": 2.005,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1.0,
+     "y": 1,
+     "z": 0.26
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "52d7f06e-ee10-5bee-b4b4-238dc6b8d5e5",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:e7ea4bd8-5a49-505a-9afd-6a6c1d1f865b"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dea0c29b-350a-5bae-9aa4-0ef9762ff455",
+   "name": "Launch",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 18,
+     "y": 1.6,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 6,
+     "y": 0.8,
+     "z": 6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "94d41c89-83a8-5d11-871a-135b60668c57",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "947f5a52-8f5d-5294-86bc-14a4eeb8a2b2",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "11c335e7-0df4-51a6-bd91-46f9341ef91b",
+   "name": "Launch Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 18,
+     "y": 2.005,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.6,
+     "y": 1,
+     "z": 0.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6897334f-50eb-5003-b565-9ab778f166ea",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:65655c6c-1d18-5ea0-a188-e696c06d3e8a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "461c7cdc-9265-50c9-a4a5-bcd12bd6887a",
+   "name": "Launch Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 18,
+     "y": -1.5000000000000002,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 5.699999999999999,
+     "y": 5.4,
+     "z": 5.699999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6cd9a16d-aa7c-5e86-817a-e45a072c1944",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "9db3a007-0c45-5bc1-b960-9b888b4befaa",
+   "name": "Checkpoint 2",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 16.3,
+     "y": 2,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.707107,
+     "z": 0.0,
+     "w": 0.707107
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "3262d6ae-251d-5635-a120-f8696b3e7351",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "size": {
+       "x": 4,
+       "y": 3,
+       "z": 0.6
+      },
+      "center": {
+       "x": 0,
+       "y": 1.5,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Checkpoint",
+     "id": "fbafa98d-10f6-5b93-841a-cd8975231b1f",
+     "enabled": true,
+     "data": {
+      "sound": "asset:c8003fb9-6ccc-522e-b873-20e235995974"
+     }
+    }
+   ]
+  },
+  {
+   "id": "50921a9a-1042-521d-9bfc-e3583fbd8360",
+   "name": "Checkpoint 2 Left",
+   "active": true,
+   "parent": "9db3a007-0c45-5bc1-b960-9b888b4befaa",
+   "transform": {
+    "localPosition": {
+     "x": -2.0,
+     "y": 1.1,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1.1,
+     "z": 0.3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "68bd91ce-2045-5eb1-a3f6-121cb0e4bdc9",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:033abb24-8294-5fee-a049-05a8b16e0b5e"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1beae058-62e4-58ed-8304-d1b3fc913652",
+   "name": "Checkpoint 2 Right",
+   "active": true,
+   "parent": "9db3a007-0c45-5bc1-b960-9b888b4befaa",
+   "transform": {
+    "localPosition": {
+     "x": 2.0,
+     "y": 1.1,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.3,
+     "y": 1.1,
+     "z": 0.3
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "f32f38f3-383d-5499-8835-23f05520485e",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:033abb24-8294-5fee-a049-05a8b16e0b5e"
+     }
+    }
+   ]
+  },
+  {
+   "id": "3bf2fae3-404a-5dd7-8e23-84acaf6fee44",
+   "name": "Jump Pad",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 19.3,
+     "y": 2,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 2.2,
+     "y": 0.06,
+     "z": 2.2
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "cbad495a-1bb5-5403-8b2a-a79aceedc017",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:5bb2d88d-f46b-5456-8f9b-1dcf834baf30"
+     }
+    },
+    {
+     "type": "Borealise.Engine.CylinderCollider",
+     "id": "e8e60779-4c99-559b-bc29-0ef629669da4",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.5,
+      "height": 14.0
+     }
+    },
+    {
+     "type": "{{Identifier}}.JumpPad",
+     "id": "858f8229-96af-53d9-b956-600f10a37828",
+     "enabled": true,
+     "data": {
+      "throw": {
+       "x": 4.4,
+       "y": 12,
+       "z": 0
+      },
+      "sound": "asset:a95f69d5-c309-5459-b029-547433013617"
+     }
+    }
+   ]
+  },
+  {
+   "id": "7435bb24-5127-587c-85cf-8ecca7257287",
+   "name": "Upper",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 4.6,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 9,
+     "y": 0.8,
+     "z": 9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "16b36b9f-88d9-5c0f-8b26-6da6e2507da9",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "a7045621-bbd2-5dec-a48e-c6bf092a56d7",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "19d2179e-3279-5dd5-8bba-5c2a7d9285e6",
+   "name": "Upper Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 5.005,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.9,
+     "y": 1,
+     "z": 0.9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "03f94876-bf50-51fe-afe9-0b2549ea0593",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:afafa91c-65a4-5468-a33f-0ccd576727ba"
+     }
+    }
+   ]
+  },
+  {
+   "id": "4649579b-9118-5e8e-b917-0ca28e19dfcd",
+   "name": "Upper Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 0.15000000000000036,
+     "z": -55.5
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 8.549999999999999,
+     "y": 8.1,
+     "z": 8.549999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "d947657b-37f7-5c8f-9d8c-90b5349ac550",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "38015423-bc01-5504-a0cd-9027433535e6",
+   "name": "Stone 1",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 4.6,
+     "z": -62.4
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 2.6,
+     "y": 0.4,
+     "z": 2.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "ab492b3a-6918-5feb-a3e2-5b9429a75359",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:f81256d5-8498-5ee3-bc58-41f171719250"
+     }
+    },
+    {
+     "type": "Borealise.Engine.CylinderCollider",
+     "id": "7bf1b5cb-593f-5e61-921c-ea5750a30e6a",
+     "enabled": true,
+     "data": {
+      "radius": 0.5,
+      "height": 2.0,
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "7c8bd170-e7b4-560f-8aaa-7b267e01e6aa",
+   "name": "Stone 2",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 4.6,
+     "z": -66.1
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 2.6,
+     "y": 0.4,
+     "z": 2.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "723bbb5a-9416-5a24-bc2b-8443f9267b7c",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:f81256d5-8498-5ee3-bc58-41f171719250"
+     }
+    },
+    {
+     "type": "Borealise.Engine.CylinderCollider",
+     "id": "8a837604-5a17-57fb-abd9-d4faf2f35e94",
+     "enabled": true,
+     "data": {
+      "radius": 0.5,
+      "height": 2.0,
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "a6f0484b-c853-5dfa-a9c2-7a19a067ac43",
+   "name": "Stone 3",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 4.6,
+     "z": -69.8
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 2.6,
+     "y": 0.4,
+     "z": 2.6
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "d1d10ef4-3f81-5cba-964d-f534ad1f0f64",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:f81256d5-8498-5ee3-bc58-41f171719250"
+     }
+    },
+    {
+     "type": "Borealise.Engine.CylinderCollider",
+     "id": "e77994b1-af13-59d6-a657-d8d8034a77dc",
+     "enabled": true,
+     "data": {
+      "radius": 0.5,
+      "height": 2.0,
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "3203274f-9046-5b65-a0a5-40c810360f53",
+   "name": "Finish",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 4.6,
+     "z": -77
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 9,
+     "y": 0.8,
+     "z": 9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "0aa408d0-29a3-5147-ad91-0b3cb10c2fdb",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    },
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "9f122234-5282-5a99-b06e-28f645216dd1",
+     "enabled": true,
+     "data": {
+      "isTrigger": false,
+      "size": {
+       "x": 1,
+       "y": 1,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "b3c203c2-ada8-567b-a2f2-31b250d8a0c4",
+   "name": "Finish Top",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 5.005,
+     "z": -77
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.9,
+     "y": 1,
+     "z": 0.9
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "7451f951-dc4d-5efb-8030-715d35c3d8b3",
+     "enabled": true,
+     "data": {
+      "primitive": "Plane",
+      "material": "asset:afafa91c-65a4-5468-a33f-0ccd576727ba"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d167b191-c58f-5e61-ae8f-a60e05b3079b",
+   "name": "Finish Rock",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 0.15000000000000036,
+     "z": -77
+    },
+    "localRotation": {
+     "x": 1.0,
+     "y": 0.0,
+     "z": 0.0,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 8.549999999999999,
+     "y": 8.1,
+     "z": 8.549999999999999
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "e3c7014a-4c15-59f2-8e67-44e88a23f533",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "b874c76a-d8c4-55d0-a29f-9a0c6d311692",
+   "name": "Goal",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 5,
+     "z": -78.5
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 1,
+     "y": 1,
+     "z": 1
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.BoxCollider",
+     "id": "f088953e-ccbe-5613-ae7f-834c3bf595b2",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "size": {
+       "x": 3,
+       "y": 3,
+       "z": 1
+      },
+      "center": {
+       "x": 0,
+       "y": 1.5,
+       "z": 0
+      },
+      "friction": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Goal",
+     "id": "c205a6b9-17d9-536c-9121-2e1a548c31d5",
+     "enabled": true,
+     "data": {}
+    },
+    {
+     "type": "Borealise.Engine.Light",
+     "id": "d9239d64-46ff-575a-90e2-fae0567b6a11",
+     "enabled": true,
+     "data": {
+      "type": "Point",
+      "color": {
+       "r": 1,
+       "g": 0.85,
+       "b": 0.5,
+       "a": 1.0
+      },
+      "intensity": 6,
+      "range": 12
+     }
+    }
+   ]
+  },
+  {
+   "id": "7eed700a-1adf-5b61-a08f-63cc4a73a8c2",
+   "name": "Goal Left",
+   "active": true,
+   "parent": "b874c76a-d8c4-55d0-a29f-9a0c6d311692",
+   "transform": {
+    "localPosition": {
+     "x": -1.7,
+     "y": 1.6,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.4,
+     "y": 1.6,
+     "z": 0.4
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "3cf63e3d-07c8-5afd-9f92-a4b5a56c0407",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:875fe464-2c36-597d-888c-02e191cd8d18"
+     }
+    }
+   ]
+  },
+  {
+   "id": "2546fe9e-a9f0-5f98-8096-e24e8d4d0e8e",
+   "name": "Goal Right",
+   "active": true,
+   "parent": "b874c76a-d8c4-55d0-a29f-9a0c6d311692",
+   "transform": {
+    "localPosition": {
+     "x": 1.7,
+     "y": 1.6,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 0.4,
+     "y": 1.6,
+     "z": 0.4
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c13cd1d0-75df-5cdb-b5b9-c3af3f276182",
+     "enabled": true,
+     "data": {
+      "primitive": "Cylinder",
+      "material": "asset:875fe464-2c36-597d-888c-02e191cd8d18"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d0a093dd-18b3-5cf0-b44d-8b17badceffb",
+   "name": "Goal Beam",
+   "active": true,
+   "parent": "b874c76a-d8c4-55d0-a29f-9a0c6d311692",
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 3.3,
+     "z": 0
+    },
+    "localRotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "w": 1
+    },
+    "localScale": {
+     "x": 4.2,
+     "y": 0.4,
+     "z": 0.4
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c557d1d9-2184-53c9-ae1e-4d128deda10d",
+     "enabled": true,
+     "data": {
+      "primitive": "Cube",
+      "material": "asset:875fe464-2c36-597d-888c-02e191cd8d18"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a8638822-ca5a-5a68-bc94-bfe48d8652a9",
+   "name": "Crystal 1",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -8,
+     "y": 0.9,
+     "z": -2
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "f36eb02a-d9ee-5ebb-9d1a-2a5f0986ecf1",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "fa19a201-1cb7-5e2e-84c4-7a2fd15674cc",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "7c7f6b99-97df-5ba3-8707-a29c4aaebd01",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d2dbf43e-bd7c-54e9-b439-a8e1b68ada9d",
+   "name": "Crystal 2",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 0.9,
+     "z": -9.5
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "939cc354-4ccb-5244-ac0c-590495e3dfa7",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "f425d72d-4d2a-5644-9c86-013d1c87e59a",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "5906e869-f10a-5b61-9913-ed9afa3b52c9",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "22756945-3104-5ec6-b0a6-fa39ed34de4a",
+   "name": "Crystal 3",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 3.2,
+     "y": 0.9,
+     "z": -21.7
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6f83fe19-deb7-5767-914a-6d701091a4bd",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "42012562-ad0b-5619-a3da-17e1fe171e95",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "b770247f-0190-584b-b7ff-48c4e0617a38",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "b4c21f7b-0bd1-5dab-bf33-4bd9977d1b09",
+   "name": "Crystal 4",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 0,
+     "y": 3.0,
+     "z": -42.5
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6af88f4a-65c9-5701-9755-c70f39cc1b2c",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "184a9ec5-0227-5d85-95b1-e04f65395f7a",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "d047c8ba-bad9-576e-b8f8-6aa74465645b",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e1e9a97a-b912-5fb4-a51b-635ee35f683d",
+   "name": "Crystal 5",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -3.8,
+     "y": 2.9,
+     "z": -56.2
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "4ac41936-0dc4-5337-ba77-9db2d8b09714",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "e1863fb7-75df-5e1f-817d-14e092362d64",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "36e63ab6-a185-5ec2-9287-69d044dba71e",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "c9aaa388-5f16-5997-a2b1-a9fefd136d8c",
+   "name": "Crystal 6",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 28.5,
+     "y": 5.9,
+     "z": -66.1
+    },
+    "localRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.104528,
+     "w": 0.994522
+    },
+    "localScale": {
+     "x": 0.5,
+     "y": 0.85,
+     "z": 0.5
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "a69d3417-ff7f-5ad3-a564-a406f56b492a",
+     "enabled": true,
+     "data": {
+      "primitive": "Sphere",
+      "material": "asset:68b5db73-b6a8-5cad-a099-976be39145c4"
+     }
+    },
+    {
+     "type": "Borealise.Engine.SphereCollider",
+     "id": "86ba7b13-cdd4-544a-8e3d-33a46362fb9b",
+     "enabled": true,
+     "data": {
+      "isTrigger": true,
+      "radius": 0.9
+     }
+    },
+    {
+     "type": "{{Identifier}}.Crystal",
+     "id": "e16d55dc-35d5-583b-b85c-b9c9656f6c0b",
+     "enabled": true,
+     "data": {
+      "sound": "asset:79c78cb1-e117-5714-8bdd-3fc04e5cc5fc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "38af80e4-4b81-51cb-b195-b99f5d3a3843",
+   "name": "Far Island 1",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 80.00801924839612,
+     "y": -11.147992941492644,
+     "z": -38.69178296767881
+    },
+    "localRotation": {
+     "x": 0.999964,
+     "y": 0.0,
+     "z": -0.00853,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 10.997694240123543,
+     "y": 12.0974636641359,
+     "z": 10.997694240123543
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "eda2e613-3009-5019-956f-02471cb02f16",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "6ad71404-e034-5e0b-9169-7d677f808e71",
+   "name": "Far Island 2",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 62.3098499108168,
+     "y": -0.18814693922630887,
+     "z": -16.806343869486305
+    },
+    "localRotation": {
+     "x": 0.890486,
+     "y": 0.0,
+     "z": -0.45501,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 12.293132470115754,
+     "y": 13.522445717127331,
+     "z": 12.293132470115754
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "fc3c82df-5747-5021-a35a-73b0efbd498c",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1317b60f-e46a-548e-8715-90ccb6be7c05",
+   "name": "Far Island 3",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 53.23696727157892,
+     "y": -5.198904161504604,
+     "z": 16.25331588527758
+    },
+    "localRotation": {
+     "x": 0.99189,
+     "y": 0.0,
+     "z": -0.1271,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 6.307725152390927,
+     "y": 6.9384976676300205,
+     "z": 6.307725152390927
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c45ecf39-4c12-5b08-b11a-1d8ddc72acf3",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f9cd0609-c152-5b6f-b251-387928a82bc9",
+   "name": "Far Island 4",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 14.916262868948625,
+     "y": -12.50780732728245,
+     "z": 8.968403331976404
+    },
+    "localRotation": {
+     "x": 0.857952,
+     "y": 0.0,
+     "z": -0.513729,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 12.369381150578723,
+     "y": 13.606319265636596,
+     "z": 12.369381150578723
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "cd7471b3-3e78-5eee-ae40-1771b08e06c8",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "27ae6534-559e-586b-bae4-747692fafeb1",
+   "name": "Far Island 5",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 2.6212637890597357,
+     "y": -13.627913993759945,
+     "z": 20.413374997749344
+    },
+    "localRotation": {
+     "x": 0.998861,
+     "y": 0.0,
+     "z": -0.047722,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 12.581630310313056,
+     "y": 13.839793341344363,
+     "z": 12.581630310313056
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "65c4d9cd-dcd3-532e-a881-a70b35684a0e",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "3dc55bee-5d8a-5ca1-ab81-cdc12bc59665",
+   "name": "Far Island 6",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -34.73977049699338,
+     "y": 5.74267980811139,
+     "z": 3.9617961536451958
+    },
+    "localRotation": {
+     "x": 0.736072,
+     "y": 0.0,
+     "z": -0.676903,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 5.81880190152725,
+     "y": 6.400682091679975,
+     "z": 5.81880190152725
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "bf1570f8-d88b-5fa7-901d-2afe583ef5e9",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bef5752d-b86d-5e7b-aa2e-0ec61382ba2f",
+   "name": "Far Island 7",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -37.236884143191794,
+     "y": -7.749186116154637,
+     "z": -4.04072632735798
+    },
+    "localRotation": {
+     "x": 0.883231,
+     "y": 0.0,
+     "z": -0.468937,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 6.215625508542477,
+     "y": 6.837188059396725,
+     "z": 6.215625508542477
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "a00fb971-2dab-5ead-804a-9fb1ab90112f",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "3a2d1855-c628-5120-bd5c-eab51ecf1f27",
+   "name": "Far Island 8",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -56.76167770776617,
+     "y": -10.575718148462823,
+     "z": -28.689052565060386
+    },
+    "localRotation": {
+     "x": 0.801709,
+     "y": 0.0,
+     "z": -0.597715,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 5.4621798544850435,
+     "y": 6.008397839933548,
+     "z": 5.4621798544850435
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "c77c009d-4007-5251-b97c-fbdd1fe9be0f",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "478f0be1-ecd6-5abf-b0fd-ecaa2b408a3a",
+   "name": "Far Island 9",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -42.7384857123688,
+     "y": -4.464635102555693,
+     "z": -61.72642147895583
+    },
+    "localRotation": {
+     "x": 0.954729,
+     "y": 0.0,
+     "z": -0.297478,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 10.363738791840605,
+     "y": 11.400112671024667,
+     "z": 10.363738791840605
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "59d299a1-1e86-5929-9107-0bec9c857c8a",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "47b95502-42e8-54bf-9b55-ca00f2882645",
+   "name": "Far Island 10",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -41.41432949182834,
+     "y": 5.526075391069867,
+     "z": -83.8921717446074
+    },
+    "localRotation": {
+     "x": 0.867229,
+     "y": 0.0,
+     "z": -0.49791,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 13.70712994580565,
+     "y": 15.077842940386217,
+     "z": 13.70712994580565
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "242c972b-a35b-574f-9815-f2a11f52e63b",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a4621374-549a-5794-879e-b03b69274416",
+   "name": "Far Island 11",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": -4.051555423358877,
+     "y": -0.5245435670163321,
+     "z": -93.43224602757736
+    },
+    "localRotation": {
+     "x": 0.996006,
+     "y": 0.0,
+     "z": -0.089285,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 11.211030173825826,
+     "y": 12.33213319120841,
+     "z": 11.211030173825826
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "a994c98d-bd2e-5f7a-bfb2-4d6ce7925486",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d5398a6b-39dd-5dbc-b8bc-8b7c34bb5260",
+   "name": "Far Island 12",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 18.816990730703708,
+     "y": 2.2021414585533705,
+     "z": -95.31228485435183
+    },
+    "localRotation": {
+     "x": 0.923876,
+     "y": 0.0,
+     "z": -0.382692,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 9.602154516868797,
+     "y": 10.562369968555677,
+     "z": 9.602154516868797
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "6c74ff69-9fa2-532b-b49a-de1f3e821036",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "41cc3330-9da2-586e-af97-453c541d1ec8",
+   "name": "Far Island 13",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 46.36591777918337,
+     "y": -3.620053913333873,
+     "z": -103.29876043379257
+    },
+    "localRotation": {
+     "x": 0.984815,
+     "y": 0.0,
+     "z": -0.173606,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 8.871389383781201,
+     "y": 9.758528322159322,
+     "z": 8.871389383781201
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "9a4a9d4b-fb51-57aa-8ca8-c4eb446a7a4b",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "0e2477f2-2e4c-5ba0-97ec-875dc98e96be",
+   "name": "Far Island 14",
+   "active": true,
+   "parent": null,
+   "transform": {
+    "localPosition": {
+     "x": 64.02445763393817,
+     "y": -11.94773641924624,
+     "z": -64.94589994799634
+    },
+    "localRotation": {
+     "x": 0.908153,
+     "y": 0.0,
+     "z": -0.418639,
+     "w": 0.0
+    },
+    "localScale": {
+     "x": 11.94726719309088,
+     "y": 13.14199391239997,
+     "z": 11.94726719309088
+    }
+   },
+   "components": [
+    {
+     "type": "Borealise.Engine.MeshRenderer",
+     "id": "efa4fea4-74d6-525e-bfeb-8eae04076a5b",
+     "enabled": true,
+     "data": {
+      "primitive": "Cone",
+      "material": "asset:b3da4f39-fc93-55ce-be80-6a325a60c4b7"
+     }
+    }
+   ]
+  }
+ ]
+}

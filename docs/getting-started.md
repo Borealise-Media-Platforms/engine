@@ -1,6 +1,25 @@
 # Getting Started
 
-This walkthrough creates a game, runs it, edits it in the editor, and exports a standalone Windows build. You need the .NET 11 SDK and a GPU with a Vulkan 1.4 driver. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
+This walkthrough creates a game, runs it, edits it in the editor, and exports a standalone Windows build. You need the .NET 10 SDK and a GPU with a Vulkan 1.4 driver. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
+
+## A finished game in the first minute
+
+Three templates are complete small games, with a title, an end, sound, points, keyboard and gamepad. Make one, play it, then
+change it: its README says what to change first, and its scripts are short and commented.
+
+```bash
+brls new Fox --template platformer-2d && brls run Fox
+```
+
+| Template | Game |
+|---|---|
+| `platformer-2d` | Two levels of running and jumping: coins, slimes, spikes, moving platforms, checkpoints |
+| `arena-2d` | Seen from above, five waves of enemies and a boss, with mouse, keyboard only, or both sticks |
+| `marble-3d` | A marble on a floating course in 3D: a ferry, a sweeper, a jump pad, crystals and stars |
+
+The project hub of the editor offers the same ones. Their pictures, sounds and scenes are made by `scripts/starter-games/make.py`
+in the engine's sources; nothing in them is anybody else's, and what you make of them is yours. The 2D ones also run in a
+browser ([web export](build-system/web-export.md)).
 
 ## 1. Create a project
 
@@ -11,7 +30,7 @@ scripts\brls.cmd new MyGame --template basic-2d --path C:\Games
 scripts\brls.cmd new My3DGame --profile 3d --path C:\Games
 ```
 
-`basic-2d` is a player moved by a C# component, a goal, and a `.brlss` mission. `empty-2d` is a camera in an empty scene. `empty-3d` is a perspective camera with a directional and an ambient light. `brls new` needs a profile: `--profile 2d|3d`, or a template, which implies one.
+`basic-2d` is a player moved by a C# component, a goal, and a `.brlss` mission. `empty-2d` is a camera in an empty scene. `empty-3d` is a perspective camera with a directional and an ambient light. `brls new --list` names them all. `brls new` needs a profile: `--profile 2d|3d`, or a template, which implies one.
 
 ```text
 MyGame/

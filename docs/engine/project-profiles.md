@@ -35,6 +35,8 @@ In the editor's **Project Hub**, New Project asks for 2D or 3D first, then offer
 | `empty-2d` | 2D | A camera in an empty scene. |
 | `basic-2d` | 2D | A player moved by a C# component, a goal, and a `.brlss` mission. |
 | `empty-3d` | 3D | A perspective camera, a directional light and ambient light. |
+| `platformer-2d`, `arena-2d` | 2D | Finished games ([getting started](../getting-started.md#a-finished-game-in-the-first-minute)). |
+| `marble-3d` | 3D | A finished game. |
 
 A template is a folder in `templates/` with a `template.json`: `id`, `name`, `description` and `profile`. Its `.brlsproj` must declare the same profile; `ProjectTemplates.Create` checks this.
 

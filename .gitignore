@@ -13,3 +13,4 @@ artifacts/
 # web/ tooling (npm ci)
 node_modules/
 web/dist/
+__pycache__/

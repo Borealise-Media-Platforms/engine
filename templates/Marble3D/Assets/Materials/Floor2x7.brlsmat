@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "shader": "builtin:standard",
+  "blend": "Opaque",
+  "properties": {
+    "_BaseColor": [
+      1,
+      1,
+      1,
+      1.0
+    ],
+    "_Metallic": 0.0,
+    "_Roughness": 0.55,
+    "_BaseColorMap": "asset:5cdf7806-02f0-58d8-a054-cd20b2ff8040"
+  }
+}
