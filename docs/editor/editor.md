@@ -47,11 +47,15 @@ frame):
   switch: the test layout keeps only the Scene and Game tabs with Play, Pause and Step, for trying the game; a second
   click brings the docks, menus and editors back as they were.
 - **Side tabs** (`Shell/Docking/SideTabs`) down the left edge: Structure, Extensions and Profiler, their names turned
-  on their side; a click shows that panel beside them.
+  on their side; a click shows that panel beside them. Its edge, like the one of Properties, is dragged to make it wider
+  or narrower; until then both follow the window's width (`SideGrip`). Tabs stay on one row, the wheel scrolls them (`TabRow`).
 - **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).
 
 - **Properties** (`Shell/Properties`), docked on the right: the selected object's name and active switch, a search
-  over the rows, a category per component (Transform first) and Add Component. Numbers are typed (Enter or leaving
+  over the rows, a category per component (Transform first) and Add Component (`ComponentPicker`): a list in groups, the
+  project's own scripts first, each with the first sentence of its class's documentation (the engine's is embedded in the
+  editor). Its search field has the keyboard: Enter adds the first one found, the arrows choose another. A name nothing has
+  makes a new C# component, opens it and adds it to the object once it has compiled. Numbers are typed (Enter or leaving
   the field applies, Escape puts the value back) or scrubbed by dragging the row's name; vectors show X, Y and Z in
   red, green and blue; colors are a swatch and `#RRGGBBAA`. Each edit goes through the member's checks and is one undo
   step. Object, component and asset references are drop-downs listing, when opened, the scene's objects that fit or
@@ -88,7 +92,7 @@ frame):
   switches: gizmos and zoom in 2D; lighting, audio, skybox, animated materials, hidden objects, grid, gizmos, snap
   increments, camera settings, axis views (Right, Top, Front...; in place of the navigation gizmo) and the main camera
   in 3D; "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
-  and the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
+  Stop goes back to the tab before; the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
   per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
   forward; `--edit <file>` opens it there whatever the external-editor preference. The Animator (`Shell/Animator`)
@@ -129,8 +133,9 @@ frame):
   before a shortcut or a toolbar button runs (`ShellWindow.CommitTyped`), so Ctrl+S saves it. In Structure, F2 renames, the
   arrows select and Delete deletes.
 - **Unsaved files.** Scripts, animators and layouts open in the tabs are not part of the scene: closing their tab, opening
-  another document in it or closing the editor asks about them first (`EditorApp.Drafts.cs`; a new tab that holds files adds
-  itself to `ShellDrafts`), then about the scene.
+  another document in it, Play, a build and closing the editor ask about them first (`EditorApp.Drafts.cs`; a new tab that
+  holds files adds itself to `ShellDrafts`), then about the scene. Enter saves. Play after such a save waits until the
+  scripts have compiled; when they do not, the Console says so and it does not start.
 
 The shell no longer shows the ImGui workspace: the selection's position is edited in Properties and the snap steps in
 the Scene bar. Values Properties cannot edit yet (lists, nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
@@ -342,7 +347,7 @@ Selecting a `.brlsmat` in the Project panel shows it in the Inspector ([format](
 ## Play Mode
 
 1. **Play** saves the edit scene to JSON in memory and loads it back into a new scene. The copy is exactly what a build would load, shares no objects with the edit scene, and keeps object ids, so the selection follows into the copy.
-2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy, and the toolbar says so.
+2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. Keys, mouse and a gamepad reach it; the gamepad is read through GLFW beside the shell's window (`HostedWindow.ReadsGamepad`). `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy, and the toolbar says so.
 3. **Stop** unloads the copy, running `OnDisable` and `OnDestroy`. The edit scene was never started, so nothing needs restoring and the unsaved-changes flag is unchanged.
 
 ## Limitations
