@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Reflection;
 using System.Text;
@@ -105,7 +105,9 @@ public sealed class InspectableMember
             }
             else
             {
-                if (char.IsUpper(c) && !char.IsUpper(trimmed[i - 1]))
+                // "2D" and "3D" are one word: Box Collider 2D
+                var dimension = c is '2' or '3' && i + 1 < trimmed.Length && trimmed[i + 1] == 'D';
+                if (dimension || (char.IsUpper(c) && !char.IsUpper(trimmed[i - 1]) && !(c == 'D' && trimmed[i - 1] is ('2' or '3'))))
                 {
                     builder.Append(' ');
                 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,7 +19,7 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 internal sealed class SceneBar : Border
 {
     private readonly EditorApp _editor;
-    private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(6, 2) };
+    private readonly WrapPanel _row = new() { ItemSpacing = 2, Margin = new Thickness(6, 2) };
     private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
     private readonly List<(ToggleButton Button, Func<bool> On)> _toggles = [];
     private bool? _built3D;

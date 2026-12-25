@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -20,14 +20,20 @@ internal sealed class SideTabs : DockPanel
     private readonly StackPanel _strip = new() { Orientation = Orientation.Vertical };
     private readonly Border _page = new() { Width = 280 };
     private readonly List<(ShellPanel Panel, Border Tab)> _panels = [];
+    private readonly SideGrip _grip;
     private int _selected = -1;
 
     public SideTabs()
     {
         var strip = new Border { Child = _strip, Background = ShellTheme.ChromeDark, Width = 30, BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 1, 0) };
         SetDock(strip, Dock.Left);
-        Children.AddRange([strip, _page]);
+        _grip = new SideGrip(_page, Dock.Right);
+        SetDock(_grip, Dock.Right);
+        Children.AddRange([strip, _grip, _page]);
     }
+
+    /// <summary>The width the window would give it.</summary>
+    public void Fit(double width) => _grip.Fit(width);
 
     public IEnumerable<ShellPanel> Panels => _panels.Select(p => p.Panel);
 
