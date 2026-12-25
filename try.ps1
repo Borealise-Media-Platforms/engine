@@ -18,7 +18,7 @@ param([switch] $Kit, [switch] $Engine, [switch] $Remove)
     if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is not set: this script is for Windows.' }
 
     $parts = @(
-        @{ Name = 'world-kit'; Version = '0.1.2'; Url = 'https://build.borealise.app/downloads/world-kit/0.1.2/borealise-world-kit-windows.zip'; Sha = 'c74d0d42b86e2e614aaed7d75c5acd2b4fadcff80d6ebafa39930b7c90c20819'; Title = 'Borealise World Kit'; Program = 'borealise.exe'; Command = '' }
+        @{ Name = 'world-kit'; Version = '0.1.2'; Url = 'https://build.borealise.app/downloads/proba-kit-9fe180b509a6/kit.zip'; Sha = '94eb0f65dd6bbfd5303ce2b2d2879061d8e386c0b7152278e38328da3449234d'; Title = 'Borealise World Kit'; Program = 'borealise.exe'; Command = '' }
         @{ Name = 'engine'; Version = '1.2412.702.233'; Url = 'https://github.com/Borealise-Media-Platforms/engine/releases/download/v1.2412.702.233/Borealise.Engine-1.2412.702.233-win-x64.zip'; Sha = 'c8d1add29686989febce5fe0579488c584fbe7dce81616ddc3d25914548cdf0d'; Title = 'Borealise.Engine'; Program = 'Editor\Borealise.Engine.Editor.exe'; Command = '\CLI' }
     )
     if ($onlyKit -and -not $onlyEngine) { $parts = @($parts[0]) }
