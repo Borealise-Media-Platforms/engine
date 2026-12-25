@@ -268,7 +268,8 @@ public static partial class WebExport
 
     /// <summary>Who made the game, if it says, and the engine: at the foot of every browser build's start page.</summary>
     private static string Made(string credits) =>
-        $"<footer id=\"brls-made\">{(credits.Length > 0 ? $"<p>{WebUtility.HtmlEncode(credits)}</p>" : "")}<b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}<br>{EngineCredits.With}</footer>";
+        $"<footer id=\"brls-made\">{(credits.Length > 0 ? $"<p>{WebUtility.HtmlEncode(credits)}</p>" : "")}<b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}<br>{EngineCredits.With}<br>"
+        + $"<a href=\"{EngineCredits.Link}\" target=\"_blank\" rel=\"noopener noreferrer\">{EngineCredits.Address}</a></footer>";
 
     private static string Notice(Dictionary<string, string> texts) =>
         texts.Count == 0 ? "" : $"<div id=\"brls-notice\"{string.Concat(texts.Where(t => t.Key.Length == 2 && t.Key.All(char.IsAsciiLetterLower)).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $" data-{t.Key}=\"{WebUtility.HtmlEncode(t.Value)}\""))}></div>";

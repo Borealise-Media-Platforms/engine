@@ -212,7 +212,7 @@ silent. A scene whose audio system does not take part quits at the end of the fr
   - `background`, `backgroundImage`, `logo`, `title`, `subtitle`;
   - `minimumDuration`, `fadeIn`, `fadeOut`;
   - `skippable` (click, Space, Enter or Escape, once loading is done), `showProgress`;
-  - at its foot, always: "Made with" over the Borealise.Engine wordmark (`EngineLogo`) and who makes it (`EngineCredits`), tinted with `foreground`.
+  - at its foot, always: "Made with" over the Borealise.Engine wordmark (`EngineLogo`) who makes it and `borealise.app/engine` (`EngineCredits`), tinted with `foreground`. In browser builds the address on the start page is a link; it opens in a new tab and carries `?ref=game` and nothing else (no referrer), so visits from games can be counted but not the players or the game.
 - **`loadingScreen`** (project file, on by default):
   - `title`, `background`, `foreground`, `accent`, `logo`, `font`;
   - `showProgress`, `showPercentage`, `tips`, `tipSeconds`;

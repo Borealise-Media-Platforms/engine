@@ -162,7 +162,7 @@ public sealed class WebExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(site, "loading-logo.svg")));
         Assert.False(File.Exists(Path.Combine(site, "index.html.br")));
         Assert.Contains("data-en=\"Take care\" data-pl=\"Uważaj &amp; graj\"", page, StringComparison.Ordinal);
-        Assert.Contains($"<p>Ola &amp; &lt;Kot&gt;</p><b>Made with Borealise.Engine</b><br>{EngineCredits.Line}<br>{EngineCredits.With}</footer>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p>Ola &amp; &lt;Kot&gt;</p><b>Made with Borealise.Engine</b><br>{EngineCredits.Line}<br>{EngineCredits.With}<br><a href=\"https://borealise.app/engine/?ref=game\" target=\"_blank\" rel=\"noopener noreferrer\">borealise.app/engine</a></footer>", page, StringComparison.Ordinal);
         Assert.Matches("<html lang=\"en\" data-content=\"Cats_Data/\" data-build=\"[0-9a-f]{10}\">", page);
         Assert.Equal(3, page.Split("rel=\"modulepreload\"").Length - 1); // the runtime's scripts, not their packed copies
     }

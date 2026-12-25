@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -102,13 +102,13 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 }
 
 /// <summary>
-/// Who made the game and "Made with" over the Borealise.Engine wordmark with who makes the engine
+/// Who made the game and "Made with" over the Borealise.Engine wordmark with who makes the engine and where it is
 /// (<see cref="EngineCredits"/>), at the foot of every startup screen and in its text's color. Where the screen's own
-/// column leaves no room (a phone on its side), one small line says the same.
+/// column leaves no room (a phone on its side), a small line or two say the same, smaller until they fit.
 /// </summary>
 internal static class EngineBranding
 {
-    private const float LogoWidth = 140f, Bottom = 16f, Small = 12f;
+    private const float LogoWidth = 140f, Bottom = 16f, Small = 12f, Smallest = 9f;
 
     /// <param name="credits">The people who made the game; empty for none.</param>
     /// <param name="free">Where the screen's own content ends, from the top.</param>
@@ -126,13 +126,21 @@ internal static class EngineBranding
         }
 
         var logoHeight = assets.EngineLogo is { } known ? LogoWidth * known.Height / known.Width : 16f;
-        var needs = Bottom + logoHeight + 26f + (StartupCanvas.Measure("X", font, Small) * (credits.Length > 0 ? 4f : 3f));
+        var needs = Bottom + logoHeight + 26f + (StartupCanvas.Measure("X", font, Small) * (credits.Length > 0 ? 5f : 4f));
         if (canvas.Height - free < needs)
         {
-            Up($"{EngineCredits.MadeWith}. {EngineCredits.Line}. {EngineCredits.With}", Small, softer, 0f);
+            var all = $"{EngineCredits.MadeWith}, {EngineCredits.Address}. {EngineCredits.Line}. {EngineCredits.With}";
+            var size = Small;
+            while (size > Smallest && StartupCanvas.Measure(all, font, size, wide) > y - free)
+            {
+                size -= 1f;
+            }
+
+            Up(all, size, softer, 0f);
             return;
         }
 
+        Up(EngineCredits.Address, Small, soft, 4f);
         Up(EngineCredits.With, Small, softer, 2f);
         Up(EngineCredits.Line, Small, softer, 6f);
         if (assets.EngineLogo is { } logo)
