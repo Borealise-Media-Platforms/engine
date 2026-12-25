@@ -240,6 +240,14 @@ jobs:
           "$brls" build Game --target web --output "$PWD/web"
           test -x Game/Builds/release/Game && test -f win/Game.exe && test -f web/index.html
 
+      # Before a release only: .NET's android workload is a download of its own. The runner has the Android SDK and a JDK.
+      - name: Try it on Android
+        if: github.event_name == 'push'
+        run: |
+          cd "$RUNNER_TEMP/try" && brls=$(ls -d "$PWD"/Borealise.Engine-*)/CLI/brls
+          "$brls" tools android --accept-licenses
+          "$brls" build Game --target android --output "$PWD/apk" && test -f apk/Game.apk
+
       - name: Remember what passed
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash

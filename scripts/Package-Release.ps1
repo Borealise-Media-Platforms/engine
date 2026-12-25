@@ -8,6 +8,7 @@
 #   Engine/version.json  the version this engine was built as; marks the folder as an installed engine
 #   Engine/Packages/     the engine's libraries and Borealise.Engine.Sdk as NuGet packages (game hosts and game scripts)
 #   Engine/GameHost/     the game host's startup project, built per game from those packages (name, keys, modules)
+#   Engine/GameHost.Android/  the Android host's startup project, the same way (builds need: brls tools android)
 #   Engine/WebHost/      the browser host's startup project, the same way, with the bundled page and script in site/
 #   Engine/CrashHandler/ BRLSCrashHandler, published: jit/ (framework-dependent) and aot/ (native)
 #   Engine/BrowserHost/  BRLSBrowserHost with CEF, published with a private runtime (used by AOT games)
@@ -65,7 +66,7 @@ New-Item -ItemType Directory -Force -Path $packages | Out-Null
 Copy-Item (Join-Path $session "version.json") (Join-Path $engine "version.json")
 
 # The engine's libraries as packages: their package dependencies bring the native libraries (GLFW, OpenAL, VMA, ...).
-# The executables (game hosts, crash handler, browser host) are not libraries: they ship below, or for Android not yet.
+# The executables (game hosts, crash handler, browser host) are not libraries: they ship below.
 $executables = @("Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host", "Borealise.Engine.WebHost")
 $libraries = Get-ChildItem -Path (Join-Path $root "src/Engine") -Directory | Where-Object { $executables -notcontains $_.Name }
 foreach ($library in $libraries) {
@@ -86,6 +87,11 @@ Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.WebHost") -Fil
 $page = @(Get-ChildItem -Path (Join-Path $root "web/dist") -File | Where-Object { $_.Name -eq "index.html" -or $_.Name -like "brls.*.js" })
 if ($page.Count -ne 2) { throw "web/dist should hold index.html and one brls.<hash>.js, found $($page.Count) file(s): run the pipeline build first." }
 $page | Copy-Item -Destination (Join-Path $webHost "site")
+# The Android host the same way, with its own native libraries.
+$androidHost = Join-Path $engine "GameHost.Android"
+New-Item -ItemType Directory -Force -Path $androidHost | Out-Null
+Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost.Android") -File | Where-Object { $_.Extension -in ".cs", ".csproj", ".xml" } | Copy-Item -Destination $androidHost
+Copy-Item -Recurse (Join-Path $root "src/Engine/Borealise.Engine.GameHost.Android/Native") (Join-Path $androidHost "Native")
 Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Value @"
 <Project>
   <!-- An installed Borealise.Engine $($info.version): the game host builds from the engine's packages in Packages/. -->

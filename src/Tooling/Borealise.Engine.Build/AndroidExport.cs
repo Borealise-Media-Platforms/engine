@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Modules;
@@ -59,10 +59,15 @@ public static class AndroidExport
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
-        var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.GameHost.Android", "Borealise.Engine.GameHost.Android.csproj");
+        var hostProject = EngineLocation.AndroidHostProject(engineRoot);
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("BRLB401", $"Android host project not found (Android builds need the engine's sources): {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Android host project not found : {hostProject}")];
+        }
+
+        if (await AndroidTools.MissingAsync(engineRoot, cancellationToken).ConfigureAwait(false) is { Count: > 0 } missing)
+        {
+            return [BuildDiagnostic.Error("BRLB418", $"Android builds need {string.Join(" and ", missing)}. Get them with: brls tools android ({AndroidTools.Size})")];
         }
 
         List<BuildDiagnostic> signingProblems = [];
@@ -159,21 +164,5 @@ public static class AndroidExport
     public static int VersionCode(Version? version) =>
         version is null ? 1 : Math.Max(1, (Math.Clamp(version.Major, 0, 200) * 10_000_000) + (Math.Clamp(version.Minor, 0, 99) * 100_000) + Math.Clamp(version.Build, 0, 99_999));
 
-    /// <summary>
-    /// The Android SDK and JDK: ANDROID_HOME and JAVA_HOME when set, otherwise where the workload's
-    /// <c>InstallAndroidDependencies</c> puts them (%LOCALAPPDATA%\Android\Sdk and \jdk), when they are there.
-    /// </summary>
-    private static IEnumerable<string> ToolchainProperties()
-    {
-        var android = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android");
-        if (Environment.GetEnvironmentVariable("ANDROID_HOME") is not { Length: > 0 } && Directory.Exists(Path.Combine(android, "Sdk")))
-        {
-            yield return $"-p:AndroidSdkDirectory={Path.Combine(android, "Sdk")}";
-        }
-
-        if (Environment.GetEnvironmentVariable("JAVA_HOME") is not { Length: > 0 } && Directory.Exists(Path.Combine(android, "jdk")))
-        {
-            yield return $"-p:JavaSdkDirectory={Path.Combine(android, "jdk")}";
-        }
-    }
+    private static IEnumerable<string> ToolchainProperties() => [$"-p:AndroidSdkDirectory={AndroidTools.Sdk}", $"-p:JavaSdkDirectory={AndroidTools.Jdk}"];
 }
