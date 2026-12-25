@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Assets;
@@ -135,10 +135,10 @@ public sealed class SceneLoadingTests : IDisposable
 
             int Lit(int from, int to, int above) => Enumerable.Range(from, to - from).Sum(y => Enumerable.Range(200, 240).Count(x => pixels[((y * 640) + x) * 4] > above));
 
-            // From the bottom: who made the engine (two 12 px lines), the 140 x 27 wordmark, "Made with".
-            Assert.InRange(Lit(312, 344, 25), 200, 4000);
-            Assert.InRange(Lit(274, 304, 60), 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
-            Assert.InRange(Lit(248, 270, 25), 20, 800);
+            // From the bottom: who made the engine and where it is (three 12 px lines), the 140 x 27 wordmark, "Made with".
+            Assert.InRange(Lit(292, 344, 25), 300, 6000);
+            Assert.InRange(Lit(254, 284, 60), 400, 4000); // strokes of the tinted wordmark, not an empty or filled box
+            Assert.InRange(Lit(228, 250, 25), 20, 800);
             Assert.Equal(0, pixels[((340 * 640) + 100) * 4]); // background elsewhere
         }
         finally
