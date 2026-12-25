@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -214,6 +214,16 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     }
 
     /// <summary>Draws the painted cells that overlap the view; each cell is culled by a bounding circle like sprites.</summary>
+    /// <summary>
+    /// A tile without the outermost sliver of its texels. Where the edge of a tile falls between two pixels, rounding may ask for
+    /// the texel just outside, which is another tile of the sheet: thin lines across the map. Too little to see otherwise.
+    /// </summary>
+    private static Rect WithinTile(Rect tile)
+    {
+        const float Sliver = 0.02f;
+        return new Rect(tile.X + Sliver, tile.Y + Sliver, tile.Width - (2f * Sliver), tile.Height - (2f * Sliver));
+    }
+
     private void DrawTilemap(SpriteBatch batch, Tilemap tilemap, Rect visible, ref int drawn, ref int culled)
     {
         var texture = services.Resources.GetTexture(tilemap.Texture);
@@ -233,7 +243,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, tilemap.SourceRect(cell.Tile), flip, -tilemap.SortingOrder, material);
+            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, WithinTile(tilemap.SourceRect(cell.Tile)), flip, -tilemap.SortingOrder, material);
             drawn++;
         }
     }

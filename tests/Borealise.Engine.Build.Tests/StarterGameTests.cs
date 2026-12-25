@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using System.Reflection;
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.Build.Tests;
@@ -285,5 +286,189 @@ public sealed class StarterGameTests
         var spikes = game.Scene.Find("Spikes")?.GetComponent<Tilemap>() is { } s && Enumerable.Range(1, 3).Any(d => s.GetTile((int)MathF.Floor(at.X + (d * 0.4f)), row) >= 0);
         var slime = game.All("Slime").Any(e => e.Transform.Position.X - at.X is > 0f and < 2.2f && MathF.Abs(e.Transform.Position.Y - at.Y) < 1f);
         return wall || spikes || slime ? [Key.Right, Key.Space] : [Key.Right];
+    }
+
+    /// <summary>Plays the role-playing game as somebody who takes the first answer everywhere and walks the shortest way.</summary>
+    [Fact]
+    public async Task Rpg_IsPlayedToItsEnd_ThenLost_AndTakenUpAgain()
+    {
+        Save.SetFolder(null); // forget what another test kept
+        using var game = await StarterGame.CreateAsync("rpg-2d");
+        game.Frames(5);
+        Assert.Equal("Title", game.State);
+        Tap(game, Key.Enter);
+        game.Frames(3);
+        Assert.Equal(("Playing", "Village"), (game.State, game.Scene.Name));
+
+        Talk(game, "Gate"); // locked, and nothing happens
+        Assert.Equal(0, StoryOf(game, "gate_open"));
+        Talk(game, "Elder Wren");
+        Talk(game, "Bram");
+        Talk(game, "Ida");
+        Assert.Equal((1, 1, 1), (StoryOf(game, "met_elder"), StoryOf(game, "met_bram"), StoryOf(game, "sword")));
+
+        Leave(game, "To the Forest", "Forest");
+        Hearts(game).SetValue(null, 60); // this player runs into things
+        Talk(game, "Mushroom");
+        Talk(game, "Chest");
+        Talk(game, "Mushroom 2");
+        Talk(game, "Mushroom 3");
+        Assert.Equal((3, 1), (StoryOf(game, "mushroom"), StoryOf(game, "more_hearts")));
+        Assert.True(game.Scene.Find("Open Chest")!.GetComponent<SpriteRenderer>()!.Enabled);
+        Assert.False(game.Scene.Find("Mushroom")!.GetComponent<SpriteRenderer>()!.Enabled);
+
+        Leave(game, "To the Village", "Village");
+        Talk(game, "Bram");
+        Assert.Equal((0, 1), (StoryOf(game, "mushroom"), StoryOf(game, "key")));
+        Talk(game, "Gate");
+        Leave(game, "To the Cave", "Cave");
+        Talk(game, "Ember"); // the bot fights whatever is in the way
+        if (StoryOf(game, "ember") == 0)
+        {
+            Assert.Equal(0, StoryOf(game, "guard_gone"));
+            for (var i = 0; i < 40 && StoryOf(game, "guard_gone") == 0; i++)
+            {
+                Fight(game, 120);
+            }
+
+            Talk(game, "Ember");
+        }
+
+        Assert.Equal((1, 1), (StoryOf(game, "guard_gone"), StoryOf(game, "ember")));
+        Leave(game, "To the Village", "Village");
+        Talk(game, "Lantern");
+        game.Frames(60 * 6);
+        Assert.Equal("Won", game.State);
+        Assert.True(game.Scene.FindObjectsOfType<GlobalLight2D>().Single().Intensity > 0.95f); // it is light again
+
+        Tap(game, Key.Enter);
+        game.Frames(3);
+        Assert.Equal(("Playing", 0), (game.State, StoryOf(game, "ember")));
+
+        // The new game: lost in the forest, and taken up again there.
+        Talk(game, "Ida");
+        Hearts(game).SetValue(null, 1);
+        Leave(game, "To the Forest", "Forest");
+        var hero = game.One("Hero");
+        game.Scene.RunGameCode(() => hero.GetType().GetMethod("Hurt")!.Invoke(hero, [Vector2.Zero]), "test", "Hurt", "Hero");
+        Assert.Equal("Lost", game.State);
+        game.Frames(2);
+        Tap(game, Key.Enter);
+        game.Frames(3);
+        Assert.Equal(("Playing", "Forest", 1), (game.State, game.Scene.Name, StoryOf(game, "sword")));
+        Assert.Equal(3, Hearts(game).GetValue(null));
+    }
+
+    private static Type StoryType(StarterGame game) => game.One("Game").GetType().Assembly.GetTypes().Single(t => t.Name == "Story");
+
+    private static int StoryOf(StarterGame game, string name) => (int)StoryType(game).GetMethod("Get")!.Invoke(null, [name])!;
+
+    private static PropertyInfo Hearts(StarterGame game) => StoryType(game).GetProperty("Hearts")!;
+
+    private static void Tap(StarterGame game, Key key)
+    {
+        game.Frames(1, key);
+        game.Frames(1);
+    }
+
+    private static void Talk(StarterGame game, string who)
+    {
+        var talker = game.Scene.Find(who)!;
+        var reach = StarterGame.Get<float>(talker.Components.Single(c => c.GetType().Name == "Talker"), "Reach");
+        Walk(game, () => (Vector2)talker.Transform.Position, reach - 0.15f, () => false, who);
+        for (var i = 0; i < 30 && game.State == "Playing"; i++)
+        {
+            Tap(game, Key.Space);
+        }
+
+        Assert.True(game.State == "Talking", $"{who} says nothing");
+        for (var i = 0; i < 200 && game.State == "Talking"; i++)
+        {
+            Tap(game, Key.Space);
+        }
+
+        Assert.True(game.State == "Playing", $"{who} never stops talking");
+    }
+
+    private static void Leave(StarterGame game, string exit, string scene)
+    {
+        var way = (Vector2)game.Scene.Find(exit)!.Transform.Position;
+        Walk(game, () => way, 0f, () => game.Scene.Name == scene, exit);
+        game.Frames(3);
+        Assert.Equal("Playing", game.State);
+    }
+
+    /// <summary>Goes at the nearest shadow and hits it, for some frames.</summary>
+    private static void Fight(StarterGame game, int frames)
+    {
+        for (var i = 0; i < frames && game.State == "Playing" && game.All("Shadow").Any(); i++)
+        {
+            var here = (Vector2)game.One("Hero").Transform.Position;
+            var way = (Vector2)game.All("Shadow").MinBy(s => Vector2.Distance((Vector2)s.Transform.Position, here))!.Transform.Position - here;
+            game.Frames(1, i % 6 == 0 ? [Key.Space, .. Toward(way, 0.2f)] : Toward(way, 0.2f));
+        }
+
+        while (game.State == "Talking")
+        {
+            Tap(game, Key.Space);
+        }
+    }
+
+    private static Key[] Toward(Vector2 way, float least) =>
+        [.. new[] { (way.X > least, Key.D), (way.X < -least, Key.A), (way.Y > least, Key.W), (way.Y < -least, Key.S) }.Where(k => k.Item1).Select(k => k.Item2)];
+
+    private static void Walk(StarterGame game, Func<Vector2> to, float near, Func<bool> there, string name)
+    {
+        for (var frame = 0; frame < 60 * 90; frame++)
+        {
+            if (there() || (near > 0f && Vector2.Distance((Vector2)game.One("Hero").Transform.Position, to()) < near))
+            {
+                return;
+            }
+
+            Assert.Equal("Playing", game.State);
+            var here = (Vector2)game.One("Hero").Transform.Position;
+            if (StoryOf(game, "sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
+            {
+                Fight(game, 30);
+                continue;
+            }
+
+            game.Frames(1, Toward(NextStep(game, here, to()) - here, 0.12f));
+        }
+
+        Assert.Fail($"no way to {name} in {game.Scene.Name}, stuck at {game.One("Hero").Transform.Position}");
+    }
+
+    /// <summary>The middle of the next cell on the shortest way there; the place itself when it is near.</summary>
+    private static Vector2 NextStep(StarterGame game, Vector2 from, Vector2 to)
+    {
+        var solid = game.Scene.Find("Solid")!.GetComponent<Tilemap>()!;
+        var (start, goal) = (solid.WorldToCell(from), solid.WorldToCell(to));
+        if (Vector2.Distance(from, to) < 1f)
+        {
+            return to;
+        }
+
+        var closed = game.Scene.FindObjectsOfType<BoxCollider2D>().Where(b => b.IsActiveAndEnabled && !b.IsTrigger)
+            .SelectMany(b => new[] { -0.45f, 0.45f }.Select(side => solid.WorldToCell((Vector2)b.Transform.Position + b.Offset + new Vector2(b.Size.X > 1f ? side : 0f, 0f)))).ToHashSet();
+        var after = new Dictionary<(int, int), (int X, int Y)> { [goal] = goal };
+        var next = new Queue<(int X, int Y)>([goal]);
+        while (next.TryDequeue(out var cell) && cell != start)
+        {
+            foreach (var beside in new[] { (cell.X + 1, cell.Y), (cell.X - 1, cell.Y), (cell.X, cell.Y + 1), (cell.X, cell.Y - 1) })
+            {
+                if (beside == start || (solid.GetTile(beside.Item1, beside.Item2) < 0 && !closed.Contains(beside) && beside.Item1 is >= 0 and < 40 && beside.Item2 is >= 0 and < 30 && !after.ContainsKey(beside)))
+                {
+                    after.TryAdd(beside, cell);
+                    if (after[beside] == cell)
+                    {
+                        next.Enqueue(beside);
+                    }
+                }
+            }
+        }
+
+        return after.TryGetValue(start, out var step) ? new Vector2(step.X + 0.5f, step.Y + 0.65f) : to;
     }
 }

@@ -1,0 +1,5 @@
+// One file for all mushrooms: {tag} is the Tag of the one you stand at.
+set {tag}
+give mushroom
+Mushroom: Red, with white dots. You take it.
+[mushroom >= 3] Mushroom: That makes three. Bram will be happy.

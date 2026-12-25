@@ -1,0 +1,29 @@
+// Elder Wren gives the quest. How a conversation is written: Scripts/Dialog.cs
+[ember] -> back
+[met_elder] -> again
+
+Elder Wren: There you are. Did you see it? Last night the lantern went out.
+Elder Wren: As long as I live it never did. Its ember is gone, and without it the shadows come out of the forest.
+* I will find it. -> yes
+* Why me? -> why
+
+== why
+Elder Wren: Because Bram is afraid of the dark, Ida has a bad knee, and Pim is six.
+Elder Wren: And because you got up and asked.
+-> yes
+
+== yes
+set met_elder
+Elder Wren: Somebody carried the ember into the old cave, north of here. The gate is locked.
+Elder Wren: Bram has the key. Be kind to him, he had no supper.
+Elder Wren: And see Ida before you go into the forest. She keeps an old sword.
+
+== again
+[not key and not gate_open] Elder Wren: Bram the baker has the key to the cave. His house is over there, to the west.
+[key] Elder Wren: You have the key? Then go north, to the gate. And be careful.
+[gate_open] Elder Wren: The gate is open. The ember must be deep inside.
+[not sword] Elder Wren: Do go and see Ida first. South-east, by the woodpile.
+
+== back
+Elder Wren: Is that... it is still warm!
+Elder Wren: Go on, put it into the lantern. You should do it, not I.

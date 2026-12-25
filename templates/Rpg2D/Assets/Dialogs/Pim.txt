@@ -1,0 +1,12 @@
+[ember] Pim: You are glowing!
+[ember] -> end
+Pim: I am not afraid of the dark.
+* Neither am I. -> brave
+* I am, a little. -> honest
+
+== brave
+Pim: Then why is your hand shaking?
+
+== honest
+Pim: ...Me too.
+Pim: I hid something in the forest once. Behind the trees, right at the end. You can have it.

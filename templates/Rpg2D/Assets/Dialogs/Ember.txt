@@ -1,0 +1,4 @@
+[not guard_gone] Ember: It is so near. But something big stands before it, and it has seen you.
+[not guard_gone] -> end
+Ember: It lies on the stone and hums. It is warm in your hands.
+give ember

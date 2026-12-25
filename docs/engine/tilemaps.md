@@ -21,7 +21,7 @@ A sparse grid of tiles from one sprite sheet. Only painted cells are stored and 
 - `WorldToCell` and `CellToWorld` convert between world positions and cells. `SourceRect(tile)` gives a tile's rectangle in the sheet.
 - `Changed` is raised on every edit.
 
-**Rendering.** `SceneRenderer` draws the painted cells through the sprite batch with per-cell view culling, so the counters report tiles together with sprites.
+**Rendering.** `SceneRenderer` draws the painted cells through the sprite batch with per-cell view culling, so the counters report tiles together with sprites. Tiles are drawn without the outermost 0.02 texel, so sheets without gaps do not bleed into each other as thin lines.
 
 ## `TilemapCollider2D` (Physics2D)
 

@@ -1,0 +1,16 @@
+[sword] -> has
+
+Ida: You want to go out there with bare hands?
+Ida: My knee does not carry me anymore, but this still cuts.
+give sword
+Ida: Press the same button you talk with, when nobody is near. Hit them, step back, hit them again.
+* Thank you, Ida. -> end
+* What are the shadows? -> shadows
+
+== shadows
+Ida: What stays when a light goes out. My grandmother said so.
+Ida: They do not like to be hit. That is all I know, and it was always enough.
+
+== has
+[not ember] Ida: Hit, step back, hit again. And eat something.
+[ember] Ida: You did it. I knew it when I saw how you held that sword.
