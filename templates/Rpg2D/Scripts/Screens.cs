@@ -61,7 +61,7 @@ public sealed class Screens : Component
         }
 
         _next = V.Button("Go on", ButtonVariant.Quiet, onClick: GoOn).Focusable(false);
-        _box = V.Column(V.Spacer(), V.Card(_speaker, _says, answers, V.Row(V.Spacer(), _next).FillWidth()).Gap(10).FillWidth().MaxWidth(820)).AlignItems(Align.Center).Padding(20).Fill();
+        _box = V.Column(V.Spacer(), V.Card(_speaker, _says, answers, V.Row(V.Spacer(), _next).FillWidth()).Gap(10).FillWidth().MaxWidth(820).OnClick(Tapped)).AlignItems(Align.Center).Padding(20).Fill();
 
         _heading = V.Display("").FontSize(58);
         _text = V.Text("").FontSize(20);
@@ -126,6 +126,15 @@ public sealed class Screens : Component
 
         _next.Visible = talk.Answers.Count == 0 || !all;
         if (Controls.Act && !justBegun)
+        {
+            GoOn();
+        }
+    }
+
+    /// <summary>A tap anywhere on the box goes on, but does not choose an answer.</summary>
+    private void Tapped()
+    {
+        if (_next.Visible)
         {
             GoOn();
         }
