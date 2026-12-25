@@ -187,6 +187,9 @@ internal sealed partial class EditorApp
     /// <summary>Builds (and runs) after asking to save the scene, as the menu does.</summary>
     internal void ShellStartBuild(bool run) => StartBuild(run);
 
+    /// <summary>Makes the ZIP for a game site after asking about unsaved files, as the menu does.</summary>
+    internal void ShellPublishForTheBrowser() => PublishForTheBrowser();
+
     /// <summary>A package import for the shell's Import Package window, which disposes it when closed.</summary>
     internal PackageImportSession ShellPackageSession() => new(_context, _scripts);
 

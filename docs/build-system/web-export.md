@@ -8,6 +8,9 @@ scripts\brls.cmd build samples/Platformer --target web --output Builds/web
 cd Builds/web && python -m http.server 8080    # then open http://localhost:8080
 ```
 
+In the editor it is **Build > Publish for the Browser**: it gets the tools, builds and packs one ZIP for itch.io or any web
+space ([editor](../editor/editor.md)). The `.br` and `.gz` copies stay out of that ZIP: they are for a web server of your own.
+
 The site must be served over https, or from `localhost`. Browsers allow Web Crypto, which checks the build's
 signature, only there.
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Shell.Dialogs;
 
 /// <summary>
 /// Build > Build Settings, as the ImGui window had it: the profile, the scripting backend and obfuscation for this
-/// session, what the profile builds and where, Build, Build and Run, Validate and Open Folder, and the build's state
+/// session, what the profile builds and where, Build, Build and Run, Validate Open Folder and Publish for the Browser, and the build's state
 /// (refreshed while the window is open; the progress is in the Console).
 /// </summary>
 internal sealed class BuildDialog : ShellDialog
@@ -38,7 +38,9 @@ internal sealed class BuildDialog : ShellDialog
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         row.Children.AddRange([_buttons, folder]);
         Fill();
-        Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, _state);
+        var browser = Button("Publish for the Browser...", editor.ShellPublishForTheBrowser);
+        ToolTip.SetTip(browser, "One ZIP for itch.io or any web space, whatever the profile above says. 2D games only.");
+        Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, _state);
         _timer.Tick += (_, _) => ShowState();
         Opened += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();
