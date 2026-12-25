@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.GameAssemblies;
 using Borealise.Engine.Runtime;
@@ -83,6 +84,7 @@ public static partial class DevelopmentRun
     public static int Run(string[] args, ILoggerFactory loggerFactory, GraphicsDeviceFactory createDevice, Audio.AudioDeviceFactory? createAudio = null, DevelopmentTools? tools = null)
     {
         ArgumentNullException.ThrowIfNull(loggerFactory);
+        LoadNativeLibraries();
         var logger = loggerFactory.CreateLogger("Player");
         return GameApplication.Run(args, createDevice, loggerFactory, EngineModuleSet.All(createAudio, logger), (project, registry) =>
         {
@@ -95,6 +97,25 @@ public static partial class DevelopmentRun
 
             return result.Succeeded;
         }, tools: tools, importers: EngineImporters.All());
+    }
+
+    /// <summary>
+    /// Loads the window, sound and shader libraries from where .NET keeps them (<c>runtimes/linux-x64/native</c>). Their bindings
+    /// look only beside the program and in the system, and so found none in an installed engine on Linux; a library that is
+    /// loaded already is found by its name. Exported games and the editor do the same with their own folders.
+    /// </summary>
+    private static void LoadNativeLibraries()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var folders = (AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") as string ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var file in folders.Where(Directory.Exists).SelectMany(Directory.EnumerateFiles).Where(f => Path.GetFileName(f) is "libglfw.so.3" or "libopenal.so" or "libshaderc_shared.so"))
+        {
+            NativeLibrary.TryLoad(file, out _); // one that does not load is reported by what needs it
+        }
     }
 
     [LoggerMessage(EventId = 6000, Level = LogLevel.Information, Message = "Compiling scripts {Project}...")]

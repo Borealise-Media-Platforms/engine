@@ -50,6 +50,8 @@ function Invoke-Dotnet {
 # Editor and CLI: the tested build, not rebuilt.
 & (Join-Path $PSScriptRoot "Publish-Editor.ps1") -Configuration $configuration -Output (Join-Path $stage "Editor") -NoBuild -Runtime $runtime
 Invoke-Dotnet publish (Join-Path $root "src/Tooling/Borealise.Engine.CLI/Borealise.Engine.CLI.csproj") -c $configuration --no-build -o (Join-Path $stage "CLI")
+# The packages bring native libraries for every system; brls runs on this one.
+Get-ChildItem (Join-Path $stage "CLI/runtimes") -Directory | Where-Object { $_.Name -notin $runtime, "linux", "unix", "win", "any" } | Remove-Item -Recurse -Force
 
 if (-not $linux) {
     $cliNative = Join-Path $stage "CLI/runtimes/win-x64/native"
