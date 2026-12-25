@@ -1068,7 +1068,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         try
         {
             var result = _context.Session.OpenScene(path);
-            foreach (var diagnostic in result.Diagnostics)
+            // While the scripts do not compile, every one of the project's components is "unknown": that is one problem, not twenty.
+            var broken = _scripts.State == ScriptState.Failed;
+            var missing = broken ? result.Scene.GameObjects.Sum(o => o.Components.OfType<MissingComponent>().Count()) : 0;
+            if (missing > 0)
+            {
+                EditorLog.Warning(_logger, $"{path}: {missing} component(s) of your scripts are missing because the scripts do not compile (see the error above). Nothing is lost: they are kept in the scene and come back when the error is fixed.");
+            }
+
+            foreach (var diagnostic in result.Diagnostics.Where(d => missing == 0 || !d.Message.EndsWith("kept as MissingComponent.", StringComparison.Ordinal)))
             {
                 LogDiagnostic(_logger, diagnostic.Severity switch { DiagnosticSeverity.Error => LogLevel.Error, DiagnosticSeverity.Warning => LogLevel.Warning, _ => LogLevel.Information }, path, diagnostic.Path, diagnostic.Message);
             }
