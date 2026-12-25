@@ -357,7 +357,7 @@ Selecting a `.brlsmat` in the Project panel shows it in the Inspector ([format](
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
 - **Publish for the Browser (`WebPublisher`, `WebPublishDialog`).** Build menu and Build Settings: makes `Builds/<name>-web.zip` of a 2D project, a ZIP that
   itch.io takes as it is (`WebZip`: `index.html` at the top, its limits checked), without a terminal.
-  - Open scripts and the scene are asked about first. A 3D project is told that browsers cannot run it before anything is built.
+  - Open scripts and the scene are asked about first.
   - .NET's WebAssembly tools are installed after asking (`WebTools`). When .NET belongs to the system the window gives the command
     to run instead, and on Linux it names a missing libatomic or Python before the download.
   - "Try It" serves `Builds/web` on this computer only (`LocalSite`), for as long as the editor runs.
