@@ -345,16 +345,22 @@ public sealed class StarterGameTests
         using var game = await StarterGame.CreateAsync("rpg-2d");
         game.Frames(5);
         Assert.Equal("Title", game.State);
+        Assert.Equal(["en", "pl"], Language.All);
+        Language.Current = "en";
         Tap(game, Key.Enter);
-        game.Frames(3);
-        Assert.Equal(("Playing", "Village"), (game.State, game.Scene.Name));
+        game.Frames(60);
+        Assert.Equal(("Watching", "Village"), (game.State, game.Scene.Name)); // the opening plays, and the hero stands still
+        Assert.StartsWith("Every night", Cutscene.CaptionIn(game.Scene), StringComparison.Ordinal);
+        Tap(game, Key.Escape);
+        game.Frames(2);
+        Assert.Equal("Playing", game.State);
 
         Talk(game, "Gate"); // locked, and nothing happens
-        Assert.Equal(0, StoryOf(game, "gate_open"));
+        Assert.Equal(0, StoryOf("gate_open"));
         Talk(game, "Elder Wren");
         Talk(game, "Bram");
         Talk(game, "Ida");
-        Assert.Equal((1, 1, 1), (StoryOf(game, "met_elder"), StoryOf(game, "met_bram"), StoryOf(game, "sword")));
+        Assert.Equal((1, 1, 1), (StoryOf("met_elder"), StoryOf("met_bram"), StoryOf("sword")));
 
         Leave(game, "To the Forest", "Forest");
         Hearts(game).SetValue(null, 60); // this player runs into things
@@ -362,35 +368,35 @@ public sealed class StarterGameTests
         Talk(game, "Chest");
         Talk(game, "Mushroom 2");
         Talk(game, "Mushroom 3");
-        Assert.Equal((3, 1), (StoryOf(game, "mushroom"), StoryOf(game, "more_hearts")));
+        Assert.Equal((3, 1), (StoryOf("mushroom"), StoryOf("more_hearts")));
         Assert.True(game.Scene.Find("Open Chest")!.GetComponent<SpriteRenderer>()!.Enabled);
         Assert.False(game.Scene.Find("Mushroom")!.GetComponent<SpriteRenderer>()!.Enabled);
 
         Leave(game, "To the Village", "Village");
         Talk(game, "Bram");
-        Assert.Equal((0, 1), (StoryOf(game, "mushroom"), StoryOf(game, "key")));
+        Assert.Equal((0, 1), (StoryOf("mushroom"), StoryOf("key")));
         Talk(game, "Gate");
         Leave(game, "To the Cave", "Cave");
         Talk(game, "Ember"); // the bot fights whatever is in the way
-        if (StoryOf(game, "ember") == 0)
+        if (StoryOf("ember") == 0)
         {
-            Assert.Equal(0, StoryOf(game, "guard_gone"));
+            Assert.Equal(0, StoryOf("guard_gone"));
             var (way, ember) = ((Vector2)game.Scene.Find("To the Village")!.Transform.Position, (Vector2)game.Scene.Find("Ember")!.Transform.Position);
-            for (var i = 0; i < 40 && StoryOf(game, "guard_gone") == 0; i++)
+            for (var i = 0; i < 40 && StoryOf("guard_gone") == 0; i++)
             {
                 Hearts(game).SetValue(null, 60); // it plays the story, not the fight
                 // Away from the ember first: beside it the key talks and does not hit. The guard comes along.
-                Walk(game, () => way, Vector2.Distance(way, ember) - 2.5f, () => StoryOf(game, "guard_gone") > 0, "the open");
+                Walk(game, () => way, Vector2.Distance(way, ember) - 2.5f, () => StoryOf("guard_gone") > 0, "the open");
                 Fight(game, 120, onTheWay: true);
             }
 
-            if (StoryOf(game, "ember") == 0) // not taken in the fight
+            if (StoryOf("ember") == 0) // not taken in the fight
             {
                 Talk(game, "Ember");
             }
         }
 
-        Assert.Equal((1, 1), (StoryOf(game, "guard_gone"), StoryOf(game, "ember")));
+        Assert.Equal((1, 1), (StoryOf("guard_gone"), StoryOf("ember")));
         Leave(game, "To the Village", "Village");
         Talk(game, "Lantern");
         game.Frames(60 * 6);
@@ -398,8 +404,8 @@ public sealed class StarterGameTests
         Assert.True(game.Scene.FindObjectsOfType<GlobalLight2D>().Single().Intensity > 0.95f); // it is light again
 
         Tap(game, Key.Enter);
-        game.Frames(3);
-        Assert.Equal(("Playing", 0), (game.State, StoryOf(game, "ember")));
+        game.Frames(60 * 11); // this time the opening is watched to its end
+        Assert.Equal(("Playing", 0), (game.State, StoryOf("ember")));
 
         // The new game: lost in the forest, and taken up again there.
         Talk(game, "Ida");
@@ -411,15 +417,13 @@ public sealed class StarterGameTests
         game.Frames(2);
         Tap(game, Key.Enter);
         game.Frames(3);
-        Assert.Equal(("Playing", "Forest", 1), (game.State, game.Scene.Name, StoryOf(game, "sword")));
+        Assert.Equal(("Playing", "Forest", 1), (game.State, game.Scene.Name, StoryOf("sword")));
         Assert.Equal(3, Hearts(game).GetValue(null));
     }
 
-    private static Type StoryType(StarterGame game) => game.One("Game").GetType().Assembly.GetTypes().Single(t => t.Name == "Story");
+    private static int StoryOf(string name) => Story.Get(name);
 
-    private static int StoryOf(StarterGame game, string name) => (int)StoryType(game).GetMethod("Get")!.Invoke(null, [name])!;
-
-    private static PropertyInfo Hearts(StarterGame game) => StoryType(game).GetProperty("Hearts")!;
+    private static PropertyInfo Hearts(StarterGame game) => game.One("Game").GetType().Assembly.GetTypes().Single(t => t.Name == "Journey").GetProperty("Hearts")!;
 
     private static void Tap(StarterGame game, Key key)
     {
@@ -492,7 +496,7 @@ public sealed class StarterGameTests
 
             Assert.Equal("Playing", game.State);
             var here = (Vector2)game.One("Hero").Transform.Position;
-            if (frame - fought > 30 && StoryOf(game, "sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
+            if (frame - fought > 30 && StoryOf("sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
             {
                 Fight(game, 30, onTheWay: true);
                 fought = frame; // then on for a while: this one may be behind a wall

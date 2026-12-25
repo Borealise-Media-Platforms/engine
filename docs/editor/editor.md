@@ -269,6 +269,13 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
 - **Limitations:** no drag and drop in the tree or preview, and quitting the editor does not ask about an unsaved layout.
 
+## Conversations and Timeline
+
+Both are described where they are used, in [telling a story](../engine/story.md). The **Conversations** tab beside the Animator opens
+conversation files as a graph and lets you try them. The **Timeline** tab under the scene shows the steps of the selected object's
+`Cutscene` as bars. A look at a moment goes through `EditorSession.Preview`, which puts everything back before the scene is saved,
+captured for undo, copied or played.
+
 ## Animator
 
 The Animator window edits animator controllers (`.brlsanimator`, see [animator controllers](../engine/models.md#animator-controllers)) as a graph, docked next to the UI Editor.

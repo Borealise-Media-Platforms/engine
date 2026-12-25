@@ -123,7 +123,7 @@ public sealed class StoryTests : IDisposable
         const string Table = "\uFEFFen;pl;de\r\nlanguage name;Polski;Deutsch\r\nElder;Starszy;\r\n\"Good to see {tag}.\";\"Dobrze, że jesteś; {tag}.\";\r\n\"{0} \"\"coins\"\"\";\"{0} monet\";\r\n";
         Assert.Empty(Language.Load([("Texts.csv", Table), ("Dlc/Texts.csv", "en,fr\nElder,Ancien\n")]));
         Assert.Equal(["en", "pl", "de", "fr"], Language.All);
-        Assert.Equal(("pl", "Polski", "fr"), (Language.Current, Language.NameOf("pl"), Language.NameOf("fr")));
+        Assert.Equal(("pl", "Polski", "Français"), (Language.Current, Language.NameOf("pl"), Language.NameOf("fr")));
         Story.Set("met_elder");
         var talk = new Conversation(Elder, tag: "Fox");
         Assert.Equal(("Starszy", "Dobrze, że jesteś; Fox."), (talk.Speaker, talk.Text));

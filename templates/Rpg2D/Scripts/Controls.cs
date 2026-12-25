@@ -13,8 +13,4 @@ public static class Controls
     public static bool Act => Input.GetKeyDown(Key.Space) || Input.GetKeyDown(Key.E) || Input.GetKeyDown(Key.Enter) || Input.GetGamepadButtonDown(GamepadButton.A);
 
     public static bool Pause => Input.GetKeyDown(Key.Escape) || Input.GetKeyDown(Key.P) || Input.GetGamepadButtonDown(GamepadButton.Start);
-
-    public static bool Up => Input.GetKeyDown(Key.W) || Input.GetKeyDown(Key.Up) || Input.GetGamepadButtonDown(GamepadButton.DpadUp);
-
-    public static bool Down => Input.GetKeyDown(Key.S) || Input.GetKeyDown(Key.Down) || Input.GetGamepadButtonDown(GamepadButton.DpadDown);
 }

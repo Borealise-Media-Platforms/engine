@@ -51,8 +51,7 @@
        "mushroom",
        "key",
        "ember"
-      ],
-      "talkSpeed": 45.0
+      ]
      }
     },
     {
@@ -4214,7 +4213,7 @@
   {
    "id": "249c8b92-ddc7-5f60-98ff-6a71bc89d485",
    "name": "Swing",
-   "active": true,
+   "active": false,
    "parent": "e3ea3915-2d1f-568a-9caf-14c790dafb17",
    "transform": {
     "localPosition": {
@@ -4921,7 +4920,7 @@
      }
     },
     {
-     "type": "{{Identifier}}.ShownWhen",
+     "type": "Borealise.Engine.ShownWhen",
      "id": "5c2aa3c5-a506-59b2-abb0-1aae0c988966",
      "enabled": true,
      "data": {

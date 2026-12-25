@@ -305,7 +305,7 @@ public static class Cli
     {
         var project = GameProject.Load(command.Positional.Count > 0 ? command.Positional[0] : throw new ArgumentException("Which project? brls texts <project> [language...], the game's own language first: brls texts . en pl"));
         var done = TextTable.Update(project, [.. command.Positional.Skip(1)]);
-        output.WriteLine($"{done.File}: {done.Texts} texts, {done.New} new, {done.Unused} not used anymore.");
+        output.WriteLine($"{done.File}: {done.Texts} texts, {done.New} new, {done.Unused} only in the table (names of objects, or not used anymore).");
         foreach (var (language, missing) in done.Missing)
         {
             output.WriteLine(missing == 0 ? $"  {language}: complete" : $"  {language}: {missing} not translated yet");

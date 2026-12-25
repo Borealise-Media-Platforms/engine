@@ -25,6 +25,14 @@ public static class Language
     private static Dictionary<string, string>? _table;
     private static string _current = "";
 
+    // written here because a game in the browser has no list of cultures
+    private static readonly Dictionary<string, string> OwnNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = "English", ["pl"] = "Polski", ["de"] = "Deutsch", ["fr"] = "Français", ["es"] = "Español", ["it"] = "Italiano", ["pt"] = "Português", ["nl"] = "Nederlands",
+        ["cs"] = "Čeština", ["sk"] = "Slovenčina", ["uk"] = "Українська", ["ru"] = "Русский", ["sv"] = "Svenska", ["nb"] = "Norsk", ["da"] = "Dansk", ["fi"] = "Suomi",
+        ["hu"] = "Magyar", ["ro"] = "Română", ["tr"] = "Türkçe", ["ja"] = "日本語", ["ko"] = "한국어", ["zh"] = "中文",
+    };
+
     /// <summary>The languages of the game as they are named in the table's first row; the one it is written in first. Empty without a table.</summary>
     public static IReadOnlyList<string> All => Names;
 
@@ -53,8 +61,8 @@ public static class Language
     /// <summary>The same with {0}, {1} in it: <c>Text("{0} coins", 3)</c>. The table has the text with its braces.</summary>
     public static string Text(string text, params object?[] with) => string.Format(CultureInfo.InvariantCulture, Text(text), with);
 
-    /// <summary>A language as its speakers call it: the table's row <c>language name</c>, or its short name.</summary>
-    public static string NameOf(string language) => Tables.TryGetValue(language, out var table) && table.TryGetValue("language name", out var name) ? name : language;
+    /// <summary>A language as its speakers call it: the table's row <c>language name</c>, or the name it is known by.</summary>
+    public static string NameOf(string language) => Tables.TryGetValue(language, out var table) && table.TryGetValue("language name", out var name) ? name : OwnNames.GetValueOrDefault(Short(language), language);
 
     /// <summary>For hosts: the game's tables. Forgets the ones before, and takes up the language the player chose last time.</summary>
     /// <returns>What is wrong with them, for the log.</returns>
@@ -180,7 +188,6 @@ public static class Language
 
     private static string? Closest(string device)
     {
-        static string Short(string name) => name.Split('-', '_')[0];
         return Names.Find(n => n.Equals(device.Replace('_', '-'), StringComparison.OrdinalIgnoreCase)) ?? Names.Find(n => Short(n).Equals(Short(device), StringComparison.OrdinalIgnoreCase));
     }
 
@@ -190,4 +197,6 @@ public static class Language
         Version++;
         Application.RequestFrame();
     }
+
+    private static string Short(string name) => name.Split('-', '_')[0];
 }

@@ -1,12 +1,16 @@
 using Borealise.Engine;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
+using Borealise.Engine.UI;
 
 namespace {{Identifier}};
 
 public enum GameState
 {
     Title,
+
+    /// <summary>The scene plays by itself: the opening.</summary>
+    Watching,
     Playing,
     Talking,
     Paused,
@@ -41,8 +45,6 @@ public sealed class Game : Component
 
     public GameState State { get; private set; }
 
-    public Dialog? Talk { get; private set; }
-
     public bool IsPlaying => State == GameState.Playing;
 
     /// <summary>False in the frame the game went on: the press that ended a conversation must not begin the next one.</summary>
@@ -56,6 +58,10 @@ public sealed class Game : Component
         if (s_running)
         {
             Keep();
+            if (GameObject.Scene.FindActive<Cutscene>() is { } opening && Story.Get(opening.OnlyOnce) == 0)
+            {
+                Watch(opening);
+            }
         }
     }
 
@@ -67,12 +73,12 @@ public sealed class Game : Component
             if (_enjoy <= 0f)
             {
                 s_running = false;
-                Save.Slot("game").Clear();
+                Journey.Forget();
                 Play(WinSound);
                 Go(GameState.Won);
             }
         }
-        else if (State is GameState.Playing or GameState.Paused && Controls.Pause)
+        else if (State is GameState.Playing or GameState.Paused && Time.FrameCount > _since && Controls.Pause)
         {
             Go(State == GameState.Playing ? GameState.Paused : GameState.Playing);
         }
@@ -80,7 +86,7 @@ public sealed class Game : Component
 
     public void NewGame()
     {
-        Story.Begin();
+        Journey.Begin();
         s_running = true;
         SceneManager.LoadScene(FirstScene);
     }
@@ -89,27 +95,30 @@ public sealed class Game : Component
     public void Continue()
     {
         s_running = true;
-        SceneManager.LoadScene($"Scenes/{Story.TakeUp()}.brls");
+        SceneManager.LoadScene($"Scenes/{Journey.TakeUp()}.brls");
     }
 
     public void Resume() => Go(GameState.Playing);
 
-    public void Begin(Dialog talk)
+    /// <summary>Holds a conversation in the engine's Conversation Box; nothing else happens until it is over.</summary>
+    public async void Talk(Conversation talk)
     {
-        Talk = talk;
-        if (talk.Over)
+        if (!talk.Over) // it may only do something and say nothing
         {
-            EndTalk(); // it only did something and said nothing
-            return;
+            Play(TalkSound);
+            Go(GameState.Talking);
+            await ConversationBox.Show(talk);
         }
 
-        Play(TalkSound);
-        Go(GameState.Talking);
+        Go(GameState.Playing);
+        Keep();
     }
 
-    public void EndTalk()
+    /// <summary>Shows a cutscene (the Timeline window has it), then the game goes on.</summary>
+    public async void Watch(Cutscene scene)
     {
-        Talk = null;
+        Go(GameState.Watching);
+        await scene.Play();
         Go(GameState.Playing);
         Keep();
     }
@@ -129,13 +138,13 @@ public sealed class Game : Component
     {
         if (GameObject.Scene.FindActive<Hero>() is { } hero)
         {
-            Story.Keep(GameObject.Scene.Name, (Vector2)hero.Transform.Position);
+            Journey.Keep(GameObject.Scene.Name, (Vector2)hero.Transform.Position);
         }
     }
 
     private void Go(GameState state)
     {
         (State, _since) = (state, Time.FrameCount);
-        Time.TimeScale = state == GameState.Playing ? 1f : 0f; // 0 stops everything that moves by Time.DeltaTime, physics too
+        Time.TimeScale = state is GameState.Playing or GameState.Watching ? 1f : 0f; // 0 stops everything that moves by Time.DeltaTime, physics too
     }
 }

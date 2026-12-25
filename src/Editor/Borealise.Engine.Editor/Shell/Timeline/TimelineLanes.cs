@@ -42,6 +42,13 @@ internal sealed class TimelineLanes : Control
 
     public static double HeightOf(int steps) => Ruler + (Math.Max(1, steps) * Lane) + 4;
 
+    /// <summary>All of the cutscene at once, if there is room.</summary>
+    public void Fit()
+    {
+        _left = 0;
+        _scale = Cutscene is { Length: > 0 } cutscene && Bounds.Width > Names + 60 ? Math.Clamp((Bounds.Width - Names - 40) / Math.Max(3, cutscene.Length), 8, 200) : 90;
+    }
+
     public void Select(CutsceneStep? step)
     {
         if (Selected != step)
@@ -156,11 +163,11 @@ internal sealed class TimelineLanes : Control
             var index = (int)((at.Y - Ruler) / Lane);
             var step = at.Y >= Ruler && index < cutscene.Steps.Count ? cutscene.Steps[index] : null;
             Select(step);
-            if (step is not null && buttons.IsLeftButtonPressed && at.X >= Names && Bar(index, step).Inflate(new Thickness(Handle, 0)).Contains(at))
+            if (step is not null && buttons.IsLeftButtonPressed && at.X >= Names && Bar(index, step) is var bar && at.X >= bar.X - 4 && at.X <= bar.Right + 4)
             {
-                var bar = Bar(index, step);
                 _drag = (step, step.Lasts && at.X > bar.Right - Handle);
                 _grabbed = at.X - bar.X;
+                Properties.PropertyRow.Scrubbing = true; // the whole drag is one undo step
             }
         }
 
@@ -243,6 +250,11 @@ internal sealed class TimelineLanes : Control
         if (_looks)
         {
             Looks?.Invoke(null);
+        }
+
+        if (_drag is not null)
+        {
+            Properties.PropertyRow.Scrubbing = false;
         }
 
         (_looks, _drag, _pan) = (false, null, null);

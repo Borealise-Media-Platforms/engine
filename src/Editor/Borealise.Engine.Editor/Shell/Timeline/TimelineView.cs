@@ -29,7 +29,7 @@ internal sealed class TimelineView : ShellPanel
     private Guid? _shown;
     private int _index = -1;
     private object? _shownSettings;
-    private bool _front;
+    private bool _front, _fits;
 
     public TimelineView(EditorApp editor)
     {
@@ -120,6 +120,7 @@ internal sealed class TimelineView : ShellPanel
 
             // undo builds the scene anew: the same step of the same cutscene stays selected
             var index = cutscene?.Id == _shown ? _index : -1;
+            _fits |= cutscene?.Id != _shown;
             (_lanes.Cutscene, _shown) = (cutscene, cutscene?.Id);
             _lanes.Select(cutscene is not null && index >= 0 && index < cutscene.Steps.Count ? cutscene.Steps[index] : null);
         }
@@ -141,6 +142,12 @@ internal sealed class TimelineView : ShellPanel
 
         _lanes.Height = TimelineLanes.HeightOf(cutscene.Steps.Count);
         _what.Text = Preview.Caption.Length > 0 ? $"\u201C{Preview.Caption}\u201D" : $"{cutscene.GameObject.Name}, {cutscene.Length:0.0} s";
+        if (_fits && _lanes.Bounds.Width > 0)
+        {
+            _lanes.Fit();
+            _fits = false;
+        }
+
         _lanes.InvalidateVisual();
         ShowSettings(cutscene);
     }
