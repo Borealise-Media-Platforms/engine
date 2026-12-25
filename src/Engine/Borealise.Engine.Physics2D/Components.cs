@@ -495,7 +495,8 @@ public static class Physics2DComponents
     public static Scenes.ComponentRegistry Register(Scenes.ComponentRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<TilemapCollider2D>();
+        return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<TilemapCollider2D>()
+            .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>();
     }
 }
 

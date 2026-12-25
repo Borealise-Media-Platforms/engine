@@ -53,5 +53,5 @@ Clips are read through the scene's text asset reader, so exported games load the
 ## Limitations
 
 - There is no animation state machine or blending; game code chooses the clip.
-- Per-frame events and variable frame durations are not supported. Repeat an index in `frames` to hold a frame longer.
+- Frames can have [events](game-2d.md#frames-that-do-something). Variable frame durations are not supported: repeat an index in `frames` to hold a frame longer.
 - Clips cannot animate properties other than the sprite (position, color, ...).

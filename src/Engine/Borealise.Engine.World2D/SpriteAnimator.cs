@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Serialization;
@@ -42,6 +42,12 @@ public sealed partial class SpriteAnimator : Component
     /// <summary>Seconds since the current clip started (scaled by <see cref="Speed"/>).</summary>
     public float PlaybackTime { get; private set; }
 
+    /// <summary>
+    /// A frame with a name in the clip's <c>"events"</c> shows: a step, the moment a sword hits. Components on the same object hear it through
+    /// <see cref="IAnimationEvents"/> too.
+    /// </summary>
+    public event Action<string>? FrameEvent;
+
     /// <summary>Raised when a non-looping clip reaches its last frame.</summary>
     public event Action<SpriteAnimator>? Finished;
 
@@ -75,6 +81,7 @@ public sealed partial class SpriteAnimator : Component
         Frame = 0;
         IsPlaying = true;
         Apply();
+        _told = -1;
     }
 
     /// <summary>Freezes on the current frame; <see cref="Resume"/> continues.</summary>
@@ -104,10 +111,43 @@ public sealed partial class SpriteAnimator : Component
         PlaybackTime += Time.DeltaTime * Speed;
         Frame = clip.FrameAt(PlaybackTime);
         Apply();
+        Tell(clip);
+        if (_current != clip)
+        {
+            return; // what heard an event plays another one now
+        }
+
         if (!clip.Loop && PlaybackTime >= clip.Duration)
         {
             IsPlaying = false;
             Finished?.Invoke(this);
+        }
+    }
+
+    private long _told = -1; // the last frame since the start whose event was told, counted through the loops
+
+    private void Tell(SpriteAnimationClip clip)
+    {
+        if (clip.Events.Count == 0 || Speed <= 0f)
+        {
+            return;
+        }
+
+        var now = (long)MathF.Floor(PlaybackTime * clip.FrameRate);
+        now = clip.Loop ? now : Math.Min(now, clip.Frames.Count - 1);
+        for (var frame = Math.Max(_told + 1, now - clip.Frames.Count + 1); frame <= now && _current == clip; frame++) // none is skipped when a frame of the game takes long
+        {
+            _told = frame;
+            if (!clip.Events.TryGetValue((int)(frame % clip.Frames.Count), out var name))
+            {
+                continue;
+            }
+
+            FrameEvent?.Invoke(name);
+            foreach (var handler in GameObject.Components.OfType<IAnimationEvents>().ToArray())
+            {
+                handler.OnAnimationEvent(name);
+            }
         }
     }
 
@@ -150,4 +190,10 @@ public sealed partial class SpriteAnimator : Component
 
     [LoggerMessage(EventId = 2300, Level = LogLevel.Error, Message = "Animation clip {Clip} on '{Owner}' could not be loaded")]
     private static partial void LogClipFailed(ILogger logger, Exception exception, string clip, string owner);
+}
+
+/// <summary>Implemented by components that want to hear the named frames of the <see cref="SpriteAnimator"/> on their object.</summary>
+public interface IAnimationEvents
+{
+    void OnAnimationEvent(string name);
 }

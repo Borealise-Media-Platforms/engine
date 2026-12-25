@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using System.IO.Compression;
@@ -52,7 +52,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
         // The engine's CLI, built once for every profile (dotnet run would check and start it again for each).
         var cli = Path.Combine(Path.GetFullPath(options.Workspace), "cli");
         List<string> tool = ["build", Path.Combine(workspace.Engine, "src", "Tooling", "Borealise.Engine.CLI", "Borealise.Engine.CLI.csproj"), "-c", "Release", "-o", cli, "-nologo", "-v:q"];
-        if (await runner.RunAsync(new Command("dotnet", tool, workspace.Sources, new Dictionary<string, string>(), "dotnet " + string.Join(' ', tool)), log, cancellationToken).ConfigureAwait(false) != 0)
+        if (await runner.RunAsync(new Command("dotnet", tool, workspace.Engine, new Dictionary<string, string>(), "dotnet " + string.Join(' ', tool)), log, cancellationToken).ConfigureAwait(false) != 0)
         {
             Finish(job, "The engine's CLI did not build; see the log.");
             return;
@@ -118,7 +118,7 @@ public sealed class BuildRunner(BuildServerOptions options, BuildStore store, Wo
             buildEnvironment[name] = value; // the profile's own settings win
         }
 
-        if (await runner.RunAsync(new Command("dotnet", arguments, workspace.Sources, buildEnvironment, "dotnet " + string.Join(' ', arguments)), log, cancellationToken).ConfigureAwait(false) != 0)
+        if (await runner.RunAsync(new Command("dotnet", arguments, workspace.Engine, buildEnvironment, "dotnet " + string.Join(' ', arguments)), log, cancellationToken).ConfigureAwait(false) != 0)
         {
             await log.WriteLineAsync($"{profile.Profile}: the build failed.".AsMemory(), cancellationToken).ConfigureAwait(false);
             return false;

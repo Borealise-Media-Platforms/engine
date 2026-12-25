@@ -191,12 +191,13 @@
      }
     },
     {
-     "type": "{{Identifier}}.ArenaCamera",
+     "type": "Borealise.Engine.CameraFollow2D",
      "id": "02fb4c6f-455d-5552-9aba-08a4743cc3b2",
      "enabled": true,
      "data": {
       "target": "6a5850f4-6c4a-5a16-af47-f36a9190a98d",
-      "lean": 0.12
+      "follow": 0.12,
+      "sharpness": 4.0
      }
     }
    ]

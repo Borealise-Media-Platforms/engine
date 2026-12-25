@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Reflection;
 
@@ -24,6 +24,7 @@ public sealed class ComponentRegistry
         var registry = new ComponentRegistry();
         registry.Register<Transform>();
         registry.Register<Camera>();
+        registry.Register<TweenMotion>();
         registry.Register<HierarchyStyle>();
         return registry;
     }

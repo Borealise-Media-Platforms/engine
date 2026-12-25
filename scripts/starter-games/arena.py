@@ -157,7 +157,7 @@ def make(templates):
           ("AudioSource", {"clip": None, "volume": 0.7, "group": "Effects"}))
     s.add("Music", (0, 0), ("AudioSource", {"clip": p.ref("Audio/music.wav"), "volume": 0.5, "loop": True, "playOnStart": True, "group": "Music"}),
           ("AudioMixer", {"masterVolume": 1.0, "groups": [{"name": "Music", "parent": "", "volume": 0.6}, {"name": "Effects", "parent": "", "volume": 0.9}]}))
-    s.add("Main Camera", (0, 0), ("Camera", {"projection": "orthographic", "orthographicSize": 8.4, "backgroundColor": color(0.04, 0.04, 0.1)}), (".ArenaCamera", {"target": s.id("Player"), "lean": 0.12}))
+    s.add("Main Camera", (0, 0), ("Camera", {"projection": "orthographic", "orthographicSize": 8.4, "backgroundColor": color(0.04, 0.04, 0.1)}), ("CameraFollow2D", {"target": s.id("Player"), "follow": 0.12, "sharpness": 4.0}))
     s.add("Dim Light", (0, 0), ("GlobalLight2D", {"color": color(0.9, 0.9, 1), "intensity": 0.78}))
     s.add("Effects", (0, -30), ("ParticleSystem", {"settings": {
         "main": {"duration": 1.0, "startLifetime": {"mode": "randomBetweenConstants", "min": 0.2, "max": 0.55}, "startSpeed": {"mode": "randomBetweenConstants", "min": 3, "max": 10},

@@ -233,7 +233,7 @@ def level(p, file, label, rows, following, number):
     s.add("Music", (0, 0), ("AudioSource", {"clip": p.ref("Audio/music.wav"), "volume": 0.5, "loop": True, "playOnStart": True, "group": "Music"}),
           ("AudioMixer", {"masterVolume": 1.0, "groups": [{"name": "Music", "parent": "", "volume": 0.7}, {"name": "Effects", "parent": "", "volume": 0.9}]}))
     s.add("Main Camera", (10, 3), ("Camera", {"projection": "orthographic", "orthographicSize": 5.6, "backgroundColor": color(0.17, 0.14, 0.35)}),
-          (".CameraFollow", {"target": s.id("Player"), "sharpness": 6.0, "minX": 9.9, "maxX": width - 9.9, "minY": 2.9}))
+          ("CameraFollow2D", {"target": s.id("Player"), "sharpness": 6.0, "min": vec(0, -2.7), "max": vec(width, 100)}))
     s.add("Effects", (0, -20), ("ParticleSystem", {"settings": {
         "main": {"duration": 1.0, "startLifetime": {"mode": "randomBetweenConstants", "min": 0.25, "max": 0.6}, "startSpeed": {"mode": "randomBetweenConstants", "min": 2, "max": 6},
                  "startSize": {"mode": "randomBetweenConstants", "min": 0.08, "max": 0.2}, "startColor": {"mode": "randomBetweenColors", "colorMin": color(1, 0.8, 0.35), "colorMax": color(1, 1, 0.85)},
@@ -241,9 +241,9 @@ def level(p, file, label, rows, following, number):
         "emission": {"rateOverTime": {"max": 0}}, "shape": {"kind": "circle", "radius": 0.2}, "renderer": {"sortingOrder": 30},
         "colorOverLifetime": {"enabled": True, "color": {"mode": "gradient", "gradientMax": {"colorKeys": [{"time": 0, "color": color(1, 1, 1)}, {"time": 1, "color": color(1, 1, 1)}], "alphaKeys": [{"time": 0, "alpha": 1}, {"time": 0.6, "alpha": 1}, {"time": 1, "alpha": 0}]}}}}}))
 
-    s.add("Sky", (0, 0.5), sprite("Textures/sky.png", (60, 14), -100, 0), (".Parallax", {"distance": 1.0}))
+    s.add("Sky", (0, 0.5), sprite("Textures/sky.png", (60, 14), -100, 0), ("Parallax2D", {"distance": vec(1, 1)}))
     for name, texture, distance, y, order in (("Far Hills", "Textures/hills_far.png", 0.85, -1.8, -90), ("Near Hills", "Textures/hills_near.png", 0.6, -2.6, -80)):
-        s.add(name, (0, 0), (".Parallax", {"distance": distance}))
+        s.add(name, (0, 0), ("Parallax2D", {"distance": vec(distance, distance)}))
         for i in range(-1, 2 + int(width * (1 - distance) / 16)):
             s.add(f"{name} {i + 2}", (i * 16 + 8, y), sprite(texture, (16.02, 10), order, 0), parent=name)
 
@@ -270,7 +270,7 @@ def level(p, file, label, rows, following, number):
         gap = [g for g in range(x - 12, x + 13) if not ground(g, -1)]  # over the gap it stands in: from one side to the other, or up and down in its middle
         at, travel = ((gap[0] + 1.6, 0.1), vec(len(gap) - 3.2, 0)) if c == "m" else ((gap[0] + len(gap) / 2, -0.4), vec(0, 4.5))
         s.add(f"Moving Platform {i}", (at[0], at[1] - 0.45), sprite("Textures/platform.png", (3, 0.75), 4, 0), ("Rigidbody2D", {"bodyType": "kinematic", "fixedRotation": True}), box((3, 0.7)),
-              (".MovingPlatform", {"travel": travel, "speed": 2.0}))
+              ("MovingPlatform2D", {"travel": travel, "speed": 2.0}))
     for kind, name, texture, script in (("C", "Checkpoint", "Textures/checkpoint.png", (".Checkpoint", {"sound": p.ref("Audio/checkpoint.wav")})), ("F", "Flag", "Textures/flag.png", (".Flag", {}))):
         for i, (x, y, _) in enumerate(find(kind), 1):
             s.add(name if kind == "F" else f"{name} {i}", (x + 0.5, y + 1), sprite(texture, (1, 2), 3, 0), box((0.7, 2), True), script)
