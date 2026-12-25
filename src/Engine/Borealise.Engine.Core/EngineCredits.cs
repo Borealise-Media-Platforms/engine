@@ -9,25 +9,22 @@ public static class EngineCredits
 {
     public const string Name = "Borealise.Engine";
 
-    /// <summary>Who made the engine.</summary>
-    public const string Creator = "norelock";
+    /// <summary>Who develops the engine.</summary>
+    public const string Developer = "nikt_ani_nic";
 
-    /// <summary>Who carries it on.</summary>
-    public const string Maintainer = "nikt_ani_nic";
-
-    /// <summary>Everybody else whose work is in it, by their commits; add yourself with your first.</summary>
-    public static readonly IReadOnlyList<string> Contributors = ["mrmatek11"];
+    /// <summary>Who made the original it grew from.</summary>
+    public const string OriginalAuthors = "norelock and mrmatek11";
 
     public const string MadeWith = $"Made with {Name}";
 
-    public const string Line = $"Created by {Creator}, continued by {Maintainer}";
+    public const string Line = $"Developed by {Developer}";
+
+    /// <summary>For a smaller line under <see cref="Line"/>.</summary>
+    public const string Origin = $"Original by {OriginalAuthors}";
 
     /// <summary>Where players find the engine, as every game's start shows it.</summary>
     public const string Address = "borealise.app/engine";
 
     /// <summary><see cref="Address"/> as a link. It says "from a game" and nothing about which one or who plays it.</summary>
     public const string Link = $"https://{Address}/?ref=game";
-
-    /// <summary>"With mrmatek11": the others, for a line under <see cref="Line"/>.</summary>
-    public static string With => $"With {string.Join(", ", Contributors)}";
 }

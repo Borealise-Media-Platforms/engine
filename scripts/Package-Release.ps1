@@ -138,7 +138,7 @@ if ($linux) {
 You need a graphics driver with Vulkan 1.3 and X11 or XWayland. The editor carries its .NET runtime; playing and exporting
 need the .NET 10 SDK: game scripts and the game's program are compiled then. The embedded browser is for Windows only.
 
-Created by norelock, continued by nikt_ani_nic. MIT License (LICENSE).
+Developed by nikt_ani_nic. Original by norelock and mrmatek11. MIT License (LICENSE).
 "@
 }
 else {
@@ -152,7 +152,7 @@ The editor starts without .NET installed (it carries its runtime), but playing a
 game scripts and the game executable are compiled then. The engine itself
 ships prebuilt in ``Engine`` (no sources).
 
-Created by norelock, continued by nikt_ani_nic. MIT License (LICENSE).
+Developed by nikt_ani_nic. Original by norelock and mrmatek11. MIT License (LICENSE).
 "@
 }
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }

@@ -108,7 +108,7 @@ public sealed class StartupCanvas(Renderer2D renderer) : IDisposable
 /// </summary>
 internal static class EngineBranding
 {
-    private const float LogoWidth = 140f, Bottom = 16f, Small = 12f, Smallest = 9f;
+    private const float LogoWidth = 140f, Bottom = 16f, Small = 12f, Main = 15f, Smallest = 9f;
 
     /// <param name="credits">The people who made the game; empty for none.</param>
     /// <param name="free">Where the screen's own content ends, from the top.</param>
@@ -126,10 +126,10 @@ internal static class EngineBranding
         }
 
         var logoHeight = assets.EngineLogo is { } known ? LogoWidth * known.Height / known.Width : 16f;
-        var needs = Bottom + logoHeight + 26f + (StartupCanvas.Measure("X", font, Small) * (credits.Length > 0 ? 5f : 4f));
+        var needs = Bottom + logoHeight + 30f + (StartupCanvas.Measure("X", font, Small) * (credits.Length > 0 ? 5f : 4f));
         if (canvas.Height - free < needs)
         {
-            var all = $"{EngineCredits.MadeWith}, {EngineCredits.Address}. {EngineCredits.Line}. {EngineCredits.With}";
+            var all = $"{EngineCredits.MadeWith}, {EngineCredits.Address}. {EngineCredits.Line}. {EngineCredits.Origin}";
             var size = Small;
             while (size > Smallest && StartupCanvas.Measure(all, font, size, wide) > y - free)
             {
@@ -141,8 +141,8 @@ internal static class EngineBranding
         }
 
         Up(EngineCredits.Address, Small, soft, 4f);
-        Up(EngineCredits.With, Small, softer, 2f);
-        Up(EngineCredits.Line, Small, softer, 6f);
+        Up(EngineCredits.Origin, Small, softer, 2f);
+        Up(EngineCredits.Line, Main, color, 6f);
         if (assets.EngineLogo is { } logo)
         {
             y -= logoHeight;

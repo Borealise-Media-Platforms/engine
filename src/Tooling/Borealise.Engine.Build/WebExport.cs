@@ -268,7 +268,7 @@ public static partial class WebExport
 
     /// <summary>Who made the game, if it says, and the engine: at the foot of every browser build's start page.</summary>
     private static string Made(string credits) =>
-        $"<footer id=\"brls-made\">{(credits.Length > 0 ? $"<p>{WebUtility.HtmlEncode(credits)}</p>" : "")}<b>{EngineCredits.MadeWith}</b><br>{EngineCredits.Line}<br>{EngineCredits.With}<br>"
+        $"<footer id=\"brls-made\">{(credits.Length > 0 ? $"<p>{WebUtility.HtmlEncode(credits)}</p>" : "")}<b>{EngineCredits.MadeWith}</b><br><b>{EngineCredits.Line}</b><br>{EngineCredits.Origin}<br>"
         + $"<a href=\"{EngineCredits.Link}\" target=\"_blank\" rel=\"noopener noreferrer\">{EngineCredits.Address}</a></footer>";
 
     private static string Notice(Dictionary<string, string> texts) =>

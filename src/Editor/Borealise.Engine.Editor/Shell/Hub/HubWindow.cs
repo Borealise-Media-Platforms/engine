@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -90,7 +90,7 @@ internal sealed partial class HubWindow : Window
     {
         var logo = new Image { Source = Picture(Graphics.Svg.EngineLogo.Render(520)), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
         var top = new StackPanel { Spacing = 4, Margin = new Thickness(28, 24, 28, 12), Children = { logo, _error } };
-        var foot = new TextBlock { Text = $"{EngineCredits.Line}. {EngineCredits.With}.   {EngineVersion.Version}", Foreground = ShellTheme.Muted, FontSize = 12, Margin = new Thickness(28, 10, 28, 14), TextTrimming = TextTrimming.CharacterEllipsis };
+        var foot = new TextBlock { Text = $"{EngineCredits.Line}. {EngineCredits.Origin}.   {EngineVersion.Version}", Foreground = ShellTheme.Muted, FontSize = 12, Margin = new Thickness(28, 10, 28, 14), TextTrimming = TextTrimming.CharacterEllipsis };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(foot, Dock.Bottom);
         return new DockPanel { Children = { top, foot, _body } };

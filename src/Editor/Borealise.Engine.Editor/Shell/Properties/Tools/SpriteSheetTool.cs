@@ -143,6 +143,7 @@ internal sealed class SpriteSheetTool : ComponentTool
     {
         private static readonly Pen Line = new(new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 1);
         private static readonly Pen Cut = new(ShellTheme.Accent, 2);
+        private static readonly IBrush Taken = new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x90, 0xFF));
         private static readonly IBrush Back = new SolidColorBrush(Color.FromRgb(0x30, 0x32, 0x36));
         private readonly Bitmap _image;
         private Mathematics.Rect _cut;
@@ -202,7 +203,7 @@ internal sealed class SpriteSheetTool : ComponentTool
             foreach (var (frame, order) in _frames.Select((f, i) => (f, i + 1)))
             {
                 var cell = Scaled(Sheet.CellRect(frame), scale);
-                context.FillRectangle(ShellTheme.AccentSoft, cell, 0);
+                context.FillRectangle(Taken, cell, 0);
                 context.DrawText(new FormattedText(order.ToString(System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 11, Brushes.White), cell.TopLeft + new Point(2, 0));
             }
 
