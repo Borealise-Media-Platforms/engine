@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.IO.Compression;
 using System.Net;
@@ -57,10 +57,15 @@ public static partial class WebExport
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
-        var hostProject = Path.Combine(engineRoot, "src", "Engine", "Borealise.Engine.WebHost", "Borealise.Engine.WebHost.csproj");
+        var hostProject = EngineLocation.WebHostProject(engineRoot);
         if (!File.Exists(hostProject))
         {
-            return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found (browser builds need the engine's sources): {hostProject}")];
+            return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found: {hostProject}")];
+        }
+
+        if (OperatingSystem.IsLinux() && MissingOnLinux(library => System.Runtime.InteropServices.NativeLibrary.TryLoad(library, out _), Environment.GetEnvironmentVariable("PATH") ?? "") is { } missing)
+        {
+            return [BuildDiagnostic.Error("BRLB417", missing)];
         }
 
         var publish = Path.Combine(workDirectory, "WebHost");
@@ -100,6 +105,11 @@ public static partial class WebExport
             return [BuildDiagnostic.Error("BRLB402", error)];
         }
 
+        if (NeedsWasmTools(result.Output))
+        {
+            return [BuildDiagnostic.Error("BRLB416", WasmToolsHint(Versioning.DotnetProgram.Path))];
+        }
+
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
@@ -120,6 +130,39 @@ public static partial class WebExport
         }
 
         return diagnostics;
+    }
+
+    /// <summary>
+    /// What .NET's WebAssembly tools take for granted on Linux and a fresh system does not have: their Node.js needs libatomic
+    /// and their compiler is a Python script. Without them the build ends minutes later in an exit code that names neither.
+    /// </summary>
+    public static string? MissingOnLinux(Func<string, bool> hasLibrary, string path)
+    {
+        ArgumentNullException.ThrowIfNull(hasLibrary);
+        ArgumentNullException.ThrowIfNull(path);
+        List<string> missing = [];
+        if (!hasLibrary("libatomic.so.1"))
+        {
+            missing.Add("libatomic (the package is called libatomic1 on Debian, Ubuntu and openSUSE, libatomic on Fedora, libatomic or gcc-libs on Arch)");
+        }
+
+        if (!path.Split(Path.PathSeparator).Any(folder => File.Exists(Path.Combine(folder, "python3"))))
+        {
+            missing.Add("Python 3 (python3, on Arch python)");
+        }
+
+        return missing.Count == 0 ? null : $"Browser builds need {string.Join(" and ", missing)}. Install it with your system's package manager and build again.";
+    }
+
+    /// <summary>.NET's own complaint (NETSDK1147) names the workload, not where its command is or what to do without rights.</summary>
+    public static bool NeedsWasmTools(string output) => (output ?? throw new ArgumentNullException(nameof(output))).Contains("NETSDK1147", StringComparison.Ordinal);
+
+    public static string WasmToolsHint(string dotnet)
+    {
+        ArgumentNullException.ThrowIfNull(dotnet);
+        var program = dotnet.Contains(' ', StringComparison.Ordinal) ? $"\"{dotnet}\"" : dotnet;
+        return $"Browser builds need .NET's WebAssembly tools. Install them once (a large download) and build again: {program} workload install wasm-tools"
+            + $" ({(OperatingSystem.IsWindows() ? "in a terminal opened as administrator" : "with sudo in front if .NET belongs to the system")}).";
     }
 
     /// <summary>

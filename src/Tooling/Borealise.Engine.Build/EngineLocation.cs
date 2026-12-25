@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Versioning;
 
@@ -52,6 +52,10 @@ public static class EngineLocation
         ? Path.Combine(root, InstalledFolder, "GameHost", "Borealise.Engine.GameHost.csproj")
         : Path.Combine(root, "src", "Engine", "Borealise.Engine.GameHost", "Borealise.Engine.GameHost.csproj");
 
+    public static string WebHostProject(string root) => IsInstalled(root)
+        ? Path.Combine(root, InstalledFolder, "WebHost", "Borealise.Engine.WebHost.csproj")
+        : Path.Combine(root, "src", "Engine", "Borealise.Engine.WebHost", "Borealise.Engine.WebHost.csproj");
+
     public static string CrashHandlerProject(string root) => Path.Combine(root, "src", "Engine", "Borealise.Engine.CrashHandler", "Borealise.Engine.CrashHandler.csproj");
 
     public static string BrowserHostProject(string root) => Path.Combine(root, "src", "Engine", "Borealise.Engine.Browser.Host", "Borealise.Engine.Browser.Host.csproj");
@@ -65,7 +69,7 @@ public static class EngineLocation
     public static string EditorProject(string root) => Path.Combine(root, "src", "Editor", "Borealise.Engine.Editor", "Borealise.Engine.Editor.csproj");
 
     /// <summary>An installed engine's editor executable.</summary>
-    public static string EditorExecutable(string root) => Path.Combine(root, "Editor", "Borealise.Engine.Editor.exe");
+    public static string EditorExecutable(string root) => Path.Combine(root, "Editor", OperatingSystem.IsWindows() ? "Borealise.Engine.Editor.exe" : "Borealise.Engine.Editor");
 
     /// <summary>The local NuGet feed of an installed engine (engine packages and Borealise.Engine.Sdk).</summary>
     public static string PackagesDirectory(string root) => Path.Combine(root, InstalledFolder, "Packages");

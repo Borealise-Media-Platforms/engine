@@ -343,6 +343,7 @@ Microsoft's install script puts it) is named in both, since programs do not look
 | `Engine/version.json` | The engine build's metadata; marks the folder as an installed engine |
 | `Engine/Packages/` | The engine's libraries and `Borealise.Engine.Sdk` as NuGet packages, a local feed |
 | `Engine/GameHost/` | The game host's startup project, with `Directory.Build.props`, `Directory.Packages.props` and `NuGet.config` beside it |
+| `Engine/WebHost/` | The browser host's startup project, with the page and its script already bundled in `site/`: browser builds there need .NET's `wasm-tools` workload (BRLB416 says how to get it), but no Node.js |
 | `Engine/CrashHandler/` | `BRLSCrashHandler`, published: `jit/` and `aot/` |
 | `Engine/BrowserHost/` | `BRLSBrowserHost` with CEF, published with a private runtime |
 | `templates/` | Project templates |

@@ -30,10 +30,15 @@
     published at the site's root (the SDK's wwwroot is only where it collects the site). The script, brls.<hash>.js, is
     also the JS side of Platform.Web and Graphics.WebGL, which import it as brls-web and brls-webgl (HostScript).
   -->
+  <!-- An installed engine has the bundled page (site/, beside this file) instead of web/, and needs no Node.js. -->
   <PropertyGroup>
-    <BrlsWebRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..\..\web'))</BrlsWebRoot>
+    <BrlsWebDist Condition="'$(BrlsEnginePackages)' == 'true'">$(MSBuildThisFileDirectory)site\</BrlsWebDist>
   </PropertyGroup>
-  <Target Name="BrlsBundleWeb" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths"
+  <PropertyGroup Condition="'$(BrlsEnginePackages)' != 'true'">
+    <BrlsWebRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..\..\web'))</BrlsWebRoot>
+    <BrlsWebDist>$(BrlsWebRoot)dist\</BrlsWebDist>
+  </PropertyGroup>
+  <Target Name="BrlsBundleWeb" Condition="'$(BrlsEnginePackages)' != 'true'" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths"
           Inputs="@(BrlsWebSource);$(BrlsWebRoot)bundle.mjs;$(BrlsWebRoot)bundler.mjs;$(BrlsWebRoot)package-lock.json"
           Outputs="$(BrlsWebRoot)dist\index.html">
     <Exec Command="node --version" StandardOutputImportance="low" IgnoreExitCode="true">
@@ -44,13 +49,13 @@
     <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(BrlsWebRoot)" Condition="!Exists('$(BrlsWebRoot)node_modules')" />
     <Exec Command="node bundle.mjs" WorkingDirectory="$(BrlsWebRoot)" />
   </Target>
-  <ItemGroup>
+  <ItemGroup Condition="'$(BrlsEnginePackages)' != 'true'">
     <BrlsWebSource Include="$(BrlsWebRoot)src\**\*" />
   </ItemGroup>
   <!-- After the bundle (a clean checkout has no web/dist when the project is read); also when it was up to date. -->
   <Target Name="BrlsAddWebContent" AfterTargets="BrlsBundleWeb" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths">
     <ItemGroup>
-      <_BrlsWebFile Include="$(BrlsWebRoot)dist\index.html;$(BrlsWebRoot)dist\brls.*.js" />
+      <_BrlsWebFile Include="$(BrlsWebDist)index.html;$(BrlsWebDist)brls.*.js" />
       <Content Include="@(_BrlsWebFile)" Link="wwwroot\%(_BrlsWebFile.Filename)%(_BrlsWebFile.Extension)" />
     </ItemGroup>
   </Target>
@@ -58,14 +63,21 @@
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
-  <ItemGroup>
+  <!-- An installed engine: its packages (see the desktop host's csproj). -->
+  <ItemGroup Condition="'$(BrlsEnginePackages)' == 'true'">
+    <PackageReference Include="Borealise.Engine.Graphics.WebGL" />
+    <PackageReference Include="Borealise.Engine.Platform.Web" />
+    <PackageReference Include="Borealise.Engine.Runtime" />
+    <PackageReference Include="Borealise.Engine.Security" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BrlsEnginePackages)' != 'true'">
     <ProjectReference Include="..\Borealise.Engine.Graphics.WebGL\Borealise.Engine.Graphics.WebGL.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Platform.Web\Borealise.Engine.Platform.Web.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Security\Borealise.Engine.Security.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
   <!-- The 2D modules, for development builds; an export references only its game's (ModuleBootstrap). -->
-  <ItemGroup Condition="'$(BrlsBootstrap)' == ''">
+  <ItemGroup Condition="'$(BrlsBootstrap)' == '' and '$(BrlsEnginePackages)' != 'true'">
     <ProjectReference Include="..\Borealise.Engine.Audio\Borealise.Engine.Audio.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Particles\Borealise.Engine.Particles.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.Particles2D\Borealise.Engine.Particles2D.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
@@ -74,5 +86,6 @@
     <ProjectReference Include="..\Borealise.Engine.UI\Borealise.Engine.UI.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
     <ProjectReference Include="..\Borealise.Engine.World2D.Rendering\Borealise.Engine.World2D.Rendering.csproj" GlobalPropertiesToRemove="$(BrlsGameProperties)" />
   </ItemGroup>
-  <Import Project="..\Borealise.Engine.GameHost\Sentry.props" />
+  <Import Project="..\Borealise.Engine.GameHost\Sentry.props" Condition="'$(BrlsEnginePackages)' != 'true'" />
+  <Import Project="..\GameHost\Sentry.props" Condition="'$(BrlsEnginePackages)' == 'true'" />
 </Project>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Build;
 using Borealise.Engine.Versioning;
@@ -22,6 +22,8 @@ public sealed class EngineLocationTests : IDisposable
 
         Assert.True(EngineLocation.IsInstalled(_root));
         Assert.Equal(Path.Combine(_root, "Engine", "GameHost", "Borealise.Engine.GameHost.csproj"), EngineLocation.GameHostProject(_root));
+        Assert.Equal(Path.Combine(_root, "Engine", "WebHost", "Borealise.Engine.WebHost.csproj"), EngineLocation.WebHostProject(_root));
+        Assert.Equal(OperatingSystem.IsWindows() ? ".exe" : ".Editor", Path.GetExtension(EngineLocation.EditorExecutable(_root)));
         Assert.Equal(Path.Combine(_root, "Engine", "CrashHandler", "aot"), EngineLocation.PrebuiltCrashHandler(_root, aot: true));
 
         // Nothing is allocated: the game gets the version the engine was built as.

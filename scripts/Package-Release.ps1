@@ -8,6 +8,7 @@
 #   Engine/version.json  the version this engine was built as; marks the folder as an installed engine
 #   Engine/Packages/     the engine's libraries and Borealise.Engine.Sdk as NuGet packages (game hosts and game scripts)
 #   Engine/GameHost/     the game host's startup project, built per game from those packages (name, keys, modules)
+#   Engine/WebHost/      the browser host's startup project, the same way, with the bundled page and script in site/
 #   Engine/CrashHandler/ BRLSCrashHandler, published: jit/ (framework-dependent) and aot/ (native)
 #   Engine/BrowserHost/  BRLSBrowserHost with CEF, published with a private runtime (used by AOT games)
 #   templates/           project templates (brls new, the Project Hub)
@@ -57,7 +58,7 @@ Copy-Item (Join-Path $session "version.json") (Join-Path $engine "version.json")
 
 # The engine's libraries as packages: their package dependencies bring the native libraries (GLFW, OpenAL, VMA, ...).
 # The executables (game hosts, crash handler, browser host) are not libraries: they ship below, or for Android not yet.
-$executables = @("Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host")
+$executables = @("Borealise.Engine.GameHost", "Borealise.Engine.GameHost.Android", "Borealise.Engine.CrashHandler", "Borealise.Engine.Browser.Host", "Borealise.Engine.WebHost")
 $libraries = Get-ChildItem -Path (Join-Path $root "src/Engine") -Directory | Where-Object { $executables -notcontains $_.Name }
 foreach ($library in $libraries) {
     Invoke-Dotnet pack (Join-Path $library.FullName "$($library.Name).csproj") -c $configuration --no-build -o $packages "-p:PackageVersion=$version" "-p:BrlsVersionSession=$session"
@@ -68,6 +69,13 @@ Invoke-Dotnet pack (Join-Path $root "src/Sdk/Borealise.Engine.Sdk/Borealise.Engi
 $gameHost = Join-Path $engine "GameHost"
 New-Item -ItemType Directory -Force -Path $gameHost | Out-Null
 Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.GameHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj", ".props", ".manifest" } | Copy-Item -Destination $gameHost
+# The browser host the same way. Its page and script are bundled already, so browser builds need no Node.js there.
+$webHost = Join-Path $engine "WebHost"
+New-Item -ItemType Directory -Force -Path (Join-Path $webHost "site") | Out-Null
+Get-ChildItem -Path (Join-Path $root "src/Engine/Borealise.Engine.WebHost") -File | Where-Object { $_.Extension -in ".cs", ".csproj" } | Copy-Item -Destination $webHost
+$page = @(Get-ChildItem -Path (Join-Path $root "web/dist") -File | Where-Object { $_.Name -eq "index.html" -or $_.Name -like "brls.*.js" })
+if ($page.Count -ne 2) { throw "web/dist should hold index.html and one brls.<hash>.js, found $($page.Count) file(s): run the pipeline build first." }
+$page | Copy-Item -Destination (Join-Path $webHost "site")
 Set-Content -Encoding utf8 -Path (Join-Path $engine "Directory.Build.props") -Value @"
 <Project>
   <!-- An installed Borealise.Engine $($info.version): the game host builds from the engine's packages in Packages/. -->
