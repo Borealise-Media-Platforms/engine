@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -242,6 +242,41 @@ public sealed class RuntimeTests : IDisposable
         Assert.InRange(r, 45, 60); // red's luma (0.2126), gray...
         Assert.Equal(r, g);
         Assert.Equal(g, b);        // ...with no color left
+    }
+
+    [Fact]
+    public void SpriteEffects_AreDrawn_AndReleaseWhatTheyUse()
+    {
+        var white = Guid.NewGuid();
+        using (var png = File.Create(Path.Combine(_root, "Assets", "white.png")))
+        {
+            new StbImageWriteSharp.ImageWriter().WritePng(Enumerable.Repeat((byte)255, 4 * 4 * 4).ToArray(), 4, 4, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, png);
+        }
+
+        File.WriteAllText(Path.Combine(_root, "Assets", "white.png.meta"), $$"""{ "schemaVersion": 1, "guid": "{{white}}", "settings": { "filter": "point" } }""");
+        const string Red = """{ "r": 1, "g": 0, "b": 0, "a": 1 }""", Blue = """{ "r": 0, "g": 0, "b": 1, "a": 1 }""";
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "First.brls"), $$"""
+            { "schemaVersion": 2, "name": "Effects", "gameObjects": [
+              { "id": "{{Guid.NewGuid()}}", "name": "Camera", "transform": { "localPosition": { "x": 0, "y": 0 } }, "components": [ { "type": "Borealise.Engine.Camera", "data": { "orthographicSize": 5.0 } } ] },
+              { "id": "{{Guid.NewGuid()}}", "name": "Square", "transform": { "localPosition": { "x": 0, "y": 0 } }, "components": [
+                { "type": "Borealise.Engine.SpriteRenderer", "data": { "texture": "asset:{{white}}", "size": { "x": 4, "y": 4 } } },
+                { "type": "Borealise.Engine.SpriteEffect", "data": { "effects": [ { "kind": "tint", "color": {{Red}} }, { "kind": "outline", "color": {{Blue}} } ] } } ] } ] }
+            """);
+        var screenshot = Path.Combine(_root, "effects.png");
+        var runtime = RunHidden(GameProject.Load(WriteProject()), Build.EngineModuleSet.CreateRegistry(), NullLoggerFactory.Instance, frames: 3, screenshot);
+
+        Assert.Equal(0, runtime.ExitCode);
+        var image = Graphics.Image.Load(screenshot);
+        (byte, byte, byte) At(float x) // world units from the middle; the view is 10 high
+        {
+            var at = (((image.Height / 2) * image.Width) + (image.Width / 2) + (int)(x * image.Height / 10f)) * 4;
+            return (image.Pixels[at], image.Pixels[at + 1], image.Pixels[at + 2]);
+        }
+
+        Assert.Equal((255, 0, 0), At(0f));   // the square, all red
+        Assert.Equal((255, 0, 0), At(1.8f)); // as large as before...
+        Assert.Equal((0, 0, 255), At(2.4f)); // ...with a rim of one of its pixels around it
+        Assert.NotEqual((0, 0, 255), At(3.6f));
     }
 
     [Fact]

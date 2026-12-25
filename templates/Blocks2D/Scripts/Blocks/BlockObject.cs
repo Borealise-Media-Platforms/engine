@@ -222,11 +222,30 @@ public abstract class BlockObject : Component, ICollisionHandler2D, ITriggerHand
 
     protected static void Paint(GameObject? thing, string color)
     {
-        if (thing?.GetComponent<SpriteRenderer>() is { } sprite && int.TryParse(color.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, null, out var rgb))
+        if (thing?.GetComponent<SpriteRenderer>() is { } sprite && Rgb(color) is { } to)
         {
-            sprite.Color = new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, sprite.Color.A);
+            sprite.Color = to with { A = sprite.Color.A };
         }
     }
+
+    /// <summary>An effect goes to a strength, at once or in time. One that was not there begins at nothing.</summary>
+    protected static void Effect(GameObject? thing, string kind, float percent, float seconds)
+    {
+        if (thing is { IsDestroyed: false } && Enum.TryParse<SpriteEffectKind>(kind, out var which))
+        {
+            thing.EffectTo(which, Math.Clamp(percent / 100f, 0f, 1f), MathF.Max(seconds, 0f));
+        }
+    }
+
+    protected static void EffectColor(GameObject? thing, string kind, string color)
+    {
+        if (Rgb(color) is { } to && Enum.TryParse<SpriteEffectKind>(kind, out var which) && thing?.GetComponent<SpriteEffect>()?.Find(which) is { } effect)
+        {
+            effect.Color = to;
+        }
+    }
+
+    private static Color? Rgb(string color) => int.TryParse(color.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, null, out var rgb) ? new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f) : null;
 
     protected static void Seen(GameObject? thing, float percent, float seconds) => thing?.GetComponent<SpriteRenderer>()?.FadeTo(Math.Clamp(percent / 100f, 0f, 1f), seconds);
 

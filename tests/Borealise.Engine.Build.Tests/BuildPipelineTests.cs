@@ -285,11 +285,11 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal("resources.brlspack", content.PackageOf(Assets.AssetDatabase.CompiledEntry(Guid.Parse("a1000000-0000-4000-8000-000000000005")))); // bytecode follows its script
         Assert.Equal("globals.brlspack", content.PackageOf(GameProject.RuntimeConfigEntry));
 
-        // A 2D project: sprite vertex + fragment, the 2D post-process fragment (it shares the sprite vertex stage) and the
-        // custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
+        // A 2D project: sprite vertex + fragment, the 2D post-process fragment (it shares the sprite vertex stage), the
+        // sprite effects (2) and the custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
         // compiled nor shipped.
-        Assert.Equal(4, result.Shaders);
-        Assert.Equal(4, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
+        Assert.Equal(6, result.Shaders);
+        Assert.Equal(6, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
         Assert.Equal(archives.Sum(a => a.Entries), content.Entries.Count());
 
         var index = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(content.Read(Assets.AssetDatabase.IndexEntry)));
@@ -340,17 +340,17 @@ public sealed class BuildPipelineTests : IDisposable
     [Fact]
     public void Shaders_ArePrecompiledForTheProjectsModulesOnly()
     {
-        // 3D: sprite (2 stages), the shared mesh vertex stage with the Standard, Unlit and Sky fragments, the shadow
+        // 3D: sprite (2 stages), its effects (2), the shared mesh vertex stage with the Standard, Unlit and Sky fragments, the shadow
         // caster (2), the skinned and instanced vertex stages (3). Terrain is auto: an empty project does not use it, so
         // its splat fragment comes only once the project enables it.
         var deep = NewProject("empty-3d", "Deep");
         var built = ContentCompiler.Compile(deep, Registry, output: null);
-        Assert.Equal(12, built.Shaders);
+        Assert.Equal(14, built.Shaders);
         Assert.False(built.Modules!.IsEnabled("terrain"));
         Assert.Equal("not used: no components, assets or API of it in the project", built.Modules.Excluded.Single(e => e.Module.Id == "terrain").Reason);
         deep.Modules["terrain"] = true;
-        Assert.Equal(13, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
-        Assert.Equal(3, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader and the 2D post-process
+        Assert.Equal(15, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
+        Assert.Equal(5, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader, its effects and the 2D post-process
     }
 
     [Fact]

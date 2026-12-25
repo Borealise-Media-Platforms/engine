@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -106,6 +106,34 @@ public class SceneSerializationTests
         var loaded = result.Scene.Find("Camera")!.GetComponent<PostProcess2D>()!;
         Assert.Equal((0f, 1.5f, 4f, 0.4f, Color.Cyan), (loaded.Saturation, loaded.Brightness, loaded.Contrast, loaded.Vignette, loaded.Tint)); // contrast clamped to 4
         Assert.False(loaded.IsNeutral);
+    }
+
+    [Fact]
+    public void SpriteEffect_RoundTrips_ClampsItsValues_AndIsFoundAgainByItsKind()
+    {
+        var scene = new Scene("Effects");
+        var fox = scene.CreateGameObject("Fox");
+        var effect = fox.Effect(SpriteEffectKind.Fire, 7f);
+        (effect.Color, effect.Speed, effect.Size) = (Color.Cyan, float.NaN, 999f);
+        Assert.Same(effect, fox.Effect(SpriteEffectKind.Fire, 0.5f));
+        Assert.NotSame(effect, fox.Effect(SpriteEffectKind.Outline));
+
+        fox.EffectTo(SpriteEffectKind.Ice, 1f, 1f);
+        Assert.False(fox.GetComponent<SpriteEffect>()!.Find(SpriteEffectKind.Ice)!.Shows); // there at once, and grows from nothing
+        fox.RemoveEffect(SpriteEffectKind.Ice);
+
+        var saved = Serializer.Serialize(scene);
+        var result = Serializer.Deserialize(saved, "Effects.brls");
+
+        Assert.DoesNotContain("drawn", saved, StringComparison.OrdinalIgnoreCase); // only what is set
+
+        Assert.Empty(result.Diagnostics);
+        var loaded = result.Scene.Find("Fox")!.GetComponent<SpriteEffect>()!.Effects;
+        Assert.Equal([(SpriteEffectKind.Fire, 0.5f, 0f, 64f, Color.Cyan), (SpriteEffectKind.Outline, 1f, 1f, 0f, new Color(0f, 0f, 0f, 0f))], loaded.Select(e => (e.Kind, e.Amount, e.Speed, e.Size, e.Color)));
+        Assert.Equal((Color.White, 1f, 2f), (loaded[1].DrawnColor, loaded[1].DrawnSize, loaded[1].Reach)); // its own look
+        result.Scene.Find("Fox")!.RemoveEffect();
+        Assert.Empty(result.Scene.Find("Fox")!.GetComponent<SpriteEffect>()!.Effects);
+        Assert.All(Enum.GetValues<SpriteEffectKind>(), kind => Assert.Equal(kind != SpriteEffectKind.None, new SpriteEffectLayer { Kind = kind }.Shows));
     }
 
     [Fact]
