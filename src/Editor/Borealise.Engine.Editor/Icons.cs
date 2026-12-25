@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 // Generated from lucide-static 1.69.0 font/codepoints.json (ISC, see Resources/Fonts/lucide-LICENSE.txt).
 // To add an icon: find its name at https://lucide.dev/icons and its codepoint in that package's codepoints.json.
@@ -45,6 +45,7 @@ internal static class Icons
     public const string Code = "\uE093"; // code
     public const string Component = "\uE2AD"; // component
     public const string Cone = "\uE523"; // cone
+    public const string Copy = "\uE09E"; // copy
     public const string Crosshair = "\uE0AC"; // crosshair
     public const string Cuboid = "\uE524"; // cuboid
     public const string Cylinder = "\uE525"; // cylinder

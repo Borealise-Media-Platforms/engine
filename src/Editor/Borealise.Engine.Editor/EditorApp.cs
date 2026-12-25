@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -328,7 +328,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_context.OpenUILayoutRequest is { } layout)
         {
             _context.OpenUILayoutRequest = null;
-            _uiEditor.Open(layout);
+            GuardDrafts(layout == _uiEditor.Document?.FullPath ? [] : _uiEditor.Drafts, () => _uiEditor.Open(layout));
         }
 
         DrawUnlessOwned("UI Editor", _uiEditor.Draw); // under the shell: Shell/UIEditor
@@ -619,7 +619,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             new("Show Project Folder", Action: () => OpenFolder(_context.Session.Project.RootDirectory)),
             new("Copy Project Path", Action: () => _context.Window.ClipboardText = _context.Session.Project.RootDirectory),
             MenuEntry.Separator,
-            new("Exit", "Alt+F4", () => GuardUnsaved(_context.Window.Close)),
+            new("Exit", "Alt+F4", CloseAsked),
         ]),
         new("Edit", () =>
         {
@@ -634,6 +634,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Copy", "Ctrl+C", () => CopySelected(cut: false), _context.Selected is not null),
                 new("Paste", "Ctrl+V", _context.Paste, _context.CanPaste),
                 new("Duplicate", "Ctrl+D", DuplicateSelected, _context.Selected is not null),
+                MenuEntry.Separator,
+                new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
+                new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", Action: () => _context.PlayMode.TogglePause(), Enabled: _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
@@ -1027,12 +1030,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private bool OnCloseRequested()
     {
-        if (!_context.Session.IsDirty)
+        if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0)
         {
             return true;
         }
 
-        GuardUnsaved(_context.Window.Close);
+        CloseAsked();
         return false;
     }
 

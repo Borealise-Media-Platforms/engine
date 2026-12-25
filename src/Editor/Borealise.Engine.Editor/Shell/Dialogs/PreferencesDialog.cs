@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia.Controls;
 using Borealise.Engine.Editor.Services;
@@ -10,8 +10,9 @@ namespace Borealise.Engine.Editor.Shell.Dialogs;
 /// <summary>Edit > Preferences: the external script editor (saved for the user, not the project), as the ImGui window had it.</summary>
 internal sealed class PreferencesDialog : ShellDialog
 {
+    private static readonly string Code = OperatingSystem.IsWindows() ? "Code.exe" : "The program code";
     private readonly EditorContext _context;
-    private readonly ComboBox _kind = new() { ItemsSource = new[] { "System default (the app Windows opens the file type with)", "Visual Studio Code", "Custom program" }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+    private readonly ComboBox _kind = new() { ItemsSource = new[] { OperatingSystem.IsWindows() ? "System default (the app Windows opens the file type with)" : "System default (the app your desktop opens the file type with)", "Visual Studio Code", "Custom program" }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
     private readonly StackPanel _details = new() { Spacing = 6 };
     private readonly TextBlock _error = new() { Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
 
@@ -52,12 +53,12 @@ internal sealed class PreferencesDialog : ShellDialog
         {
             case ExternalEditorKind.VisualStudioCode:
                 var found = ExternalEditor.FindVisualStudioCode();
-                _details.Children.Add(Note(found is null ? "Code.exe was not found automatically: set it below." : $"Found: {found}"));
-                _details.Children.Add(Field(preferences.VisualStudioCodePath, "Code.exe (empty: found automatically)", v => preferences.VisualStudioCodePath = v.Trim().Trim('"')));
+                _details.Children.Add(Note(found is null ? $"{Code} was not found automatically: set it below." : $"Found: {found}"));
+                _details.Children.Add(Field(preferences.VisualStudioCodePath, $"{Code} (empty: found automatically)", v => preferences.VisualStudioCodePath = v.Trim().Trim('"')));
                 _details.Children.Add(Note("Opens the project folder with the file at its line: C# gets VS Code's IntelliSense from the scripts project."));
                 break;
             case ExternalEditorKind.Custom:
-                _details.Children.Add(Field(preferences.CustomEditorPath, @"Program (e.g. C:\Program Files\Notepad++\notepad++.exe)", v => preferences.CustomEditorPath = v.Trim().Trim('"')));
+                _details.Children.Add(Field(preferences.CustomEditorPath, OperatingSystem.IsWindows() ? @"Program (e.g. C:\Program Files\Notepad++\notepad++.exe)" : "Program (e.g. /usr/bin/kate)", v => preferences.CustomEditorPath = v.Trim().Trim('"')));
                 _details.Children.Add(Field(preferences.CustomEditorArguments, "Arguments", v => preferences.CustomEditorArguments = v));
                 _details.Children.Add(Note("{file}, {line}, {column} and {project} are replaced. Quote them: \"{file}\" -n{line}"));
                 break;

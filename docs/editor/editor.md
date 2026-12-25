@@ -105,15 +105,15 @@ frame):
   and its layouts make no room for them; a saved layout that still docks one is rebuilt). Only the tab shown follows
   the editor. **Project** (`Shell/Assets`): the path to the folder shown, the tree of Assets and the C# scripts
   project, the folder's entries (textures with their image); click to inspect, double-click to open, right-click for
-  Create, Rename, Reimport, Delete, Build content bundle and the text-file actions (`Panels/ProjectActions`, shared with
-  the ImGui panel). Dragging an asset onto a folder moves it; onto the engine's view it becomes an ImGui drag
+  Create (folders too), Show in File Manager, Copy Path, Rename (the extension stays), Reimport, Delete, Build content bundle
+  and the text-file actions (`Panels/ProjectActions`, shared with the ImGui panel); Enter opens, F2 renames, Delete deletes. Dragging an asset onto a folder moves it; onto the engine's view it becomes an ImGui drag
   (`EditorApp.ShellDragAsset`, an external drag source), so the Scene view and the tool inspectors take it as before.
   A prefab is made with Create > Prefab from Selection.
   The engine's frames are posted to the UI thread below input and paced by its vsync'd present, not by
   Avalonia's animation frames (which with that present ran every other vblank); the shell renders on the GPU.
   **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
   logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while
-  scrolled to the bottom. **Profiler** (`Shell/Diagnostics`, a side tab): Pause, Save, the summary, the frame graph and each
+  scrolled to the bottom; Ctrl+C copies the selected lines with their exceptions, right-click copies all. **Profiler** (`Shell/Diagnostics`, a side tab): Pause, Save, the summary, the frame graph and each
   region's times. **Mixer** (`Shell/Mixing`): a strip per AudioMixer group and Master, as the ImGui mixer had them:
   effects (on switch, parameters on click, Move up, Remove, "+ FX"), mute, the fader (double-click for 0 dB), the peak
   hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. **Script
@@ -124,6 +124,13 @@ frame):
 
 - **Windows** (`Shell/Dialogs`): About, Preferences, Diagnostics Settings, Build Settings and Import Package (with the file picker) open as the shell's own windows (`EditorApp.ShellWindows`;
   one of each, a second request brings it forward). Without the shell the ImGui windows open instead.
+- **Keys.** The engine's view hears its own; in a panel the menus' shortcuts run through `ShellMenu.RunShortcut`, except that
+  undo and the clipboard keys belong to a text field while it has the keyboard. A value typed and not yet entered is applied
+  before a shortcut or a toolbar button runs (`ShellWindow.CommitTyped`), so Ctrl+S saves it. In Structure, F2 renames, the
+  arrows select and Delete deletes.
+- **Unsaved files.** Scripts, animators and layouts open in the tabs are not part of the scene: closing their tab, opening
+  another document in it or closing the editor asks about them first (`EditorApp.Drafts.cs`; a new tab that holds files adds
+  itself to `ShellDrafts`), then about the scene.
 
 The shell no longer shows the ImGui workspace: the selection's position is edited in Properties and the snap steps in
 the Scene bar. Values Properties cannot edit yet (lists, nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs

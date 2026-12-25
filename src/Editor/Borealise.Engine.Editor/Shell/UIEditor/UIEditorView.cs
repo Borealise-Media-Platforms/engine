@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -90,6 +90,7 @@ internal sealed class UIEditorView : ShellPanel
         _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
         Children.AddRange([toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
+        editor.ShellDrafts.Add(() => Panel.Drafts);
     }
 
     public override string Title => "UI Editor";
@@ -194,6 +195,7 @@ internal sealed class UIEditorView : ShellPanel
 
     private void Save()
     {
+        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
         Panel.Save();
         Panel.CaptureSoon();
     }
@@ -202,7 +204,7 @@ internal sealed class UIEditorView : ShellPanel
 
     private void OnKeys(object? sender, KeyEventArgs e)
     {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Source is TextBox)
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             return;
         }
@@ -210,8 +212,9 @@ internal sealed class UIEditorView : ShellPanel
         Action? action = e.Key switch
         {
             Avalonia.Input.Key.S => Save,
-            Avalonia.Input.Key.Z => () => Act(d => d.Undo()),
-            Avalonia.Input.Key.Y => () => Act(d => d.Redo()),
+            _ when e.Source is TextBox => null, // the field undoes its own typing
+            Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => () => Act(d => d.Undo()),
+            Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => () => Act(d => d.Redo()),
             _ => null,
         };
         if (action is not null)

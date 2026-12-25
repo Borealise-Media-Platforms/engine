@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Globalization;
 using System.Reflection;
@@ -76,21 +76,26 @@ internal sealed partial class UIEditorPanel : IDisposable
         _focusFrames = 3;
     }
 
-    public void Save()
+    /// <summary>The open layout, when it has unsaved changes.</summary>
+    public IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
+
+    public bool Save()
     {
         if (_document is null)
         {
-            return;
+            return true;
         }
 
         try
         {
             _document.Save();
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _error = ex.Message;
             EditorLog.ActionFailed(_context.Logger, ex, $"Save UI layout {_document.FullPath}");
+            return false;
         }
     }
 

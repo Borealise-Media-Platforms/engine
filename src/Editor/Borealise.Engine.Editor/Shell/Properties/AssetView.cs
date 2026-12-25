@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -20,7 +20,7 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 internal sealed class AssetView : StackPanel
 {
     private readonly EditorApp _editor;
-    private (Guid Guid, AssetImportStatus Status, int Messages) _shown;
+    private (Guid Guid, string? Path, AssetImportStatus Status, int Messages) _shown;
     private MaterialEditor? _material;
     private ModelEditor? _model;
 
@@ -28,11 +28,11 @@ internal sealed class AssetView : StackPanel
 
     private EditorContext Context => _editor.ShellContext;
 
-    /// <summary>Rebuilds when another asset is selected or its import state changed.</summary>
+    /// <summary>Rebuilds when another asset is selected, or it was renamed or imported.</summary>
     public void Show(Guid guid)
     {
         var record = Context.Session.Assets.Get(guid);
-        var shown = (guid, record?.Status ?? AssetImportStatus.Failed, record?.Messages.Count ?? -1);
+        var shown = (guid, record?.Path, record?.Status ?? AssetImportStatus.Failed, record?.Messages.Count ?? -1);
         if (shown != _shown)
         {
             _shown = shown;

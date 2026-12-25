@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -111,4 +111,23 @@ internal sealed class UnsavedDialog : ShellDialog
                 editor.ShellFinishPending(save: false);
             }
             )));
+}
+
+/// <summary>Before files open in the editor's tabs would be lost: save them, drop them, or go back to them.</summary>
+internal sealed class UnsavedFilesDialog : ShellDialog
+{
+    public UnsavedFilesDialog(EditorApp editor)
+        : base("Unsaved files", 460)
+    {
+        void Answer(bool save)
+        {
+            Close();
+            editor.ShellFinishDrafts(save);
+        }
+
+        var names = editor.ShellAskedDrafts.Select(d => d.Name).ToArray();
+        Content = Body(
+            new TextBlock { Text = names.Length == 1 ? $"'{names[0]}' has unsaved changes." : $"These files have unsaved changes:\n{string.Join('\n', names)}", TextWrapping = TextWrapping.Wrap },
+            Buttons(this, (names.Length == 1 ? "Save" : "Save all", () => Answer(true)), ("Don't save", () => Answer(false))));
+    }
 }

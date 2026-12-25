@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -54,7 +54,7 @@ internal sealed class AnimatorView : ShellPanel
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
         toolbar.Children.AddRange([
             _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
+            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
             ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Reselect(d => d.Undo()), 28),
             ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Reselect(d => d.Redo()), 28),
             ShellTheme.IconButton(Icons.Scan, "Frame all states", _graph.Frame, 28),
@@ -72,11 +72,14 @@ internal sealed class AnimatorView : ShellPanel
         Children.AddRange([toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         _selection.Changed += _graph.InvalidateVisual;
+        editor.ShellDrafts.Add(() => Drafts);
     }
 
     public override string Title => "Animator";
 
     public override string Icon => Icons.Workflow;
+
+    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
@@ -85,7 +88,7 @@ internal sealed class AnimatorView : ShellPanel
         if (Context?.OpenAnimatorRequest is { } path)
         {
             Context.OpenAnimatorRequest = null;
-            Open(path);
+            _editor.GuardDrafts(path == _document?.FullPath ? [] : Drafts, () => Open(path));
         }
 
         var front = _front;
@@ -136,15 +139,18 @@ internal sealed class AnimatorView : ShellPanel
         _graph.InvalidateVisual();
     }
 
-    private void Save()
+    private bool Save()
     {
+        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
         try
         {
             _document?.Save();
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Fail(ex.Message, ex, $"Save animator controller {_document?.FullPath}");
+            return false;
         }
     }
 
@@ -171,9 +177,10 @@ internal sealed class AnimatorView : ShellPanel
 
         Action? action = e.Key switch
         {
-            Avalonia.Input.Key.S => Save,
-            Avalonia.Input.Key.Z => () => Reselect(d => d.Undo()),
-            Avalonia.Input.Key.Y => () => Reselect(d => d.Redo()),
+            Avalonia.Input.Key.S => () => Save(),
+            _ when e.Source is TextBox => null, // the field undoes its own typing
+            Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => () => Reselect(d => d.Undo()),
+            Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => () => Reselect(d => d.Redo()),
             _ => null,
         };
         if (action is not null)
