@@ -24,6 +24,16 @@ public sealed class WebExportTests : IDisposable
         ModuleResolver.Resolve(ModuleCatalog.Builtin, profile, usage: usage);
 
     [Fact]
+    public void WhatALinuxSystemLacks_IsSaidBeforeTheBuild()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, "python3"), "");
+        Assert.Null(WebExport.MissingOnLinux(_ => true, $"/nowhere{Path.PathSeparator}{_root}"));
+        Assert.Contains("libatomic1", WebExport.MissingOnLinux(library => library != "libatomic.so.1", _root), StringComparison.Ordinal);
+        Assert.Contains("Python 3", WebExport.MissingOnLinux(_ => true, "/nowhere"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MissingWasmTools_AreNamed_WithTheCommandThatGetsThem()
     {
         Assert.True(WebExport.NeedsWasmTools("x.csproj : error NETSDK1147: To build this project, the following workloads must be installed: wasm-tools"));

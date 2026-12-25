@@ -28,7 +28,7 @@ The script is written in TypeScript in [`web/src`](../../web/src) and bundled in
 the first time, then only when `web/src` changed) and publishes `web/dist` at the site's root. Projects have no
 `wwwroot`. **Browser builds from the sources need Node.js 24 or later** (BRLB404 without it); an
 installed engine carries the bundled script. Both need .NET's WebAssembly tools: `dotnet workload install wasm-tools`
-(BRLB416 without them).
+(BRLB416 without them), and on Linux libatomic and Python 3 (BRLB417).
 
 - **One file, one line.** The modules go one after another in one scope: dependencies first, types stripped, then
   minified by Babel's generator (no comments or spaces; names are kept, so a stack trace still reads). Two modules

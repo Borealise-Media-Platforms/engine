@@ -63,6 +63,11 @@ public static partial class WebExport
             return [BuildDiagnostic.Error("BRLB401", $"Browser host project not found: {hostProject}")];
         }
 
+        if (OperatingSystem.IsLinux() && MissingOnLinux(library => System.Runtime.InteropServices.NativeLibrary.TryLoad(library, out _), Environment.GetEnvironmentVariable("PATH") ?? "") is { } missing)
+        {
+            return [BuildDiagnostic.Error("BRLB417", missing)];
+        }
+
         var publish = Path.Combine(workDirectory, "WebHost");
         if (Directory.Exists(publish))
         {
@@ -125,6 +130,28 @@ public static partial class WebExport
         }
 
         return diagnostics;
+    }
+
+    /// <summary>
+    /// What .NET's WebAssembly tools take for granted on Linux and a fresh system does not have: their Node.js needs libatomic
+    /// and their compiler is a Python script. Without them the build ends minutes later in an exit code that names neither.
+    /// </summary>
+    public static string? MissingOnLinux(Func<string, bool> hasLibrary, string path)
+    {
+        ArgumentNullException.ThrowIfNull(hasLibrary);
+        ArgumentNullException.ThrowIfNull(path);
+        List<string> missing = [];
+        if (!hasLibrary("libatomic.so.1"))
+        {
+            missing.Add("libatomic (the package is called libatomic1 on Debian, Ubuntu and openSUSE, libatomic on Fedora, libatomic or gcc-libs on Arch)");
+        }
+
+        if (!path.Split(Path.PathSeparator).Any(folder => File.Exists(Path.Combine(folder, "python3"))))
+        {
+            missing.Add("Python 3 (python3, on Arch python)");
+        }
+
+        return missing.Count == 0 ? null : $"Browser builds need {string.Join(" and ", missing)}. Install it with your system's package manager and build again.";
     }
 
     /// <summary>.NET's own complaint (NETSDK1147) names the workload, not where its command is or what to do without rights.</summary>
