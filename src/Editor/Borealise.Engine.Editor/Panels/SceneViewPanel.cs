@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -31,7 +31,12 @@ internal sealed class SceneViewPanel : IDisposable
     private readonly SceneView3D _view3D;
     private GizmoHandle _hovered;
     private Vector2? _lastPaint;
+    private readonly GroupDrag _group = new();
     private Vector2 _mouseWorld;
+    private Vector2? _pressed; // a press beside the handles, not yet a click or a drag
+    private bool _adds; // Ctrl or Shift was down at that press; pressed later, Ctrl is about snapping
+    private Vector2? _frame; // the corner a selection frame is drawn from
+    private GizmoTool? _toolBeforeBody;
     private bool _hand;
     private bool _showGizmos = true;
 
@@ -76,7 +81,10 @@ internal sealed class SceneViewPanel : IDisposable
     /// <summary>3D: the handles, with their snap steps.</summary>
     public TransformGizmo3D Gizmo3D => _view3D.Gizmo;
 
-    /// <summary>3D: snapping without Ctrl.</summary>
+    /// <summary>2D: the handles, with their snap steps.</summary>
+    public TransformGizmo Gizmo2D => _gizmo;
+
+    /// <summary>Snapping without Ctrl.</summary>
     public bool AlwaysSnap
     {
         get => _view3D.AlwaysSnap;
@@ -214,17 +222,27 @@ internal sealed class SceneViewPanel : IDisposable
             var (x, y) = tilemap.WorldToCell(_mouseWorld);
             DrawQuad(batch, [tilemap.CellToWorld(x, y), tilemap.CellToWorld(x + 1, y), tilemap.CellToWorld(x + 1, y + 1), tilemap.CellToWorld(x, y + 1)], new Color(0.3f, 0.9f, 1f), upp);
         }
-        else if (_context.Selected is { } selected)
+        else if (_context.SelectedAll is { Count: > 0 } selected)
         {
-            if (selected.GetComponent<SpriteRenderer>() is { } sprite)
+            foreach (var one in selected)
             {
-                DrawQuad(batch, SceneEditing.SpriteCorners(sprite), new Color(1f, 0.6f, 0.1f), upp);
+                if (one.GetComponent<SpriteRenderer>() is { } sprite)
+                {
+                    DrawQuad(batch, SceneEditing.SpriteCorners(sprite), new Color(1f, 0.6f, 0.1f), upp);
+                }
             }
 
-            if (!_hand)
+            if (!_hand && HandleTarget(selected) is { } target)
             {
-                _gizmo.Draw(batch, selected.Transform, upp, _hovered);
+                _gizmo.Draw(batch, target.Transform, upp, _hovered);
             }
+        }
+
+        if (_frame is { } from)
+        {
+            var frame = Rect.FromMinMax(Vector2.Min(from, _mouseWorld), Vector2.Max(from, _mouseWorld));
+            batch.FillRectangle(frame, new Color(0.3f, 0.6f, 1f, 0.15f), depth: -120f);
+            batch.DrawRectangle(frame, new Color(0.45f, 0.7f, 1f, 0.9f), upp, depth: -121f);
         }
 
         _context.Renderer.End();
@@ -445,6 +463,45 @@ internal sealed class SceneViewPanel : IDisposable
     /// <summary>The selected tilemap while tile painting is on.</summary>
     private Tilemap? PaintTarget() => _context.Tiles.Active ? _context.Selected?.GetComponent<Tilemap>() : null;
 
+    /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
+    private static GameObject? HandleTarget(IReadOnlyList<GameObject> selected) => GroupDrag.TopLevel(selected) is [.., var last] ? last : null;
+
+    /// <summary>Shows all of these: moves there, and zooms so that they fill a good part of the view.</summary>
+    private void Frame(IReadOnlyList<GameObject> objects)
+    {
+        var bounds = objects.Select(SceneEditing.Bounds).Aggregate(Rect.Union);
+        _camera.Position = bounds.Center;
+        if (MathF.Max(bounds.Width, bounds.Height) > 0.01f)
+        {
+            var visible = _camera.VisibleWorldBounds;
+            var fit = MathF.Min(visible.Width / MathF.Max(bounds.Width, 0.01f), visible.Height / MathF.Max(bounds.Height, 0.01f)) * 0.6f;
+            _camera.Zoom = Mathf.Clamp(_camera.Zoom * fit, 0.02f, 8f);
+        }
+    }
+
+    /// <summary>The arrow keys: a tenth of a unit, a whole one with Shift, a step of the grid with snapping.</summary>
+    private void Nudge(SceneViewInput input, IReadOnlyList<GameObject> selected)
+    {
+        var by = Vector2.Zero;
+        foreach (var (key, way) in new[] { (Key.Left, Vector2.Left), (Key.Right, Vector2.Right), (Key.Up, Vector2.Up), (Key.Down, Vector2.Down) })
+        {
+            by += input.WasKeyPressed(key) ? way : Vector2.Zero;
+        }
+
+        if (by == Vector2.Zero || selected.Count == 0)
+        {
+            return;
+        }
+
+        by *= input.Ctrl != AlwaysSnap ? _gizmo.MoveSnap : input.Shift ? 1f : 0.1f;
+        foreach (var one in GroupDrag.TopLevel(selected))
+        {
+            one.Transform.Position += new Vector3(by, 0f);
+        }
+
+        _context.Changed("Nudge");
+    }
+
     private void HandleInput(SceneViewInput input)
     {
         var (hovered, focused) = (input.Hovered, input.Focused);
@@ -452,7 +509,8 @@ internal sealed class SceneViewPanel : IDisposable
         _mouseWorld = mouseWorld;
         var upp = _camera.UnitsPerPixel;
         var scene = _context.ActiveScene;
-        var selected = _context.Selected;
+        var all = _context.SelectedAll;
+        var selected = HandleTarget(all);
 
         if (focused && !input.Typing)
         {
@@ -481,15 +539,16 @@ internal sealed class SceneViewPanel : IDisposable
                 _context.Tiles.Active = !_context.Tiles.Active;
             }
 
-            if (input.WasKeyPressed(Key.F) && selected is not null)
+            if (input.WasKeyPressed(Key.F) && all.Count > 0)
             {
-                _camera.Position = (Vector2)selected.Transform.Position;
+                Frame(all);
             }
 
-            if (input.WasKeyPressed(Key.Delete) && selected is not null)
+            Nudge(input, all);
+            if (input.WasKeyPressed(Key.Delete) && all.Count > 0)
             {
-                _context.Delete(selected);
-                selected = null;
+                _context.Delete(all);
+                (all, selected) = ([], null);
             }
         }
 
@@ -516,6 +575,7 @@ internal sealed class SceneViewPanel : IDisposable
         if (_hand)
         {
             _hovered = GizmoHandle.None;
+            (_pressed, _frame) = (null, null);
             return;
         }
 
@@ -525,11 +585,63 @@ internal sealed class SceneViewPanel : IDisposable
         {
             if (selected is not null && _hovered != GizmoHandle.None)
             {
-                _gizmo.BeginDrag(selected.Transform, _hovered, mouseWorld, upp);
+                BeginDrag(selected, all, _hovered, mouseWorld);
             }
             else
             {
-                _context.Session.Selection.Select(SceneEditing.Pick(scene, mouseWorld, 8f * upp, _context.Visibility.IsPickable));
+                (_pressed, _adds) = (mouseWorld, input.Ctrl || input.Shift); // a click or the start of a frame: the release or the next movement tells
+            }
+        }
+
+        if (_pressed is { } pressed && !_gizmo.IsDragging)
+        {
+            if (input.IsDown(MouseButton.Left))
+            {
+                if (_frame is null && Vector2.Distance(pressed, mouseWorld) > 4f * upp)
+                {
+                    // A selected object is taken along by its body; from anywhere else the mouse draws a frame.
+                    if (!_adds && selected is not null && all.Any(o => o.GetComponent<SpriteRenderer>() is { } sprite && SceneEditing.SpriteContains(sprite, pressed)))
+                    {
+                        _pressed = null;
+                        BeginDrag(selected, all, GizmoHandle.Free, pressed);
+                    }
+                    else
+                    {
+                        _frame = pressed;
+                    }
+                }
+            }
+            else
+            {
+                if (_frame is { } corner)
+                {
+                    var caught = SceneEditing.InFrame(scene, corner, mouseWorld, _context.Visibility.IsPickable);
+                    if (_adds)
+                    {
+                        _context.Session.Selection.Add(caught);
+                    }
+                    else
+                    {
+                        _context.Session.Selection.Select(caught);
+                    }
+                }
+                else if (SceneEditing.Pick(scene, pressed, 8f * upp, _context.Visibility.IsPickable) is not { } picked)
+                {
+                    if (!_adds)
+                    {
+                        _context.Session.Selection.Clear();
+                    }
+                }
+                else if (_adds)
+                {
+                    _context.Session.Selection.Toggle(picked);
+                }
+                else
+                {
+                    _context.Session.Selection.Select(picked);
+                }
+
+                (_pressed, _frame) = (null, null);
             }
         }
 
@@ -537,16 +649,30 @@ internal sealed class SceneViewPanel : IDisposable
         {
             if (selected is not null && input.IsDown(MouseButton.Left))
             {
-                if (_gizmo.Drag(selected.Transform, mouseWorld))
+                if (_gizmo.Drag(selected.Transform, mouseWorld, input.Ctrl != AlwaysSnap))
                 {
+                    _group.Follow(selected.Transform);
                     _context.Changed("Transform");
                 }
             }
             else
             {
                 _gizmo.EndDrag();
+                _gizmo.Tool = _toolBeforeBody ?? _gizmo.Tool;
+                _toolBeforeBody = null;
             }
         }
+    }
+
+    private void BeginDrag(GameObject target, IReadOnlyList<GameObject> all, GizmoHandle handle, Vector2 mouseWorld)
+    {
+        if (handle == GizmoHandle.Free && _hovered != GizmoHandle.Free && _gizmo.Tool != GizmoTool.Move)
+        {
+            (_toolBeforeBody, _gizmo.Tool) = (_gizmo.Tool, GizmoTool.Move); // taken by its body an object always moves
+        }
+
+        _gizmo.BeginDrag(target.Transform, handle, mouseWorld, _camera.UnitsPerPixel);
+        _group.Begin(target.Transform, GroupDrag.TopLevel(all));
     }
 
     private void Paint(Tilemap tilemap, Vector2 mouseWorld, SceneViewInput input)

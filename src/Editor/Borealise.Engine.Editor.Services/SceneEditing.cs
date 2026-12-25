@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -87,12 +87,50 @@ public static class SceneEditing
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(gameObject);
-        if (session.Selection.IsSelected(gameObject))
+        Delete(session, [gameObject]);
+    }
+
+    /// <summary>Deletes them all in one undo step.</summary>
+    public static void Delete(EditorSession session, IReadOnlyList<GameObject> gameObjects)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(gameObjects);
+        foreach (var gameObject in gameObjects.Where(o => !o.IsDestroyed)) // one may have gone with its parent
         {
-            session.Selection.Clear();
+            gameObject.Destroy();
         }
 
-        gameObject.Destroy();
+        session.Selection.Prune(session.Scene);
         session.Edited("Delete");
+    }
+
+    /// <summary>What an object covers in the 2D view: its sprite, else only the point it stands on.</summary>
+    public static Rect Bounds(GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        if (gameObject.GetComponent<SpriteRenderer>() is not { } sprite)
+        {
+            return new Rect((Vector2)gameObject.Transform.Position, Vector2.Zero);
+        }
+
+        var corners = SpriteCorners(sprite);
+        return Rect.FromMinMax(corners.Aggregate(Vector2.Min), corners.Aggregate(Vector2.Max));
+    }
+
+    /// <summary>
+    /// The sprites a frame drawn from one corner to the other catches: all it touches, except those larger than it in both
+    /// directions: a sky would otherwise come along with every coin in front of it.
+    /// Objects that show nothing are not caught: many stand at zero together, and nobody sees what a frame would take there.
+    /// </summary>
+    public static IReadOnlyList<GameObject> InFrame(Scene scene, Vector2 from, Vector2 to, Func<GameObject, bool>? isVisible = null)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        var (min, max) = (Vector2.Min(from, to), Vector2.Max(from, to));
+        return [.. scene.GameObjects.Where(o => o.ActiveInHierarchy && isVisible?.Invoke(o) != false && o.GetComponent<SpriteRenderer>() is not null).Where(o =>
+        {
+            var bounds = Bounds(o);
+            var touches = bounds.Min.X <= max.X && bounds.Max.X >= min.X && bounds.Min.Y <= max.Y && bounds.Max.Y >= min.Y;
+            return touches && (bounds.Width <= max.X - min.X || bounds.Height <= max.Y - min.Y);
+        })];
     }
 }

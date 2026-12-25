@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -43,6 +43,13 @@ public sealed class TransformGizmo
     private float _handleLength = 1f;
 
     public GizmoTool Tool { get; set; } = GizmoTool.Move;
+
+    /// <summary>Snap increments: the grid objects are moved onto, degrees, and steps of the scale's factor.</summary>
+    public float MoveSnap { get; set; } = 0.5f;
+
+    public float RotateSnap { get; set; } = 15f;
+
+    public float ScaleSnap { get; set; } = 0.1f;
 
     public GizmoHandle ActiveHandle { get; private set; }
 
@@ -89,7 +96,8 @@ public sealed class TransformGizmo
     }
 
     /// <summary>Applies the drag. Returns true if the transform changed.</summary>
-    public bool Drag(Transform transform, Vector2 world)
+    /// <param name="snap">Moves onto the grid of <see cref="MoveSnap"/> (not by its steps: what stood askew stands straight then), and turns and scales in steps.</param>
+    public bool Drag(Transform transform, Vector2 world, bool snap = false)
     {
         ArgumentNullException.ThrowIfNull(transform);
         var delta = world - _startMouse;
@@ -100,25 +108,26 @@ public sealed class TransformGizmo
                 return false;
             case GizmoHandle.Ring:
                 var angle = Vector2.SignedAngle(_startMouse - _startPosition, world - _startPosition);
-                transform.Rotation2D = _startRotation + angle;
+                transform.Rotation2D = Snapped(_startRotation + angle, snap ? RotateSnap : 0f);
                 return true;
             case GizmoHandle.Free when Tool == GizmoTool.Scale:
-                transform.LocalScale = _startScale * ScaleFactor(Vector2.Dot(delta, (xAxis + yAxis).Normalized));
+                transform.LocalScale = _startScale * ScaleFactor(Vector2.Dot(delta, (xAxis + yAxis).Normalized), snap);
                 return true;
             case GizmoHandle.Free:
-                transform.Position = new Vector3(_startPosition + delta, _startDepth);
+                var to = _startPosition + delta;
+                transform.Position = new Vector3(Snapped(to.X, snap ? MoveSnap : 0f), Snapped(to.Y, snap ? MoveSnap : 0f), _startDepth);
                 return true;
             case GizmoHandle.AxisX when Tool == GizmoTool.Scale:
-                transform.LocalScale = new Vector3(_startScale.X * ScaleFactor(Vector2.Dot(delta, xAxis)), _startScale.Y, _startScale.Z);
+                transform.LocalScale = new Vector3(_startScale.X * ScaleFactor(Vector2.Dot(delta, xAxis), snap), _startScale.Y, _startScale.Z);
                 return true;
             case GizmoHandle.AxisY when Tool == GizmoTool.Scale:
-                transform.LocalScale = new Vector3(_startScale.X, _startScale.Y * ScaleFactor(Vector2.Dot(delta, yAxis)), _startScale.Z);
+                transform.LocalScale = new Vector3(_startScale.X, _startScale.Y * ScaleFactor(Vector2.Dot(delta, yAxis), snap), _startScale.Z);
                 return true;
             case GizmoHandle.AxisX:
-                transform.Position = new Vector3(_startPosition + (xAxis * Vector2.Dot(delta, xAxis)), _startDepth);
+                transform.Position = new Vector3(Snapped(_startPosition.X + delta.X, snap ? MoveSnap : 0f), _startPosition.Y, _startDepth);
                 return true;
             case GizmoHandle.AxisY:
-                transform.Position = new Vector3(_startPosition + (yAxis * Vector2.Dot(delta, yAxis)), _startDepth);
+                transform.Position = new Vector3(_startPosition.X, Snapped(_startPosition.Y + delta.Y, snap ? MoveSnap : 0f), _startDepth);
                 return true;
             default:
                 return false;
@@ -170,7 +179,9 @@ public sealed class TransformGizmo
         Tool == GizmoTool.Scale ? ((Vector2)transform.Right, (Vector2)transform.Up) : (Vector2.Right, Vector2.Up);
 
     /// <summary>Dragging one handle length outward doubles the scale; inward approaches (never reaches) zero.</summary>
-    private float ScaleFactor(float dragAlongAxis) => MathF.Max(0.01f, 1f + (dragAlongAxis / _handleLength));
+    private float ScaleFactor(float dragAlongAxis, bool snap) => MathF.Max(0.01f, Snapped(1f + (dragAlongAxis / _handleLength), snap ? ScaleSnap : 0f));
+
+    private static float Snapped(float value, float step) => step <= 0f ? value : MathF.Round(value / step) * step;
 
     private static bool NearSegment(Vector2 point, Vector2 a, Vector2 b, float tolerance)
     {

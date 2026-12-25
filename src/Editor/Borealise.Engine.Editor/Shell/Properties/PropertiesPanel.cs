@@ -33,6 +33,7 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
     private GameObject? _shown;
+    private int _count;
     private Component[] _components = [];
 
     public PropertiesPanel(EditorApp editor)
@@ -95,9 +96,16 @@ internal sealed class PropertiesPanel : DockPanel
         _header.IsVisible = true;
         var selected = _editor.ShellSelected;
         var components = selected?.Components.ToArray() ?? [];
-        if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components))
+        var all = _editor.ShellSelectedAll;
+        if (all.Count > 1)
         {
-            (_shown, _components) = (selected, components);
+            // What all of them have: a change goes to each.
+            components = [.. components.Where(c => all.All(o => o.Components.Any(other => other.GetType() == c.GetType())))];
+        }
+
+        if (!ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components) || all.Count != _count)
+        {
+            (_shown, _components, _count) = (selected, components, all.Count);
             Rebuild();
         }
 
@@ -143,6 +151,11 @@ internal sealed class PropertiesPanel : DockPanel
             _name.Text = "";
             _categories.Children.Add(new TextBlock { Text = "Select an object in the Hierarchy or Scene view.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10) });
             return;
+        }
+
+        if (_count > 1)
+        {
+            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; the values are those of '{shown.Name}'.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
         }
 
         _categories.Children.Add(Category("Transform", TransformRows(shown.Transform), null));
@@ -204,9 +217,9 @@ internal sealed class PropertiesPanel : DockPanel
 
     private PropertyRow[] TransformRows(Transform t) =>
     [
-        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => Edit("Move", _ => t.LocalPosition = Vector(v)), 0.05),
-        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => Edit("Rotate", _ => t.LocalEulerAngles = Vector(v)), 0.5),
-        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => Edit("Scale", _ => t.LocalScale = Vector(v)), 0.01),
+        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => EditAxes("Move", t.LocalPosition, Vector(v), o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05),
+        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => EditAxes("Rotate", t.LocalEulerAngles, Vector(v), o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5),
+        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => EditAxes("Scale", t.LocalScale, Vector(v), o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01),
     ];
 
     private PropertyRow[] MemberRows(Component component) =>
@@ -240,9 +253,23 @@ internal sealed class PropertiesPanel : DockPanel
     {
         if (_shown is { } target)
         {
-            _editor.ShellEdit(label, () => apply(target));
+            var all = _editor.ShellActOn(target);
+            _editor.ShellEdit(label, () =>
+            {
+                foreach (var one in all)
+                {
+                    apply(one);
+                }
+            });
         }
     }
+
+    /// <summary>Only the numbers that changed go to the others: setting X puts objects in a column, their Y stays.</summary>
+    private void EditAxes(string label, Vector3 before, Vector3 after, Func<GameObject, Vector3> get, Action<GameObject, Vector3> set) => Edit(label, o =>
+    {
+        var old = get(o);
+        set(o, ReferenceEquals(o, _shown) ? after : new Vector3(after.X != before.X ? after.X : old.X, after.Y != before.Y ? after.Y : old.Y, after.Z != before.Z ? after.Z : old.Z));
+    });
 
     private static double[] Array3(Vector3 v) => [v.X, v.Y, v.Z];
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Editor.Services;
 using Avalonia.Controls;
 
 namespace Borealise.Engine.Editor.Shell.Structure;
@@ -31,9 +32,9 @@ internal sealed partial class StructurePanel
             menu.Items.Add(rename);
             foreach (var (header, key, run) in new (string, Avalonia.Input.Key, Action)[]
             {
-                ("Copy", Avalonia.Input.Key.C, () => _editor.ShellContext.Copy(gameObject)),
+                ("Copy", Avalonia.Input.Key.C, () => _editor.ShellContext.Copy(_editor.ShellActOn(gameObject))),
                 ("Paste beside", Avalonia.Input.Key.V, () => { _editor.ShellContext.Session.Selection.Select(gameObject); _editor.ShellContext.Paste(); }),
-                ("Duplicate", Avalonia.Input.Key.D, () => { _editor.ShellContext.Session.Selection.Select(gameObject); _editor.ShellContext.Duplicate(gameObject); }),
+                ("Duplicate", Avalonia.Input.Key.D, () => _editor.ShellContext.Duplicate(_editor.ShellActOn(gameObject))),
             })
             {
                 var item = new MenuItem { Header = header, InputGesture = new Avalonia.Input.KeyGesture(key, Avalonia.Input.KeyModifiers.Control), IsEnabled = key != Avalonia.Input.Key.V || _editor.ShellContext.CanPaste };
@@ -65,6 +66,40 @@ internal sealed partial class StructurePanel
         return menu;
     }
 
+    /// <summary>
+    /// A press on a row: alone it selects, with Ctrl it adds or takes out, with Shift it selects all rows from the one selected
+    /// last. On one of several selected rows it changes nothing yet: they may be about to be dragged (<see cref="Released"/>).
+    /// </summary>
+    private void Click(GameObject gameObject, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        var several = _editor.ShellSelectedAll.Count > 1 && _editor.ShellIsSelected(gameObject.Id);
+        if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control))
+        {
+            _editor.ShellToggleSelected(gameObject);
+        }
+        else if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift) && _editor.ShellSelectedId is { } from && _editor.ShellScene is { } scene)
+        {
+            var ids = _rows.Children.OfType<StructureRow>().Select(r => r.Id).ToList();
+            var (start, end) = (ids.IndexOf(from), ids.IndexOf(gameObject.Id));
+            var range = start < 0 ? [gameObject.Id] : ids[Math.Min(start, end)..(Math.Max(start, end) + 1)];
+            // The one the range began at stays last, so the next Shift+click goes from there again.
+            _editor.ShellSelectAll([.. range.Where(id => id != from).Append(from).Distinct().Select(scene.FindById).OfType<GameObject>()]);
+        }
+        else if (!several)
+        {
+            _editor.ShellSelect(gameObject);
+        }
+    }
+
+    /// <summary>The left button came up on the row it went down on: of several selected ones only this stays.</summary>
+    private void Released(Guid id)
+    {
+        if (_editor.ShellSelectedAll.Count > 1 && _editor.ShellIsSelected(id) && _editor.ShellScene?.FindById(id) is { } gameObject)
+        {
+            _editor.ShellSelect(gameObject);
+        }
+    }
+
     /// <summary>Selects the row above or below the selected one.</summary>
     private void Step(int by)
     {
@@ -86,9 +121,16 @@ internal sealed partial class StructurePanel
         }
 
         var target = parent is { } id ? scene.FindById(id) : null;
-        if ((parent is null || target is not null) && StructureDrag.CanReparent(gameObject, target))
+        var going = GroupDrag.TopLevel(_editor.ShellActOn(gameObject)).Where(o => StructureDrag.CanReparent(o, target)).ToArray();
+        if ((parent is null || target is not null) && going.Length > 0)
         {
-            _editor.ShellEdit("Reparent", () => gameObject.Transform.SetParent(target?.Transform));
+            _editor.ShellEdit("Reparent", () =>
+            {
+                foreach (var one in going)
+                {
+                    one.Transform.SetParent(target?.Transform);
+                }
+            });
             if (target is not null)
             {
                 _open.Add(target.Id); // show where it went

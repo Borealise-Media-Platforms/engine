@@ -648,10 +648,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             MenuEntry.Separator,
             new("Delete", "Del", () =>
             {
-                if (_context.Selected is { } selected)
-                {
-                    _context.Delete(selected);
-                }
+                _context.Delete(_context.SelectedAll);
             }, _context.Selected is not null),
         ]),
         new("Build", () =>
@@ -869,6 +866,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
 
+        if (ShellWindows is not null && ShellTakesShortcuts)
+        {
+            return; // the window has run them already, twice would be one too many
+        }
+
         // Ctrl+S in the Script Editor saves the file, even while its text box has keyboard focus.
         if (io.KeyCtrl && _scriptEditor.IsFocused && ImGui.IsKeyPressed(ImGuiKey.S, false))
         {
@@ -972,7 +974,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void CopySelected(bool cut)
     {
-        if (_context.Selected is not { } selected)
+        if (_context.SelectedAll is not { Count: > 0 } selected)
         {
             return;
         }
@@ -986,7 +988,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void DuplicateSelected()
     {
-        if (_context.Selected is { } selected)
+        if (_context.SelectedAll is { Count: > 0 } selected)
         {
             _context.Duplicate(selected);
         }

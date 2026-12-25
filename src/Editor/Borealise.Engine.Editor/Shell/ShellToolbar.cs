@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -77,7 +77,7 @@ internal sealed class ShellToolbar : Border
         _move.Show(!state.Hand && state.Tool == GizmoTool.Move);
         _rotate.Show(!state.Hand && state.Tool == GizmoTool.Rotate);
         _scale.Show(!state.Hand && state.Tool == GizmoTool.Scale);
-        _handles.IsVisible = state.Is3D;
+        _pivot.IsVisible = _local.IsVisible = state.Is3D;
         _pivot.Show(state.PivotCenter);
         _local.Show(state.LocalSpace);
         _snap.Show(state.Snap);

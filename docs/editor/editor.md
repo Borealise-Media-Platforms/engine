@@ -63,7 +63,8 @@ frame):
   shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
-  objects and the parents that lead to them. A click selects; a right click offers the Hierarchy's Create entries (as a
+  objects and the parents that lead to them. A click selects, Ctrl+click adds or takes out,
+  Shift+click selects every row in between; dragging one of several selected rows moves all of them. A right click offers the Hierarchy's Create entries (as a
   child) and Delete; Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
 
@@ -170,6 +171,17 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 | Project | Asset browser with type tags, texture thumbnails and failed imports in red (the tooltip shows why). Click an asset to inspect it, double-click a scene to open it. Drag assets onto fields, the Scene view or the Hierarchy (a model becomes a GameObject hierarchy, see [models](../engine/models.md)); drag them onto a folder to move them. Drag a GameObject from the Hierarchy here to create a prefab. Right-click for Rename, Reimport and Delete; Delete warns about assets that reference it. Changes made outside the editor are picked up every 2 s. |
 | Tools | Windows from the project's editor code ([editor extensions](extensions.md)), by their menu paths. **File > Import Package...** adds an [editor package](packages.md) (an SDK, a kit) to the project. |
 | Console | Log with Info/Warning/Error filters and counts. Hover an entry to see its exception. It follows new output only while scrolled to the bottom. |
+
+## Working with several objects
+
+- **Selecting (2D):** drag a frame from an empty spot in the Scene view. It catches every sprite it touches, except those larger than the frame in both directions (a sky behind the coins). Objects without a sprite are not caught; select those in Structure. Ctrl or Shift held at the press adds to the selection.
+- **3D:** Ctrl+click and Shift+click add objects or take them out. There is no frame selection in 3D.
+- **Moving:** drag any selected object, or its handles, and the others move, turn and scale along. The arrow keys nudge the selection by 0.1 in 2D, with Shift by 1, and by the snap step while snapping is on.
+- **Snapping (2D):** the magnet in the toolbar snaps to the grid; Ctrl held during a drag does the opposite of the magnet. The steps are in the Scene bar (0.5 units, 15 degrees, 0.1 scale at first).
+- **F** zooms the Scene view to the selection. Copy, Cut, Paste, Duplicate and Delete act on all selected objects, as one undo step.
+- **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. Lists are changed on the shown object only.
+
+`Selection`, `GroupDrag` and `SceneEditing.InFrame` in `Editor.Services` hold the logic.
 
 ## Scene files and unsaved changes
 

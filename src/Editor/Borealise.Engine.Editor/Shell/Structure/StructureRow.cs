@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -47,7 +47,7 @@ internal sealed class StructureRow : Grid
         ContextMenu = actions.Menu(gameObject);
         PointerPressed += (_, e) =>
         {
-            actions.Select(gameObject); // a right click selects too, then opens the menu
+            actions.Select(gameObject, e); // a right click selects too, then opens the menu
             e.Handled = !e.GetCurrentPoint(this).Properties.IsRightButtonPressed;
         };
     }
@@ -107,4 +107,4 @@ internal sealed class StructureRow : Grid
 internal readonly record struct StructureFlags(bool Selected, bool Active, bool Hidden, bool Locked, bool Pinned);
 
 /// <summary>What the Structure tree's rows do when clicked.</summary>
-internal sealed record StructureActions(Action<GameObject> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin, Func<GameObject, ContextMenu> Menu);
+internal sealed record StructureActions(Action<GameObject, PointerPressedEventArgs> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin, Func<GameObject, ContextMenu> Menu);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -181,10 +181,7 @@ public sealed class EditorSession
         AttachWorldServices(restored);
         Scene = restored;
         IsDirty = snapshot != _savedSnapshot;
-        if (Selection.Id is { } id && restored.FindById(id) is null)
-        {
-            Selection.Clear();
-        }
+        Selection.Prune(restored);
 
         SceneReplaced?.Invoke();
     }
@@ -198,43 +195,4 @@ public sealed class EditorSession
         AttachWorldServices(scene);
         return scene;
     }
-}
-
-/// <summary>
-/// Selected object, tracked by id so the same object stays selected when switching between the edit scene
-/// and its Play Mode copy.
-/// </summary>
-public sealed class Selection
-{
-    /// <summary>Selected GameObject id. Selecting an object clears <see cref="Asset"/> and vice versa.</summary>
-    public Guid? Id { get; private set; }
-
-    /// <summary>Selected asset GUID (Project panel).</summary>
-    public Guid? Asset { get; private set; }
-
-    public void Select(GameObject? gameObject)
-    {
-        Id = gameObject?.Id;
-        Asset = null;
-    }
-
-    public void SelectAsset(Guid? asset)
-    {
-        Asset = asset;
-        Id = null;
-    }
-
-    public void Clear()
-    {
-        Id = null;
-        Asset = null;
-    }
-
-    public GameObject? Resolve(Scene scene)
-    {
-        ArgumentNullException.ThrowIfNull(scene);
-        return Id is { } id && scene.FindById(id) is { IsDestroyed: false } gameObject ? gameObject : null;
-    }
-
-    public bool IsSelected(GameObject gameObject) => gameObject is not null && Id == gameObject.Id;
 }

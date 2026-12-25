@@ -94,7 +94,7 @@ internal sealed partial class ShellWindow : Window
         DockPanel.SetDock(_keyboardRest, Dock.Top);
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
-        KeyDown += (_, e) => e.Handled = e.Handled || (!_view.IsFocused && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
+        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
         {
             CommitTyped();
             game.Shell(action);
