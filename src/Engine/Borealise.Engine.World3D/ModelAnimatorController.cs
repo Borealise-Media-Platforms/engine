@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Serialization;
@@ -130,6 +130,20 @@ public sealed partial class ModelAnimatorController : Component
     public int GetInteger(string parameter) => (int)Get(parameter);
 
     public bool GetBool(string parameter) => Get(parameter) != 0f;
+
+    /// <summary>What a character says about its movement each step: "Speed" and "Grounded", for controllers that have these parameters.</summary>
+    public void SetMovement(float speed, bool grounded)
+    {
+        if (Definition?.FindParameter("Speed") is { Type: AnimatorParameterType.Float })
+        {
+            SetFloat("Speed", speed);
+        }
+
+        if (Definition?.FindParameter("Grounded") is { Type: AnimatorParameterType.Bool })
+        {
+            SetBool("Grounded", grounded);
+        }
+    }
 
     private float Get(string parameter) =>
         _values.TryGetValue(parameter, out var value) ? value : Definition?.FindParameter(parameter)?.Default ?? 0f;

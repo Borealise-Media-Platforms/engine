@@ -8,32 +8,14 @@ using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine;
 
-/// <summary>What an <see cref="Agent2D"/> does by itself.</summary>
-public enum AgentTask
-{
-    /// <summary>Nothing, until code says <see cref="Agent2D.GoTo"/>.</summary>
-    Wait,
-
-    /// <summary>Goes after the target while it is within sight distance.</summary>
-    Chase,
-
-    /// <summary>Runs from the target.</summary>
-    Flee,
-
-    /// <summary>From one of its points to the next, round and round.</summary>
-    Patrol,
-
-    /// <summary>Strolls around where it started.</summary>
-    Wander,
-}
-
 /// <summary>
 /// Somebody who finds the way in a level seen from above: around the walls of the tilemaps with a <see cref="TilemapCollider2D"/>, to a place, after
 /// the player, from point to point. With a <see cref="Rigidbody2D"/> it walks by its velocity, without one it is just moved.
 /// </summary>
 [ComponentId("Borealise.Engine.Agent2D")]
-public sealed class Agent2D : Component
+public sealed class Agent2D : Component, IGivesWay
 {
+    private bool _moved;
     private readonly List<Vector2> _way = [];
     private readonly Random _dice = new();
     private Tilemap[] _walls = [];
@@ -41,6 +23,9 @@ public sealed class Agent2D : Component
     private Vector2 _home, _stuckAt;
     private float _lookAgain, _rest, _stuck;
     private int _point;
+
+    /// <summary>Somebody else's computer moves it (<see cref="IGivesWay"/>).</summary>
+    bool IGivesWay.GivesWay { get => _moved; set => _moved = value; }
 
     [SerializeField]
     public AgentTask Task { get; set; }
@@ -115,6 +100,11 @@ public sealed class Agent2D : Component
 
     public override void FixedUpdate()
     {
+        if (_moved)
+        {
+            return;
+        }
+
         var here = (Vector2)Transform.Position;
         _rest -= Time.DeltaTime;
         _lookAgain -= Time.DeltaTime;
@@ -146,8 +136,20 @@ public sealed class Agent2D : Component
     private void Think(Vector2 here)
     {
         var target = Target is { IsDestroyed: false, ActiveInHierarchy: true } ? (Vector2?)Target.Transform.Position : null;
-        Noticed = Task is AgentTask.Chase or AgentTask.Flee && target is { } seen && Vector2.Distance(here, seen) <= Sight && (!NeedsToSee || Clear(here, seen, 0.05f));
-        switch (Task)
+        var before = Noticed;
+        Noticed = Task is AgentTask.Chase or AgentTask.Flee or AgentTask.Guard && target is { } seen && Vector2.Distance(here, seen) <= Sight && (!NeedsToSee || Clear(here, seen, 0.05f));
+        var task = Task;
+        if (task == AgentTask.Guard)
+        {
+            task = Noticed ? AgentTask.Chase : AgentTask.Patrol;
+            if (before != Noticed)
+            {
+                _way.Clear();
+                (_lookAgain, _rest) = (0f, Noticed ? 0f : RestSeconds); // looks around for a moment before it goes back
+            }
+        }
+
+        switch (task)
         {
             case AgentTask.Chase or AgentTask.Flee when !Noticed:
                 _way.Clear();
@@ -280,10 +282,14 @@ public sealed class Agent2D : Component
 
 /// <summary>Travels to a place and back, and carries who stands on it. Needs a <see cref="Rigidbody2D"/> that is kinematic.</summary>
 [ComponentId("Borealise.Engine.MovingPlatform2D")]
-public sealed class MovingPlatform2D : Component
+public sealed class MovingPlatform2D : Component, IGivesWay
 {
+    private bool _moved;
     private Vector2 _from, _to;
     private float _rest;
+
+    /// <summary>Somebody else's computer moves it (<see cref="IGivesWay"/>).</summary>
+    bool IGivesWay.GivesWay { get => _moved; set => _moved = value; }
 
     /// <summary>How far away the other end is.</summary>
     [SerializeField]
@@ -304,7 +310,7 @@ public sealed class MovingPlatform2D : Component
 
     public override void FixedUpdate()
     {
-        if (GetComponent<Rigidbody2D>() is not { } body)
+        if (_moved || GetComponent<Rigidbody2D>() is not { } body)
         {
             return;
         }

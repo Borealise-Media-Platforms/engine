@@ -4,7 +4,7 @@ This walkthrough creates a game, runs it, edits it in the editor, and exports a 
 
 ## A finished game in the first minute
 
-Six templates are complete small games, with a title, an end, sound, points, keyboard and gamepad. Make one, play it, then
+Seven templates are complete small games, with a title, an end, sound, points, keyboard and gamepad. Make one, play it, then
 change it: its README says what to change first, and its scripts are short and commented.
 
 ```bash
@@ -18,6 +18,7 @@ brls new Fox --template platformer-2d && brls run Fox
 | `rpg-2d` | A role-playing game: a village, a forest and a cave, conversations with answers, quests, a sword, saving. People, chests and gates are plain text files |
 | `together-2d` | For up to eight in one [room](engine/rooms.md), joined by a link: collect coins, ram the others and theirs fall out |
 | `blocks-2d` | A small platformer without a line of code, made of [blocks](engine/blocks.md) you drag |
+| `island-3d` | An island to walk, run and jump on: light the lanterns, keep away from guards who see you and find their way to you |
 | `marble-3d` | A marble on a floating course in 3D: a ferry, a sweeper, a jump pad, crystals and stars |
 
 Not a game? `brls new Todo --template tasks-app` is a finished to-do app, and `--profile app` an empty one ([apps](engine/apps.md)).

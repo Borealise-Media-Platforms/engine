@@ -273,6 +273,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
             {
                 var rate = DesktopFrameRate.Of(hidden, _focused, FrameRateLimit, UnfocusedFrameRateLimit, _displayRate);
                 pacer.Wait(frames.Rested && rate is 0 or > MostIdleUpdates ? MostIdleUpdates : rate); // before the events, so the frame acts on fresh input
+                _input?.HoldMouse();
                 Input.BeginFrame();
                 var began = stopwatch.Elapsed.TotalSeconds;
                 if (frames.Rested && !hidden)

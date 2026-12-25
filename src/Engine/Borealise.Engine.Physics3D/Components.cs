@@ -490,7 +490,8 @@ public static class Physics3DComponents
         ArgumentNullException.ThrowIfNull(registry);
         return registry.Register<Rigidbody>().Register<BoxCollider>().Register<SphereCollider>().Register<CapsuleCollider>()
             .Register<CylinderCollider>().Register<MeshCollider>().Register<FixedJoint>().Register<BallJoint>().Register<HingeJoint>()
-            .Register<DistanceJoint>().Register<SpringJoint>().Register<CharacterController>();
+            .Register<DistanceJoint>().Register<SpringJoint>().Register<CharacterController>()
+            .Register<CameraFollow3D>().Register<Walker3D>().Register<Agent3D>().Register<MovingPlatform3D>();
     }
 }
 

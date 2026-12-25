@@ -8,11 +8,12 @@
 
 import { drain } from './events';
 import { startFrames, stopFrames } from './frames';
+import { holdMouse } from './mouse';
 import { hookPage } from './setup';
 import { setTextEntry } from './text-input';
 import { clipboard, openUrl, setClipboard, setFullscreen, setSize, setTitle, started, touchScreen } from './window';
 
 export const web = {
     init: hookPage, drain, start: startFrames, stop: stopFrames, setTextEntry,
-    setTitle, setFullscreen, setSize, started, touchScreen, clipboard, setClipboard, openUrl,
+    holdMouse, setTitle, setFullscreen, setSize, started, touchScreen, clipboard, setClipboard, openUrl,
 };

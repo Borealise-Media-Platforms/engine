@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
@@ -45,6 +45,9 @@ internal static partial class WebInterop
     public static partial void SetTextEntry(bool on, string name, bool password, float bottom);
 
     /// <summary>The <c>(pointer: coarse)</c> media query: the main pointer is a finger. Unlike the user agent it also knows an iPad, which says it is a Mac.</summary>
+    [JSImport("web.holdMouse", Module)]
+    public static partial void HoldMouse(bool on);
+
     [JSImport("web.touchScreen", Module)]
     public static partial bool TouchScreen();
 

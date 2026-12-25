@@ -105,6 +105,25 @@ public static class Input
     /// <summary>Cursor position in window pixels, origin top-left. Convert with <see cref="Camera.ScreenToWorld"/>.</summary>
     public static Vector2 MousePosition => State.MousePosition;
 
+    /// <summary>How far the mouse moved in this frame, in window pixels; also while it is locked.</summary>
+    public static Vector2 MouseDelta => State.MouseDelta;
+
+    /// <summary>
+    /// Hides the cursor and holds it, for a view the mouse turns. A browser does it at the next click, and Escape ends it there. In the
+    /// editor's Game tab the cursor stays free. <c>CameraFollow3D</c> does this by itself.
+    /// </summary>
+    public static bool MouseLocked
+    {
+        get => State.MouseLocked;
+        set => State.MouseLocked = value;
+    }
+
+    /// <summary>Whether something on the screen asks the player now, such as a conversation: characters and cameras of the engine wait for it.</summary>
+    public static bool PointerNeeded => State.PointerNeeded;
+
+    /// <summary>Lets the cursor go for this frame although it is locked: call it every frame while there is something to click.</summary>
+    public static void NeedPointer() => State.NeedPointer();
+
     /// <summary>The last press was a finger on a touch screen, not a mouse (<see cref="InputState.PointerIsTouch"/>).</summary>
     public static bool PointerIsTouch => State.PointerIsTouch;
 

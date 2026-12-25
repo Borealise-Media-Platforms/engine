@@ -5,6 +5,7 @@
 // Hooks the canvas and the page: keyboard, pointer, wheel and paste events become queued words (events.ts).
 
 import { keys, push } from './events';
+import { hookMouse, mouseHeld, tryHold } from './mouse';
 import { page } from './page';
 import { createTextInput, syncKeyboard } from './text-input';
 
@@ -31,6 +32,7 @@ export function hookPage(canvasId: string, keyCodes: string[]): boolean {
     window.addEventListener('blur', () => push(8, 0, 0));
     window.addEventListener('paste', e => { page.pasted = e.clipboardData ? e.clipboardData.getData('text') : null; });
     hookPointer(canvas);
+    hookMouse();
     hookBack();
     // Safari on iOS ignores user-scalable=no: its own pinch and double-tap zoom are stopped here.
     ['gesturestart', 'gesturechange', 'dblclick'].forEach(type => document.addEventListener(type, e => e.preventDefault(), { passive: false }));
@@ -60,6 +62,7 @@ function hookBack(): void {
 function hookPointer(canvas: HTMLCanvasElement): void {
     // Positions in CSS pixels, times 64: sub-pixel precision in whole words.
     const at = (e: PointerEvent) => {
+        if (mouseHeld()) return; // it has no place then, only movement (mouse.ts)
         const r = canvas.getBoundingClientRect();
         push(6, Math.round((e.clientX - r.left) * 64), Math.round((e.clientY - r.top) * 64));
     };
@@ -81,8 +84,9 @@ function hookPointer(canvas: HTMLCanvasElement): void {
     };
     canvas.addEventListener('pointerdown', e => {
         finger(e, true);
-        canvas.setPointerCapture(e.pointerId);
+        if (!mouseHeld()) canvas.setPointerCapture(e.pointerId); // refused while the mouse is held
         if (!e.isPrimary) return;
+        if (e.pointerType === 'mouse') tryHold();
         at(e);
         const b = button(e.button);
         if (b >= 0) push(4, b, e.pointerType === 'mouse' ? 0 : 1); // a finger or a pen: the game tells it from a mouse

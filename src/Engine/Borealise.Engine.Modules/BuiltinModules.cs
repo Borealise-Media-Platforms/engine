@@ -155,6 +155,7 @@ public static class BuiltinModules
             "Borealise.Engine.Rigidbody", "Borealise.Engine.BoxCollider", "Borealise.Engine.SphereCollider", "Borealise.Engine.CapsuleCollider",
             "Borealise.Engine.CylinderCollider", "Borealise.Engine.MeshCollider", "Borealise.Engine.FixedJoint", "Borealise.Engine.BallJoint",
             "Borealise.Engine.HingeJoint", "Borealise.Engine.DistanceJoint", "Borealise.Engine.SpringJoint", "Borealise.Engine.CharacterController",
+            "Borealise.Engine.CameraFollow3D", "Borealise.Engine.Walker3D", "Borealise.Engine.Agent3D", "Borealise.Engine.MovingPlatform3D",
         ],
     };
 

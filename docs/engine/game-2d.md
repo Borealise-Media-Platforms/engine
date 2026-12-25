@@ -58,6 +58,7 @@ For levels seen from above. It walks around every tilemap that has a `TilemapCol
 | **Chase** | after the target while it is within **Sight** (with **Needs To See**, only when no wall is between them) |
 | **Flee** | away from it |
 | **Patrol** | from one of its **Points** (empty objects) to the next |
+| **Guard** | patrols, goes after the target when it notices it, and back when it has lost it |
 | **Wander** | strolls around where it started |
 | **Wait** | until code says `GoTo(place)`; false when there is no way |
 

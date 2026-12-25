@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Numerics;
 using BepuPhysics;
@@ -284,6 +284,14 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
         var walkable = MathF.Cos(controller.SlopeLimit * Mathf.Deg2Rad);
         var skin = controller.SkinWidth;
         var remaining = motion;
+
+        // A sweep does not see what it touches at its start: somebody placed exactly on the floor, or a little in it, would fall through.
+        var toFeet = MathF.Max(controller.Radius, controller.Height * 0.5f);
+        if (Raycast(center, -Vector3.Up, toFeet + (skin * 0.5f), _layerMasks[controller.Layer]) is { } floor && floor.Normal.Y >= walkable && toFeet - floor.Distance <= MathF.Max(controller.StepOffset, skin))
+        {
+            center += new Vector3(0f, toFeet + skin - floor.Distance, 0f);
+        }
+
         for (var iteration = 0; iteration < 4 && remaining.Magnitude > 1e-6f; iteration++)
         {
             if (Sweep(capsule, center, remaining, body, controller.Layer) is not var (t, normal, point))

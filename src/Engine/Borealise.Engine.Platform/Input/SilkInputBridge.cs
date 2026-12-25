@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 using Silk.NET.GLFW;
@@ -20,6 +20,8 @@ internal sealed class SilkInputBridge : IDisposable
 
     private readonly IInputContext _context;
     private readonly InputState _state;
+    private bool _held;
+    private Vector2 _last;
 
     public SilkInputBridge(IInputContext context, InputState state)
     {
@@ -112,7 +114,35 @@ internal sealed class SilkInputBridge : IDisposable
         }
     }
 
-    private void OnMouseMove(IMouse mouse, System.Numerics.Vector2 position) => _state.SetMousePosition(new Vector2(position.X, position.Y));
+    /// <summary>Hides the cursor and holds it while the game wants that. GLFW lets it go by itself while another window has the focus.</summary>
+    public void HoldMouse()
+    {
+        if (_held == _state.MouseIsHeld)
+        {
+            return;
+        }
+
+        _held = _state.MouseIsHeld;
+        foreach (var mouse in _context.Mice)
+        {
+            mouse.Cursor.CursorMode = _held ? CursorMode.Disabled : CursorMode.Normal;
+        }
+    }
+
+    private void OnMouseMove(IMouse mouse, System.Numerics.Vector2 position)
+    {
+        var at = new Vector2(position.X, position.Y);
+        if (_held)
+        {
+            _state.AddMouseMove(at - _last); // without a cursor the position goes on beyond the window
+        }
+        else
+        {
+            _state.SetMousePosition(at);
+        }
+
+        _last = at;
+    }
 
     private void OnScroll(IMouse mouse, ScrollWheel wheel) => _state.AddScroll(new Vector2(wheel.X, wheel.Y));
 
