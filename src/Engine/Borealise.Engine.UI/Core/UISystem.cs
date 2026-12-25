@@ -86,6 +86,11 @@ public sealed class UISystem : GameSystem
 
     public static UISystem? For(Scene scene) => scene?.Systems.Get<UISystem>();
 
+    private int _drawn;
+
+    /// <summary>Whether the UI looks different from when it was last drawn: something changed, moves, came or went.</summary>
+    public bool NeedsDraw => _drawn != _contexts.Count || _contexts.Exists(c => c.NeedsDraw);
+
     public UIContext CreateContext()
     {
         var context = new UIContext(this, Services.DefaultFont) { Clipboard = Services.Clipboard };
@@ -238,6 +243,11 @@ public sealed class UISystem : GameSystem
 
         renderer.EndFrame();
         _drawing.Clear();
+        _drawn = _contexts.Count;
+        foreach (var context in _contexts)
+        {
+            context.Drawn();
+        }
     }
 
     /// <summary>

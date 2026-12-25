@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- the generated calls to Windows' file dialogs -->
+  </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Runtime.Tests" />
     <PackageReference Include="StbImageWriteSharp" />
   </ItemGroup>
   <ItemGroup>

@@ -154,6 +154,8 @@ public sealed class UIModule : IEngineModule, Runtime.IScreenIntegration, IDiagn
             }
         }
 
+        public bool NeedsDraw(Scene scene) => UISystem.For(scene) is { NeedsDraw: true };
+
         public void Dispose() => Renderer.Dispose();
     }
 

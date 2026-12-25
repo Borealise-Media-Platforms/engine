@@ -39,6 +39,8 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 | Id | Contents |
 |---|---|
 | `empty-2d` | 2D: a camera in an empty scene. |
+| `empty-app` | App: a text and a button, no world ([apps](../engine/apps.md)). |
+| `tasks-app` | App: a finished to-do app. |
 | `empty-3d` | 3D: a perspective camera, a directional light and ambient light. |
 | `basic-2d` | 2D: a player moved by a C# component, a goal sprite, and a `.brlss` mission that completes when the player reaches the goal. |
 

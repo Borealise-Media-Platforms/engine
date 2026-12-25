@@ -11,7 +11,7 @@ adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 
 ## Toolchain
 
-Beside the .NET SDK a build needs .NET's `android` workload, Google's Android SDK and a JDK, about 4 GB together. One command gets
+Beside the .NET SDK a build needs .NET's `android` workload, Google's Android SDK and a JDK (17 to 21; a newer `JAVA_HOME` is left alone), about 4 GB together. One command gets
 what is missing, into `Android/Sdk` and `Android/jdk` of your local application data (`~/.local/share` on Linux):
 
 ```bash

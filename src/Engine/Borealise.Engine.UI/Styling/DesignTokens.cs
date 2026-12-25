@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -148,6 +148,41 @@ public sealed record DesignTokens
 
     /// <summary>The default dark theme: violet accent, sky secondary, deep blue-grey surfaces.</summary>
     public static DesignTokens Midnight() => new();
+
+    /// <summary>The same look on white, for apps people use by day.</summary>
+    public static DesignTokens Light() => new()
+    {
+        Name = "Light",
+        Void = Hex(0xF4F5F9),
+        Backdrop = Hex(0xF4F5F9, 0.96f),
+        Surface = Hex(0xFFFFFF),
+        SurfaceRaised = Hex(0xFFFFFF),
+        SurfaceHover = Hex(0xECEEF5),
+        SurfacePressed = Hex(0xE2E5EE),
+        Line = Hex(0xDDE1EA),
+        LineStrong = Hex(0xC3C9D6),
+        Divider = Hex(0x0B1220, 0.08f),
+        Scrim = Hex(0x1A2030, 0.45f),
+        Accent = Hex(0x8B3FA0),
+        AccentHover = Hex(0x9B4CB1),
+        AccentPressed = Hex(0x76338A),
+        AccentSoft = Hex(0x8B3FA0, 0.12f),
+        AccentLine = Hex(0x8B3FA0, 0.45f),
+        OnAccent = Color.White,
+        Secondary = Hex(0x2A6FB0),
+        SecondarySoft = Hex(0x2A6FB0, 0.12f),
+        SecondaryText = Hex(0x23609A),
+        Text = Hex(0x161B26),
+        TextMuted = Hex(0x515C70),
+        TextFaint = Hex(0x667085),
+        TextDisabled = Hex(0x98A1B2),
+        Success = Hex(0x1B7F4B),
+        Warning = Hex(0x8F5B00),
+        Danger = Hex(0xC4314B),
+        DangerSoft = Hex(0xC4314B, 0.1f),
+        Skeleton = Hex(0xE4E7EF),
+        SkeletonHighlight = Hex(0xF2F4F9),
+    };
 
     /// <summary>A high-contrast variant: brighter text and lines, stronger borders.</summary>
     public static DesignTokens MidnightHighContrast() => new()

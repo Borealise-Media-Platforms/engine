@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -57,6 +57,9 @@ public interface IScreenLayer : IDisposable
 
     /// <summary>After the scene, on the back buffer.</summary>
     void Render(Scene scene, int framebufferWidth, int framebufferHeight);
+
+    /// <summary>Whether it would draw something else than last time. An app is drawn only then.</summary>
+    bool NeedsDraw(Scene scene) => true;
 }
 
 /// <summary>The host side of module integration: one place that applies a project's modules to a cache, a renderer and scenes.</summary>

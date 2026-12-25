@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Runtime.InteropServices;
 using Android.App;
@@ -13,11 +13,11 @@ using Android.Widget;
 namespace Borealise.Engine.GameHost;
 
 /// <summary>
-/// The game's only screen: a full-screen <see cref="GameView"/> in landscape that Vulkan draws to, its touch, keys and
+/// The game's only screen: a full-screen <see cref="GameView"/> (in landscape; an app turns every way) that Vulkan draws to, its touch, keys and
 /// on-screen keyboard as the game's input. The game runs on its own thread (<see cref="GameThread"/>); this activity hands it the
 /// window as Android creates and destroys it.
 /// </summary>
-[Activity(MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen", ScreenOrientation = ScreenOrientation.SensorLandscape,
+[Activity(MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen", ScreenOrientation = Turns,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.Navigation
         | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Locale | ConfigChanges.LayoutDirection
         | ConfigChanges.ColorMode | ConfigChanges.Mcc | ConfigChanges.Mnc,
@@ -25,6 +25,12 @@ namespace Borealise.Engine.GameHost;
     LaunchMode = LaunchMode.SingleTask)]
 public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 {
+#if BRLS_UPRIGHT
+    private const ScreenOrientation Turns = ScreenOrientation.FullUser;
+#else
+    private const ScreenOrientation Turns = ScreenOrientation.SensorLandscape;
+#endif
+
     private readonly AndroidInput _input = new();
     private GameThread? _game;
     private nint _window;

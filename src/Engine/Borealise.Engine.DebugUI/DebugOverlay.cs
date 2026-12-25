@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using ImGuiNET;
@@ -204,6 +204,25 @@ public sealed partial class DebugOverlay : IRuntimeOverlay
         {
             ImGui.SetCurrentContext(previous);
         }
+    }
+
+    public bool TrySkipFrame()
+    {
+        if (Enabled && (HudVisible || _panels.Any(p => p.Open)) || (Debug.DrawingEnabled && _context.Diagnostics.DrawBuffer.Commands.Length > 0))
+        {
+            return false;
+        }
+
+        if (_frameOpen)
+        {
+            var previous = ImGui.GetCurrentContext();
+            ImGui.SetCurrentContext(_renderer.Context);
+            ImGui.EndFrame();
+            ImGui.SetCurrentContext(previous);
+            _frameOpen = false; // the next frame reads the shortcuts again
+        }
+
+        return true;
     }
 
     public void Render(Camera2D? camera, RenderTarget2D? target)

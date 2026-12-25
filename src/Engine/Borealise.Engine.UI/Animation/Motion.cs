@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Mathematics;
 
@@ -75,11 +75,15 @@ internal sealed class UIAnimation
     public UIAnimation(string property, float[] from, float[] to, float[] velocity, Motion motion, Action<float[]> apply)
     {
         Property = property;
+        IsTimer = property.StartsWith("after#", StringComparison.Ordinal);
         (_from, _to, _velocity, _motion, _apply) = (from, to, velocity, motion, apply);
         _value = (float[])from.Clone();
     }
 
     public string Property { get; }
+
+    /// <summary>It waits and moves nothing (<c>After</c>).</summary>
+    public bool IsTimer { get; }
 
     /// <summary>The spring velocity, kept when the property is retargeted.</summary>
     public float[] Velocity => _velocity;

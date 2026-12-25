@@ -33,7 +33,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
     {
         _assets = AssetDatabase.OpenReadOnly(project.AssetsDirectory, EngineImporters.All());
         _serializer = new SceneSerializer(registry, _assets);
-        _game = scripts.GetTypes().Single(t => t.Name == "Game");
+        _game = scripts.GetTypes().Single(t => t.Name is "Game" or "App");
         Project = project;
         Scene = Load(project.StartupScene);
     }
@@ -63,7 +63,7 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
         // A beginner's first build has no warnings. From the engine's sources it builds the engine too, and another test may
         // hold one of those files for a moment: that is not the game's.
         Assert.DoesNotContain(code.Diagnostics, d => !d.ToString().Contains("MSB3026", StringComparison.Ordinal));
-        return new StarterGame(project, registry, registry.Types.Values.Single(t => t.Name == "Game").Assembly);
+        return new StarterGame(project, registry, registry.Types.Values.Single(t => t.Name is "Game" or "App").Assembly);
     }
 
     /// <summary>A value of the running game's rules ("Score", "Hearts").</summary>

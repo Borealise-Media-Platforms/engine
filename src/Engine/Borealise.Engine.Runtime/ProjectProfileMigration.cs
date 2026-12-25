@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Modules;
 using Newtonsoft.Json;
@@ -97,7 +97,7 @@ public static class ProjectProfileMigration
         var inference = Infer(project);
         var profile = (choice, inference.Profile) switch
         {
-            ({ } chosen, null) => chosen,
+            ({ } chosen and not ProjectProfile.App, null) => chosen, // an app has neither world
             ({ } chosen, { } inferred) when chosen == inferred || inference.IsDefault => chosen,
             ({ } chosen, _) => throw new InvalidOperationException($"Cannot make the project {chosen.DisplayName()}: {inference.Describe()}"),
             (null, { } inferred) => inferred,
