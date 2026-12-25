@@ -30,10 +30,10 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         _editor = editor;
         Background = ShellTheme.Chrome;
         _actions = new StructureActions(
-            o =>
+            (o, e) =>
             {
                 Focus(); // so Delete reaches the tree
-                editor.ShellSelect(o);
+                Click(o, e);
             },
             o => Refold(o.Id),
             editor.ShellToggleHidden,
@@ -58,7 +58,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
         scroll.ContextMenu = EmptyMenu();
-        _ = new StructureDrag(scroll, _rows, Reparent);
+        _ = new StructureDrag(scroll, _rows, Reparent, Released);
         _search.TextChanged += (_, _) => Rebuild(force: true);
         KeyDown += (_, e) =>
         {
@@ -150,10 +150,9 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
 
     private void Highlight()
     {
-        var selected = _editor.ShellSelectedId;
         foreach (var row in _rows.Children.OfType<StructureRow>())
         {
-            row.Show(row.Id == selected);
+            row.Show(_editor.ShellIsSelected(row.Id));
         }
     }
 
@@ -178,7 +177,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
 
     private StructureRow Row(GameObject gameObject, int depth, bool? open, SceneVisibility visibility) =>
         new(gameObject, depth, open, new StructureFlags(
-            gameObject.Id == _editor.ShellSelectedId,
+            _editor.ShellIsSelected(gameObject.Id),
             gameObject.ActiveInHierarchy,
             visibility.IsHiddenSelf(gameObject),
             visibility.IsLockedSelf(gameObject),

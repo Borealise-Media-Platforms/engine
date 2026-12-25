@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -36,6 +36,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
     private const uint Highlight = 0xFF33E6FF;
     private readonly EditorCamera3D _camera = new();
     private readonly TransformGizmo3D _gizmo = new();
+    private readonly GroupDrag _group = new();
     private bool _ctrl; // the terrain brush shows erasing while Ctrl is held
     private bool _looking; // a right press on the view: right-drag looks and WASD flies until it is released
     private Gizmo3DHandle _hovered;
@@ -79,11 +80,14 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
     public void SetViewport(int width, int height) => _camera.SetViewport(width, height);
 
+    /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
+    private GameObject? HandleTarget() => GroupDrag.TopLevel(context.SelectedAll) is [.., var last] ? last : null;
+
     public void HandleInput(SceneViewInput input)
     {
         var (hovered, focused, mouse) = (input.Hovered, input.Focused, input.Mouse);
         _ctrl = input.Ctrl;
-        var selected = context.Selected;
+        var selected = HandleTarget();
         _looking = input.IsDown(MouseButton.Right) && (_looking || (hovered && input.WasPressed(MouseButton.Right)));
         var looking = _looking;
         var terrain = context.TerrainEditor.Target is not null && !context.PlayMode.IsPlaying ? context.TerrainEditor : null;
@@ -117,7 +121,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
             if (input.WasKeyPressed(Key.Delete) && selected is not null)
             {
-                context.Delete(selected);
+                context.Delete(context.SelectedAll);
                 selected = null;
             }
         }
@@ -172,10 +176,22 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             if (selected is not null && _hovered != Gizmo3DHandle.None)
             {
                 _gizmo.BeginDrag(selected.Transform, _hovered, _camera, mouse);
+                _group.Begin(selected.Transform, GroupDrag.TopLevel(context.SelectedAll));
             }
             else
             {
-                context.Session.Selection.Select(ScenePicker3D.Pick(context.ActiveScene, _camera.ScreenRay(mouse), MeshOf, _camera.UnitsPerPixel, context.Visibility.IsPickable));
+                var picked = ScenePicker3D.Pick(context.ActiveScene, _camera.ScreenRay(mouse), MeshOf, _camera.UnitsPerPixel, context.Visibility.IsPickable);
+                if (input.Ctrl || input.Shift)
+                {
+                    if (picked is not null)
+                    {
+                        context.Session.Selection.Toggle(picked);
+                    }
+                }
+                else
+                {
+                    context.Session.Selection.Select(picked);
+                }
             }
         }
 
@@ -185,6 +201,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             {
                 if (_gizmo.Drag(selected.Transform, _camera, mouse, input.Ctrl != AlwaysSnap))
                 {
+                    _group.Follow(selected.Transform);
                     context.Changed("Transform");
                 }
             }
@@ -399,14 +416,14 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             return;
         }
 
-        if (context.Selected is not { } selected)
+        if (HandleTarget() is not { } selected)
         {
             return;
         }
 
-        if (ShowGizmos)
+        foreach (var one in ShowGizmos ? context.SelectedAll : [])
         {
-            var bounds = BoundsOf(selected);
+            var bounds = BoundsOf(one);
             var (min, max) = (bounds.Min, bounds.Max);
             Vector3 Corner(int i) => new((i & 1) == 0 ? min.X : max.X, (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z);
             foreach (var (a, b) in new[] { (0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7) })

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -168,6 +168,9 @@ public sealed partial class ScriptReloadController : IDisposable
             StartBuild();
         }
     }
+
+    /// <summary>Whether the sources on the disk are not the ones last built; asked before the next poll would see it.</summary>
+    public bool SourcesChanged => _project is not null && _project.ComputeSourceStamp() != _sourceStampOfLastBuild;
 
     /// <summary>Forces a build even if sources look unchanged.</summary>
     public void Rebuild()

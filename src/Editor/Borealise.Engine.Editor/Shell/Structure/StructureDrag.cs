@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -21,15 +21,17 @@ internal sealed class StructureDrag
     private readonly Control _area;
     private readonly Panel _rows;
     private readonly Action<Guid, Guid?> _reparent;
+    private readonly Action<Guid> _clicked;
     private (Guid Id, Point At)? _pressed;
     private bool _dragging;
     private StructureRow? _target;
 
     /// <param name="area">Where a drag can end (the scrolled area: below the rows means the root).</param>
+    /// <param name="clicked">The button came up without a drag, and without Ctrl or Shift.</param>
     /// <param name="reparent">Moves the object (first id) under the second, or to the root (null).</param>
-    public StructureDrag(Control area, Panel rows, Action<Guid, Guid?> reparent)
+    public StructureDrag(Control area, Panel rows, Action<Guid, Guid?> reparent, Action<Guid> clicked)
     {
-        (_area, _rows, _reparent) = (area, rows, reparent);
+        (_area, _rows, _reparent, _clicked) = (area, rows, reparent, clicked);
         area.AddHandler(InputElement.PointerPressedEvent, Pressed, RoutingStrategies.Bubble, handledEventsToo: true);
         area.AddHandler(InputElement.PointerMovedEvent, Moved, RoutingStrategies.Bubble, handledEventsToo: true);
         area.AddHandler(InputElement.PointerReleasedEvent, Released, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -84,6 +86,11 @@ internal sealed class StructureDrag
             {
                 _reparent(pressed.Id, target?.Id);
             }
+        }
+
+        else if (_pressed is { } click && e.KeyModifiers == KeyModifiers.None && e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left)
+        {
+            _clicked(click.Id);
         }
 
         Light(null);

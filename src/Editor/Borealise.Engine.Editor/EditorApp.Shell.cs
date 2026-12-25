@@ -341,17 +341,29 @@ internal sealed partial class EditorApp
     });
 
     /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
+    /// <remarks>Goes to the same component of every selected object. A list or another object with parts stays with the one shown: two objects must not share it.</remarks>
     public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>
     {
-        if (member.TrySetValue(component, value, out var error))
+        var shared = value is null or string or ValueType or AssetRef;
+        foreach (var one in shared ? ShellSame(component) : [component])
         {
-            _context.Changed("Edit Property");
-        }
-        else
-        {
-            EditorLog.Warning(_logger, $"Edit rejected: {error}");
+            if (member.TrySetValue(one, value, out var error))
+            {
+                _context.Changed("Edit Property");
+            }
+            else
+            {
+                EditorLog.Warning(_logger, $"Edit rejected: {error}");
+                return;
+            }
         }
     });
+
+    /// <summary>The component and its like on the other selected objects: the first of its type each has.</summary>
+    internal IReadOnlyList<Component> ShellSame(Component component) =>
+        _context.SelectedAll is { Count: > 1 } all && all.Contains(component.GameObject)
+            ? [component, .. all.Where(o => o != component.GameObject).Select(o => o.Components.FirstOrDefault(c => c.GetType() == component.GetType())).OfType<Component>()]
+            : [component];
 
     /// <summary>The scene being edited, or its Play Mode copy.</summary>
     public Scene? ShellScene => _context?.ActiveScene;
@@ -360,6 +372,24 @@ internal sealed partial class EditorApp
     public SceneVisibility? ShellVisibility => _context?.Visibility;
 
     public Guid? ShellSelectedId => _context?.Session.Selection.Id;
+
+    /// <summary>
+    /// Whether the window runs the menu's shortcuts also while the keyboard is in the engine's view. It hears every key press by
+    /// itself; the engine looks once a frame, and on a slow computer a quick Ctrl+D came and went between two frames. The
+    /// playing game keeps its keys, and the terrain tools have an undo, a copy and a paste of their own.
+    /// </summary>
+    public bool ShellTakesShortcuts => _context is { } context && context.TerrainEditor.Target is null && !context.PlayMode.IsPlaying;
+
+    /// <summary>Every selected object; <see cref="ShellSelected"/> is the last of them.</summary>
+    public IReadOnlyList<GameObject> ShellSelectedAll => _context?.SelectedAll ?? [];
+
+    public bool ShellIsSelected(Guid id) => _context?.Session.Selection.Ids.Contains(id) == true;
+
+    /// <summary>Ctrl+click on an object.</summary>
+    public void ShellToggleSelected(GameObject gameObject) => Shell(() => _context.Session.Selection.Toggle(gameObject));
+
+    /// <summary>Selects exactly these; Properties show the last.</summary>
+    public void ShellSelectAll(IReadOnlyList<GameObject> gameObjects) => Shell(() => _context.Session.Selection.Select(gameObjects));
 
     public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
 
@@ -411,14 +441,24 @@ internal sealed partial class EditorApp
         {
             Shell(() =>
             {
-                component.Destroy();
+                foreach (var one in ShellSame(component))
+                {
+                    one.Destroy();
+                }
+
                 _context.Changed("Remove Component");
             });
         }
     }
 
     /// <summary>Turns a component on or off in one undo step.</summary>
-    public void ShellEnable(Component component, bool enabled) => ShellEdit("Toggle Component", () => component.Enabled = enabled);
+    public void ShellEnable(Component component, bool enabled) => ShellEdit("Toggle Component", () =>
+    {
+        foreach (var one in ShellSame(component))
+        {
+            one.Enabled = enabled;
+        }
+    });
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
@@ -427,7 +467,11 @@ internal sealed partial class EditorApp
     internal Action? ShellRename { get; set; }
 
     /// <summary>Deletes <paramref name="gameObject"/> as the Hierarchy does (one undo step; in Play Mode only the copy).</summary>
-    public void ShellDelete(GameObject gameObject) => Shell(() => _context.Delete(gameObject));
+    public void ShellDelete(GameObject gameObject) => Shell(() => _context.Delete(ShellActOn(gameObject)));
+
+    /// <summary>What a menu on an object is about: the whole selection if it is part of it, else the object alone.</summary>
+    internal IReadOnlyList<GameObject> ShellActOn(GameObject gameObject) =>
+        _context.SelectedAll is { Count: > 1 } all && all.Contains(gameObject) ? all : [gameObject];
 
     public void ShellToggleHidden(GameObject gameObject) => Shell(() => _context.Visibility.Toggle(gameObject));
 

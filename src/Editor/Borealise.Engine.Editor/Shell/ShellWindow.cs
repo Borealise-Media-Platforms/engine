@@ -37,7 +37,7 @@ internal sealed partial class ShellWindow : Window
     private readonly Docking.PanelTabs _bottom = new();
     private readonly Docking.CenterTabs _center;
     private readonly Docking.SceneBar _sceneBar;
-    private readonly Grid _middle = new() { RowDefinitions = new RowDefinitions("*,4,240") };
+    private readonly Grid _middle = new() { ClipToBounds = true, RowDefinitions = new RowDefinitions("*,4,240") };
     private readonly GridSplitter _splitter = new() { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
     private Control _menu = null!;
     private double _chromeAt;
@@ -94,7 +94,8 @@ internal sealed partial class ShellWindow : Window
         DockPanel.SetDock(_keyboardRest, Dock.Top);
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
-        KeyDown += (_, e) => e.Handled = e.Handled || (!_view.IsFocused && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
+        SizeChanged += (_, e) => FitPanels(e.NewSize.Width);
+        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
         {
             CommitTyped();
             game.Shell(action);
@@ -126,7 +127,7 @@ internal sealed partial class ShellWindow : Window
         try
         {
             _surface = new NativeWindowSurface(native);
-            _engine = new HostedWindow(_options, _surface);
+            _engine = new HostedWindow(_options, _surface) { ReadsGamepad = true };
             _view.Engine = _engine;
             _view.UpdateSize();
             _engine.TitleChanged += title => Title = title;
@@ -166,7 +167,11 @@ internal sealed partial class ShellWindow : Window
         engine.Frame(now);
         if (_game.ShellTakeGameFocus())
         {
-            _center.Focus(ShellSurface.Game);
+            _center.PlayStarted();
+        }
+        else if (_game.ShellContext?.PlayMode.IsPlaying == false)
+        {
+            _center.PlayEnded();
         }
 
         _bottom.FrameSelected();

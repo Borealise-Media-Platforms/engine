@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -24,6 +24,7 @@ internal sealed class CenterTabs : DockPanel
     private readonly Action<ShellSurface> _show;
     private readonly Control? _sceneBar;
     private bool _surfacesOnly;
+    private int? _beforePlay;
 
     public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null)
     {
@@ -35,9 +36,10 @@ internal sealed class CenterTabs : DockPanel
 
         _strip.SelectedIndex = 0;
         _strip.SelectionChanged += (_, _) => ShowSelected();
-        SetDock(_strip, Avalonia.Controls.Dock.Top);
+        var row = new TabRow(_strip);
+        SetDock(row, Avalonia.Controls.Dock.Top);
         _pages.Children.Add(engine);
-        Children.Add(_strip);
+        Children.Add(row);
         if (sceneBar is not null)
         {
             SetDock(sceneBar, Avalonia.Controls.Dock.Top);
@@ -99,6 +101,28 @@ internal sealed class CenterTabs : DockPanel
         }
     }
 
+    /// <summary>Play brings the Game tab forward; <see cref="PlayEnded"/> goes back to the tab that was open.</summary>
+    public void PlayStarted()
+    {
+        _beforePlay ??= _strip.SelectedIndex;
+        Focus(ShellSurface.Game);
+    }
+
+    /// <summary>After Stop: the tab Play was started from, unless another one was chosen meanwhile.</summary>
+    public void PlayEnded()
+    {
+        if (_beforePlay is not { } before)
+        {
+            return;
+        }
+
+        _beforePlay = null;
+        if (_strip.SelectedIndex >= 0 && _strip.SelectedIndex < _surfaces.Count && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Game)
+        {
+            _strip.SelectedIndex = _surfacesOnly && before >= _surfaces.Count ? 0 : before;
+        }
+    }
+
     /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes the one shown.</summary>
     public void Refresh()
     {
@@ -145,7 +169,7 @@ internal sealed class CenterTabs : DockPanel
         }
     }
 
-    private static TabStripItem Header(string icon, string title)
+    internal static TabStripItem Header(string icon, string title)
     {
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         header.Children.AddRange([

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -67,6 +67,9 @@ internal sealed class EditorContext
     public Scene ActiveScene => PlayMode.ActiveScene;
 
     public GameObject? Selected => Session.Selection.Resolve(ActiveScene);
+
+    /// <summary>All selected objects; <see cref="Selected"/> is the last of them.</summary>
+    public IReadOnlyList<GameObject> SelectedAll => Session.Selection.ResolveAll(ActiveScene);
 
     /// <summary>Breakpoints and stops of <c>.brlss</c> scripts in Play Mode.</summary>
     public ScriptDebugSession ScriptDebugger { get; } = new();
@@ -197,29 +200,31 @@ internal sealed class EditorContext
     public (Guid Guid, string Type)? ResolveAsset(string relativePath) =>
         Session.Assets.TryGetGuid(relativePath, out var guid) && Session.Assets.GetAssetType(guid) is { } type ? (guid, type) : null;
 
-    private string? _copied; // the object of the last copy, as a prefab's text
+    private IReadOnlyList<string> _copied = []; // the objects of the last copy, as prefabs' texts
 
-    public bool CanPaste => _copied is not null;
+    public bool CanPaste => _copied.Count > 0;
 
-    public void Copy(GameObject gameObject) => _copied = Session.Serializer.SerializePrefab(gameObject);
+    public void Copy(IReadOnlyList<GameObject> gameObjects) => _copied = [.. GroupDrag.TopLevel(gameObjects).Select(Session.Serializer.SerializePrefab)];
 
     /// <summary>Puts what was copied beside the selected object and selects it.</summary>
     public void Paste()
     {
-        if (_copied is { } copied)
+        if (CanPaste)
         {
-            PutCopy(copied, "Paste");
+            var beside = Selected;
+            PutCopies([.. _copied.Select(c => (c, beside))], "Paste");
         }
     }
 
-    public void Duplicate(GameObject gameObject) => PutCopy(Session.Serializer.SerializePrefab(gameObject), "Duplicate");
+    /// <summary>Puts a copy beside each of them and selects the copies.</summary>
+    public void Duplicate(IReadOnlyList<GameObject> gameObjects) =>
+        PutCopies([.. GroupDrag.TopLevel(gameObjects).Select(o => (Session.Serializer.SerializePrefab(o), (GameObject?)o))], "Duplicate");
 
-    private void PutCopy(string copied, string action)
+    private void PutCopies(IReadOnlyList<(string Copied, GameObject? Beside)> copies, string action)
     {
         try
         {
-            var copy = ObjectCopies.Paste(Session, ActiveScene, copied, Selected);
-            Session.Selection.Select(copy);
+            Session.Selection.Select([.. copies.Select(c => ObjectCopies.Paste(Session, ActiveScene, c.Copied, c.Beside))]);
             Changed(action);
         }
         catch (Serialization.SerializationException ex)
@@ -228,15 +233,21 @@ internal sealed class EditorContext
         }
     }
 
-    public void Delete(GameObject gameObject)
+    public void Delete(GameObject gameObject) => Delete([gameObject]);
+
+    public void Delete(IReadOnlyList<GameObject> gameObjects)
     {
         if (PlayMode.IsPlaying)
         {
-            gameObject.Destroy(); // deferred to the end of the play frame
+            foreach (var gameObject in gameObjects)
+            {
+                gameObject.Destroy(); // deferred to the end of the play frame
+            }
+
             return;
         }
 
-        SceneEditing.Delete(Session, gameObject);
+        SceneEditing.Delete(Session, gameObjects);
     }
 }
 

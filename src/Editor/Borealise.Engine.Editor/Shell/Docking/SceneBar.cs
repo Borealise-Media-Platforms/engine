@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,7 +19,7 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 internal sealed class SceneBar : Border
 {
     private readonly EditorApp _editor;
-    private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(6, 2) };
+    private readonly WrapPanel _row = new() { ItemSpacing = 2, Margin = new Thickness(6, 2) };
     private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
     private readonly List<(ToggleButton Button, Func<bool> On)> _toggles = [];
     private bool? _built3D;
@@ -56,6 +56,9 @@ internal sealed class SceneBar : Border
         if (!is3D)
         {
             Toggle(Icons.Eye, "Gizmos: what the project's editor code draws over the scene", () => View.ShowGizmos, () => View.ShowGizmos = !View.ShowGizmos);
+            var handles = View.Gizmo2D;
+            _row.Children.Add(Flyout(Icons.Magnet, "Snap increments: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(
+                (handles.MoveSnap, v => handles.MoveSnap = v), (handles.RotateSnap, v => handles.RotateSnap = v), (handles.ScaleSnap, v => handles.ScaleSnap = v))));
             _row.Children.Add(_label);
             return;
         }
@@ -69,7 +72,8 @@ internal sealed class SceneBar : Border
         Toggle(Icons.EyeOff, "Show hidden objects (hide them with the eye in the Structure)", () => context.Visibility.ShowHidden, () => context.Visibility.ShowHidden = !context.Visibility.ShowHidden);
         Toggle(Icons.Grid3x3, "Grid", () => view.ShowGrid, () => view.ShowGrid = !view.ShowGrid);
         Toggle(Icons.Eye, "Gizmos: light and camera icons, selection bounds", () => view.ShowGizmos, () => view.ShowGizmos = !view.ShowGizmos);
-        _row.Children.Add(Flyout(Icons.Magnet, "Snap increments", SnapSettings(view)));
+        _row.Children.Add(Flyout(Icons.Magnet, "Snap increments", SnapSettings(
+            (view.Gizmo.MoveSnap, v => view.Gizmo.MoveSnap = v), (view.Gizmo.RotateSnap, v => view.Gizmo.RotateSnap = v), (view.Gizmo.ScaleSnap, v => view.Gizmo.ScaleSnap = v))));
         _row.Children.Add(Flyout(Icons.SlidersHorizontal, "Scene camera: field of view, fly speed, orthographic", CameraSettings(view)));
         foreach (var axis in SceneView3D.AxisViews)
         {
@@ -97,14 +101,13 @@ internal sealed class SceneBar : Border
         return button;
     }
 
-    private static StackPanel SnapSettings(SceneView3D view)
+    private static StackPanel SnapSettings((float Now, Action<float> Set) move, (float Now, Action<float> Set) rotate, (float Now, Action<float> Set) scale)
     {
-        var gizmo = view.Gizmo;
         var panel = new StackPanel { Spacing = 4, Width = 300 };
         panel.Children.AddRange([
-            Dialogs.SettingsRows.Number("Move", gizmo.MoveSnap, 0.01, 100, v => gizmo.MoveSnap = (float)v, 0.05),
-            Dialogs.SettingsRows.Number("Rotate (degrees)", gizmo.RotateSnap, 1, 180, v => gizmo.RotateSnap = (float)v),
-            Dialogs.SettingsRows.Number("Scale", gizmo.ScaleSnap, 0.01, 10, v => gizmo.ScaleSnap = (float)v, 0.01),
+            Dialogs.SettingsRows.Number("Move", move.Now, 0.01, 100, v => move.Set((float)v), 0.05),
+            Dialogs.SettingsRows.Number("Rotate (degrees)", rotate.Now, 1, 180, v => rotate.Set((float)v)),
+            Dialogs.SettingsRows.Number("Scale", scale.Now, 0.01, 10, v => scale.Set((float)v), 0.01),
         ]);
         return panel;
     }

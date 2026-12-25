@@ -242,10 +242,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
 
-        if (_playWhenScriptsReady && _startupScene is null && _scripts.CanEnterPlayMode)
+        if (_playWhenScriptsReady && _startupScene is null && _scripts.CanEnterPlayMode && !_scripts.SourcesChanged)
         {
             _playWhenScriptsReady = false;
-            TogglePlay();
+            Play();
+        }
+        else if (_playWhenScriptsReady && _scripts.State == ScriptState.Failed && !_scripts.IsBusy)
+        {
+            _playWhenScriptsReady = false; // or it would start by itself, minutes later, when the error is mended
+            EditorLog.Warning(_logger, "Cannot enter Play Mode: " + _scripts.StatusText);
         }
 
         _context.ImGui.PruneDisposed();
@@ -648,10 +653,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             MenuEntry.Separator,
             new("Delete", "Del", () =>
             {
-                if (_context.Selected is { } selected)
-                {
-                    _context.Delete(selected);
-                }
+                _context.Delete(_context.SelectedAll);
             }, _context.Selected is not null),
         ]),
         new("Build", () =>
@@ -869,6 +871,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
         }
 
+        if (ShellWindows is not null && ShellTakesShortcuts)
+        {
+            return; // the window has run them already, twice would be one too many
+        }
+
         // Ctrl+S in the Script Editor saves the file, even while its text box has keyboard focus.
         if (io.KeyCtrl && _scriptEditor.IsFocused && ImGui.IsKeyPressed(ImGuiKey.S, false))
         {
@@ -972,7 +979,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void CopySelected(bool cut)
     {
-        if (_context.Selected is not { } selected)
+        if (_context.SelectedAll is not { Count: > 0 } selected)
         {
             return;
         }
@@ -986,7 +993,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void DuplicateSelected()
     {
-        if (_context.Selected is { } selected)
+        if (_context.SelectedAll is { Count: > 0 } selected)
         {
             _context.Duplicate(selected);
         }
@@ -1000,6 +1007,18 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        // Play runs what is on the disk: an unsaved script would play as it was before.
+        if (ShellOpenDrafts is { Count: > 0 } drafts)
+        {
+            GuardDrafts(drafts, PlayWhatWasSaved);
+            return;
+        }
+
+        Play();
+    }
+
+    private void Play()
+    {
         if (!_scripts.CanEnterPlayMode)
         {
             EditorLog.Warning(_logger, "Cannot enter Play Mode: " + _scripts.StatusText);
@@ -1008,6 +1027,24 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _context.PlayMode.Play();
         _gameView.Focus();
+    }
+
+    /// <summary>Compiles scripts that were just saved, then plays; at once when none of them is C#.</summary>
+    private void PlayWhatWasSaved()
+    {
+        if (_scripts.SourcesChanged)
+        {
+            _scripts.Rebuild();
+        }
+
+        if (_scripts.IsBusy)
+        {
+            _playWhenScriptsReady = true;
+        }
+        else
+        {
+            Play();
+        }
     }
 
     /// <summary>Runs <paramref name="action"/> now, or after the user resolves unsaved changes.</summary>
@@ -1068,7 +1105,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         try
         {
             var result = _context.Session.OpenScene(path);
-            foreach (var diagnostic in result.Diagnostics)
+            // While the scripts do not compile, every one of the project's components is "unknown": that is one problem, not twenty.
+            var broken = _scripts.State == ScriptState.Failed;
+            var missing = broken ? result.Scene.GameObjects.Sum(o => o.Components.OfType<MissingComponent>().Count()) : 0;
+            if (missing > 0)
+            {
+                EditorLog.Warning(_logger, $"{path}: {missing} component(s) of your scripts are missing because the scripts do not compile (see the error above). Nothing is lost: they are kept in the scene and come back when the error is fixed.");
+            }
+
+            foreach (var diagnostic in result.Diagnostics.Where(d => missing == 0 || !d.Message.EndsWith("kept as MissingComponent.", StringComparison.Ordinal)))
             {
                 LogDiagnostic(_logger, diagnostic.Severity switch { DiagnosticSeverity.Error => LogLevel.Error, DiagnosticSeverity.Warning => LogLevel.Warning, _ => LogLevel.Information }, path, diagnostic.Path, diagnostic.Message);
             }
@@ -1234,7 +1279,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }));
     }
 
-    private void StartBuild(bool run) => GuardUnsaved(() => _build.StartBuild(run));
+    /// <summary>A build takes what is on the disk, so files open in the tabs are asked about as well as the scene.</summary>
+    private void StartBuild(bool run) => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() => _build.StartBuild(run)));
 
     private void DrawBuildSettings()
     {
