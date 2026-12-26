@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-26.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -243,6 +243,29 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         return new Rect(tile.X + Sliver, tile.Y + Sliver, tile.Width - (2f * Sliver), tile.Height - (2f * Sliver));
     }
 
+    /// <summary>The painted cells in view: a big map costs what is seen of it, a small one is gone through whole.</summary>
+    private static IEnumerable<TileCell> Near(Tilemap tilemap, Vector2 size, Rect visible)
+    {
+        var origin = tilemap.CellToWorld(0, 0);
+        double left = Math.Floor((visible.Min.X - origin.X) / size.X) - 2, right = Math.Ceiling((visible.Max.X - origin.X) / size.X) + 2;
+        double bottom = Math.Floor((visible.Min.Y - origin.Y) / size.Y) - 2, top = Math.Ceiling((visible.Max.Y - origin.Y) / size.Y) + 2;
+        return (right - left + 1) * (top - bottom + 1) < tilemap.Count ? Within(tilemap, (int)left, (int)right, (int)bottom, (int)top) : tilemap.EnumerateTiles();
+    }
+
+    private static IEnumerable<TileCell> Within(Tilemap tilemap, int left, int right, int bottom, int top)
+    {
+        for (var y = bottom; y <= top; y++)
+        {
+            for (var x = left; x <= right; x++)
+            {
+                if (tilemap.GetTile(x, y) is >= 0 and var tile)
+                {
+                    yield return new TileCell(x, y, tile);
+                }
+            }
+        }
+    }
+
     private void DrawTilemap(SpriteBatch batch, Tilemap tilemap, Rect visible, ref int drawn, ref int culled)
     {
         var texture = services.Resources.GetTexture(tilemap.Texture);
@@ -254,7 +277,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var radius = size.Magnitude;
         var flip = (scale.X < 0f ? SpriteFlip.Horizontal : SpriteFlip.None) | (scale.Y < 0f ? SpriteFlip.Vertical : SpriteFlip.None);
         var rotation = transform.Rotation2D; // worked out up the parents each time: once for the map, not once a tile
-        foreach (var cell in tilemap.EnumerateTiles())
+        foreach (var cell in rotation == 0f && scale is { X: > 0f, Y: > 0f } ? Near(tilemap, size, visible) : tilemap.EnumerateTiles())
         {
             var corner = tilemap.CellToWorld(cell.X, cell.Y);
             if (corner.X + radius < visible.Min.X || corner.X - radius > visible.Max.X || corner.Y + radius < visible.Min.Y || corner.Y - radius > visible.Max.Y)
