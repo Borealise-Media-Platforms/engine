@@ -1,14 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
+using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 
 namespace Borealise.Engine;
 
 /// <summary>One painted cell: grid coordinates and sheet index.</summary>
-public readonly record struct TileCell(int X, int Y, int Tile);
+public readonly record struct TileCell(int X, int Y, int Tile)
+{
+    /// <summary>Which way round it is painted.</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public TileTurn Turn { get; init; }
+}
 
 /// <summary>
 /// A grid of tiles from one sprite sheet, laid out like animation clips: sheet index <c>n</c> is at column
@@ -18,15 +25,50 @@ public readonly record struct TileCell(int X, int Y, int Tile);
 /// painted cells are stored and rendered.
 /// </summary>
 [ComponentId("Borealise.Engine.Tilemap")]
-public sealed class Tilemap : Component, IFades
+public sealed partial class Tilemap : Component, IFades
 {
-    private readonly Dictionary<(int X, int Y), int> _tiles = [];
+    private readonly Dictionary<(int X, int Y), (int Tile, TileTurn Turn)> _tiles = [];
+    private readonly TileSet _own = new();
+    private AssetRef _tileSet;
+    private (ITextAssetReader Reader, int Revision, TileSet? Set)? _loaded;
     private int _tileWidth = 16;
     private int _tileHeight = 16;
     private int _columns = 1;
     private int _margin;
     private int _spacing;
     private Vector2 _cellSize = Vector2.One;
+
+    /// <summary>A tile set to take the sheet, its grid, the auto tiles, the animations and the shapes from, instead of the settings here.</summary>
+    [SerializeField]
+    [AssetType(AssetTypes.TileSet)]
+    public AssetRef TileSet
+    {
+        get => _tileSet;
+        set
+        {
+            if (_tileSet != value)
+            {
+                (_tileSet, _loaded) = (value, null);
+                Changed?.Invoke(this);
+            }
+        }
+    }
+
+    /// <summary>The tiles it is painted with: of <see cref="TileSet"/>, or its own settings when there is none or it cannot be read.</summary>
+    public TileSet Tiles
+    {
+        get
+        {
+            if (Loaded() is { } set)
+            {
+                return set;
+            }
+
+            (_own.Texture, _own.TileWidth, _own.TileHeight, _own.Columns) = (Texture, _tileWidth, _tileHeight, _columns);
+            (_own.Margin, _own.Spacing, _own.AutoTiles, _own.Animations) = (_margin, _spacing, AutoTiles, Animations);
+            return _own;
+        }
+    }
 
     [SerializeField]
     [AssetType(AssetTypes.Texture)]
@@ -71,21 +113,21 @@ public sealed class Tilemap : Component, IFades
 
     /// <summary>Tiles painted as one, whose edges and corners fit themselves (<see cref="PaintAuto"/>, the palette in the editor).</summary>
     [SerializeField]
-    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<AutoTile> AutoTiles { get; set; } = [];
 
     /// <summary>Tiles that move.</summary>
     [SerializeField]
-    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<TileAnimation> Animations { get; set; } = [];
 
     /// <summary>Painted cells, sorted by row then column (stable files and diffs).</summary>
     [SerializeField]
     [HideInInspector] // painted in the Scene view
-    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)] // the getter returns a copy: always call the setter
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)] // the getter returns a copy: always call the setter
     public IReadOnlyList<TileCell> Cells
     {
-        get => [.. _tiles.OrderBy(t => t.Key.Y).ThenBy(t => t.Key.X).Select(t => new TileCell(t.Key.X, t.Key.Y, t.Value))];
+        get => [.. _tiles.OrderBy(t => t.Key.Y).ThenBy(t => t.Key.X).Select(t => new TileCell(t.Key.X, t.Key.Y, t.Value.Tile) { Turn = t.Value.Turn })];
         set
         {
             _tiles.Clear();
@@ -93,7 +135,7 @@ public sealed class Tilemap : Component, IFades
             {
                 if (cell.Tile >= 0)
                 {
-                    _tiles[(cell.X, cell.Y)] = cell.Tile;
+                    _tiles[(cell.X, cell.Y)] = (cell.Tile, cell.Turn);
                 }
             }
 
@@ -107,23 +149,43 @@ public sealed class Tilemap : Component, IFades
     public event Action<Tilemap>? Changed;
 
     /// <summary>Sheet index at the cell, or -1 if empty.</summary>
-    public int GetTile(int x, int y) => _tiles.GetValueOrDefault((x, y), -1);
+    public int GetTile(int x, int y) => _tiles.TryGetValue((x, y), out var tile) ? tile.Tile : -1;
+
+    /// <summary>The cell with its turn; its tile is -1 when it is empty.</summary>
+    public TileCell GetCell(int x, int y) => _tiles.TryGetValue((x, y), out var tile) ? new TileCell(x, y, tile.Tile) { Turn = tile.Turn } : new TileCell(x, y, -1);
+
+    /// <summary>The painted cell at a place in the world, or null.</summary>
+    public TileCell? CellAt(Vector2 world) => WorldToCell(world) is var (x, y) && GetCell(x, y) is { Tile: >= 0 } cell ? cell : null;
+
+    /// <summary>Whether the tile at a place in the world has a tag in its tile set.</summary>
+    public bool HasTag(Vector2 world, string tag) => CellAt(world) is { } cell && Tiles.HasTag(cell.Tile, tag);
 
     /// <summary>Paints a cell; a negative tile clears it. Returns true if the cell changed.</summary>
-    public bool SetTile(int x, int y, int tile)
+    public bool SetTile(int x, int y, int tile, TileTurn turn = TileTurn.None)
     {
-        var changed = tile < 0 ? _tiles.Remove((x, y)) : !_tiles.TryGetValue((x, y), out var old) || old != tile;
-        if (tile >= 0)
-        {
-            _tiles[(x, y)] = tile;
-        }
-
+        var changed = Put(new TileCell(x, y, tile) { Turn = turn });
         if (changed)
         {
             Changed?.Invoke(this);
         }
 
         return changed;
+    }
+
+    private bool Put(TileCell cell)
+    {
+        if (cell.Tile < 0)
+        {
+            return _tiles.Remove((cell.X, cell.Y));
+        }
+
+        if (_tiles.TryGetValue((cell.X, cell.Y), out var old) && old == (cell.Tile, cell.Turn))
+        {
+            return false;
+        }
+
+        _tiles[(cell.X, cell.Y)] = (cell.Tile, cell.Turn);
+        return true;
     }
 
     /// <summary>
@@ -133,9 +195,10 @@ public sealed class Tilemap : Component, IFades
     /// <exception cref="ArgumentException">The tilemap has no such tiles.</exception>
     public bool PaintAuto(int x, int y, string name, bool there = true)
     {
-        var auto = AutoTiles.Find(a => a.Name == name) ?? throw new ArgumentException($"The tilemap has no auto tiles called '{name}'.", nameof(name));
-        var has = auto.Has(GetTile(x, y), _columns);
-        var changes = there ? has ? [] : new List<TileCell> { new(x, y, auto.Middle(_columns)) } : has ? [new(x, y, -1)] : [];
+        var tiles = Tiles;
+        var auto = tiles.AutoTiles.Find(a => a.Name == name) ?? throw new ArgumentException($"The tilemap has no auto tiles called '{name}'.", nameof(name));
+        var has = auto.Has(GetTile(x, y), tiles.Columns);
+        var changes = there ? has ? [] : new List<TileCell> { new(x, y, auto.Middle(tiles.Columns)) } : has ? [new(x, y, -1)] : [];
         return changes.Count > 0 && SetTiles(changes) | FitAuto(auto, Enumerable.Range(-1, 3).SelectMany(dy => Enumerable.Range(-1, 3).Select(dx => (x + dx, y + dy))));
     }
 
@@ -143,8 +206,9 @@ public sealed class Tilemap : Component, IFades
     public bool FitAuto(AutoTile auto, IEnumerable<(int X, int Y)>? cells = null)
     {
         ArgumentNullException.ThrowIfNull(auto);
-        bool Same(int x, int y) => auto.Has(GetTile(x, y), _columns);
-        return SetTiles([.. (cells ?? _tiles.Keys).Where(c => Same(c.X, c.Y)).Select(c => new TileCell(c.X, c.Y, auto.Fit(c.X, c.Y, _columns, Same)))]);
+        var columns = Tiles.Columns;
+        bool Same(int x, int y) => auto.Has(GetTile(x, y), columns);
+        return SetTiles([.. (cells ?? _tiles.Keys).Where(c => Same(c.X, c.Y)).Select(c => new TileCell(c.X, c.Y, auto.Fit(c.X, c.Y, columns, Same)))]);
     }
 
     /// <summary>Paints many cells and raises <see cref="Changed"/> once; a negative tile clears one.</summary>
@@ -152,22 +216,9 @@ public sealed class Tilemap : Component, IFades
     {
         ArgumentNullException.ThrowIfNull(cells);
         var changed = false;
-        foreach (var (x, y, tile) in cells)
+        foreach (var cell in cells)
         {
-            if (GetTile(x, y) == Math.Max(-1, tile))
-            {
-                continue;
-            }
-
-            changed = true;
-            if (tile < 0)
-            {
-                _tiles.Remove((x, y));
-            }
-            else
-            {
-                _tiles[(x, y)] = tile;
-            }
+            changed |= Put(cell);
         }
 
         if (changed)
@@ -179,7 +230,7 @@ public sealed class Tilemap : Component, IFades
     }
 
     /// <summary>What a tile shows at a time: itself, or a frame of its animation.</summary>
-    public int Shown(int tile, double seconds) => Animations.Count == 0 ? tile : Animations.Find(a => a.Tile == tile)?.At(seconds) ?? tile;
+    public int Shown(int tile, double seconds) => Tiles.Shown(tile, seconds);
 
     public void Clear()
     {
@@ -188,11 +239,10 @@ public sealed class Tilemap : Component, IFades
     }
 
     /// <summary>Texel rectangle of a sheet index.</summary>
-    public Rect SourceRect(int tile) =>
-        new(_margin + tile % _columns * (_tileWidth + _spacing), _margin + tile / _columns * (_tileHeight + _spacing), _tileWidth, _tileHeight);
+    public Rect SourceRect(int tile) => Tiles.SourceRect(tile);
 
     /// <summary>Whole tile rows in a sheet <paramref name="textureHeight"/> texels high (at least one).</summary>
-    public int RowsIn(int textureHeight) => Math.Max(1, (textureHeight - _margin + _spacing) / (_tileHeight + _spacing));
+    public int RowsIn(int textureHeight) => Tiles.RowsIn(textureHeight);
 
     /// <summary>The cell containing a world point.</summary>
     public (int X, int Y) WorldToCell(Vector2 world)
@@ -209,7 +259,37 @@ public sealed class Tilemap : Component, IFades
     {
         foreach (var ((x, y), tile) in _tiles)
         {
-            yield return new TileCell(x, y, tile);
+            yield return new TileCell(x, y, tile.Tile) { Turn = tile.Turn };
         }
     }
+
+    /// <summary>The tile set's file, read again when the assets changed; null without one, or when it cannot be used (logged once).</summary>
+    private TileSet? Loaded()
+    {
+        if (_tileSet.IsNone || GameObject.Scene.TextAssets is not { } reader)
+        {
+            return null;
+        }
+
+        if (_loaded is { } loaded && loaded.Reader == reader && loaded.Revision == reader.Revision)
+        {
+            return loaded.Set;
+        }
+
+        TileSet? set = null;
+        try
+        {
+            set = Engine.TileSet.Parse(reader.ReadText(_tileSet, AssetTypes.TileSet), _tileSet.ToString());
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or SerializationException)
+        {
+            LogSetFailed(GameObject.Scene.Logger, ex, _tileSet.ToString(), GameObject.Name);
+        }
+
+        _loaded = (reader, reader.Revision, set);
+        return set;
+    }
+
+    [LoggerMessage(EventId = 2301, Level = LogLevel.Error, Message = "Tile set {TileSet} of '{Owner}' could not be loaded")]
+    private static partial void LogSetFailed(ILogger logger, Exception exception, string tileSet, string owner);
 }

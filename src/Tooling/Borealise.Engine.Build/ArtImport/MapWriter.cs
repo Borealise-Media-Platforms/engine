@@ -14,7 +14,7 @@ namespace Borealise.Engine.Build.ArtImport;
 
 /// <summary>
 /// Makes a prefab of a map: a tilemap for every layer, walls where the map has them, and an object for every thing in it. The tiles of all
-/// tilesets, and the turned ones the map uses, go into one sheet, so the map can be painted on in the editor.
+/// tilesets go into one sheet, so the map can be painted on in the editor.
 /// </summary>
 /// <param name="prefabs">Prefabs of the project by name: a thing whose type is called like one becomes a copy of it.</param>
 internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, IReadOnlyDictionary<string, (Guid Id, string Json)> prefabs, SceneSerializer serializer)
@@ -74,7 +74,7 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
 
             foreach (var (_, cell) in size)
             {
-                sheet.Add(cell.Tile);
+                sheet.Add(Straight(cell.Tile)); // the cell keeps its turn
             }
         }
 
@@ -169,7 +169,7 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
                 levels.Add([]);
             }
 
-            levels[level].Add(new TileCell(cell.Item1, cell.Item2, _sheets[(layer.CellWidth, layer.CellHeight)].Index[tile]));
+            levels[level].Add(new TileCell(cell.Item1, cell.Item2, _sheets[(layer.CellWidth, layer.CellHeight)].Index[Straight(tile)]) { Turn = Turn(tile) });
         }
 
         for (var i = 0; i < levels.Count; i++)
@@ -214,7 +214,7 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
     {
         var walls = map.Sets.SelectMany(s => s.Walls).ToHashSet();
         var sheet = tilemap.Texture.IsNone ? null : _sheets[(tilemap.TileWidth, tilemap.TileHeight)];
-        var open = all ? [] : tilemap.Cells.Select(c => c.Tile).Distinct().Where(t => sheet is null || !walls.Contains(sheet.Tiles[t] with { FlipX = false, FlipY = false, Diagonal = false })).ToList();
+        var open = all ? [] : tilemap.Cells.Select(c => c.Tile).Distinct().Where(t => sheet is null || !walls.Contains(sheet.Tiles[t])).ToList();
         if (all || open.Count < tilemap.Cells.Select(c => c.Tile).Distinct().Count())
         {
             tilemap.GameObject.AddComponent<TilemapCollider2D>().IgnoredTiles = open;
@@ -300,6 +300,10 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
         && (!at.Cell.Tile.Diagonal || at.Layer.CellWidth == at.Layer.CellHeight) && at.Cell.X % at.Layer.CellWidth == 0 && Bottom(at.Layer, at.Cell.Y) % at.Layer.CellHeight == 0;
 
     private int Bottom(ArtLayer layer, int y) => (map.Height * map.CellHeight) - y - layer.CellHeight;
+
+    private static ArtTile Straight(ArtTile tile) => tile with { FlipX = false, FlipY = false, Diagonal = false };
+
+    private static TileTurn Turn(ArtTile tile) => (tile.FlipX ? TileTurn.FlipX : 0) | (tile.FlipY ? TileTurn.FlipY : 0) | (tile.Diagonal ? TileTurn.Swap : 0);
 
     private static int Wide(ArtTile tile) => tile.Diagonal ? tile.Height : tile.Width;
 

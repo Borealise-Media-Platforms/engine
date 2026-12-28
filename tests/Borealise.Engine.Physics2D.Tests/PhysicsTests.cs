@@ -428,8 +428,8 @@ public class TilemapColliderTests
         var loops = Level(ring).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines();
         Assert.Equal(2, loops.Count);
         Assert.All(loops, l => Assert.Equal(4, l.Count));
-        Assert.Contains(loops, l => l.Contains((0, 0)) && l.Contains((3, 3)));
-        Assert.Contains(loops, l => l.Contains((1, 1)) && l.Contains((2, 2)));
+        Assert.Contains(loops, l => l.Contains(new Vector2(0, 0)) && l.Contains(new Vector2(3, 3)));
+        Assert.Contains(loops, l => l.Contains(new Vector2(1, 1)) && l.Contains(new Vector2(2, 2)));
         Assert.Equal(2, Level([(0, 0), (1, 1)]).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines().Count);
         Assert.Equal(6, Assert.Single(Level([(0, 0), (1, 0), (0, 1)]).Map.GameObject.GetComponent<TilemapCollider2D>()!.Outlines()).Count);
     }

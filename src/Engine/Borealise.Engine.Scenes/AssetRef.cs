@@ -115,6 +115,9 @@ public interface ITextAssetReader
     /// <summary>The asset's build-time compiled form (e.g. script bytecode) in exported games; null when the host has none and the source must be used.</summary>
     /// <exception cref="InvalidOperationException">The host requires compiled assets and this one is missing or unreadable.</exception>
     byte[]? ReadCompiled(AssetRef asset, string assetType) => null;
+
+    /// <summary>Another number after assets changed: what was read before may be old.</summary>
+    int Revision => 0;
 }
 
 /// <summary>Prefab instantiation for gameplay code.</summary>

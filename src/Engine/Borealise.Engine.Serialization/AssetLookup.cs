@@ -45,6 +45,9 @@ public static class AssetTypes
     /// <summary>A terrain world (<c>.brlsterrain</c>: TerrainHeaven project JSON), drawn by <c>WorldTerrain</c>.</summary>
     public const string Terrain = "Terrain";
 
+    /// <summary>A sheet of tiles with their shapes and tags (<c>.brlstiles</c>).</summary>
+    public const string TileSet = "TileSet";
+
     /// <summary>A particle system (<c>.brlsparticle</c>).</summary>
     public const string ParticleSystem = "ParticleSystem";
 

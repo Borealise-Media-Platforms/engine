@@ -438,12 +438,15 @@ public sealed partial class PrefabProvider : IPrefabProvider, ITextAssetReader
         _logger = logger;
         assets.AssetsChanged += changed =>
         {
+            Revision++;
             foreach (var guid in changed)
             {
                 _json.Remove(guid);
             }
         };
     }
+
+    public int Revision { get; private set; }
 
     public GameObject Instantiate(Scene scene, AssetRef prefab, Transform? parent)
     {

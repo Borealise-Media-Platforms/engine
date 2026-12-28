@@ -91,7 +91,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
 
         foreach (var tilemap in context.Scene.World.Pool<Tilemap>().InOrder())
         {
-            if (!tilemap.Texture.IsNone && tilemap.IsActiveAndEnabled && tilemap.Count > 0 && !context.IsHidden(tilemap.GameObject))
+            if (tilemap.IsActiveAndEnabled && tilemap.Count > 0 && !tilemap.Tiles.Texture.IsNone && !context.IsHidden(tilemap.GameObject))
             {
                 DrawTilemap(batch, tilemap, visible, ref drawn, ref culled);
             }
@@ -232,7 +232,6 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         return device.CreateTexture(Size, Size, pixels, SamplerState.LinearClamp, "Lighting.Disc");
     }
 
-    /// <summary>Draws the painted cells that overlap the view; each cell is culled by a bounding circle like sprites.</summary>
     /// <summary>
     /// A tile without the outermost sliver of its texels. Where the edge of a tile falls between two pixels, rounding may ask for
     /// the texel just outside, which is another tile of the sheet: thin lines across the map. Too little to see otherwise.
@@ -258,24 +257,26 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         {
             for (var x = left; x <= right; x++)
             {
-                if (tilemap.GetTile(x, y) is >= 0 and var tile)
+                if (tilemap.GetCell(x, y) is { Tile: >= 0 } cell)
                 {
-                    yield return new TileCell(x, y, tile);
+                    yield return cell;
                 }
             }
         }
     }
 
+    /// <summary>Draws the painted cells that overlap the view; each cell is culled by a bounding circle like sprites.</summary>
     private void DrawTilemap(SpriteBatch batch, Tilemap tilemap, Rect visible, ref int drawn, ref int culled)
     {
-        var texture = services.Resources.GetTexture(tilemap.Texture);
+        var tiles = tilemap.Tiles;
+        var texture = services.Resources.GetTexture(tiles.Texture);
         var material = services.Resources.GetMaterial(tilemap.Material);
         var effects = material is null ? _spriteEffects.Of(tilemap.GameObject) : null;
         var transform = tilemap.Transform;
         var scale = transform.LossyScale;
         var size = Vector2.Scale(tilemap.CellSize, Vector2.Abs((Vector2)scale));
         var radius = size.Magnitude;
-        var flip = (scale.X < 0f ? SpriteFlip.Horizontal : SpriteFlip.None) | (scale.Y < 0f ? SpriteFlip.Vertical : SpriteFlip.None);
+        var mirrored = (scale.X < 0f ? TileTurn.FlipX : TileTurn.None) | (scale.Y < 0f ? TileTurn.FlipY : TileTurn.None);
         var rotation = transform.Rotation2D; // worked out up the parents each time: once for the map, not once a tile
         foreach (var cell in rotation == 0f && scale is { X: > 0f, Y: > 0f } ? Near(tilemap, size, visible) : tilemap.EnumerateTiles())
         {
@@ -286,9 +287,19 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            var tile = tilemap.SourceRect(tilemap.Shown(cell.Tile, services.Resources.Time));
+            // Drawn from the cell's corner, so that neighbours share it to the last digit; one with a quarter turn to the
+            // left turns about the corner to the right of it.
+            var turn = cell.Turn ^ mirrored;
+            var (flipX, flipY, swapped) = turn.Look();
+            if (turn != TileTurn.None)
+            {
+                corner = tilemap.CellToWorld(cell.X + (swapped != (scale.X < 0f) ? 1 : 0), cell.Y + (scale.Y < 0f ? 1 : 0));
+            }
+
+            var flip = (flipX ? SpriteFlip.Horizontal : SpriteFlip.None) | (flipY ? SpriteFlip.Vertical : SpriteFlip.None);
+            var tile = tiles.SourceRect(tiles.Shown(cell.Tile, services.Resources.Time));
             var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
-            batch.Draw(texture, corner, size, tilemap.Color, rotation, Vector2.Zero, WithinTile(tile), flip, -tilemap.SortingOrder, look);
+            batch.Draw(texture, corner, swapped ? new Vector2(size.Y, size.X) : size, tilemap.Color, swapped ? rotation + 90f : rotation, Vector2.Zero, WithinTile(tile), flip, -tilemap.SortingOrder, look);
             drawn++;
         }
     }

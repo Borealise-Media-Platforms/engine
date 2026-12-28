@@ -94,12 +94,12 @@ public sealed class ArtImportTests : IDisposable
         var map = Load("level.brlsprefab");
         Assert.Equal((new Vector2(3, 2), "forest"), (map.GetComponent<MapObject>()!.Size, map.GetComponent<MapObject>()!.Text("music")));
         var ground = Find(map, "ground").GetComponent<Tilemap>()!;
-        Assert.Equal([new(0, 0, 2), new(1, 0, 0), new(2, 0, 0), new(0, 1, 0), new(1, 1, 1)], ground.Cells); // the turned one got a place of its own
+        Assert.Equal([new(0, 0, 0) { Turn = TileTurn.FlipX }, new(1, 0, 0), new(2, 0, 0), new(0, 1, 0), new(1, 1, 1)], ground.Cells);
         Assert.Equal((0.5f, 2), (ground.Color.A, ground.Columns));
         var sheet = Image.Load(Full("level-tiles.png"));
         Assert.Equal((Red, Green), (Pixel(sheet, 0, 0), Pixel(sheet, 1, 0)));
-        Assert.Equal((Green, Red), (Pixel(sheet, 0, 2), Pixel(sheet, 1, 2))); // flipped left to right
-        Assert.Equal([0, 2], ground.GetComponent<TilemapCollider2D>()!.IgnoredTiles.Order());
+        Assert.Equal(2, sheet.Height); // no pictures for turned ones
+        Assert.Equal([0], ground.GetComponent<TilemapCollider2D>()!.IgnoredTiles.Order());
         var moving = Assert.Single(ground.Animations);
         Assert.Equal((1, 5f, 1, 0), (moving.Tile, moving.FramesPerSecond, ground.Shown(1, 0), ground.Shown(1, 0.25)));
 
@@ -143,7 +143,7 @@ public sealed class ArtImportTests : IDisposable
         Assert.Equal(["world-Start-tiles.png", "world-Start.brlsprefab", "world-Cave.brlsprefab"], done.Files);
         var level = Load("world-Start.brlsprefab");
         Assert.True(level.GetComponent<MapObject>()!.Is("dark"));
-        Assert.Equal([new(0, 0, 0), new(1, 0, 2)], Find(level, "Ground").GetComponent<Tilemap>()!.Cells);
+        Assert.Equal([new(0, 0, 0), new(1, 0, 0) { Turn = TileTurn.FlipY }], Find(level, "Ground").GetComponent<Tilemap>()!.Cells);
         Assert.Equal([new(0, 0, 1)], Find(level, "Ground 2").GetComponent<Tilemap>()!.Cells); // two tiles in one cell
         var walls = Find(level, "walls");
         Assert.Equal([new(0, 0, 1), new(1, 0, 1)], walls.GetComponent<Tilemap>()!.Cells);
