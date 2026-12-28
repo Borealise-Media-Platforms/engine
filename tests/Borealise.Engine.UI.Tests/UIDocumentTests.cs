@@ -180,6 +180,43 @@ public sealed class UIDocumentTests
         Assert.DoesNotContain("Update", UILinks.MethodsOf(typeof(UIDocument)));
     }
 
+    [Fact]
+    public void Themes_SurviveWriting_AndABrokenColorIsNamed()
+    {
+        var ready = UIThemeColors.Ready.Select(t => t with { Font = Layout }).ToList();
+        var read = UIThemeSet.Read(UIThemeSet.Write(ready));
+        Assert.Equal(ready.Select(t => (t.Name, t.Text.ToHex(), t.Shade.ToHex(), t.Rounding, t.Font)), read.Select(t => (t.Name, t.Text.ToHex(), t.Shade.ToHex(), t.Rounding, t.Font)));
+        Assert.Equal(ready.Count, read.Select(t => t.Name).Distinct().Count());
+        Assert.Equal(6f, UIThemeSet.Read("{\"themes\":[{\"name\":\"Mine\"}]}")[0].Rounding);
+        Assert.Contains("themes[0].accent", Assert.Throws<Serialization.SerializationException>(() => UIThemeSet.Read("{\"themes\":[{\"accent\":\"pink\"}]}")).Message, StringComparison.Ordinal);
+        Assert.Throws<Serialization.SerializationException>(() => UIThemeSet.Read("[1]"));
+    }
+
+    [Fact]
+    public void AButtonChangesTheTheme_OnEveryScreen()
+    {
+        var scene = new Scene();
+        var themes = new UIThemeSet();
+        themes.Load(UIThemeSet.Write(UIThemeColors.Ready));
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null) { Themes = themes });
+        var (first, second) = (scene.CreateGameObject("A").AddComponent<UIDocument>(), scene.CreateGameObject("B").AddComponent<UIDocument>());
+        first.Layout = second.Layout = Layout;
+        first.Actions.Add(new UIActionLink { Action = "play", Does = UIDeed.ChangeTheme, Theme = "Candy" });
+        scene.Start();
+        Frame(scene);
+        Assert.Equal("Dark", second.Context!.Theme.Name);
+        themes.Use("Light");
+        Frame(scene);
+        Assert.Equal("Light", second.Context!.Theme.Name);
+        Assert.False(themes.Use("Nothing"));
+        first.Context!.RaiseAction(first.Root!.Find<Button>("Play")!, "play");
+        Frame(scene);
+        Assert.Equal(("Candy", "Candy"), (first.Context!.Theme.Name, second.Context!.Theme.Name));
+        themes.Next();
+        themes.Next();
+        Assert.Equal("Dark", themes.Current!.Name); // round again
+    }
+
     public sealed class Hero : Component, IGivesValues
     {
         public int Gold = 3;

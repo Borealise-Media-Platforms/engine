@@ -30,6 +30,9 @@ public enum UIDeed
     LoadScene,
 
     Quit,
+
+    /// <summary>Another look for every screen of the game (<see cref="UIThemeSet"/>): one of them, or the next.</summary>
+    ChangeTheme,
 }
 
 /// <summary>A data name of a layout and where its value comes from: a property of a component of an object.</summary>
@@ -58,6 +61,9 @@ public sealed class UIActionLink
 
     [AssetType(AssetTypes.Scene)]
     public AssetRef Scene { get; set; }
+
+    /// <summary>For <see cref="UIDeed.ChangeTheme"/>: its name; empty for the next one.</summary>
+    public string Theme { get; set; } = "";
 }
 
 /// <summary>Which values and methods of components a layout can be linked to without code, and how they are read.</summary>

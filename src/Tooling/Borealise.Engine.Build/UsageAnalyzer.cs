@@ -100,6 +100,23 @@ public static partial class UsageAnalyzer
             Keep(record.Guid, "translations");
         }
 
+        // Nor the looks of the UI, which name their fonts.
+        if (UI.UIThemeFiles.Find(assets) is { } looks)
+        {
+            Keep(looks.Guid, "UI themes");
+            try
+            {
+                foreach (var font in UI.UIThemeSet.Read(System.Text.Encoding.UTF8.GetString(assets.ReadAllBytes(looks.Guid)), looks.Path).Where(t => !t.Font.IsNone))
+                {
+                    Keep(font.Font.Guid, $"font of the UI theme '{font.Name}'");
+                }
+            }
+            catch (Serialization.SerializationException ex)
+            {
+                notes.Add(ex.Message); // the game says it too, and shows its screens as without themes
+            }
+        }
+
         // Web pages load their files by URL (brls://game/...), which the build cannot follow: Assets/Web ships whole.
         foreach (var record in assets.Assets.Where(a => a.Path.StartsWith(WebRoot, StringComparison.OrdinalIgnoreCase)))
         {

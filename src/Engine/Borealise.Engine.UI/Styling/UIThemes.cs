@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
+using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.UI;
@@ -18,7 +19,8 @@ internal static class UIThemes
         ControlPressed: new Color(0.13f, 0.14f, 0.16f, 1f),
         Field: new Color(0.07f, 0.075f, 0.09f, 1f),
         Border: new Color(0.30f, 0.32f, 0.36f, 1f),
-        Accent: new Color(0.27f, 0.55f, 1f, 1f)));
+        Accent: new Color(0.27f, 0.55f, 1f, 1f),
+        Shade: new Color(0f, 0f, 0f, 0.6f)));
 
     public static UITheme Light() => Build("Light", new Palette(
         Text: new Color(0.10f, 0.11f, 0.13f, 1f),
@@ -29,7 +31,27 @@ internal static class UIThemes
         ControlPressed: new Color(0.78f, 0.80f, 0.84f, 1f),
         Field: new Color(1f, 1f, 1f, 1f),
         Border: new Color(0.70f, 0.72f, 0.76f, 1f),
-        Accent: new Color(0.13f, 0.43f, 0.95f, 1f)));
+        Accent: new Color(0.13f, 0.43f, 0.95f, 1f),
+        Shade: new Color(1f, 1f, 1f, 0.6f)));
+
+    /// <summary>The same widgets in a game's own colors.</summary>
+    public static UITheme Of(UIThemeColors c, Font? font)
+    {
+        var towards = c.Button.R + c.Button.G + c.Button.B < 1.5f ? 1f : -1f; // a dark button lights up, a light one darkens
+        var theme = Build(c.Name, new Palette(c.Text, c.Muted, c.Window, c.Button, Lighten(c.Button, 0.065f * towards), Lighten(c.Button, -0.05f), c.Field, c.Border, c.Accent, c.Shade));
+        theme.DefaultFontSize = c.TextSize;
+        theme["UIElement"].Font = font;
+        foreach (var control in (string[])["Button", "Dropdown", "TextField", "TextArea", "DropdownList"])
+        {
+            (theme[control].BorderWidth, theme[control].CornerRadius) = (c.BorderWidth, c.Rounding);
+        }
+
+        theme[".primary"].Foreground = c.Accent.R * 0.3f + (c.Accent.G * 0.59f) + (c.Accent.B * 0.11f) > 0.6f ? Color.Black : Color.White;
+        theme["ProgressBar"].CornerRadius = theme["Slider"].CornerRadius = Math.Min(c.Rounding, 10f);
+        theme[".panel"].BorderWidth = c.BorderWidth;
+        theme[".panel"].CornerRadius = theme[".window"].CornerRadius = theme[".plate"].CornerRadius = c.Rounding == 0f ? 0f : c.Rounding + 4f;
+        return theme;
+    }
 
     private static UITheme Build(string name, Palette p)
     {
@@ -37,6 +59,9 @@ internal static class UIThemes
         theme["UIElement"] = new UIStyle { Foreground = p.Text, Accent = p.Accent, BorderColor = p.Border, Opacity = 1f };
         theme["Panel"] = new UIStyle { Background = Color.Clear };
         theme[".panel"] = new UIStyle { Background = p.Panel, CornerRadius = 8f, Padding = 12f, BorderColor = p.Border, BorderWidth = 1f };
+        theme[".window"] = new UIStyle { Background = p.Panel, CornerRadius = 10f };
+        theme[".plate"] = new UIStyle { Background = p.Panel with { A = p.Panel.A * 0.6f }, CornerRadius = 10f };
+        theme[".shade"] = new UIStyle { Background = p.Shade };
         theme["Label"] = new UIStyle { Background = Color.Clear };
         theme["Separator"] = new UIStyle { Background = p.Border };
         theme["Tooltip"] = new UIStyle { Background = new Color(0.05f, 0.05f, 0.06f, 0.95f), Foreground = p.Text, CornerRadius = 4f, Padding = Thickness.Symmetric(8f, 4f), FontSize = 15f };
@@ -82,5 +107,5 @@ internal static class UIThemes
     private static Color Lighten(Color c, float amount) =>
         new(Math.Clamp(c.R + amount, 0f, 1f), Math.Clamp(c.G + amount, 0f, 1f), Math.Clamp(c.B + amount, 0f, 1f), c.A);
 
-    private sealed record Palette(Color Text, Color Muted, Color Panel, Color Control, Color ControlHover, Color ControlPressed, Color Field, Color Border, Color Accent);
+    private sealed record Palette(Color Text, Color Muted, Color Panel, Color Control, Color ControlHover, Color ControlPressed, Color Field, Color Border, Color Accent, Color Shade);
 }

@@ -83,6 +83,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Diagnostics?.Install(); // before the scene starts, so Start() can already draw and register commands
         ContentBundles.SetHost(new Runtime.ContentBundleHost(session.Assets, session.Registry, loggerFactory.CreateLogger("Bundles"))); // as a built game has
         Save.SetFolder(SaveFolder); // apart from what the built game keeps on this computer
+        _themes = UI.UIThemeFiles.Load(session.Assets); // after the saves: the player's choice is there
         Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
         Story.Begin();
         Application.GameName = session.Project.Name;
@@ -328,6 +329,8 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
 
     private void OnQuitRequested() => _quitRequested = true;
 
+    private UI.UIThemeSet _themes = new();
+
     /// <summary>Audio output for Play Mode (owned by the editor); null plays nothing.</summary>
     public Audio.IAudioDevice? Audio { get; set; }
 
@@ -357,7 +360,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
 
         if (UIServices is { } ui)
         {
-            UI.UISystem.Attach(scene, ui);
+            UI.UISystem.Attach(scene, ui with { Themes = _themes });
         }
 
         Runtime.ModuleIntegration.SceneLoaded(Modules, scene);

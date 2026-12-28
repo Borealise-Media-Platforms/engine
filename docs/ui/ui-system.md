@@ -169,7 +169,7 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
   highest one. **Visible when** shows the element while the value is on, or a number is not 0. A slider, a checkbox or a text field also
   writes the player's change back, when the value can be set.
 - **When pressed.** A button can go to a scene (the open one starts again), show or hide a screen or any object, call a public method
-  without parameters of a component (`Door2D.Open`), or quit the game. Code that listens to the action's name still gets it.
+  without parameters of a component (`Door2D.Open`), change the theme, or quit the game. Code that listens to the action's name still gets it.
 - **Screen**, with the root selected: **Fits Every Screen** makes the layout smaller and larger with the window (`UIDocument.DesignedFor`, 1280 by 720
   for a layout put into the scene from the editor; without it sizes are pixels), **Starts Hidden**, **Opens With** a key that shows and hides it, and **Pauses The Game** while it
   shows. A pause menu is all three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
@@ -177,6 +177,19 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
 
 Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
 A link to something that is gone is reported in the console and does nothing.
+
+#### Themes of a game
+
+**Theme** in the UI Editor's toolbar sets the look of every `UIDocument` screen at once: a color each for text, faint text, the accent,
+buttons, windows, fields, borders and the shade behind a pause menu, and the border's width, rounding, text size and font.
+
+- **New** begins with a ready one (Dark, Light, Forest, Candy, Arcade). A game can have several; it starts with the first (**Starts with it**).
+- A button changes it in the game (**When pressed: Change the theme**, to one or to the next), or code does: `UI.Themes.Use("Light")`,
+  `UI.Themes.Next()`. The player's choice is kept with `Save`.
+- They are in `UIThemes.json`, an asset that is found by its name and always exported, with the fonts it uses. Without it screens have
+  `UITheme.Dark`, as before.
+- What an element has in its own **Style** goes over the theme. Panels take the theme's colors with the style classes `window`, `plate`
+  and `shade`; `primary` makes a button stand out.
 
 Examples:
 
