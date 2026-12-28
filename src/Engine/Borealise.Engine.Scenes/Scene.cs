@@ -297,6 +297,7 @@ public sealed partial class Scene
         {
             IsRunning = true;
             Input?.ForgetForSteps();
+            Actions?.ForgetForSteps();
             _atStart = [.. _gameObjects.Select(o => o.Id)];
             foreach (var component in _allComponents.ToArray())
             {
@@ -328,6 +329,7 @@ public sealed partial class Scene
             RunPendingStarts();
             InFixedUpdate = true;
             Input?.BeginStep();
+            Actions?.BeginStep();
             using (Core.Diagnostics.Profiler.Sample("Scripts.FixedUpdate"))
             {
                 Run(_fixedUpdateList, static c => c.FixedUpdate(), nameof(Component.FixedUpdate));
@@ -338,6 +340,7 @@ public sealed partial class Scene
         finally
         {
             Input?.EndStep();
+            Actions?.EndStep();
             InFixedUpdate = false;
             SceneContext.Exit(previous);
         }
@@ -353,12 +356,12 @@ public sealed partial class Scene
             FrameTime = time;
             if (Input is { } input)
             {
+                Actions?.Update(input); // one snapshot per frame: every script reads the same action state
                 if (_timeScale <= 0f)
                 {
                     input.ForgetForSteps(); // what was pressed in a menu is not a jump once the game goes on
+                    Actions?.ForgetForSteps();
                 }
-
-                Actions?.Update(input); // one snapshot per frame: every script reads the same action state
             }
 
             using (Core.Diagnostics.Profiler.Sample("Scripts.Posted"))

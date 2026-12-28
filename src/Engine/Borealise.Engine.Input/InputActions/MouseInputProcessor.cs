@@ -11,11 +11,36 @@ namespace Borealise.Engine.InputActions;
 [InputProcessor("mouse", Priority = 90)]
 public sealed class MouseInputProcessor : InputProcessor
 {
-    private static readonly string[] Controls = ["Left", "Right", "Middle", "DeltaX", "DeltaY", "ScrollX", "ScrollY"];
+    private static readonly string[] All = ["Left", "Right", "Middle", "DeltaX", "DeltaY", "ScrollX", "ScrollY"];
 
     public override string DisplayName => "Mouse";
 
-    public override bool Accepts(string control) => Controls.Contains(control, StringComparer.Ordinal);
+    public override bool Accepts(string control) => All.Contains(control, StringComparer.Ordinal);
+
+    public override IReadOnlyList<string> Controls => All;
+
+    public override string NameOf(string control) => control switch
+    {
+        "Left" => "Left mouse button",
+        "Right" => "Right mouse button",
+        "Middle" => "Middle mouse button",
+        "ScrollX" or "ScrollY" => "Mouse wheel",
+        _ => "Mouse",
+    };
+
+    protected internal override PressedControl? Pressed(InputState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        foreach (var button in Enum.GetValues<MouseButton>())
+        {
+            if (state.RawButton(button, 1))
+            {
+                return new PressedControl(button.ToString());
+            }
+        }
+
+        return null;
+    }
 
     protected internal override void Process(InputState state, InputFrame frame)
     {

@@ -456,7 +456,7 @@ public sealed partial class GameRuntime(
     {
         next.Logger = loggerFactory.CreateLogger($"Scene.{next.Name}");
         next.Input = _window.Input;
-        next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"));
+        next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"), project.LoadInput);
         next.Loader = this;
         next.Prefabs = _prefabs;
         next.TextAssets = _prefabs;

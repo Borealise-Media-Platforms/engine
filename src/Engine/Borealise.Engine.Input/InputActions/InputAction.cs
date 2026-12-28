@@ -24,18 +24,26 @@ public enum InputActionKind
 
 /// <summary>
 /// What the game asks for (move, interact, open the menu) instead of a key. Its state is this frame's, the same for
-/// every reader: <see cref="WasPressed"/> is true for one frame. An action its contexts hide reads as released, and a
+/// every reader: <see cref="WasPressed"/> is true for one frame, and in FixedUpdate for one step (since the last one). An action its contexts hide reads as released, and a
 /// control still held when it comes back does not count as a new press.
 /// </summary>
 public sealed class InputAction
 {
     private bool _rawHeld;
+    private bool _pressed;
+    private bool _released;
+    private bool _pressedForStep;
+    private bool _releasedForStep;
+    private bool _inStep;
+
+    /// <summary>One that nothing drives, for code that runs without a host.</summary>
+    public static InputAction Idle(string id) => new(id, InputActionKind.Button);
 
     internal InputAction(string id, InputActionKind kind) => (Id, Kind) = (id, kind);
 
     public string Id { get; }
 
-    public InputActionKind Kind { get; }
+    public InputActionKind Kind { get; private set; }
 
     public Vector2 Vector { get; private set; }
 
@@ -43,9 +51,9 @@ public sealed class InputAction
 
     public bool IsHeld { get; private set; }
 
-    public bool WasPressed { get; private set; }
+    public bool WasPressed => _inStep ? _pressedForStep : _pressed;
 
-    public bool WasReleased { get; private set; }
+    public bool WasReleased => _inStep ? _releasedForStep : _released;
 
     /// <summary>The active contexts let it through this frame.</summary>
     public bool Available { get; private set; } = true;
@@ -59,8 +67,10 @@ public sealed class InputAction
         var wasHeld = IsHeld;
         Available = available;
         IsHeld = available && held;
-        WasPressed = IsHeld && !_rawHeld;
-        WasReleased = wasHeld && !IsHeld;
+        _pressed = IsHeld && !_rawHeld;
+        _released = wasHeld && !IsHeld;
+        _pressedForStep |= _pressed;
+        _releasedForStep |= _released;
         Vector = available ? value : Vector2.Zero;
         _rawHeld = held;
         Fed = Vector2.Zero;
@@ -68,9 +78,22 @@ public sealed class InputAction
 
     internal void Reset()
     {
-        (Fed, Vector, IsHeld, WasPressed, WasReleased) = (Vector2.Zero, Vector2.Zero, false, false, false);
+        (Fed, Vector, IsHeld, _pressed, _released) = (Vector2.Zero, Vector2.Zero, false, false, false);
+        ForgetForSteps();
         _rawHeld = true; // whatever is held now must be let go before it presses again
     }
+
+    internal void BeginStep() => _inStep = true;
+
+    internal void EndStep()
+    {
+        _inStep = false;
+        ForgetForSteps();
+    }
+
+    internal void ForgetForSteps() => (_pressedForStep, _releasedForStep) = (false, false);
+
+    internal void Become(InputActionKind kind) => Kind = kind;
 
     private Vector2 Shape(Vector2 fed) => Kind switch
     {

@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Assets;
+using Borealise.Engine.InputActions;
 using Borealise.Engine.Modules;
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
@@ -341,6 +342,29 @@ public sealed class GameProject
 
     /// <summary>The app's id and how the phone is held, for Android builds.</summary>
     public AndroidSettings Android { get; set; } = new();
+
+    /// <summary>The input actions of an exported game (<c>"input"</c> in its runtime configuration); a project has them in <see cref="InputMap.File"/>.</summary>
+    public JObject? Input { get; set; }
+
+    /// <summary>The project's input actions; null when it has none.</summary>
+    /// <exception cref="SerializationException">The file is there but cannot be used.</exception>
+    public InputMap? LoadInput()
+    {
+        if (Input is { } packed)
+        {
+            return InputMap.Parse(packed, InputMap.File);
+        }
+
+        var file = Path.Combine(RootDirectory, InputMap.File);
+        try
+        {
+            return File.Exists(file) ? InputMap.Parse(File.ReadAllText(file), InputMap.File) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new SerializationException(InputMap.File, ex.Message, [], ex);
+        }
+    }
 
     /// <summary>Optional C# game code; null when the game uses only built-in components.</summary>
     public ScriptSettings? Scripts { get; set; }

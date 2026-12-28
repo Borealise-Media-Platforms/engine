@@ -1,50 +1,83 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine;
 
-/// <summary>The gamepad: one, the first that is connected. The host hands its reading in once a frame.</summary>
+/// <summary>
+/// The gamepads, up to <see cref="MaxGamepads"/>, and the one a game for a single player reads: the first that is connected, together
+/// with the on-screen controls. The host hands their readings in once a frame.
+/// </summary>
 public sealed partial class InputState
 {
-    /// <summary>Sticks rest a little off the middle; less than this is no input.</summary>
-    public const float StickDeadZone = 0.2f;
+    public const int MaxGamepads = 4;
 
-    private static readonly int PadButtonCount = Enum.GetValues<GamepadButton>().Length;
+    /// <inheritdoc cref="GamepadState.StickDeadZone"/>
+    public const float StickDeadZone = GamepadState.StickDeadZone;
 
-    private readonly bool[] _padDown = new bool[PadButtonCount];
-    private readonly bool[] _padPressed = new bool[PadButtonCount];
-    private readonly bool[] _padReleased = new bool[PadButtonCount];
-    private GamepadReading _pad, _real, _onScreen;
+    private readonly GamepadReading?[] _readings = new GamepadReading?[MaxGamepads];
+    private readonly GamepadState[] _pads;
+    private GamepadReading _onScreen;
+    private int _first;
 
-    public bool GamepadConnected { get; private set; }
+    public InputState()
+    {
+        _pads = [.. Enumerable.Range(0, MaxGamepads).Select(_ => new GamepadState(this))];
+        MainGamepad = new GamepadState(this);
+    }
 
-    /// <summary>The last reading, for a host that hands it on (the editor to the game it plays); null without a gamepad.</summary>
-    public GamepadReading? Gamepad { get; private set; }
+    /// <summary>Every gamepad by its place, which it keeps while it is connected; places without one read as let go.</summary>
+    public IReadOnlyList<GamepadState> Gamepads => _pads;
+
+    /// <summary>The first connected gamepad and the on-screen controls as one.</summary>
+    public GamepadState MainGamepad { get; }
+
+    public bool GamepadConnected => _readings[_first] is not null;
+
+    /// <summary>The first gamepad's last reading; null without a gamepad.</summary>
+    public GamepadReading? Gamepad => _readings[_first];
+
+    /// <summary>The last readings by place, for a host that hands them on (the editor to the game it plays).</summary>
+    public IReadOnlyList<GamepadReading?> GamepadReadings => _readings;
 
     /// <summary>The left stick, +Y up, length 0 to 1 past the dead zone.</summary>
-    public Vector2 LeftStick => _keyboardCaptured ? Vector2.Zero : _pad.LeftStick;
+    public Vector2 LeftStick => MainGamepad.LeftStick;
 
-    public Vector2 RightStick => _keyboardCaptured ? Vector2.Zero : _pad.RightStick;
+    public Vector2 RightStick => MainGamepad.RightStick;
 
     /// <summary>0 to 1.</summary>
-    public float LeftTrigger => _keyboardCaptured ? 0f : _pad.LeftTrigger;
+    public float LeftTrigger => MainGamepad.LeftTrigger;
 
-    public float RightTrigger => _keyboardCaptured ? 0f : _pad.RightTrigger;
+    public float RightTrigger => MainGamepad.RightTrigger;
 
-    public bool IsGamepadButtonDown(GamepadButton button) => !_keyboardCaptured && _padDown[(int)button];
+    internal bool GamepadsHidden => _keyboardCaptured || Rebinding;
 
-    public bool WasGamepadButtonPressed(GamepadButton button) => !_keyboardCaptured && Edges(_padPressed, _padPressedForStep)[(int)button];
+    public bool IsGamepadButtonDown(GamepadButton button) => MainGamepad.IsDown(button);
 
-    public bool WasGamepadButtonReleased(GamepadButton button) => !_keyboardCaptured && Edges(_padReleased, _padReleasedForStep)[(int)button];
+    public bool WasGamepadButtonPressed(GamepadButton button) => MainGamepad.WasPressed(button);
 
-    /// <summary>The host's reading for this frame, after <see cref="BeginFrame"/>; null without a gamepad, which releases all of it.</summary>
-    public void SetGamepad(GamepadReading? reading)
+    public bool WasGamepadButtonReleased(GamepadButton button) => MainGamepad.WasReleased(button);
+
+    /// <summary>The reading of a host with one gamepad, after <see cref="BeginFrame"/>; null without one, which releases all of it.</summary>
+    public void SetGamepad(GamepadReading? reading) => SetGamepads([reading]);
+
+    /// <summary>The host's readings for this frame by place, after <see cref="BeginFrame"/>; null, or none, where no gamepad is.</summary>
+    public void SetGamepads(IReadOnlyList<GamepadReading?> readings)
     {
-        (GamepadConnected, Gamepad) = (reading is not null, reading);
-        _real = reading ?? default;
+        ArgumentNullException.ThrowIfNull(readings);
+        for (var i = 0; i < MaxGamepads; i++)
+        {
+            _readings[i] = i < readings.Count ? readings[i] : null;
+            _pads[i].Set(_readings[i] ?? default, _readings[i] is not null);
+        }
+
+        if (_readings[_first] is null)
+        {
+            _first = Math.Max(0, Array.FindIndex(_readings, r => r is not null));
+        }
+
         CombinePads();
     }
 
@@ -60,19 +93,10 @@ public sealed partial class InputState
 
     private void CombinePads()
     {
-        var pad = new GamepadReading(Vector2.ClampMagnitude(_real.LeftStick + _onScreen.LeftStick, 1f), Vector2.ClampMagnitude(_real.RightStick + _onScreen.RightStick, 1f),
-            _real.LeftTrigger + _onScreen.LeftTrigger, _real.RightTrigger + _onScreen.RightTrigger, _real.Buttons | _onScreen.Buttons);
-        _pad = pad with { LeftStick = PastDeadZone(pad.LeftStick), RightStick = PastDeadZone(pad.RightStick), LeftTrigger = Math.Clamp(pad.LeftTrigger, 0f, 1f), RightTrigger = Math.Clamp(pad.RightTrigger, 0f, 1f) };
-        for (var i = 0; i < PadButtonCount; i++)
-        {
-            Set(_padDown, _padPressed, _padReleased, i, (pad.Buttons & (1u << i)) != 0);
-        }
-    }
-
-    private static Vector2 PastDeadZone(Vector2 stick)
-    {
-        var length = stick.Magnitude;
-        return !(length > StickDeadZone) ? Vector2.Zero : stick / length * MathF.Min(1f, (length - StickDeadZone) / (1f - StickDeadZone));
+        var real = _readings[_first] ?? default;
+        MainGamepad.Set(new GamepadReading(Vector2.ClampMagnitude(real.LeftStick + _onScreen.LeftStick, 1f), Vector2.ClampMagnitude(real.RightStick + _onScreen.RightStick, 1f),
+            real.LeftTrigger + _onScreen.LeftTrigger, real.RightTrigger + _onScreen.RightTrigger, real.Buttons | _onScreen.Buttons), GamepadConnected);
+        _padUsed |= _pads.Any(p => p.InUse);
     }
 
     /// <summary>What the gamepad adds to a built-in axis: the left stick, and the D-pad as full tilt.</summary>
@@ -86,7 +110,31 @@ public sealed partial class InputState
 
     private void BeginGamepadFrame()
     {
-        Array.Clear(_padPressed);
-        Array.Clear(_padReleased);
+        foreach (var pad in _pads)
+        {
+            pad.BeginFrame();
+        }
+
+        MainGamepad.BeginFrame();
+    }
+
+    private void KeepGamepadsForStep()
+    {
+        foreach (var pad in _pads)
+        {
+            pad.KeepForStep();
+        }
+
+        MainGamepad.KeepForStep();
+    }
+
+    private void ForgetGamepadsForSteps()
+    {
+        foreach (var pad in _pads)
+        {
+            pad.ForgetForSteps();
+        }
+
+        MainGamepad.ForgetForSteps();
     }
 }

@@ -247,7 +247,14 @@ public static class ContentCompiler
         if (output is not null)
         {
             output.Globals.Add(AssetDatabase.IndexEntry, Encoding.UTF8.GetBytes(assets.ExportIndex(layout.PackageOf, usage.Includes).ToString(Formatting.None)));
-            output.Globals.Add(GameProject.RuntimeConfigEntry, RuntimeConfig(project, resolution));
+            try
+            {
+                output.Globals.Add(GameProject.RuntimeConfigEntry, RuntimeConfig(project, resolution));
+            }
+            catch (SerializationException ex)
+            {
+                diagnostics.Add(BuildDiagnostic.Error("BRLB134", ex.Message, InputActions.InputMap.File));
+            }
         }
 
         return new ContentResult(diagnostics, usage.Included.Count, scripts, shaders) { Usage = usage, Modules = resolution, ShaderSources = shaderSources, Layout = layout };
@@ -477,6 +484,12 @@ public static class ContentCompiler
         document.Remove("scripts");
         document.Remove("buildProfiles");
         document.Remove("android");
+        document.Remove("input");
+        if (project.LoadInput() is { } input)
+        {
+            document["input"] = input.ToJson();
+        }
+
         return Encoding.UTF8.GetBytes(document.ToString(Formatting.Indented));
     }
 }

@@ -4,7 +4,7 @@ Gameplay reads input in one of two ways:
 
 - **Keys and buttons**, through the `Input` facade (`Input.GetKeyDown(Key.Space)`, `Input.GetAxis("Horizontal")`). This
   is quick for prototypes.
-- **Actions**, through `Input.Actions`. The game asks for "move" or "interact" instead of a key. Controls can be rebound,
+- **Actions**, through `Input.Action("jump")`. The game asks for "move" or "interact" instead of a key. Controls can be rebound,
   several devices can drive one action, and contexts decide what gets through.
 
 ## The UI takes input first
@@ -27,6 +27,73 @@ pointer is a finger. Android sets it; a browser asks the `(pointer: coarse)` med
 
 So one press never acts twice. The first Escape closes the dialog or blurs the field. The next Escape reaches the game,
 which can then close its menu.
+
+## The project's actions
+
+Make them in the editor's [Input tool](../editor/editor.md#input) and ask for them by name:
+
+```csharp
+var move = Input.Action("move").Vector;
+if (Input.Action("jump").WasPressed) Jump();
+```
+
+A name the project does not have is an error that lists the names there are. The actions are kept in `Settings/Input.json`, which can be written by hand as well. A project
+without the file works as before:
+
+```json
+{
+  "schemaVersion": 1,
+  "actions": [
+    { "name": "jump", "kind": "button", "bindings": [ "keyboard/Space", "gamepad/A" ] },
+    { "name": "move", "kind": "vector", "bindings": [
+      { "up": "keyboard/W", "left": "keyboard/A", "down": "keyboard/S", "right": "keyboard/D" },
+      { "x": "gamepad/LeftX", "y": "gamepad/LeftY", "deadZone": 0.25 } ] },
+    { "name": "zoom", "kind": "axis", "bindings": [ { "less": "keyboard/Q", "more": "keyboard/E", "scale": 0.5 } ] }
+  ]
+}
+```
+
+- **Kinds:** `button`, `axis` (-1 to 1), `vector` (a direction, at most 1 long) and `delta` (movement as it comes, for a mouse look).
+- **A control** is `device/control`; the [sources](#sources-and-discovery) list them. With settings of its own it is
+  `{ "control": "gamepad/LeftTrigger", "scale": 1, "deadZone": 0.1 }`; `"vertical": true` puts it on the up and down of a vector.
+- **`scale`** multiplies the value, and below zero turns it around. **`deadZone`** is how far a stick or trigger may be off its rest (0.2 without it).
+- A build stops with `BRLB134` when the file cannot be read.
+- `Input.Actions.Add` in a script still works. When the project has an action of that name, it returns the project's.
+
+`WasPressed` and `WasReleased` work in `FixedUpdate` too: a press is seen by exactly one step, also when a frame has none or several.
+
+### Let players change the controls
+
+The engine does the listening, the names and the remembering; how the screen looks is up to the game.
+
+```csharp
+var actions = Input.Actions!;
+foreach (var binding in actions.BindingsOf("jump"))
+{
+    ShowRow(actions.NameOf(binding), onClick: () =>
+        actions.Listen(binding, changed => RefreshRows())); // null when the player gave up
+}
+
+resetButton.Clicked += () => actions.ResetToDefaults("jump"); // or ResetToDefaults() for all
+```
+
+- **`Listen`** waits for the next press and puts it there: a key or a mouse button for a key's place, the gamepad for a gamepad's (`anyDevice: true`: any). Escape or ten seconds
+  end it. The game's actions rest while it waits, so the key that is chosen does nothing else.
+- **`AlsoUsedBy`** says which other actions have the control, for a warning.
+- A direction made of four keys has four bindings; their `PartOf(kind)` says which is up, left, down and right.
+- What a player changed is kept with the game's saves and is back at the next start. Play Mode keeps it as well: an action rebound there
+  does not follow the Input tool until it is reset.
+
+### Hints and the device in use
+
+- `Input.Hint("jump")` is the control's name for the device used last: "Space", or "A" after a gamepad button.
+- `Input.LastDevice` is `KeyboardAndMouse`, `Gamepad` or `Touch`, to choose pictures by.
+
+### Several players
+
+`Input.Action("jump", player)` reads one player's gamepad, for up to four on one screen. Player 0 is the first and has the keyboard and
+mouse as well. `Input.Actions.Player(1)` has the settings: `Gamepad` (which one) and `UsesKeyboard`. `Input.Gamepads` lists the four
+places; a gamepad keeps its place while others come and go. `Input.Action("jump")` without a player hears them all.
 
 ## Actions (`Borealise.Engine.InputActions`)
 
@@ -78,12 +145,13 @@ action until its controls are let go, for example when the window loses focus.
 
 ### Sources and discovery
 
-The engine ships three sources:
+The engine ships four sources:
 
 - `keyboard` (priority 100, required). Its controls are `Key` names.
 - `mouse` (priority 90). Its controls are `Left`, `Right`, `Middle`, `DeltaX`, `DeltaY`, `ScrollX` and `ScrollY`.
 - `gamepad` (priority 80). Its controls are `GamepadButton` names, `LeftX`, `LeftY`, `RightX`, `RightY`, `LeftTrigger` and
   `RightTrigger`.
+- `touch` (priority 95). Its controls are `Press`, `TwoFingers`, `DragX`, `DragY`, `SwipeLeft`, `SwipeRight`, `SwipeUp` and `SwipeDown`.
 
 While something listens, `KeyboardInputProcessor.KeyPressed` reports every key pressed that gameplay may see. A rebinding screen uses it to wait for the next key without polling the device.
 
@@ -101,10 +169,10 @@ While something listens, `KeyboardInputProcessor.KeyPressed` reports every key p
 gamepad as it is. The rest is on the facade: `Input.GetGamepadButtonDown(GamepadButton.A)`, `Input.RightStick`,
 `Input.RightTrigger`, `Input.GamepadConnected`.
 
-- **One gamepad:** the first connected one with a known layout (GLFW's database on Windows and Linux, the browser's
+- **Which one:** these read the first connected one; `Input.Gamepads` has all, up to four. A gamepad needs a known layout (GLFW's database on Windows and Linux, the browser's
   "standard" mapping on the web). Buttons are named by place, as on an Xbox one; sticks have +Y up and a dead zone of 0.2.
 - **Browsers** show a gamepad to the page only after one of its buttons was pressed.
-- **Not yet:** gamepads on Android, several gamepads and rumble.
+- **Not yet:** gamepads on Android and rumble.
 
 To add a source, write a class that derives from `InputProcessor` and add the attribute. Nothing else needs editing.
 At start, the host calls `SceneInputActions.Create`, which does the following once per run (or once per Play Mode
@@ -132,4 +200,5 @@ Trimmed and AOT builds can lose types that are only found by reflection. Registe
 - A control that drives two actions is reported, but kept.
 - A required source stays enabled, and an unsupported source stays disabled.
 
-`ResetToDefaults()` returns to the defaults. `Configuration` is what the game saves in its own settings.
+`ResetToDefaults()` returns to the defaults. The engine keeps what players changed by itself; `Configuration` is there for a game that
+keeps it in its own settings.
