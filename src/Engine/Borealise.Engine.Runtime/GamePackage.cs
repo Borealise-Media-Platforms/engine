@@ -189,11 +189,17 @@ public sealed partial class GamePackage
 
     public static bool IsValidExecutableName(string name) => ExecutableNamePattern().IsMatch(name ?? "");
 
-    /// <summary>Executable name derived from a project name: letters, digits, '_', '-' and '.' are kept; anything else is dropped.</summary>
+    private const string Accented = "ąćęłńóśźżáàâäãåčçďéèêëěíìîïľĺňñòôöõøřŕšťúùûüůýÿžĄĆĘŁŃÓŚŹŻÁÀÂÄÃÅČÇĎÉÈÊËĚÍÌÎÏĽĹŇÑÒÔÖÕØŘŔŠŤÚÙÛÜŮÝŸŽ";
+    private const string Plain = "acelnoszzaaaaaaccdeeeeeiiiillnnooooorrstuuuuuyyzACELNOSZZAAAAAACCDEEEEEIIIILLNNOOOOORRSTUUUUUYYZ";
+
+    /// <summary>
+    /// Executable name derived from a project name: letters, digits, '_', '-' and '.' are kept, a letter with an accent loses it ("Żółta Łódź" is
+    /// ZoltaLodz); anything else is dropped.
+    /// </summary>
     public static string ExecutableNameFor(string projectName)
     {
         ArgumentNullException.ThrowIfNull(projectName);
-        var name = new string([.. projectName.Where(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.')]).TrimStart('-', '.', '_');
+        var name = new string([.. projectName.Select(c => Accented.IndexOf(c, StringComparison.Ordinal) is >= 0 and var i ? Plain[i] : c).Where(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.')]).TrimStart('-', '.', '_');
         while (name.Length > 0 && char.IsAsciiDigit(name[0]))
         {
             name = name[1..];

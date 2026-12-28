@@ -45,6 +45,37 @@ public sealed class BuildPipelineTests : IDisposable
     }
 
     [Fact]
+    public void AProject_CanBeCalledAnything_AndItsFilesPlainly()
+    {
+        const string Name = "Żółta Łódź: \u00BFdos?";
+        var file = ProjectTemplates.Create(Template("platformer-2d"), Name, Path.Combine(_root, "boat"), EngineLocation.FindRoot());
+        Assert.Equal("ZoltaLodzdos.brlsproj", Path.GetFileName(file));
+        var project = GameProject.Load(file);
+        Assert.Equal((Name, "Scripts/ZoltaLodzdos.Scripts.csproj"), (project.Name, project.Scripts!.Project));
+        Assert.True(File.Exists(project.ResolveProjectFile(project.Scripts.Project!)));
+        Assert.All(new[] { "", " ", "a/b", "say \"x\"", "a\nb", "...", new string('a', 65) }, n => Assert.False(ProjectTemplates.IsValidName(n)));
+        Assert.Equal("Platformer-2", GamePackage.ExecutableNameFor("Platformer-2")); // as it was
+    }
+
+    [Fact]
+    public void AProject_KnowsItsEngine_AndIsCopiedBeforeANewerOne()
+    {
+        var root = Path.Combine(_root, "versions");
+        Directory.CreateDirectory(Path.Combine(root, "Library"));
+        File.WriteAllText(Path.Combine(root, "Game.brlsproj"), "old");
+        File.WriteAllText(Path.Combine(root, "Library", "big"), "x");
+        Assert.Null(ProjectVersion.Open(root, new Version(1, 2812, 5, 0))); // from the sources
+        Assert.Null(ProjectVersion.Of(root));
+        Assert.Null(ProjectVersion.Open(root, new Version(1, 3112, 5, 300)));
+        Assert.Contains("goes on", ProjectVersion.Open(root, new Version(1, 101, 6, 301)), StringComparison.Ordinal); // January: a smaller second number
+        Assert.True(File.Exists(Path.Combine(root, "Library", "Recovery", "Engine-1.3112.5.300", "Game.brlsproj")));
+        Assert.False(Directory.Exists(Path.Combine(root, "Library", "Recovery", "Engine-1.3112.5.300", "Library")));
+        Assert.Contains("newer than yours", ProjectVersion.Open(root, new Version(1, 3112, 5, 300)), StringComparison.Ordinal);
+        Assert.Equal(new Version(1, 101, 6, 301), ProjectVersion.Of(root));
+        Assert.Null(ProjectVersion.Open(root, new Version(1, 101, 6, 301)));
+    }
+
+    [Fact]
     public void Templates_RefuseInvalidNames_AndNonEmptyFolders()
     {
         Assert.Throws<ArgumentException>(() => ProjectTemplates.Create(Template("empty-2d"), "../evil", Path.Combine(_root, "x"), EngineLocation.FindRoot()));

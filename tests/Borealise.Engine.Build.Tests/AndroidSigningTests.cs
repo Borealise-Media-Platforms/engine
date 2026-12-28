@@ -49,6 +49,26 @@ public sealed class AndroidSigningTests : IDisposable
     }
 
     [Fact]
+    public void AKeyOfThisComputer_GivesItsPasswordInAFile()
+    {
+        var key = new AndroidKey(_root);
+        Assert.Null(AndroidSigning.FromComputer(key));
+        Touch(AndroidKey.KeystoreFile);
+        Assert.Null(AndroidSigning.FromComputer(key)); // half a key is none
+        Touch(AndroidKey.PasswordFile);
+        Assert.Contains("file:" + key.Password, AndroidSigning.FromComputer(key)!.Arguments("in.apk", "out.apk", oldPasswordSet: false));
+        Assert.Equal("game", AndroidSigning.Alias("Keystore type: PKCS12\n\nYour keystore contains 1 entry\n\ngame, Dec 28, 2026, PrivateKeyEntry, \n"));
+    }
+
+    [Fact]
+    public async Task AKeyOnceMade_IsNeverMadeOver()
+    {
+        var key = new AndroidKey(_root);
+        Touch(AndroidKey.KeystoreFile);
+        await Assert.ThrowsAsync<IOException>(() => key.CreateAsync("Game", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void AHalfSetKeyStopsTheBuild()
     {
         _environment["BRLS_ANDROID_KEYSTORE"] = Path.Combine(_root, "missing.jks");

@@ -29,6 +29,9 @@ public static class AndroidTools
     /// <summary>The JDK builds use: JAVA_HOME when Android's tools take its version, else a folder of this user's.</summary>
     public static string Jdk => Environment.GetEnvironmentVariable("JAVA_HOME") is { Length: > 0 } home && HasJdk(home) ? home : Path.Combine(Folder, "jdk");
 
+    /// <summary>A program of that JDK: "java", "keytool", "jarsigner".</summary>
+    internal static string Java(string program) => Path.Combine(Jdk, "bin", OperatingSystem.IsWindows() ? program + ".exe" : program);
+
     /// <summary>What is missing, in words; empty when a build can start. .NET not answering counts as nothing missing: the build then says what is wrong.</summary>
     public static async Task<IReadOnlyList<string>> MissingAsync(string directory, CancellationToken cancellationToken)
     {

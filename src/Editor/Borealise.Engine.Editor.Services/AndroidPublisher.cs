@@ -64,6 +64,7 @@ public sealed class AndroidPublisher(GameProject project, Action<IEnumerable<Bui
         }
 
         _apk = apk;
-        return new(PublishStep.Done, $"{WebZip.Megabytes(new FileInfo(apk).Length)}.");
+        var bundle = Path.ChangeExtension(apk, ".aab");
+        return new(PublishStep.Done, $"{WebZip.Megabytes(new FileInfo(apk).Length)}.{(Project.Android.GooglePlay && System.IO.File.Exists(bundle) ? $"\nFor Google Play: {bundle}" : "")}");
     }
 }

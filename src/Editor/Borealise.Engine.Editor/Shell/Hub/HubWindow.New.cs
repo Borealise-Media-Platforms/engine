@@ -40,7 +40,7 @@ internal sealed partial class HubWindow
             return section;
         }
 
-        var name = new TextBox { Text = "MyGame", MaxLength = 64 };
+        var name = new TextBox { Text = "My Game", MaxLength = 64 };
         var location = new TextBox { Text = DefaultLocation() };
         var browse = new Button { Content = "Browse..." };
         browse.Click += async (_, _) => location.Text = await PickFolder("Where the project's folder goes", location.Text).ConfigureAwait(true) ?? location.Text;
@@ -50,7 +50,7 @@ internal sealed partial class HubWindow
         void Describe()
         {
             about.Text = (template.SelectedItem as ComboBoxItem)?.Tag is ProjectTemplate chosen ? chosen.Description : "";
-            target.Text = $"Makes {Path.Combine(Clean(location.Text), (name.Text ?? "").Trim())}";
+            target.Text = $"Makes {Path.Combine(Clean(location.Text), GamePackage.ExecutableNameFor(name.Text ?? ""))}";
         }
 
         void Fill(ProjectProfile profile)
@@ -106,7 +106,7 @@ internal sealed partial class HubWindow
 
         try
         {
-            Choose(ProjectTemplates.Create(template, name, Path.Combine(location, name), engine));
+            Choose(ProjectTemplates.Create(template, name, Path.Combine(location, GamePackage.ExecutableNameFor(name)), engine));
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or SerializationException or InvalidDataException)
         {

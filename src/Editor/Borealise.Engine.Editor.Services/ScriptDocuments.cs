@@ -131,7 +131,8 @@ public static partial class ScriptTemplates
             ? Path.GetDirectoryName(project.ResolveProjectFile(relative))!
             : throw new IOException("This project has no C# scripts project (\"scripts\" in the project file).");
         var path = Path.Combine(scripts, name + ".cs");
-        var ns = Identifier().IsMatch(project.Name.Replace(' ', '_').Replace('-', '_')) ? project.Name.Replace(' ', '_').Replace('-', '_') : "Game";
+        var own = (GamePackage.IsValidExecutableName(project.Name) ? project.Name : Path.GetFileNameWithoutExtension(project.ProjectFile)).Replace(' ', '_').Replace('-', '_'); // as the templates call it
+        var ns = Identifier().IsMatch(own) ? own : "Game";
         if (typeId is not null)
         {
             ns = typeId.LastIndexOf('.') is > 0 and var dot ? typeId[..dot] : ""; // the scene's id is the full name

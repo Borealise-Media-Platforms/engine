@@ -68,6 +68,18 @@ try
         EditorLog.ProfileMigrated(logger, profileName, project.ProjectFile, reason);
     }
 
+    try
+    {
+        if (Borealise.Engine.Build.ProjectVersion.Open(project.RootDirectory, new Version(Borealise.Engine.EngineVersion.Major, Borealise.Engine.EngineVersion.Minor, Borealise.Engine.EngineVersion.Patch, Borealise.Engine.EngineVersion.Build)) is { } said)
+        {
+            EditorLog.OtherEngineVersion(logger, said);
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        EditorLog.ActionFailed(logger, ex, "Write down the engine's version"); // a project that cannot be written still opens
+    }
+
     recent.Add(project.ProjectFile);
     LoggingSettings.Load(LoggingSettings.PathFor(project)).ApplyTo(logHub);
 }
