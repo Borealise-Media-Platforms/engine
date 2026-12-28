@@ -82,10 +82,9 @@ Rejected when the assembly loads:
 | Any member or type of another assembly without a binding | the allowlist |
 | P/Invoke, `extern`, pointers, `stackalloc`, function pointers, `calli` | memory safety |
 | Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
-| Deriving from or implementing a host type (other than the built-in exceptions and `IDisposable`) | host code would call guest code |
+| Deriving from or implementing a host type (other than the built-in exceptions, `IDisposable`, the iterator interfaces and the host's `BaseClass`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
-| Host generic types the host does not bind (LINQ, `IEnumerable<T>` of the guest's own) | the allowlist |
-| Interpolated strings of non-strings (`$"{n}"`) | needs generic host methods; use `+` |
+| Host generic types the host does not bind (LINQ) | the allowlist |
 
 ## Networking
 

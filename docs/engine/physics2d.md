@@ -51,7 +51,7 @@ public sealed class Coin : Component, ITriggerHandler2D
 
 public sealed class Crate : Component, ICollisionHandler2D
 {
-    public void OnCollisionEnter2D(Collision2D c) => Logger.Info($"hit {c.GameObject.Name}, normal {c.Normal}");
+    public void OnCollisionEnter2D(Collision2D c) => Log.Info($"hit {c.GameObject.Name}, normal {c.Normal}");
 }
 ```
 
@@ -67,7 +67,7 @@ public sealed class Crate : Component, ICollisionHandler2D
 ## Queries
 
 ```csharp
-if (Physics2D.Raycast(transform.Position, Vector2.Down, 1.1f) is { } hit) { /* grounded: hit.Collider, hit.Point, hit.Normal, hit.Distance */ }
+if (Physics2D.Raycast((Vector2)Transform.Position, Vector2.Down, 1.1f) is { } hit) { /* grounded: hit.Collider, hit.Point, hit.Normal, hit.Distance */ }
 Physics2D.Gravity = new Vector2(0, -20);
 ```
 

@@ -120,7 +120,7 @@ An alias whose old name is a mesh of the model again, or whose target is not a m
 - Each artifact file is written next to its target and moved over it.
 - An import that fails keeps the **last good artifact**. Scenes keep drawing it while the error shows in the asset inspector.
 - Deleting the model deletes its artifacts. `.gltf` buffers (`.bin`) are dependencies too.
-- `AssetDatabase.ReadArtifact(guid, name)` reads an artifact: through the virtual file system: from the packages in exported games, from `Library/Artifacts` in development.
+- `AssetDatabase.ReadArtifact(guid, name)` reads an artifact through the virtual file system: from the packages in exported games, from `Library/Artifacts` in development.
 
 Who imports:
 
@@ -203,7 +203,7 @@ engine's -Z goes on a child GameObject with that rotation.
     - Culling uses the mesh's bounds moved by every joint matrix, which is conservative.
     - Up to 128 joints (`MaterialShaders.MaxJoints`).
   - **On the CPU**, into a dynamic vertex buffer per renderer, for meshes with blend shapes, more joints, or a material with another shader. It runs once per frame and is shared by the shadow and main passes. Bounds follow the deformed mesh. It costs about the vertex count times four matrix blends per frame.
-  - `SceneRenderer.GpuSkinning = false` (`GameRuntimeOptions.GpuSkinning`) skins everything on the CPU. Both give the same picture; a test compares them.
+  - `GameRuntimeOptions.GpuSkinning = false` (`MeshScenePass.GpuSkinning`) skins everything on the CPU. Both give the same picture; a test compares them.
 - **Hosts** give scenes the clips through `Scene.ModelAnimations` (`ModelAnimationProvider`, which reads model artifacts), like `Scene.TextAssets`. The runtime and editor Play Mode set it.
 - **Tested** with the Khronos CesiumMan (GLB, and as FBX written by Assimp's exporter) and BoxAnimated. Assimp's FBX exporter tags meter data as centimeters, so such files need `"scale": 100`; FBX files from Blender or Maya carry their real units.
 

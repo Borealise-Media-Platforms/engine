@@ -43,8 +43,9 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 | `tasks-app` | App: a finished to-do app. |
 | `empty-3d` | 3D: a perspective camera, a directional light and ambient light. |
 | `basic-2d` | 2D: a player moved by a C# component, a goal sprite, and a `.brlss` mission that completes when the player reaches the goal. |
+| `platformer-2d`, `arena-2d`, `rpg-2d`, `together-2d`, `blocks-2d`, `marble-3d`, `island-3d` | Finished games to take apart ([getting started](../getting-started.md#a-finished-game-in-the-first-minute)). |
 
-A template is a folder with a `template.json` file (`id`, `description`). Two kinds of tokens are replaced:
+A template is a folder with a `template.json` file (`id`, `name`, `description`, `profile`). Two kinds of tokens are replaced:
 
 - In file names: `__Name__` and `__Identifier__`.
 - In text files: `{{Name}}`, `{{Identifier}}` and `{{EngineRoot}}`.
@@ -179,7 +180,7 @@ How each part is found at run time:
 - **Content.** The host reads `<its assembly name>_Data/package.json`, verifies its signature, and mounts every package it lists in its [virtual file system](../architecture/virtual-filesystem.md), refusing any package that is not the one listed. Renaming the `.exe` does not break the game. Reads go to whichever package holds the file, so engine code never needs to know the layout.
 - **Not a project.** A build has no project file, `.meta` files or sources, and the editor and `brls` refuse to open it as a project ("... is an exported game (a game build), not an editable Borealise.Engine project").
 
-Size is about 89 MB, mostly the .NET runtime. Trimming is not enabled because component discovery and serialization use reflection.
+A 2D game is about 80 MB, mostly the .NET runtime. Trimming is not enabled because component discovery and serialization use reflection.
 
 ## Scripting backends
 
@@ -272,13 +273,13 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 ### Platform requirements
 
 - Windows 10/11 x64.
-- A GPU and driver with **Vulkan 1.3** (1.4 with push descriptors is used when present). `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. Without them the game logs the reason and exits with code 4.
+- A GPU and driver with **Vulkan 1.3** (1.4 with push descriptors is used when present), or OpenGL 3.3 on older ones ([OpenGL fallback](../graphics/rendering.md#platform-requirements)). `vulkan-1.dll` (the loader) and the GPU driver come from the vendor; they are not packaged and cannot be. With neither the game logs the reason and exits with code 4.
 - The rest is in `Dependencies/`: the .NET runtime, `glfw3.dll` and `vma.dll` (and `soft_oal.dll` when the game uses audio). The shader compiler (shaderc) does not: games run on SPIR-V precompiled at build time, and the validator rejects shaderc in a package (BRLB507). Without an audio device the game runs silently.
 - Nothing has to be installed first. The NuGet packages' `glfw3.dll` and `soft_oal.dll` import Microsoft's C++ runtime (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`), which a fresh Windows does not have, so games get the official builds of the same versions that need none ([`Native/win-x64`](../../src/Engine/Borealise.Engine.GameHost/Native/win-x64/README.md)), whether they are exported on Windows or on Linux. `vma.dll`, `cimgui.dll` and Discord's library need none either.
 - Why the engine does not simply ship Microsoft's files with every game: [their terms](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution) say "Distribution of the Visual C++ Runtime Redistributable package, merge modules, and individual binaries obtained from those pages is limited to licensed Visual Studio users and is subject to its license terms." Somebody who makes a game on Linux, or without Visual Studio, is none.
 - The embedded browser (CefSharp) still imports that runtime, as may libraries of your own. The build then warns (BRLB414) and the game starts only where the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) is installed. If you have Visual Studio, set `BRLS_VC_RUNTIME` to its folder with the x64 files (`VC\Redist\MSVC\<version>\x64\Microsoft.VC143.CRT`) and the build ships them next to the libraries that need them.
 - The released editor and `brls` for Windows carry these files for Assimp and CefSharp: they are our program, packed on a machine with Visual Studio (`scripts/Copy-VisualCppRuntime.ps1`).
-- Shaders compile on first run and are cached with the driver's pipeline cache in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<game>`.
+- The driver's pipeline cache is kept in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<game>`.
 
 ## Validation
 
@@ -292,7 +293,7 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 | BRLB505 | Every assembly reference of the host and of `Dependencies/Managed` resolves to the private runtime or `Dependencies/Managed`; every shipped assembly is valid |
 | BRLB506 | The native libraries of the game's modules are in `Dependencies/Native` (`glfw3.dll` and `vma.dll`; `soft_oal.dll` with audio; `cimgui.dll` with dev tools). Builds without a module list need all of them |
 | BRLB507 | No development-only assemblies (editor, build tooling, ImGui, MSBuild, Roslyn) |
-| BRLB508 | Every file matches its manifest size and SHA-256 (packages are checked by identity, BRLB514) |
+| BRLB508 | Every file matches its manifest size and SHA-256 (packages are checked by identity, BRLB514); no debug UI in a game without dev tools |
 | BRLB509 | Warning for files that are not part of the build (`Logs/` is ignored) |
 | BRLB519 | The executable carries a verification key, and `package.sig` is a valid signature of the manifest by it |
 | BRLB514 | Every package listed opens with the executable's key (or the given keys), is signed by the executable's key, is exactly the package listed (GUID, header hash, build id), and no file is in two packages |
@@ -388,7 +389,7 @@ What the player's system needs:
 - No crash handler: its report window is Win32. A crash is written to the console and to `game.log`.
 - The browser module is Windows only (`BRLB126`).
 - Ahead-of-time scripts (`"scriptingBackend": "aot"`) build only on Linux: NativeAOT compiles for the system it runs on (`BRLB127`).
-- `--test-run` is skipped when building for another system (`BRLB521`).
+- The test run (`--run`) is skipped when building for another system (`BRLB521`).
 - If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `BRLB404`.
 - `.brlss` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
 - The Windows executable carries the project's window icon (`window.icon`, as an `.ico` at 16 to 256 pixels). A game

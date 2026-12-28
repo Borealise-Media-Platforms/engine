@@ -62,8 +62,8 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 - **Shader compilation is a tool.** shaderc lives in `Borealise.Engine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (BRLB507).
   - Fragment inputs are linked to vertex outputs by name.
   - Material uniforms are matched by name through SPIR-V reflection.
-  - Two names are reserved: `uViewProjection` and `uTexture` (binding 0, the only texture). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
-  - Storage buffers, push constants and extra samplers are rejected.
+  - `uViewProjection` and `uTexture` (binding 0, the texture of the draw) are reserved. Other `sampler2D`s get their textures from the material by name ([materials](materials-and-lighting.md)). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
+  - Storage buffers and push constants are rejected.
 - Compile failures throw `ShaderCompilationException` with stage `vertex` or `fragment` and the compiler log. Linking and resource problems use stage `link`.
 - Exported games ship every shader precompiled to SPIR-V in `defaultresources.brlspack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<application>` and are safe to delete.
 

@@ -1,6 +1,6 @@
 # C# game scripting
 
-Game components are written in C# in a class library that belongs to the project. This is separate from the `.brlss` gameplay scripting language and its VM (Milestone 6).
+Game components are written in C# in a class library that belongs to the project. This is separate from the `.brlss` gameplay scripting language and its [virtual machine](../scripting/language.md).
 
 ## Project setup
 

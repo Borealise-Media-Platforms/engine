@@ -38,7 +38,7 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 - **Refresh** rescans the folder. A file is reimported only when its size or modification time changed *and* its SHA-256, normalized settings or importer version differs. A file that was touched but is identical only updates the cache.
 - **Import cache:** `Library/AssetDatabase.json` stores each asset's type, status, messages, facts (e.g. texture width and height) and dependencies. It is derived data: if it is corrupt it is rebuilt.
 - **Editing operations:** `Move`, `Delete`, `WriteText` and `WriteFiles` (atomic per file, one refresh for the batch), `UpdateSettings` (rewrites the meta, then reimports) and `Reimport`. `AssetsChanged` fires after any change; the texture cache and prefab provider use it to evict stale entries.
-- **Dependencies:** importers collect every `"asset:<guid>"` string. `GetDependents` lists the assets that reference a given asset (the editor warns about them before a delete). `CollectDependencies` returns the transitive closure of a set of roots. `brls build` currently packages every asset (scripts can load scenes by path, so reachability is not provable) and fails on references to assets that do not exist.
+- **Dependencies:** importers collect every `"asset:<guid>"` string. `GetDependents` lists the assets that reference a given asset (the editor warns about them before a delete). `CollectDependencies` returns the transitive closure of a set of roots. `brls build` ships only what the game reaches ([usage analysis](modules.md#usage-analysis)) and fails on references to assets that do not exist.
 - **Artifacts:** an importer can produce derived files (`AssetImportContext.Artifacts`). They are written to `Library/Artifacts/<guid>/<name>` only when the import succeeds, so a failed reimport keeps the last good one; they are deleted with the asset. `ReadArtifact(guid, name)` reads them through the virtual file system, from the packages in exported games. Importers that opt in (`ReimportWhenDependenciesChange`) reimport when one of their **import inputs** (`AssetImportContext.ImportInputs`, files whose content the import read, such as a glTF's `.bin`) is added or reimported. When files are added, they also reimport if their last import reported problems. Plain dependencies (a model's textures and remapped materials) do not trigger a reimport.
 - **Background imports:** `Refresh(background: true)` runs importers that opt in (`ImportsInBackground`, the model importer) on a worker thread, one import at a time. The editor refreshes this way, so dropping a large FBX in does not freeze it.
   - The asset shows `AssetImportStatus.Importing` and keeps its last good artifacts, so scenes keep drawing the old model.
@@ -58,9 +58,15 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 | Scene / Prefab | .brls / .brlsprefab | Scene / Prefab | Readable JSON with `gameObjects`; a prefab needs exactly one root; dependencies |
 | Json | .json | Json | Valid JSON; dependencies |
 | AnimatorController | .brlsanimator | AnimatorController | The state machine is valid (states, parameters, conditions, transitions); counts. See [models](models.md#animator-controllers). |
-| Shader / Script / Text | .glsl .vert .frag / .brlss / .txt .md | Shader / Script / Text | Valid UTF-8; line count. Script compilation arrives with the `.brlss` compiler (Milestone 6). |
+| Shader / Text | .glsl .vert .frag / .txt .md .csv | Shader / Text | Valid UTF-8; line count |
+| Script | .brlss | Script | Compiles; the errors of the [language](../scripting/language.md#diagnostics) with file, line and column |
+| Material | .brlsmat | Material | Valid [material](../graphics/materials-and-lighting.md); shaders and textures are dependencies |
+| Animation | .brlsanim | Animation | A valid [sprite animation](animation.md) |
+| UILayout | .brlsui | UILayout | A valid [UI layout](../ui/ui-system.md); fonts and images are dependencies |
+| ParticleSystem | .brlsparticle | ParticleSystem | Valid [particle settings](particles.md#brlsparticle-assets) |
+| Terrain | .brlsterrain | Terrain | A valid [terrain world](terrain.md) |
 | Web | .html .htm .css .js .mjs | Web | Valid UTF-8; line count. Files under `Assets/Web` are served to [embedded browsers](browser.md) at `brls://game/` and always ship. |
-| Audio | .wav .ogg | Audio | RIFF/WAVE or OggS signature. Decoding arrives with the audio subsystem. |
+| Audio | .wav .ogg .mp3 | Audio | The signature of the format. Setting: `loadType` ([streaming](audio.md#resource-lifetime)) |
 | Font | .ttf .otf | Font | TrueType/OpenType signature |
 | CilAssembly | .cilasm | CilAssembly | A PE image: a [sandboxed C#](../scripting/sandboxed-csharp.md) assembly. Code, so bundles carry it only when the game's policy names the type and the game checks the assembly. |
 | Model | .fbx .gltf .glb | Model | Assimp (FBX) or SharpGLTF (glTF); writes the `model` artifact. See [models](models.md). Without the model importer (runtime), model files only get the Model type. |

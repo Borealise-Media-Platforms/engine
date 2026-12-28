@@ -12,7 +12,7 @@ turns backups off, so the key does not leave the phone).
 using Borealise.Engine.Security;
 
 string stored = LocalProtection.ProtectString(token, "MyGame.SessionTokens");
-string? token = LocalProtection.UnprotectString(stored, "MyGame.SessionTokens"); // null: sign in again
+string? again = LocalProtection.UnprotectString(stored, "MyGame.SessionTokens"); // null: sign in again
 ```
 
 - **Purpose.** Each purpose mixes in its own entropy, so data protected for one purpose does not unprotect for another.

@@ -23,7 +23,7 @@ licence notices ship with it (`licenses/Discord-Social-SDK-Notices.txt`).
    the application id, in the scene or from code before first use. It runs the SDK every frame.
 
 ```csharp
-var discord = gameObject.AddComponent<DiscordPresence>();
+var discord = GameObject.AddComponent<DiscordPresence>();
 discord.ApplicationId = "123456789012345678";
 discord.Set(new DiscordActivity(
     Details: "In the Hub",

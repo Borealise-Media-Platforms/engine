@@ -46,7 +46,7 @@ var input = Input.Actions!;
 var move = input.Add("move", InputActionKind.Vector,
     new("", "keyboard", "D"), new("", "keyboard", "A", -1f),
     new("", "keyboard", "W", 1f, 1), new("", "keyboard", "S", -1f, 1));
-var interact = input.Add("interact", InputActionKind.Button, new("", "keyboard", "E"));
+var interact = input.Add("interact", InputActionKind.Button, new InputBinding("", "keyboard", "E"));
 
 // in Update
 body.Velocity = move.Vector * speed;
@@ -104,7 +104,7 @@ gamepad as it is. The rest is on the facade: `Input.GetGamepadButtonDown(Gamepad
 - **One gamepad:** the first connected one with a known layout (GLFW's database on Windows and Linux, the browser's
   "standard" mapping on the web). Buttons are named by place, as on an Xbox one; sticks have +Y up and a dead zone of 0.2.
 - **Browsers** show a gamepad to the page only after one of its buttons was pressed.
-- **Not yet:** Android, several gamepads, rumble, and Play Mode in the editor (its window has no GLFW behind it).
+- **Not yet:** gamepads on Android, several gamepads and rumble.
 
 To add a source, write a class that derives from `InputProcessor` and add the attribute. Nothing else needs editing.
 At start, the host calls `SceneInputActions.Create`, which does the following once per run (or once per Play Mode

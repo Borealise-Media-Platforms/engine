@@ -8,7 +8,8 @@ trees and no engine dependencies, so UI, gameplay code, tools and servers can sh
 var username = Signal.Create("");
 var busy = Signal.Create(false);
 var canSubmit = Computed.Create(() => username.Value.Trim().Length >= 3 && !busy.Value);
-using var log = Effect.Create(() => GameLog.Info($"can submit: {canSubmit.Value}"));
+var log = GameLog.For("Form");
+using var watch = Effect.Create(() => log.Info($"can submit: {canSubmit.Value}"));
 username.Value = "slime"; // the effect reruns before the setter returns
 ```
 

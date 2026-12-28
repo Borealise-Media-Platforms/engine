@@ -68,7 +68,7 @@ Select a GameObject with a `Tilemap`. Its inspector shows the sheet as a tile pa
 
 ## Limitations
 
-- There are no auto-tiling rules, animated tiles, or per-tile collision shapes: a solid tile collides as a full cell.
+- There are no collision shapes per tile: a solid tile collides as a full cell.
 - An outline is solid from outside only. A thing put deep into the ground is pushed out by the core, not always the shortest way.
 - The palette shows at most 1024 tiles.
 - The palette paints one tile at a time; there are no stamps of several.

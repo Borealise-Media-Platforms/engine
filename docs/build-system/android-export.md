@@ -62,7 +62,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   (`GameData`).
 - The copy is made on the game's thread, so the first start does not block Android's. The process ends with the activity:
   the game's statics would outlive it otherwise.
-- `GameActivity` is a full-screen landscape activity holding one `GameView` (a `SurfaceView`). The game runs on its own
+- `GameActivity` is a full-screen activity (landscape for games, any way for apps) holding one `GameView` (a `SurfaceView`). The game runs on its own
   thread (`GameThread`) inside a `HostedWindow`. The activity gives that thread the `ANativeWindow` whenever Android
   creates one, and takes it away when Android destroys it.
 - Rendering is the Vulkan backend on `VK_KHR_android_surface` (`NativeWindowSurface`). In the background, the game
@@ -113,5 +113,5 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 - Modules with native code that has no Android build: `browser`, `browser.audio`, `browser.2d`, `browser.3d` and
   `devtools` (`BRLB128`).
 - Running the build (`brls build --run`): install the APK with `adb` (`BRLB130`).
-- Portrait orientation.
+- A game held upright: games turn only between the two landscape ways. [Apps](../engine/apps.md) turn every way.
 - The Discord SDK has no Android library: Discord presence turns itself off.

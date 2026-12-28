@@ -16,7 +16,7 @@ Particle systems are the `particles` [module](modules.md) (`Borealise.Engine.Par
 ## Using a particle system
 
 ```csharp
-var fire = gameObject.AddComponent<ParticleSystem>();
+var fire = GameObject.AddComponent<ParticleSystem>();
 fire.Duration = 2f;
 fire.Loop = true;
 fire.MaxParticles = 500;
@@ -171,7 +171,7 @@ Budgets `maxParticles` (alive particles) and `particleSimulationMs` warn as othe
 | + noise | 3.7 ms | 34 ms | 5.9 to 8.9 ms | 21 ms |
 | + collision (one plane) | 3.8 ms | 13.9 ms | 2.7 to 3.5 ms | 9.7 ms |
 
-**GPU simulation (Phase 8 evaluation): not implemented.**
+**GPU simulation: evaluated, not implemented.**
 - **Need:** typical games stay well under 50,000 particles, and the CPU path handles that in a few milliseconds. GPU simulation would pay off for hundreds of thousands of particles, which would also need GPU-driven drawing.
 - **Prerequisites missing:** compute pipelines, storage buffers, dispatch, Synchronization2 barriers between compute and graphics, and indirect draws in the backend-independent graphics API. Today it has only graphics draws.
 - **Port:** every module would need a GPU version: curves and gradients baked into buffers, noise, collision, sorting. The CPU-visible behavior would also need readback, which stalls: sub-emitters, collision events, particle counts and statistics.

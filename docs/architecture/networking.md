@@ -5,7 +5,7 @@ wire protocol, a byte-oriented message API, a headless framework for dedicated s
 It is built for real-time games — low latency, a mix of reliable and unreliable traffic — with encryption, server
 authentication and validation on by default.
 
-Three projects (the transport and server are pure managed and headless — no graphics, platform or assets, so a
+The main projects (the transport and server are pure managed and headless — no graphics, platform or assets, so a
 dedicated server never reaches for a file or device only a client has):
 
 | Project | Role |
@@ -13,6 +13,7 @@ dedicated server never reaches for a file or device only a client has):
 | [`Borealise.Engine.Galaxy`](../../src/Engine/Borealise.Engine.Galaxy) | The protocol: `GalaxyClient`, `GalaxyServer`, the `Message` reader/writer, the RUDP transport, the handshake and the session crypto. |
 | [`Borealise.Engine.Galaxy.Server`](../../src/Engine/Borealise.Engine.Galaxy.Server) | `GameServer`: a dedicated-server framework — a fixed-rate loop with lifecycle and message hooks, each guarded so one bad message cannot crash the server. |
 | [`Borealise.Engine.Galaxy.Replication`](../../src/Engine/Borealise.Engine.Galaxy.Replication) | Scene state replication: `NetworkObject`, `NetworkTransform`, and the `NetworkClient` / `NetworkServer` driver components. Depends on Scenes. |
+| [`Borealise.Engine.Galaxy.WebSockets`](../../src/Engine/Borealise.Engine.Galaxy.WebSockets) | A [WebSocket client](../engine/websockets.md) for web services next to the game. |
 
 It is the `networking` module (auto activation): a build that uses the Galaxy API ships it, one that does not leaves it
 out. It depends only on `core`.
@@ -87,7 +88,7 @@ parse, it never throws on the hot path, and a datagram that does not authenticat
   second; the rest are dropped before `MessageReceived` (counted in `DroppedOverBudget`), so a flooding client cannot
   stall the tick with handler work. A client sending four times the budget in a second is disconnected
   (`ProtocolError`). Game rules (chat, voice, movement) still check their own rates.
-- **No home-grown cryptography.** Every primitive is from the .NET base class library.
+- **No home-grown cryptography.** Every primitive is from the .NET base class library, and in a browser, which has none of them there, from BouncyCastle.
 
 Cryptography is handled by the transport, below the message layer, so game code never sees it.
 
@@ -132,6 +133,11 @@ A side only sees a ping when it reads its socket. `GameServer.Run` therefore rea
 `GalaxyServer.Service(timeout)` waits on the socket (`ITransport.WaitForData`) and takes datagrams in as they arrive.
 Pings are answered at once, so a 30 Hz server does not add up to 33 ms to every round trip.
 
+Messages taken in that way reach `OnMessage` between ticks, on the same thread. A server driving `GalaxyServer`
+itself should call `Service` while it waits. The client handles a pong at the time it arrived, not at its next frame,
+so its round trip is the network's. The server's measured round trip to a client can still include up to one client
+frame, because the client answers pings in `Tick`.
+
 ## Link statistics
 
 Each connection counts its traffic in `LinkStats` (`GalaxyClient.Link`; null while not connected):
@@ -147,11 +153,6 @@ Each connection counts its traffic in `LinkStats` (`GalaxyClient.Link`; null whi
 `GalaxyClient.ConnectedClients` lists the process's connected clients, which the debug overlay reads (`net.*`
 metrics, the Network window; [diagnostics](../engine/diagnostics.md)). A game can show `Link.LossPercent` next to
 its ping.
-
-Messages taken in that way reach `OnMessage` between ticks, on the same thread. A server driving `GalaxyServer`
-itself should call `Service` while it waits. The client handles a pong at the time it arrived, not at its next frame,
-so its round trip is the network's. The server's measured round trip to a client can still include up to one client
-frame, because the client answers pings in `Tick`.
 
 **Probing before connecting.** `GalaxyProbe.PingAsync(endpoint, timeout)` measures the round trip to a server without
 a handshake, so a game can pick the nearest of several servers (regions) first. The probe is 13 bytes (type 6, the
@@ -251,7 +252,7 @@ mirror them, exactly as with a dedicated server. The dedicated path simply runs 
 
 ## Limits and future work
 
-What the current milestone does not do yet, each a deliberate scope choice:
+What it does not do, each a deliberate scope choice:
 
 - **No generic client-side prediction/reconciliation of server-authoritative objects.** An object's *owner* drives it
   locally, so a player's own avatar responds instantly, and others are shown smoothly interpolated slightly in the

@@ -14,7 +14,7 @@ Code: `Borealise.Engine.Audio` (`IAudioCaptureSource`, `IAudioCapture`), `Boreal
 cannot record. OpenAL Soft's capture functions are called from `soft_oal` directly (the Silk.NET binding has none).
 
 ```csharp
-if (AudioSystem.For(Scene)?.Device.Capture is { } microphones)
+if (AudioSystem.For(GameObject.Scene)?.Device.Capture is { } microphones)
 {
     using var mic = microphones.Open(device: null, VoiceFormat.SampleRate); // InvalidOperationException: none
     mic.Start();
