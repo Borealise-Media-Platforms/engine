@@ -106,7 +106,7 @@ frame):
   selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
   finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.brlsui`
   layout: the element tree with add, duplicate, delete and reorder, the preview at a chosen resolution (rendered by
-  the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; click to select) and
+  the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; `UIPreview` is the mouse, `UIPlacement` the maths) and
   the inspector (name, text, font, properties, data bindings, style and state styles; nullable styles are typed or
   set to "(default)").
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
@@ -279,16 +279,23 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
   - Double-click a `.brlsui` asset in the Project panel, or press **Edit in UI Editor** in its inspector.
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
   - `--edit Assets/UI/Menu.brlsui` opens one on start.
-- **Element tree** (left). Click to select. **Add** puts the widget chosen in the list into the selected element; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
-- **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Click an element to select it; the selected one is outlined.
-- **Inspector** (right):
+- **Element tree** (left). Click to select. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
+- **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
+  - **Click** selects, **Shift+click** adds to the selection or takes away from it.
+  - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
+  - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
+  - In a row, a column or a grid a drag **changes the order**. **Place freely** in the inspector lets go of everything in that parent, where it is.
+  - The **right button** opens a menu: **Add here**, Duplicate, Delete, Bring forward, Send back.
+  - **Arrows** move by a pixel, with Shift by ten. **Ctrl+D** duplicates, **Delete** removes, **Esc** gives up a drag or selects the parent.
+- **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
+  - **Place**: nine places of the parent and three ways to fill it (full width, full height, all of it). A click sends the element there; with **Shift** it stays where it is and only follows that place on other screen sizes. The yellow cross in the preview is the place it follows.
   - name, text, placeholder, and font (an asset path such as `Fonts/Title.ttf`, or `asset:<guid>`);
   - every stored property of the widget, including the **Action** name that game code binds;
   - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
   - Units take `120`, `50%` or `auto`, and asset fields take a path; press Enter to apply.
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
-- **Limitations:** no drag and drop in the tree or preview, and quitting the editor does not ask about an unsaved layout.
+- **Limitations:** no drag and drop in the tree, and quitting the editor does not ask about an unsaved layout.
 
 ## Conversations and Timeline
 

@@ -1,0 +1,332 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Media;
+using Borealise.Engine.Editor.Services;
+using Borealise.Engine.UI;
+using EngineRect = Borealise.Engine.Mathematics.Rect;
+using EnginePoint = Borealise.Engine.Mathematics.Vector2;
+using PointerEventArgs = Avalonia.Input.PointerEventArgs;
+
+namespace Borealise.Engine.Editor.Shell.UIEditor;
+
+/// <summary>
+/// The layout's preview, edited with the mouse: a click selects (Shift: several), a drag moves, the handles resize. What moves meets
+/// the edges and middles of its neighbours (not with Alt held). In a row, a column or a grid a drag changes the order. Esc gives a drag up.
+/// </summary>
+internal sealed class UIPreview : CapturedImage
+{
+    private const double Handle = 8, StartsAfter = 4, Reach = 6;
+    private static readonly IBrush Accent = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x3B, 0x9C, 0xFF));
+    private static readonly Pen Outline = new(Accent, 1.5), Guide = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0x9D)), 1), HoverPen = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x90, 0x3B, 0x9C, 0xFF)), 1);
+    private static readonly Pen Place = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0xC8, 0x3D)), 3);
+    private static readonly (UIEdges Edges, double X, double Y, StandardCursorType Cursor)[] Handles =
+    [
+        (UIEdges.Left | UIEdges.Top, 0, 0, StandardCursorType.TopLeftCorner), (UIEdges.Top, 0.5, 0, StandardCursorType.TopSide), (UIEdges.Right | UIEdges.Top, 1, 0, StandardCursorType.TopRightCorner),
+        (UIEdges.Left, 0, 0.5, StandardCursorType.LeftSide), (UIEdges.Right, 1, 0.5, StandardCursorType.RightSide),
+        (UIEdges.Left | UIEdges.Bottom, 0, 1, StandardCursorType.BottomLeftCorner), (UIEdges.Bottom, 0.5, 1, StandardCursorType.BottomSide), (UIEdges.Right | UIEdges.Bottom, 1, 1, StandardCursorType.BottomRightCorner),
+    ];
+
+    private readonly Dictionary<StandardCursorType, Cursor> _cursors = [];
+    private Drag? _drag;
+    private UIElement? _hover;
+    private (float? X, float? Y) _guides;
+
+    /// <summary>What a press began: the elements with where they were, and the sides that move.</summary>
+    private sealed record Drag(Point From, UIEdges Edges, List<(UIElement Element, EngineRect Was)> Moving)
+    {
+        public bool Started { get; set; }
+    }
+
+    public UIPreview() => Focusable = true;
+
+    public UILayoutDocument? Document { get; set; }
+
+    /// <summary>Something moved: the picture is out of date.</summary>
+    public event Action? Changing;
+
+    /// <summary>A drag is over: one undo step.</summary>
+    public event Action? Changed;
+
+    /// <summary>The right button, at a point of the layout, after the element there was selected.</summary>
+    public event Action<EnginePoint>? MenuAsked;
+
+    /// <summary>Gives up the drag in progress; false when there is none.</summary>
+    public bool Cancel()
+    {
+        if (_drag is not { } drag)
+        {
+            return false;
+        }
+
+        _drag = null;
+        _guides = default;
+        if (drag.Started)
+        {
+            Document?.Revert();
+            Changing?.Invoke();
+        }
+
+        InvalidateVisual();
+        return true;
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        base.Render(context);
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        var (image, scale) = Fit();
+        Rect On(EngineRect r) => new(image.X + (r.X * scale), image.Y + (r.Y * scale), r.Width * scale, r.Height * scale);
+        if (_hover is { } hover && _drag is null && !document.Selection.Contains(hover) && IsInside(hover, document.Root)) // gone after an undo or a delete
+        {
+            context.DrawRectangle(HoverPen, On(hover.Bounds));
+        }
+
+        foreach (var element in document.Selection)
+        {
+            context.DrawRectangle(Outline, On(element.Bounds));
+        }
+
+        if (document.Selected is { } selected && selected != document.Root)
+        {
+            var box = On(selected.Bounds);
+            foreach (var (edges, x, y, _) in Handles.Where(h => Pulls(selected, h.Edges)))
+            {
+                context.DrawRectangle(Brushes.White, Outline, new Rect(box.X + (box.Width * x) - (Handle / 2), box.Y + (box.Height * y) - (Handle / 2), Handle, Handle));
+            }
+
+            if (UIPlacement.IsFree(selected))
+            {
+                var area = On(selected.Parent!.ContentBounds); // the point it is tied to
+                var at = new Point(area.X + (area.Width * selected.Anchor.X), area.Y + (area.Height * selected.Anchor.Y));
+                context.DrawLine(Place, at - new Point(6, 0), at + new Point(6, 0));
+                context.DrawLine(Place, at - new Point(0, 6), at + new Point(0, 6));
+            }
+        }
+
+        if (_guides.X is { } gx)
+        {
+            context.DrawLine(Guide, new Point(image.X + (gx * scale), image.Y), new Point(image.X + (gx * scale), image.Bottom));
+        }
+
+        if (_guides.Y is { } gy)
+        {
+            context.DrawLine(Guide, new Point(image.X, image.Y + (gy * scale)), new Point(image.Right, image.Y + (gy * scale)));
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        Focus();
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var at = e.GetPosition(this);
+        var button = e.GetCurrentPoint(this).Properties;
+        var point = ToLayout(at);
+        var edges = button.IsRightButtonPressed ? UIEdges.None : HandleAt(at)?.Edges ?? UIEdges.None;
+        if (edges == UIEdges.None)
+        {
+            var hit = document.ElementAt(point) ?? document.Root;
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !button.IsRightButtonPressed)
+            {
+                document.Toggle(hit);
+                InvalidateVisual();
+                return;
+            }
+
+            if (!document.Selection.Contains(hit))
+            {
+                document.Selected = hit;
+            }
+        }
+
+        InvalidateVisual();
+        if (button.IsRightButtonPressed)
+        {
+            MenuAsked?.Invoke(point);
+        }
+        else if (button.IsLeftButtonPressed && document.Selected is { } selected && selected != document.Root)
+        {
+            var moving = edges != UIEdges.None || !UIPlacement.IsFree(selected) ? [selected] : document.Selection.Where(UIPlacement.IsFree).ToList();
+            moving.RemoveAll(m => moving.Exists(o => o != m && IsInside(m, o))); // it goes along with what it is in
+            _drag = new Drag(at, edges == UIEdges.None ? UIEdges.All : edges, [.. moving.Select(m => (m, m.Bounds))]);
+            e.Pointer.Capture(this);
+        }
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var at = e.GetPosition(this);
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        if (_drag is not { } drag)
+        {
+            var hover = document.ElementAt(ToLayout(at));
+            var handle = HandleAt(at);
+            Cursor = handle is { } h ? Shape(h.Cursor) : hover is not null && hover != document.Root ? Shape(StandardCursorType.SizeAll) : Cursor.Default;
+            if (hover != _hover)
+            {
+                _hover = hover;
+                InvalidateVisual();
+            }
+
+            return;
+        }
+
+        var by = at - drag.From;
+        if (!drag.Started && Math.Abs(by.X) + Math.Abs(by.Y) < StartsAfter)
+        {
+            return;
+        }
+
+        drag.Started = true;
+        var scale = Fit().Scale;
+        Move(document, drag, (float)(by.X / scale), (float)(by.Y / scale), ToLayout(at), e.KeyModifiers.HasFlag(KeyModifiers.Alt) ? 0f : (float)(Reach / scale));
+        Changing?.Invoke();
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        e.Pointer.Capture(null);
+        End();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        End();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        _hover = null;
+        InvalidateVisual();
+    }
+
+    private void End()
+    {
+        if (_drag is not { } drag)
+        {
+            return;
+        }
+
+        _drag = null;
+        _guides = default;
+        InvalidateVisual();
+        if (drag.Started)
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    private void Move(UILayoutDocument document, Drag drag, float x, float y, EnginePoint pointer, float reach)
+    {
+        var (first, was) = drag.Moving[0];
+        if (first.Parent is not { } parent)
+        {
+            return;
+        }
+
+        if (!UIPlacement.IsFree(first) && drag.Edges == UIEdges.All)
+        {
+            document.MoveTo(UIPlacement.IndexAt(parent, first, pointer));
+            return;
+        }
+
+        var to = UIPlacement.Pull(was, x, y, drag.Edges);
+        if (reach > 0f)
+        {
+            var moving = drag.Moving.Select(m => m.Element).ToList();
+            var others = UILayoutDocument.EditableChildren(parent).Where(c => c.Visible && !moving.Contains(c)).Select(c => c.Bounds).Append(parent.ContentBounds).Append(parent.Bounds);
+            (to, var lineX, var lineY) = UIPlacement.Snap(to, others, reach, drag.Edges);
+            _guides = (lineX, lineY);
+        }
+        else
+        {
+            _guides = default;
+        }
+
+        if (drag.Edges != UIEdges.All)
+        {
+            if (UIPlacement.IsFree(first))
+            {
+                UIPlacement.SetRect(first, to);
+            }
+            else
+            {
+                UIPlacement.Resize(first, to.Width, to.Height);
+            }
+
+            return;
+        }
+
+        foreach (var (element, from) in drag.Moving)
+        {
+            UIPlacement.SetRect(element, new EngineRect(from.X + to.X - was.X, from.Y + to.Y - was.Y, element.Bounds.Width, element.Bounds.Height));
+        }
+    }
+
+    /// <summary>In a row or a column only the far sides can be pulled: where it begins is its parent's business.</summary>
+    private static bool Pulls(UIElement element, UIEdges edges) => UIPlacement.IsFree(element) || (edges & (UIEdges.Left | UIEdges.Top)) == 0;
+
+    private (UIEdges Edges, StandardCursorType Cursor)? HandleAt(Point at)
+    {
+        if (Document is not { Selected: { } selected } document || selected == document.Root)
+        {
+            return null;
+        }
+
+        var (image, scale) = Fit();
+        var b = selected.Bounds;
+        foreach (var (edges, x, y, cursor) in Handles)
+        {
+            var middle = new Point(image.X + ((b.X + (b.Width * x)) * scale), image.Y + ((b.Y + (b.Height * y)) * scale));
+            if (Pulls(selected, edges) && Math.Abs(at.X - middle.X) <= Handle && Math.Abs(at.Y - middle.Y) <= Handle)
+            {
+                return (edges, cursor);
+            }
+        }
+
+        return null;
+    }
+
+    private EnginePoint ToLayout(Point at)
+    {
+        var (image, scale) = Fit();
+        return new EnginePoint((float)((at.X - image.X) / scale), (float)((at.Y - image.Y) / scale));
+    }
+
+    private static bool IsInside(UIElement element, UIElement other)
+    {
+        for (var e = element.Parent; e is not null; e = e.Parent)
+        {
+            if (e == other)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private Cursor Shape(StandardCursorType type) => _cursors.TryGetValue(type, out var cursor) ? cursor : _cursors[type] = new Cursor(type);
+}

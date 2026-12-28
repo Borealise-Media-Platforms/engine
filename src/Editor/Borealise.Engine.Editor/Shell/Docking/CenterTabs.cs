@@ -143,6 +143,9 @@ internal sealed class CenterTabs : DockPanel
         }
     }
 
+    /// <summary>Whether the editor shown has settings of its own beside it (<see cref="ShellPanel.HasOwnProperties"/>).</summary>
+    public bool HasOwnProperties => _strip.SelectedIndex - _surfaces.Count is var selected and >= 0 && selected < _panels.Count && _panels[selected].HasOwnProperties;
+
     /// <summary>Refreshes the shell editor shown, if one is.</summary>
     public void ShowSelected()
     {

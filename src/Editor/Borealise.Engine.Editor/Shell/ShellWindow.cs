@@ -208,6 +208,7 @@ internal sealed partial class ShellWindow : Window
             _side.ShowSelected();
             _bottom.ShowSelected();
             _center.Refresh();
+            _properties.IsVisible = !_testLayout && !_center.HasOwnProperties;
             if (_sceneBar.IsVisible)
             {
                 _sceneBar.Show();

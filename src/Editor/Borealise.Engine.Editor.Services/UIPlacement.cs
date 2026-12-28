@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using Borealise.Engine.Mathematics;
+using Borealise.Engine.UI;
+using Borealise.Engine.UI.Widgets;
+
+namespace Borealise.Engine.Editor.Services;
+
+/// <summary>
+/// Placing UI elements by hand: from where one should be on the screen to its anchor, offset and size. Rectangles are border boxes in
+/// layout pixels, as <see cref="UIElement.Bounds"/> has them after the last layout. A length in percent stays one.
+/// </summary>
+public static class UIPlacement
+{
+    /// <summary>How far from the edge an element goes that is sent to a corner.</summary>
+    public const float EdgeGap = 16f;
+
+    /// <summary>Whether it may be anywhere: its parent does not line its children up.</summary>
+    public static bool IsFree(UIElement element) => element?.Parent is { Layout: LayoutMode.Absolute };
+
+    /// <summary>Whether an element is made to hold others; a button could, but nobody wants a label in it by accident.</summary>
+    public static bool IsContainer(UIElement element) => element is Panel or ScrollView || element?.GetType() == typeof(UIElement);
+
+    /// <summary>Moves and resizes a free element; its anchor stays, so it still follows that point of its parent.</summary>
+    public static void SetRect(UIElement element, Rect to)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (element.Parent is not { } parent)
+        {
+            return;
+        }
+
+        Resize(element, to.Width, to.Height);
+        var area = parent.ContentBounds;
+        // A size that content or a limit decides is not the one asked for: the edge that was held is kept by the caller's next move.
+        element.Left = Length(element.Left, to.X - element.Margin.Left - area.X - (area.Width * element.Anchor.X) + (to.Width * element.Pivot.X), area.Width);
+        element.Top = Length(element.Top, to.Y - element.Margin.Top - area.Y - (area.Height * element.Anchor.Y) + (to.Height * element.Pivot.Y), area.Height);
+        element.InvalidateLayout();
+    }
+
+    /// <summary>Sets the sides that differ from what it has now; a side that fits its content goes on doing so until it is pulled.</summary>
+    public static void Resize(UIElement element, float width, float height)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        var area = element.Parent?.ContentBounds ?? element.Bounds;
+        if (MathF.Abs(width - element.Bounds.Width) > 0.01f)
+        {
+            element.Width = Length(element.Width, MathF.Max(1f, width), area.Width);
+        }
+
+        if (MathF.Abs(height - element.Bounds.Height) > 0.01f)
+        {
+            element.Height = Length(element.Height, MathF.Max(1f, height), area.Height);
+        }
+
+        element.InvalidateLayout();
+    }
+
+    /// <summary>
+    /// Ties an element to a point of its parent, (0, 0) the top left and (1, 1) the bottom right, so it stays there on every screen.
+    /// </summary>
+    /// <param name="keepPlace">It stays where it is now; else it goes to that point, a little away from the edges.</param>
+    public static void SetAnchor(UIElement element, Vector2 anchor, bool keepPlace)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        var bounds = element.Bounds;
+        (element.Anchor, element.Pivot) = (anchor, anchor);
+        (element.Width, element.Height) = (Unstretched(element.Width, bounds.Width), Unstretched(element.Height, bounds.Height));
+        if (keepPlace)
+        {
+            (element.Left, element.Top) = (UIUnit.Pixels(0f), UIUnit.Pixels(0f));
+            SetRect(element, bounds);
+            return;
+        }
+
+        static float Gap(float at) => at == 0f ? EdgeGap : at == 1f ? -EdgeGap : 0f;
+        (element.Left, element.Top) = (UIUnit.Pixels(Gap(anchor.X)), UIUnit.Pixels(Gap(anchor.Y)));
+        element.InvalidateLayout();
+    }
+
+    /// <summary>Makes a side grow with its parent: over all of it, or over the share it takes now.</summary>
+    public static void Stretch(UIElement element, bool wide, bool tall, bool keepPlace)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (element.Parent is not { } parent)
+        {
+            return;
+        }
+
+        var (bounds, area) = (element.Bounds, parent.ContentBounds);
+        static float Share(float length, float of) => of > 0f ? MathF.Round(length / of * 100f, 2) : 0f;
+        if (wide)
+        {
+            (element.Anchor, element.Pivot) = (new Vector2(0f, element.Anchor.Y), new Vector2(0f, element.Pivot.Y));
+            element.Left = UIUnit.Percent(keepPlace ? Share(bounds.X - element.Margin.Left - area.X, area.Width) : 0f);
+            element.Width = UIUnit.Percent(keepPlace ? Share(bounds.Width, area.Width) : 100f);
+        }
+
+        if (tall)
+        {
+            (element.Anchor, element.Pivot) = (new Vector2(element.Anchor.X, 0f), new Vector2(element.Pivot.X, 0f));
+            element.Top = UIUnit.Percent(keepPlace ? Share(bounds.Y - element.Margin.Top - area.Y, area.Height) : 0f);
+            element.Height = UIUnit.Percent(keepPlace ? Share(bounds.Height, area.Height) : 100f);
+        }
+
+        element.InvalidateLayout();
+    }
+
+    /// <summary>Lets the children of a row, a column or a grid be anywhere; each stays where it is.</summary>
+    public static void FreeChildren(UIElement parent)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        var places = parent.Children.Select(c => (Child: c, c.Bounds)).ToList();
+        parent.Layout = LayoutMode.Absolute;
+        foreach (var (child, bounds) in places)
+        {
+            (child.Anchor, child.Pivot, child.FlexGrow, child.AlignSelf) = (Vector2.Zero, Vector2.Zero, 0f, null);
+            (child.Left, child.Top, child.Width, child.Height) = (UIUnit.Pixels(0f), UIUnit.Pixels(0f), Kept(child.Width, bounds.Width), Kept(child.Height, bounds.Height));
+            SetRect(child, bounds);
+        }
+
+        static UIUnit Kept(UIUnit was, float now) => was.Kind == UIUnitKind.Percent ? was : UIUnit.Pixels(MathF.Round(now)); // a stretched one was as wide as the column
+    }
+
+    /// <summary>Where among its siblings an element belongs that is dropped at a point, in a row, a column or a grid.</summary>
+    public static int IndexAt(UIElement parent, UIElement moved, Vector2 point)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        var others = UILayoutDocument.EditableChildren(parent).Where(c => c != moved).ToList();
+        for (var i = 0; i < others.Count; i++)
+        {
+            var bounds = others[i].Bounds;
+            var before = parent.Layout switch
+            {
+                LayoutMode.Row => point.X < bounds.X + (bounds.Width / 2f),
+                LayoutMode.Column => point.Y < bounds.Y + (bounds.Height / 2f),
+                _ => point.Y < bounds.Y || (point.Y < bounds.Y + bounds.Height && point.X < bounds.X + (bounds.Width / 2f)),
+            };
+            if (before)
+            {
+                return i;
+            }
+        }
+
+        return others.Count;
+    }
+
+    /// <summary>
+    /// Pulls a moving rectangle's edges and middle to those of <paramref name="others"/> that are near.
+    /// </summary>
+    /// <param name="edges">Which of its sides move: all of them, or those that are being pulled.</param>
+    /// <returns>The rectangle, and the lines it met: x of the upright one, y of the level one.</returns>
+    public static (Rect Rect, float? X, float? Y) Snap(Rect moving, IEnumerable<Rect> others, float reach, UIEdges edges = UIEdges.All)
+    {
+        ArgumentNullException.ThrowIfNull(others);
+        float bestX = reach, bestY = reach;
+        float? lineX = null, lineY = null;
+        float[] ownX = edges == UIEdges.All ? [moving.X, moving.X + (moving.Width / 2f), moving.X + moving.Width]
+            : edges.HasFlag(UIEdges.Left) ? [moving.X] : edges.HasFlag(UIEdges.Right) ? [moving.X + moving.Width] : [];
+        float[] ownY = edges == UIEdges.All ? [moving.Y, moving.Y + (moving.Height / 2f), moving.Y + moving.Height]
+            : edges.HasFlag(UIEdges.Top) ? [moving.Y] : edges.HasFlag(UIEdges.Bottom) ? [moving.Y + moving.Height] : [];
+        float byX = 0f, byY = 0f;
+        foreach (var other in others)
+        {
+            foreach (var at in (ReadOnlySpan<float>)[other.X, other.X + (other.Width / 2f), other.X + other.Width])
+            {
+                foreach (var own in ownX)
+                {
+                    if (MathF.Abs(at - own) < bestX)
+                    {
+                        (bestX, byX, lineX) = (MathF.Abs(at - own), at - own, at);
+                    }
+                }
+            }
+
+            foreach (var at in (ReadOnlySpan<float>)[other.Y, other.Y + (other.Height / 2f), other.Y + other.Height])
+            {
+                foreach (var own in ownY)
+                {
+                    if (MathF.Abs(at - own) < bestY)
+                    {
+                        (bestY, byY, lineY) = (MathF.Abs(at - own), at - own, at);
+                    }
+                }
+            }
+        }
+
+        return (Pull(moving, byX, byY, edges), lineX, lineY);
+    }
+
+    /// <summary>The rectangle after its <paramref name="edges"/> were pulled by so much; never smaller than a pixel.</summary>
+    public static Rect Pull(Rect rect, float x, float y, UIEdges edges)
+    {
+        if (edges == UIEdges.All)
+        {
+            return new Rect(rect.X + x, rect.Y + y, rect.Width, rect.Height);
+        }
+
+        var (left, top, right, bottom) = (rect.X, rect.Y, rect.X + rect.Width, rect.Y + rect.Height);
+        left = edges.HasFlag(UIEdges.Left) ? MathF.Min(left + x, right - 1f) : left;
+        right = edges.HasFlag(UIEdges.Right) ? MathF.Max(right + x, left + 1f) : right;
+        top = edges.HasFlag(UIEdges.Top) ? MathF.Min(top + y, bottom - 1f) : top;
+        bottom = edges.HasFlag(UIEdges.Bottom) ? MathF.Max(bottom + y, top + 1f) : bottom;
+        return new Rect(left, top, right - left, bottom - top);
+    }
+
+    private static UIUnit Unstretched(UIUnit was, float now) => was.Kind == UIUnitKind.Percent ? UIUnit.Pixels(MathF.Round(now)) : was;
+
+    private static UIUnit Length(UIUnit was, float pixels, float of) =>
+        was.Kind == UIUnitKind.Percent && of > 0f ? UIUnit.Percent(MathF.Round(pixels / of * 100f, 2)) : UIUnit.Pixels(MathF.Round(pixels));
+}
+
+/// <summary>The sides of a rectangle that a drag moves.</summary>
+[Flags]
+public enum UIEdges
+{
+    None = 0,
+    Left = 1,
+    Top = 2,
+    Right = 4,
+    Bottom = 8,
+    All = 15,
+}
