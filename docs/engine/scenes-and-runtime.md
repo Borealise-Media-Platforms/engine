@@ -28,7 +28,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
 | `Awake` | Once, when the object is first active while the scene runs. `Start()` awakes every object before enabling any. |
 | `OnEnable` / `OnDisable` | Whenever the component becomes, or stops being, active-and-enabled. This follows `Enabled`, `SetActive`, parenting and destruction. |
 | `Start` | Once, before the component's first update after its first enable. Components added during a frame start next frame. |
-| `FixedUpdate` | Every fixed step (`Time.DeltaTime` is the fixed step here). |
+| `FixedUpdate` | Every fixed step (`Time.DeltaTime` is the fixed step here). `Input.GetKeyDown` and the like mean "since the last step" here, so no press is lost or seen twice; input actions' `WasPressed` goes by frames. |
 | `Update`, then systems, then `LateUpdate`, then late systems | Every frame. |
 | `OnDestroy` | At the end of the frame in which `Destroy` was called (children first), if `Awake` ran. |
 
@@ -45,6 +45,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
   - Never block the game thread on a task (`.Result`, `.Wait()`) whose continuation needs the game thread: it deadlocks.
 - `Time.TimeScale` (per scene, default 1, reset by a new scene) scales `Time.DeltaTime` and the fixed steps from the next frame:
   - At 0 the game is paused: `Update` still runs with a zero delta; `FixedUpdate` and physics do not.
+  - `scene.HoldTime(this)` pauses and `scene.ReleaseTime(this)` lets go. Several can hold the game at once (a conversation and a pause menu do): it goes on when the last one lets go.
   - `Time.UnscaledDeltaTime` and the game UI keep running, so pause menus work.
   - The runtime and editor Play Mode both apply it to their clock.
 

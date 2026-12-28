@@ -99,6 +99,7 @@ public sealed class PrefabLinkTests : IDisposable
         Assert.Equal(kept, Named("Plain").Id);
         _session.History.Undo();
         Assert.Equal(1, Named("Plain").GetComponent<SpriteRenderer>()!.SortingOrder);
+        _session.History.Redo(); // the undo took it back in the other scene's file as well
         _session.OpenScene("Scenes/Other.brls");
         Check();
     }

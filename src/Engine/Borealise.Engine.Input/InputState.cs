@@ -118,15 +118,15 @@ public sealed partial class InputState
 
     public bool IsKeyDown(Key key) => Visible(key) && _keyDown[(int)key];
 
-    public bool WasKeyPressed(Key key) => Visible(key) && _keyPressed[(int)key];
+    public bool WasKeyPressed(Key key) => Visible(key) && Edges(_keyPressed, _keyPressedForStep)[(int)key];
 
-    public bool WasKeyReleased(Key key) => Visible(key) && _keyReleased[(int)key];
+    public bool WasKeyReleased(Key key) => Visible(key) && Edges(_keyReleased, _keyReleasedForStep)[(int)key];
 
     public bool IsMouseButtonDown(MouseButton button) => !MouseHidden && _buttonDown[(int)button];
 
-    public bool WasMouseButtonPressed(MouseButton button) => !MouseHidden && _buttonPressed[(int)button];
+    public bool WasMouseButtonPressed(MouseButton button) => !MouseHidden && Edges(_buttonPressed, _buttonPressedForStep)[(int)button];
 
-    public bool WasMouseButtonReleased(MouseButton button) => !MouseHidden && _buttonReleased[(int)button];
+    public bool WasMouseButtonReleased(MouseButton button) => !MouseHidden && Edges(_buttonReleased, _buttonReleasedForStep)[(int)button];
 
     /// <summary>
     /// The game UI takes the keyboard (a focused text field) and/or the mouse (the cursor is over UI) from gameplay for
@@ -205,6 +205,8 @@ public sealed partial class InputState
     /// <summary>Clears per-frame edges. The host calls this before pumping window events.</summary>
     public void BeginFrame()
     {
+        KeepForStep();
+        _stepped = false;
         Array.Clear(_keyPressed);
         Array.Clear(_keyReleased);
         Array.Clear(_buttonPressed);

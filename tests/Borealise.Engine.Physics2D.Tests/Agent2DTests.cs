@@ -181,4 +181,20 @@ public sealed class Agent2DTests
         Assert.InRange(left, -0.05f, 0.05f);
         Assert.InRange(right, 1.95f, 2.05f);
     }
+
+    [Fact]
+    public void AnAgentSentWhereThereIsNoWay_GoesOnWithItsTask_AndDecorationIsNoWall()
+    {
+        var (scene, walls) = Room();
+        walls.SetTile(3, 1, 7); // grass
+        walls.GetComponent<TilemapCollider2D>()!.IgnoredTiles = [7];
+        var agent = At(scene, "Guard", 1.5f, 1.5f).AddComponent<Agent2D>();
+        (agent.Task, agent.Points, agent.Speed, agent.RestSeconds) = (AgentTask.Patrol, [At(scene, "A", 4.5f, 1.5f)], 4f, 0.1f);
+        scene.Start();
+        Assert.False(agent.GoTo(new Vector2(40f, 40f)));
+        var highest = 0f;
+        Run(scene, 2f, () => highest = MathF.Max(highest, agent.Transform.Position.Y));
+        Assert.Equal(4.5f, agent.Transform.Position.X, 0.3f);
+        Assert.InRange(highest, 1.4f, 1.6f); // straight over the grass
+    }
 }

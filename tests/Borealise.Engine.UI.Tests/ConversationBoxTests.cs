@@ -125,4 +125,26 @@ public sealed class ConversationBoxTests : IDisposable
         Frame();
         Assert.Empty(Shown());
     }
+
+    [Fact]
+    public void AMenuOpenedWhileSomebodyTalks_AndClosedAfterIt_LetsTheGameGoOn()
+    {
+        var menu = _scene.CreateGameObject("Pause").AddComponent<UIDocument>();
+        (menu.StartsHidden, menu.PausesGame) = (true, true);
+        _scene.TextAssets = new Texts("Elder: Hm.");
+        var hero = _scene.CreateGameObject("Hero");
+        var elder = _scene.CreateGameObject("Elder").AddComponent<Talk>();
+        (elder.Who, elder.Conversation) = (hero, new AssetRef(Guid.NewGuid()));
+        _scene.Start();
+        Frame();
+        Frame(Key.Space);
+        Frame(seconds: 1f);
+        Assert.Equal(0f, _scene.TimeScale);
+        menu.Show();
+        Frame(Key.E); // the conversation ends under the menu
+        Assert.Empty(Shown());
+        Assert.Equal(0f, _scene.TimeScale);
+        menu.Hide();
+        Assert.Equal(1f, _scene.TimeScale);
+    }
 }

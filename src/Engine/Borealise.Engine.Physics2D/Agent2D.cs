@@ -18,7 +18,8 @@ public sealed class Agent2D : Component, IGivesWay
     private bool _moved;
     private readonly List<Vector2> _way = [];
     private readonly Random _dice = new();
-    private Tilemap[] _walls = [];
+    private (Tilemap Map, TilemapCollider2D Collider)[] _walls = [];
+    private bool _knowsWalls;
     private Vector2? _goal;
     private Vector2 _home, _stuckAt;
     private float _lookAgain, _rest, _stuck;
@@ -77,8 +78,13 @@ public sealed class Agent2D : Component, IGivesWay
     /// <summary>Sends it to a place; false when there is no way there. What its task says comes after.</summary>
     public bool GoTo(Vector2 place)
     {
-        _goal = place;
-        return Look(place, near: false);
+        if (!_knowsWalls)
+        {
+            FindWalls(); // sent by a script that starts before it
+        }
+
+        _goal = Look(place, near: false) ? place : null;
+        return _goal is not null;
     }
 
     /// <summary>Stands still; its task goes on when it has one.</summary>
@@ -90,7 +96,11 @@ public sealed class Agent2D : Component, IGivesWay
     }
 
     /// <summary>The walls changed in another way than by tiles (a tilemap came or went): looks for them again.</summary>
-    public void FindWalls() => _walls = [.. GameObject.Scene.FindObjectsOfType<TilemapCollider2D>().Where(c => c is { IsActiveAndEnabled: true, IsTrigger: false }).Select(c => c.GetComponent<Tilemap>()).OfType<Tilemap>()];
+    public void FindWalls()
+    {
+        _knowsWalls = true;
+        _walls = [.. GameObject.Scene.FindObjectsOfType<TilemapCollider2D>().Where(c => c is { IsActiveAndEnabled: true, IsTrigger: false }).Select(c => (c.GetComponent<Tilemap>()!, c)).Where(w => w.Item1 is not null)];
+    }
 
     public override void Start()
     {
@@ -189,7 +199,7 @@ public sealed class Agent2D : Component, IGivesWay
             return true;
         }
 
-        var grid = _walls[0];
+        var grid = _walls[0].Map;
         var (from, goal) = (grid.WorldToCell(here), grid.WorldToCell(to));
         var (left, bottom, right, top) = (Math.Min(from.X, goal.X) - 40, Math.Min(from.Y, goal.Y) - 40, Math.Max(from.X, goal.X) + 40, Math.Max(from.Y, goal.Y) + 40);
         var cells = TilePath.Find(from, goal, (x, y) => (x, y) != from && (x < left || y < bottom || x > right || y > top || Wall(grid, x, y)), near: near);
@@ -209,17 +219,20 @@ public sealed class Agent2D : Component, IGivesWay
 
     private static Vector2 Middle(Tilemap grid, int x, int y) => (grid.CellToWorld(x, y) + grid.CellToWorld(x + 1, y + 1)) * 0.5f;
 
+    private static bool IsSolid((Tilemap Map, TilemapCollider2D Collider) wall, int x, int y) =>
+        wall.Map.GetTile(x, y) is >= 0 and var tile && !wall.Collider.IgnoredTiles.Contains(tile);
+
     private bool Wall(Tilemap grid, int x, int y)
     {
-        if (grid.GetTile(x, y) >= 0)
+        if (IsSolid(_walls[0], x, y))
         {
             return true;
         }
 
         for (var i = 1; i < _walls.Length; i++)
         {
-            var (otherX, otherY) = _walls[i].WorldToCell(Middle(grid, x, y));
-            if (_walls[i].GetTile(otherX, otherY) >= 0)
+            var (otherX, otherY) = _walls[i].Map.WorldToCell(Middle(grid, x, y));
+            if (IsSolid(_walls[i], otherX, otherY))
             {
                 return true;
             }
@@ -232,9 +245,9 @@ public sealed class Agent2D : Component, IGivesWay
     {
         foreach (var wall in _walls)
         {
-            var size = wall.CellSize;
-            var corner = wall.CellToWorld(0, 0);
-            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => wall.GetTile(x, y) >= 0, (radius ?? Radius) / MathF.Max(size.X, 0.001f)))
+            var corner = wall.Map.CellToWorld(0, 0);
+            var size = wall.Map.CellToWorld(1, 1) - corner; // with the object's scale
+            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => IsSolid(wall, x, y), (radius ?? Radius) / MathF.Max(size.X, 0.001f)))
             {
                 return false;
             }

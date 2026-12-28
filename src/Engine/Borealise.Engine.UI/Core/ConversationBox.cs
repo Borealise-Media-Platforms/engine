@@ -24,7 +24,8 @@ public sealed class ConversationBox : Component
     private Button _next = null!;
     private Conversation? _talk;
     private TaskCompletionSource? _over;
-    private float _letters, _timeScale;
+    private float _letters;
+    private Scene? _held; // the scene whose time it holds
     private int _chosen;
     private long _since;
 
@@ -95,8 +96,8 @@ public sealed class ConversationBox : Component
         _over = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (PausesGame)
         {
-            _timeScale = Time.TimeScale;
-            Time.TimeScale = 0f;
+            _held = GameObject.Scene;
+            _held.HoldTime(this);
         }
 
         Build();
@@ -114,10 +115,8 @@ public sealed class ConversationBox : Component
 
         (_talk, _since) = (null, Time.FrameCount);
         _context?.Visible = false;
-        if (PausesGame)
-        {
-            Time.TimeScale = _timeScale;
-        }
+        _held?.ReleaseTime(this);
+        _held = null;
 
         _over?.TrySetResult();
     }
