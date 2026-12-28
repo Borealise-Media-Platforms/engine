@@ -25,7 +25,8 @@ namespace Borealise.Engine.UI;
 /// <item><b>Properties.</b> The public settable properties of supported types: text, numbers, booleans, enums, units
 /// ("120", "50%", "auto"), thickness (a number or [left, top, right, bottom]), vectors, colors, asset references
 /// ("asset:&lt;guid&gt;") and string lists.</item>
-/// <item><b>Fonts.</b> They are font asset references, resolved through a callback.</item>
+/// <item><b>Fonts.</b> They are font asset references, resolved through a callback. One that cannot be loaded is only a warning:
+/// the element has the default font and remembers it (<see cref="UIElement.MissingFont"/>).</item>
 /// <item><b>Behaviour.</b> It is bound by <see cref="UIElement.Action"/> names, never by serialized code.</item>
 /// <item><b>Data.</b> <c>"bind": { "text": "playerName" }</c> maps properties to names that game code provides
 /// through <see cref="UIData"/> (<see cref="UIDocument.Data"/>).</item>
@@ -38,7 +39,7 @@ public static class UILayoutSerializer
     public const string Extension = ".brlsui";
     public const int SchemaVersion = 1;
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);
-    private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", "Text", "Placeholder" };
+    private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", nameof(UIElement.MissingFont), "Text", "Placeholder" };
 
     static UILayoutSerializer()
     {
@@ -84,7 +85,7 @@ public static class UILayoutSerializer
         [.. StyleFields.Select(f => typeof(UIStyle).GetProperty(f.Name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)!)];
 
     /// <exception cref="SerializationException">Invalid JSON, unknown types or properties, bad values, newer schema.</exception>
-    public static UIElement Load(string json, string sourceName, Func<AssetRef, Font?>? fonts = null)
+    public static UIElement Load(string json, string sourceName, Func<AssetRef, Font?>? fonts = null, Action<SerializationDiagnostic>? warning = null)
     {
         ArgumentNullException.ThrowIfNull(json);
         var diagnostics = new List<SerializationDiagnostic>();
@@ -113,6 +114,11 @@ public static class UILayoutSerializer
         if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) || element is null)
         {
             throw new SerializationException(sourceName, string.Join(Environment.NewLine, diagnostics.Select(d => $"{d.Path}: {d.Message}")), diagnostics);
+        }
+
+        if (warning is not null)
+        {
+            diagnostics.ForEach(warning);
         }
 
         return element;
@@ -150,7 +156,8 @@ public static class UILayoutSerializer
         {
             if (fonts is null || !AssetRefText.TryParse(font, out var asset) || fonts(asset) is not { } loaded)
             {
-                Error(path + ".font", $"Font '{font}' could not be loaded.");
+                element.MissingFont = font;
+                diagnostics.Add(new SerializationDiagnostic(DiagnosticSeverity.Warning, path + ".font", $"Font '{font}' could not be loaded; the default font shows."));
             }
             else
             {
@@ -250,6 +257,10 @@ public static class UILayoutSerializer
         if (element.Style.Font is { } font && fontRefs?.Invoke(font) is { } fontRef)
         {
             item["font"] = AssetRefText.Format(fontRef);
+        }
+        else if (element.Style.Font is null && element.MissingFont is { } missing)
+        {
+            item["font"] = missing;
         }
 
         var properties = new JObject();

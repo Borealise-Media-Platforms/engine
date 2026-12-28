@@ -466,7 +466,7 @@ internal sealed class ProjectPanel(EditorContext context)
         {
             if (_deleteTarget is { } guid && Assets.Get(guid) is { } record)
             {
-                ImGui.TextUnformatted($"Delete '{record.Path}'? This cannot be undone.");
+                ImGui.TextUnformatted($"Delete '{record.Path}'? You can bring it back from the trash.");
                 var dependents = Assets.GetDependents(guid);
                 if (dependents.Count > 0)
                 {

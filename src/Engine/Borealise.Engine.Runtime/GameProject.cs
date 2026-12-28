@@ -339,6 +339,9 @@ public sealed class GameProject
     /// <summary>Extra content mounted at startup (<c>"content"</c>): DLC and mods.</summary>
     public ContentSettings Content { get; set; } = new();
 
+    /// <summary>The app's id and how the phone is held, for Android builds.</summary>
+    public AndroidSettings Android { get; set; } = new();
+
     /// <summary>Optional C# game code; null when the game uses only built-in components.</summary>
     public ScriptSettings? Scripts { get; set; }
 
@@ -508,6 +511,42 @@ public sealed class GameProject
         StartupScene = scene;
     }
 
+    /// <summary>Writes the "android" section, leaving the rest of the project file as it is.</summary>
+    /// <exception cref="ArgumentException">The application id is not valid.</exception>
+    /// <exception cref="IOException">The project file cannot be read or written.</exception>
+    /// <exception cref="JsonException">The project file is no longer valid JSON.</exception>
+    public void SaveAndroid(AndroidSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.ApplicationId is { } id && !AndroidSettings.IsValidApplicationId(id))
+        {
+            throw new ArgumentException($"'{id}' is not an Android application id, such as com.mystudio.mygame.", nameof(settings));
+        }
+
+        var document = JObject.Parse(File.ReadAllText(ProjectFile));
+        document.Remove("android");
+        var section = new JObject();
+        if (settings.ApplicationId is not null)
+        {
+            section["applicationId"] = settings.ApplicationId;
+        }
+
+        if (settings.Orientation is { } orientation)
+        {
+            section["orientation"] = orientation.ToString().ToLowerInvariant();
+        }
+
+        if (section.Count > 0)
+        {
+            document["android"] = section;
+        }
+
+        var temp = ProjectFile + ".tmp";
+        File.WriteAllText(temp, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.Move(temp, ProjectFile, overwrite: true);
+        Android = settings;
+    }
+
     /// <summary>
     /// Writes <paramref name="profile"/> into the project file (and raises a version 1 file to the current schema),
     /// leaving every other setting as it is. A version 1 file is first copied to <c>&lt;file&gt;.v1.bak</c> (an existing
@@ -668,6 +707,12 @@ public sealed class GameProject
         if (string.IsNullOrWhiteSpace(Name))
         {
             Error("name", "Project name is required.");
+        }
+
+        Android ??= new AndroidSettings();
+        if (Android.ApplicationId is { } id && !AndroidSettings.IsValidApplicationId(id))
+        {
+            Error("android.applicationId", $"'{id}' is not an Android application id: use parts of letters, digits and '_' with dots between, each starting with a letter, such as com.mystudio.mygame.");
         }
 
         Streaming ??= new StreamingSettings();

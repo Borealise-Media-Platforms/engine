@@ -345,6 +345,29 @@ internal sealed partial class EditorApp
         _context.Changed(label);
     });
 
+    /// <summary>
+    /// A change of the scene that belongs with one of the layout (a button's action and what it does): one step for both, whichever of them
+    /// goes back. Saving the layout then saves the scene too (<see cref="ShellSaveLinks"/>).
+    /// </summary>
+    /// <param name="from">The layout's <see cref="UILayoutDocument.Steps"/> before its part of the change.</param>
+    internal void ShellEditWith(UILayoutDocument layout, int from, string label, Action apply) => Shell(() =>
+    {
+        _linksToSave |= UIWiring.StepOfBoth(_context.Session, layout, from, label, apply);
+    });
+
+    private bool _linksToSave;
+
+    /// <summary>The layout is saved: the scene as well when it has new links of it, or the buttons would do nothing after the next start.</summary>
+    internal void ShellSaveLinks() => Shell(() =>
+    {
+        if (_linksToSave && _context.Session.IsDirty && !_context.PlayMode.IsPlaying)
+        {
+            Save();
+        }
+
+        _linksToSave = false;
+    });
+
     /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
     /// <remarks>Goes to the same component of every selected object. A list or another object with parts stays with the one shown: two objects must not share it.</remarks>
     public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>

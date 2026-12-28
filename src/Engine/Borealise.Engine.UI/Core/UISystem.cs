@@ -147,7 +147,17 @@ public sealed class UISystem : GameSystem
     public UIElement LoadLayout(AssetRef layout)
     {
         var read = Services.ReadAsset ?? throw new InvalidOperationException("This UI system cannot read assets.");
-        return UILayoutSerializer.Load(System.Text.Encoding.UTF8.GetString(read(layout)), layout.ToString(), LoadFont);
+        return UILayoutSerializer.Load(System.Text.Encoding.UTF8.GetString(read(layout)), layout.ToString(), font =>
+        {
+            try
+            {
+                return LoadFont(font);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
+            {
+                return null; // a screen in the default font is better than no screen
+            }
+        }, d => Log.Warn($"{layout}: {d.Path}: {d.Message}"));
     }
 
     /// <summary>Loads a font asset now (blocking); prefer <see cref="LoadFont(AssetRef, Action{Font}, Action{Exception})"/> during gameplay.</summary>

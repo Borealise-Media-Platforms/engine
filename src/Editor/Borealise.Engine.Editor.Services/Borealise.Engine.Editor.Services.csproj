@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Editor logic without UI: unit-testable, and reusable by future tooling. Must not reference ImGui. -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- the Recycle Bin (Trash) -->
+  </PropertyGroup>
   <ItemGroup>
     <!-- DPAPI for extensions' secrets (EditorSecretStore). -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />

@@ -81,6 +81,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 
 - **Saving:** Ctrl+S saves; a scene that was never saved prompts for a path relative to Assets. Writes go to `*.tmp` and are then swapped in, so a crash cannot truncate the scene.
 - **Unsaved changes:** New, Open and Exit (including closing the window) ask Save / Don't Save / Cancel while the scene has unsaved changes.
+- **Deleting** in the Project panel moves files to the system's trash, with their `.meta`: brought back to the same place, they are the same assets for every scene.
 - **After a crash:** everything unsaved (the scene, layouts, animators, scripts) is also kept every minute in `Library/Recovery`. The next start
   offers it: **Put it back** writes it into the files and keeps what was there in `Library/Recovery/Before`; **Leave it** goes on with the files
   as they are.
@@ -169,6 +170,11 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
   - Units take `120`, `50%` or `auto`, and asset fields take a path; press Enter to apply.
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
+  - What a button does and what an element shows is partly in the layout and partly in the scene. It is one step for both: Ctrl+Z here or in the
+    scene takes back both, and saving the layout saves the scene too when it has new links.
+  - With **Theme** open, Ctrl+Z and Ctrl+Y go through the changes of the themes, which are written by themselves.
+- **A missing font** does not stop a layout from opening, here or in the game: the default font shows, the inspector says `(missing)`, and the
+  reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
 
 ## Conversations and Timeline
@@ -254,7 +260,7 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
 ## Project Hub and building
 
 - **Project Hub.** Starting the editor without a project, or **File → Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.brlsproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
-- **Build menu (`BuildController`).** Build Settings (profile, output folder), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
+- **Build menu (`BuildController`).** Build Settings (profile, output folder, the Android app id and how the phone is held), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
   - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
 - **Publish for the Browser (`WebPublisher`, `WebPublishDialog`).** Build menu and Build Settings: makes `Builds/<name>-web.zip` of the game, a ZIP that

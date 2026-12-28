@@ -59,13 +59,17 @@ internal sealed partial class UIEditorPanel
         }
     }
 
-    private void ShowTheme()
+    /// <summary>Every frame, also when the preview is not drawn: another tab may be in front of it.</summary>
+    public void SettleThemes()
     {
-        if (Themes.IsDirty && DateTime.UtcNow - _themesChanged > ThemesSettle)
+        if (_themes?.IsDirty == true && DateTime.UtcNow - _themesChanged > ThemesSettle)
         {
             SaveThemes();
         }
+    }
 
+    private void ShowTheme()
+    {
         if (Themes.Shown != _themeShown)
         {
             _themeShown = Themes.Shown;

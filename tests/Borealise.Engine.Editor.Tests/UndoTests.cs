@@ -150,4 +150,49 @@ public sealed class UndoTests : IDisposable
 
         Assert.Equal(2, value); // the two oldest steps were dropped
     }
+
+    [Fact]
+    public void WhatAButtonDoes_IsOneStepOfTheLayoutAndTheScene_WhicheverGoesBack()
+    {
+        var path = Path.Combine(_root, "Assets", "Menu.brlsui");
+        UILayoutDocument.CreateNew(path);
+        var layout = new UILayoutDocument(path, _ => null);
+        var button = layout.Add("Button");
+        layout.Commit();
+        Create("Menu").AddComponent<UI.UIDocument>();
+        _session.Edited("Add UI");
+        History.Commit();
+        UI.UIDocument Screen() => _session.Scene.Find("Menu")!.GetComponent<UI.UIDocument>()!;
+
+        var from = layout.Steps;
+        button.Action = "play";
+        layout.Commit();
+        Assert.True(UIWiring.StepOfBoth(_session, layout, from, "Link UI", () => UIWiring.NeedAction(Screen(), "play").Does = UI.UIDeed.Quit));
+        Assert.NotNull(layout.UndoLink);
+        Assert.Same(layout.UndoLink, History.UndoTag);
+
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.True(History.Undo());
+            Assert.True(string.IsNullOrEmpty(layout.Root.Children[0].Action));
+            Assert.Null(UIWiring.ActionOf(Screen(), "play"));
+            Assert.Null(layout.UndoLink); // the button itself is the layout's own step
+            Assert.Same(layout.RedoLink, History.RedoTag);
+            Assert.True(History.Redo());
+            Assert.Equal("play", layout.Root.Children[0].Action);
+            Assert.Equal(UI.UIDeed.Quit, UIWiring.ActionOf(Screen(), "play")!.Does);
+        }
+
+        // Only the scene's part changes: still a step here, so that Ctrl+Z in the UI Editor takes back what was done last.
+        Assert.True(UIWiring.StepOfBoth(_session, layout, layout.Steps, "Link UI", () => UIWiring.NeedAction(Screen(), "play").Does = UI.UIDeed.Hide));
+        Assert.Same(layout.UndoLink, History.UndoTag);
+        History.Undo();
+        Assert.Equal(("play", UI.UIDeed.Quit), (layout.Root.Children[0].Action, UIWiring.ActionOf(Screen(), "play")!.Does));
+
+        // A newer edit of the layout stays when the scene goes back.
+        layout.Add("Label");
+        layout.Commit();
+        History.Undo();
+        Assert.Equal(("play", 2), (layout.Root.Children[0].Action, layout.Root.Children.Count));
+    }
 }

@@ -300,6 +300,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _lastTick = time.UnscaledTotalTime;
 
+        _uiEditor.SettleThemes();
         KeepUnsavedWork(time.UnscaledTotalTime);
         _nativeMenu?.RunPending(); // items chosen in the native menu bar, inside this ImGui frame
         RunShellCommands(); // and in the shell's menus and toolbar

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Runtime;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
@@ -19,6 +20,8 @@ internal sealed class BuildDialog : ShellDialog
 {
     private static readonly string[] Schemes = ["Letters (short ASCII)", "Unicode (accented-I glyphs)"];
     private readonly EditorApp _editor;
+    private string _appId;
+    private AndroidOrientation? _held;
     private readonly StackPanel _settings = new() { Spacing = 6 };
     private readonly TextBlock _summary = Note("");
     private readonly TextBlock _state = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
@@ -30,8 +33,8 @@ internal sealed class BuildDialog : ShellDialog
     {
         _editor = editor;
         _buttons.Children.AddRange([
-            Button("Build", () => editor.ShellStartBuild(run: false)),
-            Button("Build and Run", () => editor.ShellStartBuild(run: true)),
+            Button("Build", () => Start(run: false)),
+            Button("Build and Run", () => Start(run: true)),
             Button("Validate", editor.ShellValidateBuild),
         ]);
         var folder = Button("Open Folder", () => editor.ShellOpenFolder(editor.ShellBuild.OutputDirectory));
@@ -40,11 +43,58 @@ internal sealed class BuildDialog : ShellDialog
         Fill();
         var browser = Button("Publish for the Browser...", editor.ShellPublishForTheBrowser);
         ToolTip.SetTip(browser, "One ZIP for itch.io or any web space, whatever the profile above says. 2D games only.");
-        Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, _state);
+        var project = editor.ShellContext.Session.Project;
+        _appId = project.Android.ApplicationId ?? "";
+        _held = project.Android.Orientation;
+        var wrong = Note("");
+        (wrong.Foreground, wrong.IsVisible) = (ShellTheme.Error, false);
+        var appId = Text("App id", _appId, v =>
+        {
+            _appId = v.Trim();
+            wrong.IsVisible = _appId.Length > 0 && !AndroidSettings.IsValidApplicationId(_appId);
+            wrong.Text = "Parts of letters, digits and _ with dots between, such as com.mystudio.mygame. It is not saved like this.";
+        });
+        ToolTip.SetTip(appId, "The app's name for Android, such as com.mystudio.mygame. Choose it before the first release: an update must have the same one.");
+        string[] ways = ["Automatic", "On its side", "Upright", "Every way"];
+        var held = Combo("Held", ways, _held is { } h ? (int)h + 1 : 0, i => _held = i == 0 ? null : (AndroidOrientation)(i - 1));
+        ToolTip.SetTip(held, "Automatic: games on the side, apps every way.");
+        var android = new StackPanel { Spacing = 6 };
+        android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held]);
+        Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, android, _state);
         _timer.Tick += (_, _) => ShowState();
         Opened += (_, _) => _timer.Start();
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            SaveAndroid();
+        };
         ShowState();
+    }
+
+    private void Start(bool run)
+    {
+        SaveAndroid();
+        _editor.ShellStartBuild(run);
+    }
+
+    /// <summary>Into the project file, when it changed and is right.</summary>
+    private void SaveAndroid()
+    {
+        var project = _editor.ShellContext.Session.Project;
+        var id = _appId.Length > 0 ? _appId : null;
+        if ((id == project.Android.ApplicationId && _held == project.Android.Orientation) || (id is not null && !AndroidSettings.IsValidApplicationId(id)))
+        {
+            return;
+        }
+
+        try
+        {
+            project.SaveAndroid(new AndroidSettings { ApplicationId = id, Orientation = _held });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
+        {
+            EditorLog.ActionFailed(_editor.ShellContext.Logger, ex, "Save the Android settings");
+        }
     }
 
     private void Fill()

@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Assets;
+using Borealise.Engine.Editor.Services;
 
 namespace Borealise.Engine.Editor.Panels;
 
@@ -186,7 +187,8 @@ internal sealed class ProjectActions(EditorContext context)
         ArgumentException.ThrowIfNullOrEmpty(folder); // never Assets itself
         return Try($"Delete {folder}", () =>
         {
-            Directory.Delete(AssetPaths.Resolve(Assets.AssetsDirectory, folder), recursive: true);
+            var full = AssetPaths.Resolve(Assets.AssetsDirectory, folder);
+            ToTrash(full, full + AssetDatabase.MetaExtension);
             Assets.Refresh();
             context.Session.Selection.Clear();
         });
@@ -201,7 +203,9 @@ internal sealed class ProjectActions(EditorContext context)
     });
 
     /// <summary>Deletes a file of the C# scripts project (its full path).</summary>
-    public bool DeleteScript(string file) => Try($"Delete {file}", () => File.Delete(file));
+    public bool DeleteScript(string file) => Try($"Delete {file}", () => ToTrash(file));
+
+    private void ToTrash(params string[] files) => Trash.Move(files, Path.Combine(context.Session.Project.RootDirectory, "Library", "Trash"));
 
     private static string Folder(string path) => Path.GetDirectoryName(path)?.Replace('\\', '/') ?? "";
 
@@ -209,7 +213,12 @@ internal sealed class ProjectActions(EditorContext context)
     {
         if (Assets.Get(guid) is { } record)
         {
-            Try($"Delete {record.Path}", () => Assets.Delete(guid));
+            Try($"Delete {record.Path}", () =>
+            {
+                var full = AssetPaths.Resolve(Assets.AssetsDirectory, record.Path);
+                ToTrash(full, full + AssetDatabase.MetaExtension);
+                Assets.Refresh();
+            });
             context.Session.Selection.Clear();
         }
     }

@@ -15,6 +15,7 @@ public sealed class UIThemeEditing(AssetDatabase assets, string assetsDirectory)
 {
     private const int StepsKept = 100;
     private readonly List<IReadOnlyList<UIThemeColors>> _undo = [];
+    private readonly List<IReadOnlyList<UIThemeColors>> _redo = [];
     private List<UIThemeColors> _themes = [];
     private IReadOnlyList<UIThemeColors> _written = [];
     private int _shown;
@@ -42,6 +43,7 @@ public sealed class UIThemeEditing(AssetDatabase assets, string assetsDirectory)
         _themes = File.Exists(FilePath) ? [.. UIThemeSet.Read(File.ReadAllText(FilePath), UIThemeSet.FileName)] : [];
         _written = [.. _themes];
         _undo.Clear();
+        _redo.Clear();
         Index = _shown;
     }
 
@@ -101,6 +103,7 @@ public sealed class UIThemeEditing(AssetDatabase assets, string assetsDirectory)
         }
 
         _undo.Add(_written);
+        _redo.Clear();
         if (_undo.Count > StepsKept)
         {
             _undo.RemoveAt(0);
@@ -112,14 +115,26 @@ public sealed class UIThemeEditing(AssetDatabase assets, string assetsDirectory)
     /// <summary>Goes back to before the last change.</summary>
     public void Undo()
     {
-        if (IsDirty)
+        Save(); // a change not written yet is a step like the others
+        if (_undo.Count > 0)
         {
-            _themes = [.. _written];
-        }
-        else if (_undo.Count > 0)
-        {
+            _redo.Add(_written);
             _themes = [.. _undo[^1]];
             _undo.RemoveAt(_undo.Count - 1);
+            Write();
+        }
+
+        Index = _shown;
+    }
+
+    /// <summary>Does again what <see cref="Undo"/> took back.</summary>
+    public void Redo()
+    {
+        if (!IsDirty && _redo.Count > 0)
+        {
+            _undo.Add(_written);
+            _themes = [.. _redo[^1]];
+            _redo.RemoveAt(_redo.Count - 1);
             Write();
         }
 

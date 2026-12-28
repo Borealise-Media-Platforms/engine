@@ -130,6 +130,25 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void ALayoutWhoseFontIsGone_StillOpens_AndKeepsWhatItAskedFor()
+    {
+        var document = Create();
+        document.SetFont(document.Add("Label"), FontAsset);
+        document.Save();
+        var before = File.ReadAllText(document.FullPath);
+
+        var opened = new UILayoutDocument(document.FullPath, _ => null); // the font file was deleted
+        var label = opened.Root.Children[0];
+        Assert.Null(opened.FontOf(label));
+        Assert.Equal("asset:e2000000-0000-4000-8000-000000000001", label.MissingFont);
+        opened.Save();
+        Assert.Equal(before, File.ReadAllText(document.FullPath)); // it comes back with the font
+
+        opened.SetFont(label, null);
+        Assert.DoesNotContain("font", opened.Serialize(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ElementAt_PicksTheDeepestStoredElement()
     {
         var document = Create();
