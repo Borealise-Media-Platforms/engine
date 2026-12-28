@@ -5,6 +5,10 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.GameAssemblies;
+using Borealise.Engine.Graphics;
+using Borealise.Engine.Graphics.OpenGL;
+using Borealise.Engine.Graphics.Vulkan;
+using Borealise.Engine.Platform;
 using Borealise.Engine.Runtime;
 using Borealise.Engine.Scenes;
 
@@ -86,7 +90,19 @@ public static partial class DevelopmentRun
         ArgumentNullException.ThrowIfNull(loggerFactory);
         LoadNativeLibraries();
         var logger = loggerFactory.CreateLogger("Player");
-        return GameApplication.Run(args, createDevice, loggerFactory, EngineModuleSet.All(createAudio, logger), (project, registry) =>
+        var openGL = VulkanSupport.PrefersOpenGL(logger) && GameWindow.SupportsOpenGL(); // as an exported game does
+        IGraphicsDevice Device(IGameWindow window, ILogger log)
+        {
+            var device = window is GameWindow { GLContext: { } context } ? OpenGLGraphicsDevice.Create(context, window.FramebufferWidth, window.FramebufferHeight) : createDevice(window, log);
+            if (device.IsSoftware)
+            {
+                LogSoftware(logger, device.Description);
+            }
+
+            return device;
+        }
+
+        return GameApplication.RunAsync(args, Device, loggerFactory, EngineModuleSet.All(createAudio, logger), (project, registry) =>
         {
             var models = ContentCompiler.ImportModels(project);
             var result = DevelopmentScripts.LoadAsync(project, registry, file => LogCompiling(logger, file)).GetAwaiter().GetResult();
@@ -96,7 +112,7 @@ public static partial class DevelopmentRun
             }
 
             return result.Succeeded;
-        }, tools: tools, importers: EngineImporters.All());
+        }, tools: tools, importers: EngineImporters.All(), createWindow: openGL ? options => new GameWindow(options with { OpenGL = true }) : null).GetAwaiter().GetResult(); // a desktop window runs its loop inside, so this completes synchronously
     }
 
     /// <summary>
@@ -120,6 +136,9 @@ public static partial class DevelopmentRun
 
     [LoggerMessage(EventId = 6000, Level = LogLevel.Information, Message = "Compiling scripts {Project}...")]
     private static partial void LogCompiling(ILogger logger, string project);
+
+    [LoggerMessage(EventId = 6002, Level = LogLevel.Warning, Message = "No graphics card is used, the processor draws and the game will be slow. Install or update the graphics driver. ({Device})")]
+    private static partial void LogSoftware(ILogger logger, string device);
 
     [LoggerMessage(EventId = 6001, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, BuildDiagnostic diagnostic);

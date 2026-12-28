@@ -105,10 +105,10 @@ if (!args.Contains("--classic")) // the Avalonia shell; --classic: the ImGui wor
     return Borealise.Engine.Editor.Shell.ShellApp.Run(app, windowOptions) ? app.ExitCode : 4;
 }
 
-using var window = new GameWindow(windowOptions);
+using var window = new GameWindow(windowOptions with { OpenGL = Borealise.Engine.Graphics.Vulkan.VulkanSupport.PrefersOpenGL(logger) && GameWindow.SupportsOpenGL() });
 return RunGraphics(window, app) ? app.ExitCode : 4;
 
-// Without a Vulkan 1.4 GPU and driver the editor cannot start; say why instead of crashing.
+// Without Vulkan 1.3 and OpenGL 3.3 the editor cannot start; say why instead of crashing.
 static bool RunGraphics(GameWindow window, IGameLoop loop)
 {
     try

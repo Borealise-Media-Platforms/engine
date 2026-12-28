@@ -87,10 +87,18 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     public int ExitCode { get; private set; }
 
+    /// <summary>The native window the shell gives the engine to draw on (an HWND or an X11 window id); 0 in a window of its own.</summary>
+    public nint View { get; set; }
+
+    private readonly EditorGraphics _graphics = new();
+
+    /// <summary>Before a frame: the shell draws with OpenGL on this thread as well.</summary>
+    public void TakeGraphics() => _graphics.MakeCurrent();
+
     public void Load(IGameWindow loaded)
     {
         var window = (IVulkanWindow)loaded; // the editor runs in a desktop window (its own, or the shell's view)
-        var device = VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, loggerFactory.CreateLogger("Graphics"), VulkanDeviceOptions.ForApplication("Editor", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc());
+        var device = _graphics.Create(window, View, loggerFactory.CreateLogger("Graphics"));
         var renderer = new Renderer2D(device);
         var session = new EditorSession(project, registry, loggerFactory.CreateLogger("Assets"));
         var resources = new ResourceCache(device, session.Assets, loggerFactory.CreateLogger("Resources"));
@@ -516,6 +524,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         _context.Device.Dispose();
+        _graphics.Dispose();
         _context.PlayMode.Audio?.Dispose();
     }
 

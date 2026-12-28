@@ -129,6 +129,7 @@ internal sealed partial class ShellWindow : Window
         try
         {
             _surface = new NativeWindowSurface(native);
+            _game.View = native;
             _engine = new HostedWindow(_options, _surface) { ReadsGamepad = true };
             _view.Engine = _engine;
             _view.UpdateSize();
@@ -166,6 +167,7 @@ internal sealed partial class ShellWindow : Window
 
         var now = _clock.Elapsed.TotalSeconds;
         _game.ShellEngineFocused = _view.IsKeyboardFocusWithin;
+        _game.TakeGraphics();
         engine.Frame(now);
         if (_game.ShellTakeGameFocus())
         {
@@ -257,6 +259,7 @@ internal sealed partial class ShellWindow : Window
 
     private void Stop()
     {
+        _game.TakeGraphics();
         _engine?.Stop();
         _view.Engine = null;
         _surface?.Dispose();

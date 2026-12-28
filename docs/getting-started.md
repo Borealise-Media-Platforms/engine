@@ -1,6 +1,6 @@
 # Getting Started
 
-This walkthrough creates a game, runs it, edits it in the editor, and exports a standalone Windows build. You need the .NET 10 SDK and a GPU with a Vulkan 1.4 driver. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
+This walkthrough creates a game, runs it, edits it in the editor, and exports a standalone Windows build. You need the .NET 10 SDK and a graphics card with Vulkan 1.3 or, for older ones, OpenGL 3.3. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
 
 ## A finished game in the first minute
 
