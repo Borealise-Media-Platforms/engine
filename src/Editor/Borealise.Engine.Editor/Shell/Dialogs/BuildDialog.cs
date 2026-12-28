@@ -55,8 +55,9 @@ internal sealed class BuildDialog : ShellDialog
             wrong.Text = "Parts of letters, digits and _ with dots between, such as com.mystudio.mygame. It is not saved like this.";
         });
         ToolTip.SetTip(appId, "The app's name for Android, such as com.mystudio.mygame. Choose it before the first release: an update must have the same one.");
-        string[] ways = ["As the project's kind is used to", "On its side", "Upright", "Every way"];
+        string[] ways = ["Automatic", "On its side", "Upright", "Every way"];
         var held = Combo("Held", ways, _held is { } h ? (int)h + 1 : 0, i => _held = i == 0 ? null : (AndroidOrientation)(i - 1));
+        ToolTip.SetTip(held, "Automatic: games on the side, apps every way.");
         var android = new StackPanel { Spacing = 6 };
         android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held]);
         Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, android, _state);
