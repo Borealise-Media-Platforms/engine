@@ -86,7 +86,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         }
 
         Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => element == document.Root || !InPlace.Contains(p.Name)).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
-        Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Game code sets the names with UIDocument.Data.Set.")]));
+        Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Shows, above, does it from lists; game code can set the names with UIDocument.Data.Set.")]));
         Children.Add(Section("Style", true, Style(element, element.Style)));
         Children.Add(Section("State styles", false, StateStyles(element)));
     }

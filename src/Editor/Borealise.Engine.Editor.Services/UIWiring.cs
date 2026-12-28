@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using Borealise.Engine.Scenes;
+using Borealise.Engine.Serialization;
+using Borealise.Engine.UI;
+using Borealise.Engine.UI.Widgets;
+
+namespace Borealise.Engine.Editor.Services;
+
+/// <summary>
+/// Links a layout to the scene that shows it: which object's value a label shows and what a button does. The names are in the layout,
+/// the objects in the scene's <see cref="UIDocument"/>, so one layout can serve several scenes.
+/// </summary>
+public static class UIWiring
+{
+    /// <summary>The object of the scene that shows a layout.</summary>
+    public static UIDocument? Find(Scene scene, Guid layout)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        return scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => !d.Layout.IsNone && d.Layout.Guid == layout);
+    }
+
+    /// <summary>Puts a layout into the scene, on a new object with its name.</summary>
+    public static UIDocument Place(Scene scene, Guid layout, string name)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        var document = scene.CreateGameObject(name).AddComponent<UIDocument>();
+        document.Layout = new AssetRef(layout);
+        document.SortOrder = scene.FindObjectsOfType<UIDocument>().Where(d => d != document).Select(d => d.SortOrder + 1).DefaultIfEmpty(0).Max();
+        return document;
+    }
+
+    /// <summary>What a kind of element can take from an object: the words for it, and its property.</summary>
+    public static IReadOnlyList<(string Label, string Property)> Slots(UIElement element)
+    {
+        List<(string, string)> slots = element switch
+        {
+            Label or Button => [("Text", "text")],
+            ProgressBar or Slider => [("Value", "value"), ("Highest", "maximum")],
+            Checkbox => [("On", "checked")],
+            _ => [],
+        };
+        slots.Add(("Visible when", "visible"));
+        return slots;
+    }
+
+    /// <summary>The values of an object, as links name them; those of the project's scripts and inventories come first.</summary>
+    /// <param name="property">The element's property that takes it: only a text can show texts.</param>
+    public static IReadOnlyList<string> Values(GameObject from, string property = "text")
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        return [.. Useful(from).SelectMany(c => Given(c).Concat(UILinks.ValuesOf(c.GetType(), property == "text")).Select(v => $"{c.GetType().Name}.{v}"))];
+    }
+
+    public static IReadOnlyList<string> Methods(GameObject target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return [.. Useful(target).SelectMany(c => UILinks.MethodsOf(c.GetType()).Select(m => $"{c.GetType().Name}.{m}"))];
+    }
+
+    /// <summary>The objects something can be taken from, those with scripts or an inventory first.</summary>
+    public static IReadOnlyList<GameObject> Objects(Scene scene, Func<GameObject, IReadOnlyList<string>> offers)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(offers);
+        return [.. scene.GameObjects.Where(o => offers(o).Count > 0).OrderBy(o => Useful(o).Any(IsOfTheGame) ? 0 : 1).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    public static UIValueLink? ValueOf(UIDocument document, string? name)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return string.IsNullOrEmpty(name) ? null : document.Values.FirstOrDefault(v => v.Name == name);
+    }
+
+    public static UIActionLink? ActionOf(UIDocument document, string? action)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return string.IsNullOrEmpty(action) ? null : document.Actions.FirstOrDefault(a => a.Action == action);
+    }
+
+    /// <summary>Links a data name to a value of an object, or lets it go (null).</summary>
+    public static void SetValue(UIDocument document, string name, GameObject? from, string value)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var link = ValueOf(document, name);
+        if (from is null)
+        {
+            document.Values.RemoveAll(v => v.Name == name);
+            return;
+        }
+
+        if (link is null)
+        {
+            document.Values.Add(link = new UIValueLink { Name = name });
+        }
+
+        (link.From, link.Value) = (from, value);
+    }
+
+    /// <summary>The link of an action, made when there is none.</summary>
+    public static UIActionLink NeedAction(UIDocument document, string action)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (ActionOf(document, action) is not { } link)
+        {
+            document.Actions.Add(link = new UIActionLink { Action = action });
+        }
+
+        return link;
+    }
+
+    /// <summary>A name for a layout's entry that no other element has: "Player.Health" gives health, then health2.</summary>
+    public static string FreeName(UIElement root, string from)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(from);
+        var letters = string.Concat(UILinks.Split(from).Member.Where(char.IsLetterOrDigit));
+        var name = letters.Length == 0 ? "value" : char.ToLowerInvariant(letters[0]) + letters[1..];
+        var used = root.Descendants().Append(root).SelectMany(e => (e.HasDataBindings ? e.DataBindings.Values : []).Append(e.Action ?? "")).ToHashSet(StringComparer.Ordinal);
+        var free = name;
+        for (var i = 2; used.Contains(free); i++)
+        {
+            free = $"{name}{i}";
+        }
+
+        return free;
+    }
+
+    /// <summary>The names an inventory gives: what can be picked up in the scene, or is needed somewhere.</summary>
+    private static IEnumerable<string> Given(Component component) => component is not Inventory2D
+        ? []
+        : component.GameObject.Scene.FindObjectsOfType<Pickup2D>().Select(p => p.Item).Concat(component.GameObject.Scene.FindObjectsOfType<Trigger2D>().Select(t => t.Needs)).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private static IEnumerable<Component> Useful(GameObject from) => from.Components.Where(c => c is not (Transform or MissingComponent) && !c.IsDestroyed).OrderBy(c => IsOfTheGame(c) ? 0 : 1);
+
+    private static bool IsOfTheGame(Component component) => component is IGivesValues || component.GetType().Assembly.GetName().Name?.StartsWith("Borealise.Engine", StringComparison.Ordinal) != true;
+}

@@ -158,6 +158,24 @@ ui.OnAction("resume", _ => ui.Visible = false);
 - **Binding data.** `"bind"` entries map properties to names that game code sets with `UIDocument.Data.Set(...)`; see
   [data in layout documents](components.md#data-in-layout-documents).
 
+#### A UI without code
+
+The UI Editor's inspector links a layout to the open scene from lists. The layout keeps the names; the scene's `UIDocument` keeps the
+objects behind them (`Values` and `Actions`), so one layout can serve several scenes.
+
+- **Shows.** Choose an object, then one of its values: a public number, text, switch or choice of a component (`Player.Health`), or what
+  an `Inventory2D` counts (`Inventory2D.coin`). A text shows numbers with at most two digits after the point. A bar takes a value and the
+  highest one. **Visible when** shows the element while the value is on, or a number is not 0. A slider, a checkbox or a text field also
+  writes the player's change back, when the value can be set.
+- **When pressed.** A button can go to a scene (the open one starts again), show or hide a screen or any object, call a public method
+  without parameters of a component (`Door2D.Open`), or quit the game. Code that listens to the action's name still gets it.
+- **Screen**, with the root selected: **Starts Hidden**, **Opens With** a key that shows and hides it, and **Pauses The Game** while it
+  shows. A pause menu is all three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
+  `Trigger2D` can switch it as well.
+
+Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
+A link to something that is gone is reported in the console and does nothing.
+
 Examples:
 
 - `samples/UIShowcase/Assets/UI/PauseMenu.brlsui`, shown by the "Pause Menu" object and bound in `Scripts/PauseMenu.cs`. Press P in the game to open it.

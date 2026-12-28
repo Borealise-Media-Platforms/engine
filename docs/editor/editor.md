@@ -279,7 +279,7 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
   - Double-click a `.brlsui` asset in the Project panel, or press **Edit in UI Editor** in its inspector.
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
   - `--edit Assets/UI/Menu.brlsui` opens one on start.
-- **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. Their buttons have an **Action** (`play`, `resume`, `restart`, `menu`, `quit`) and their numbers and bars a data name (`points`, `health`), which a script answers to ([data in layouts](../ui/components.md#data-in-layout-documents)). They are ordinary widgets: take them apart as you like.
+- **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. What their buttons do and their numbers show is chosen in the inspector, under **Shows** and **When pressed**; their action names (`play`, `resume`, `restart`, `menu`, `quit`) and data names (`points`, `health`) are there for scripts too. They are ordinary widgets: take them apart as you like.
 - **Element tree** (bottom left). Click to select, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
   - **Click** selects, **Shift+click** adds to the selection or takes away from it.
@@ -290,6 +290,7 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
   - **Arrows** move by a pixel, with Shift by ten. **Ctrl+D** duplicates, **Delete** removes, **Esc** gives up a drag or selects the parent.
 - **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
   - **Place**: nine places of the parent and three ways to fill it (full width, full height, all of it). A click sends the element there; with **Shift** it stays where it is and only follows that place on other screen sizes. The yellow cross in the preview is the place it follows.
+  - **Shows** and **When pressed**: what the element shows and what a button does, chosen from lists, without a script. The first time, **Put it into the scene** adds the layout to the open scene. See [a UI without code](../ui/ui-system.md#a-ui-without-code).
   - name, text, placeholder, and font (an asset path such as `Fonts/Title.ttf`, or `asset:<guid>`);
   - every stored property of the widget, including the **Action** name that game code binds;
   - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).

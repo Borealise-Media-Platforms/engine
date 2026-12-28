@@ -23,7 +23,7 @@ internal static class ComponentCatalog
     /// <summary>The engine's assemblies with components, by the documentation the editor carries (its project file lists them).</summary>
     private static readonly HashSet<string> EngineAssemblies = [.. typeof(ComponentCatalog).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("docs/", StringComparison.Ordinal)).Select(n => n["docs/".Length..^".xml".Length])];
 
-    private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> EngineDocs = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> EngineDocs = new(StringComparer.Ordinal);
 
     /// <param name="sources">The project's own C# files' texts, for what they say about their classes; read only when there are own types.</param>
     public static IReadOnlyList<ComponentEntry> List(IEnumerable<Type> types, Func<IEnumerable<string>> sources)
@@ -164,12 +164,7 @@ internal static class ComponentCatalog
     /// <summary>The summary of a type, or of a member ("Borealise.Engine.SpriteRenderer.Size"), in the documentation the editor carries.</summary>
     public static string EngineDoc(string assembly, string name)
     {
-        if (!EngineDocs.TryGetValue(assembly, out var docs))
-        {
-            EngineDocs[assembly] = docs = ReadEngineDocs(assembly);
-        }
-
-        return docs.GetValueOrDefault(name) ?? "";
+        return EngineDocs.GetOrAdd(assembly, ReadEngineDocs).GetValueOrDefault(name) ?? "";
     }
 
     private static Dictionary<string, string> ReadEngineDocs(string assembly)
