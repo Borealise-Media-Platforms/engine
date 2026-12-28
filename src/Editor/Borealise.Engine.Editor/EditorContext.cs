@@ -159,6 +159,9 @@ internal sealed partial class EditorContext
     /// <summary>A tile set (<c>.brlstiles</c>, full path) to open in the Tile Set editor next frame.</summary>
     public string? OpenTileSetRequest { get; set; }
 
+    /// <summary>A sprite animation (<c>.brlsanim</c>, full path) to open in the Sprite Animation editor next frame.</summary>
+    public string? OpenSpriteAnimationRequest { get; set; }
+
     /// <summary>A file or folder was renamed or moved in the Project panel (full paths, old and new); open tabs follow it.</summary>
     public event Action<string, string>? FileMoved;
 

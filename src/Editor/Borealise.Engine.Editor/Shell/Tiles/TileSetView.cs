@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Docking;
+using Borealise.Engine.Editor.Shell.Sheets;
 using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine.Editor.Shell.Tiles;
@@ -26,7 +27,8 @@ internal sealed class TileSetView : ShellPanel
     private static readonly IBrush Marked = new SolidColorBrush(Color.FromArgb(0x70, 0x5C, 0xE0, 0x8A));
     private static readonly IBrush Shade = new SolidColorBrush(Color.FromArgb(0xC0, 0x13, 0x14, 0x17));
     private readonly EditorApp _editor;
-    private readonly TileSheetView _sheet;
+    private readonly EditSteps _steps;
+    private readonly SheetView _sheet;
     private readonly TileSetSettings _settings;
     private readonly ScrollViewer _room;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
@@ -39,7 +41,8 @@ internal sealed class TileSetView : ShellPanel
     public TileSetView(EditorApp editor)
     {
         _editor = editor;
-        _sheet = new TileSheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Overlay = DrawOver };
+        _steps = new EditSteps(this, () => _document?.Commit());
+        _sheet = new SheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Overlay = DrawOver };
         _settings = new TileSetSettings(editor, _sheet, Edited);
         _sheet.Picked += _settings.Pick;
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
@@ -114,7 +117,7 @@ internal sealed class TileSetView : ShellPanel
 
         _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
         _sheet.Fit(_room.Viewport.Width - 4);
-        _sheet.Show(document.Set);
+        _sheet.Show(SheetGrid.Of(document.Set));
         (_noSheet.Text, _noSheet.IsVisible) = (_sheet.Problem, _sheet.Problem is not null);
         _settings.Show(document);
     }
@@ -142,7 +145,7 @@ internal sealed class TileSetView : ShellPanel
 
     private void Edited()
     {
-        _document?.Commit();
+        _steps.Edited();
         _sheet.InvalidateVisual();
     }
 

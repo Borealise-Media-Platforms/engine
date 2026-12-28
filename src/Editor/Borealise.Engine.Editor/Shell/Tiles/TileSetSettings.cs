@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Properties;
+using Borealise.Engine.Editor.Shell.Sheets;
 using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine.Editor.Shell.Tiles;
@@ -35,7 +36,7 @@ internal sealed class TileSetSettings : StackPanel
     ];
 
     private readonly EditorApp _editor;
-    private readonly TileSheetView _sheet;
+    private readonly SheetView _sheet;
     private readonly Action _edited;
     private readonly SortedSet<int> _chosen = [];
     private readonly List<PropertyRow> _sheetRows = [];
@@ -52,7 +53,7 @@ internal sealed class TileSetSettings : StackPanel
     private int _animation;
     private string? _built;
 
-    public TileSetSettings(EditorApp editor, TileSheetView sheet, Action edited)
+    public TileSetSettings(EditorApp editor, SheetView sheet, Action edited)
     {
         (_editor, _sheet, _edited) = (editor, sheet, edited);
         foreach (var title in new[] { "Shapes", "Tags", "Auto tiles", "Animations" })
@@ -199,7 +200,7 @@ internal sealed class TileSetSettings : StackPanel
     {
         var first = Set.Texture.IsNone;
         Set.Texture = texture;
-        _sheet.Show(Set);
+        _sheet.Show(SheetGrid.Of(Set));
         if (first && _sheet.SheetSize is { Width: > 0 } size)
         {
             var guess = SpriteSheet.Guess(size.Width, size.Height);

@@ -38,6 +38,7 @@ internal static class Icons
     public const string Bug = "\uE20C"; // bug
     public const string Check = "\uE06C"; // check
     public const string ChevronDown = "\uE06D"; // chevron-down
+    public const string ChevronLeft = "\uE06E"; // chevron-left
     public const string ChevronRight = "\uE06F"; // chevron-right
     public const string CircleAlert = "\uE077"; // circle-alert
     public const string CircleDashed = "\uE4B0"; // circle-dashed

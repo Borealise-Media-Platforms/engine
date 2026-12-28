@@ -6,6 +6,10 @@ using Borealise.Engine.Editor.Services;
 
 namespace Borealise.Engine.Editor.Shell.Animator;
 
+/// <summary>A clip a state can play.</summary>
+/// <param name="Value">What the file says: a model clip's name, or <c>asset:&lt;guid&gt;</c>.</param>
+internal readonly record struct AnimatorClip(string Label, string Value);
+
 /// <summary>What the Animator has selected: a state, "Any State" or a transition (one at a time).</summary>
 internal sealed class AnimatorSelection
 {

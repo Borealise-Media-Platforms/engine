@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Borealise.Engine.Editor.Services;
+using Borealise.Engine.Serialization;
 using EngineVector2 = Borealise.Engine.Mathematics.Vector2;
 
 namespace Borealise.Engine.Editor.Shell.Animator;
@@ -29,14 +30,14 @@ internal sealed class AnimatorGraph : Control
     private static readonly IBrush Arrow = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xCC, 0xD1, 0xDB));
     private static readonly IBrush Selected = Brushes.White;
     private readonly AnimatorSelection _selection;
-    private readonly Func<IReadOnlyList<string>> _clips;
+    private readonly Func<IReadOnlyList<AnimatorClip>> _clips;
     private Point _pan = new(20, 20);
     private Point? _last;
     private (bool Node, bool Pan) _drag;
     private (bool Active, string? From) _connecting;
     private Point _mouse;
 
-    public AnimatorGraph(AnimatorSelection selection, Func<IReadOnlyList<string>> clips)
+    public AnimatorGraph(AnimatorSelection selection, Func<IReadOnlyList<AnimatorClip>> clips)
     {
         (_selection, _clips, Focusable, ClipToBounds) = (selection, clips, true, true);
     }
@@ -95,7 +96,7 @@ internal sealed class AnimatorGraph : Control
         {
             var playing = Playing.TryGetValue(state.Name, out var progress);
             var border = playing ? PlayingBorder : state.Name == document.DefaultState ? DefaultBorder : NodeBorder;
-            DrawNode(context, state.Position, state.Name, state.Clip.Length == 0 ? "(no clip)" : state.Clip, border, ReferenceEquals(state, _selection.State), playing ? progress : null);
+            DrawNode(context, state.Position, state.Name, Label(state.Clip), border, ReferenceEquals(state, _selection.State), playing ? progress : null);
         }
 
         if (_connecting.Active)
@@ -226,12 +227,25 @@ internal sealed class AnimatorGraph : Control
         var menu = new ContextMenu();
         if (state is null && !any)
         {
-            menu.Items.Add(Item("Add State", () =>
+            void Add(string name, string clip)
             {
-                var added = document.AddState(new EngineVector2((float)(at.X - _pan.X - (NodeWidth / 2)), (float)(at.Y - _pan.Y - (NodeHeight / 2))));
-                added.Clip = _clips() is { Count: > 0 } clips ? clips[0] : "";
+                var added = document.AddState(new EngineVector2((float)(at.X - _pan.X - (NodeWidth / 2)), (float)(at.Y - _pan.Y - (NodeHeight / 2))), name);
+                added.Clip = clip;
                 _selection.Select(added, false, null);
-            }));
+            }
+
+            var clips = _clips();
+            menu.Items.Add(Item("Add State", () => Add("State", clips.Count > 0 ? clips[0].Value : "")));
+            if (clips.Count > 0)
+            {
+                var one = new MenuItem { Header = "Add State for Clip" };
+                foreach (var clip in clips)
+                {
+                    one.Items.Add(Item(clip.Label, () => Add(Path.GetFileName(clip.Label), clip.Value)));
+                }
+
+                menu.Items.Add(one);
+            }
             return menu;
         }
 
@@ -273,6 +287,8 @@ internal sealed class AnimatorGraph : Control
             context.FillRectangle(PlayingBorder, new Rect(rect.X + 6, rect.Bottom - 6, (NodeWidth - 12) * (p % 1f), 3));
         }
     }
+
+    private string Label(string clip) => clip.Length == 0 ? "(no clip)" : _clips().FirstOrDefault(c => c.Value == clip) is { Label: { } known } ? known : AnimatorControllerDefinition.SpriteClip(clip) is null ? clip : "(missing)";
 
     private static FormattedText Text(string text, IBrush brush) =>
         new(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 12, brush);

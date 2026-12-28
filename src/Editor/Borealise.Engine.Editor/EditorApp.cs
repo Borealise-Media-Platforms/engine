@@ -218,6 +218,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             {
                 _context.OpenTileSetRequest = full;
             }
+            else if (full.EndsWith(SpriteAnimationClip.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                _context.OpenSpriteAnimationRequest = full;
+            }
             else if (full.EndsWith(".brlsterrain", StringComparison.OrdinalIgnoreCase)
                 && _context.Session.Assets.TryGetGuid(Path.GetRelativePath(_context.Session.Assets.AssetsDirectory, full).Replace('\\', '/'), out var terrain))
             {

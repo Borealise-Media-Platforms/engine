@@ -12,7 +12,7 @@ using Borealise.Engine.Serialization;
 namespace Borealise.Engine.Editor.Shell.Animator;
 
 /// <summary>The selected state (name, clip, speed, loop, default, its transitions) or transition (fade, exit time, conditions).</summary>
-internal sealed class AnimatorInspector(AnimatorSelection selection, Func<IReadOnlyList<string>> clips, Action edited) : StackPanel
+internal sealed class AnimatorInspector(AnimatorSelection selection, Func<IReadOnlyList<AnimatorClip>> clips, Func<bool> sprites, Action edited) : StackPanel
 {
     private readonly List<Action> _refreshes = [];
     private object? _shown;
@@ -21,7 +21,7 @@ internal sealed class AnimatorInspector(AnimatorSelection selection, Func<IReadO
     {
         ArgumentNullException.ThrowIfNull(document);
         object key = (selection.State, selection.Any, selection.Transition, selection.Transition?.Conditions.Count, selection.Transition?.ExitTime is null,
-            string.Join("|", document.Parameters.Select(p => p.Name)), selection.State?.Name == document.DefaultState, clips().Count);
+            string.Join("|", document.Parameters.Select(p => p.Name)), selection.State?.Name == document.DefaultState, clips().Count, sprites());
         if (!Equals(key, _shown))
         {
             _shown = key;
@@ -60,10 +60,15 @@ internal sealed class AnimatorInspector(AnimatorSelection selection, Func<IReadO
         Children.Add(Heading("State"));
         Put(PropertyEditors.Text("Name", () => state.Name, v => Edit(() => document.RenameState(state, v))));
         Put(clips() is { Count: > 0 } list
-            ? PropertyEditors.Choice("Clip", [.. list], () => state.Clip, v => Edit(() => state.Clip = v))
+            ? PropertyEditors.Choice("Clip", [.. list.Select(c => c.Label)], () => list.FirstOrDefault(c => c.Value == state.Clip).Label ?? state.Clip, v => Edit(() => state.Clip = list.First(c => c.Label == v).Value))
             : PropertyEditors.Text("Clip", () => state.Clip, v => Edit(() => state.Clip = v)));
         Put(PropertyEditors.Number("Speed", () => state.Speed, v => Edit(() => state.Speed = (float)Math.Clamp(v, -10, 10)), 0.05));
         Put(PropertyEditors.Switch("Loop", () => state.Loop, v => Edit(() => state.Loop = v)));
+        if (sprites())
+        {
+            Children.Add(Note("A clip that plays once stops at its end in a looping state too. Without Loop every clip does."));
+        }
+
         var isDefault = state.Name == document.DefaultState;
         var setDefault = Button(isDefault ? "Default state" : "Set as default", () => Edit(() => document.DefaultState = state.Name));
         setDefault.IsEnabled = !isDefault;
@@ -78,7 +83,11 @@ internal sealed class AnimatorInspector(AnimatorSelection selection, Func<IReadO
     private void Transition(AnimatorControllerDocument document, AnimatorGraphTransition transition)
     {
         Children.Add(Heading($"{transition.From ?? "Any State"} -> {transition.To}"));
-        Put(PropertyEditors.Number("Fade (s)", () => transition.Duration, v => Edit(() => transition.Duration = (float)Math.Clamp(v, 0, 10)), 0.01));
+        if (!sprites()) // pictures change at once
+        {
+            Put(PropertyEditors.Number("Fade (s)", () => transition.Duration, v => Edit(() => transition.Duration = (float)Math.Clamp(v, 0, 10)), 0.01));
+        }
+
         Put(PropertyEditors.Switch("Has exit time", () => transition.ExitTime is not null, v => Edit(() => transition.ExitTime = v ? 1f : null)));
         if (transition.ExitTime is not null)
         {

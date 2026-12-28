@@ -9,14 +9,14 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Borealise.Engine.Editor.Services;
 
-namespace Borealise.Engine.Editor.Shell.Tiles;
+namespace Borealise.Engine.Editor.Shell.Sheets;
 
 /// <summary>
-/// The sheet of a tile set as it lies in its picture, with a grid over it, at any zoom. A click takes a tile, a drag a rectangle of
-/// them; what is drawn over them is up to <see cref="Overlay"/>. For the palette and the Tile Set editor.
+/// A texture cut into cells, as it lies in its picture, with a grid over it, at any zoom. A click takes a cell, a drag a rectangle of
+/// them; what is drawn over them is up to <see cref="Overlay"/>. For the tile palette, the Tile Set and the Sprite Animation editor.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Avalonia controls are not disposed; the bitmap is released when the control leaves the tree.")]
-internal sealed class TileSheetView : Control
+internal sealed class SheetView : Control
 {
     private static readonly IPen GridPen = new Pen(new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly IPen MousePen = new Pen(new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)), 1);
@@ -25,20 +25,23 @@ internal sealed class TileSheetView : Control
     private readonly EditorApp _editor;
     private (Guid Texture, DateTime Written) _shown;
     private Bitmap? _sheet;
-    private TileSet? _set;
+    private SheetGrid? _grid;
     private int? _from;
     private int? _under;
     private double _zoom;
     private double _room;
 
-    public TileSheetView(EditorApp editor)
+    public SheetView(EditorApp editor)
     {
         _editor = editor;
         ClipToBounds = true;
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None); // pixel art stays crisp
     }
 
-    /// <summary>Tiles in a frame.</summary>
+    /// <summary>What a cell is called.</summary>
+    public string Word { get; init; } = "Tile";
+
+    /// <summary>Cells in a frame.</summary>
     public IReadOnlyCollection<int> Chosen { get; set; } = [];
 
     /// <summary>A click or a drag that ended: from which tile, to which, and whether Ctrl or Shift was down.</summary>
@@ -63,7 +66,7 @@ internal sealed class TileSheetView : Control
     /// <summary>The sheet's size in its own pixels.</summary>
     public PixelSize SheetSize => _sheet?.PixelSize ?? default;
 
-    public int Count => _set is { } set && _sheet is not null ? set.Columns * set.RowsIn(_sheet.PixelSize.Height) : 0;
+    public int Count => _grid is { } grid && _sheet is not null ? grid.Columns * grid.RowsIn(_sheet.PixelSize.Height) : 0;
 
     /// <summary>Pixels of the screen for one of the sheet; until one is chosen it fits the room it has.</summary>
     public double Zoom
@@ -100,14 +103,13 @@ internal sealed class TileSheetView : Control
         InvalidateVisual();
     }
 
-    /// <summary>Follows the set; its picture is read again when the file changed.</summary>
-    public void Show(TileSet set)
+    /// <summary>Follows the cut; its picture is read again when the file changed.</summary>
+    public void Show(SheetGrid grid)
     {
-        ArgumentNullException.ThrowIfNull(set);
-        _set = set;
+        _grid = grid;
         var assets = _editor.ShellContext.Session.Assets;
-        var file = !set.Texture.IsNone && assets.TryGetPath(set.Texture.Guid, out var path) ? Path.Combine(assets.AssetsDirectory, path) : null;
-        var now = (set.Texture.Guid, file is null ? default : File.GetLastWriteTimeUtc(file));
+        var file = grid.Texture != Guid.Empty && assets.TryGetPath(grid.Texture, out var path) ? Path.Combine(assets.AssetsDirectory, path) : null;
+        var now = (grid.Texture, file is null ? default : File.GetLastWriteTimeUtc(file));
         if (now != _shown || (_sheet is null && Problem is null))
         {
             _shown = now;
@@ -141,14 +143,14 @@ internal sealed class TileSheetView : Control
     /// <summary>Where a tile is in this control.</summary>
     public Rect Place(int tile)
     {
-        var source = _set?.SourceRect(tile) ?? default;
+        var source = _grid?.Cell(tile) ?? default;
         return new Rect(source.X * Zoom, source.Y * Zoom, source.Width * Zoom, source.Height * Zoom);
     }
 
     /// <summary>The tiles of a rectangle of the sheet, from one corner to the other.</summary>
     public IEnumerable<int> Between(int from, int to)
     {
-        var columns = _set?.Columns ?? 1;
+        var columns = _grid?.Columns ?? 1;
         return TileArea.Between((from % columns, from / columns), (to % columns, to / columns)).Cells().Select(c => (c.Y * columns) + c.X);
     }
 
@@ -157,7 +159,7 @@ internal sealed class TileSheetView : Control
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (_sheet is null || _set is not { } set)
+        if (_sheet is null || _grid is not { } grid)
         {
             return;
         }
@@ -165,7 +167,7 @@ internal sealed class TileSheetView : Control
         var all = new Rect(0, 0, _sheet.PixelSize.Width * Zoom, _sheet.PixelSize.Height * Zoom);
         context.FillRectangle(Behind, all);
         context.DrawImage(_sheet, new Rect(_sheet.Size), all);
-        if (set.TileWidth * Zoom >= 6)
+        if (grid.CellWidth * Zoom >= 6)
         {
             for (var tile = 0; tile < Count; tile++)
             {
@@ -191,13 +193,13 @@ internal sealed class TileSheetView : Control
 
     private int? TileAt(Point at)
     {
-        if (_set is not { } set || _sheet is null || at.X < 0 || at.Y < 0)
+        if (_grid is not { } grid || _sheet is null || at.X < 0 || at.Y < 0)
         {
             return null;
         }
 
-        var (column, row) = ((int)(((at.X / Zoom) - set.Margin) / (set.TileWidth + set.Spacing)), (int)(((at.Y / Zoom) - set.Margin) / (set.TileHeight + set.Spacing)));
-        return column >= 0 && column < set.Columns && row >= 0 && row < set.RowsIn(_sheet.PixelSize.Height) ? (row * set.Columns) + column : null;
+        var (column, row) = ((int)(((at.X / Zoom) - grid.Margin) / (grid.CellWidth + grid.Spacing)), (int)(((at.Y / Zoom) - grid.Margin) / (grid.CellHeight + grid.Spacing)));
+        return column >= 0 && column < grid.Columns && row >= 0 && row < grid.RowsIn(_sheet.PixelSize.Height) ? (row * grid.Columns) + column : null;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -221,7 +223,7 @@ internal sealed class TileSheetView : Control
         if (under != _under)
         {
             _under = under;
-            ToolTip.SetTip(this, under is { } tile ? $"Tile {tile}" : null);
+            ToolTip.SetTip(this, under is { } tile ? $"{Word} {tile}" : null);
             InvalidateVisual();
         }
     }

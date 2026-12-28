@@ -50,6 +50,19 @@ public sealed class AnimatorControllerDocumentTests : IDisposable
     }
 
     [Fact]
+    public void AControllerOfSprites_IsKnownByItsClips()
+    {
+        var path = Path.Combine(_root, "Slime.brlsanimator");
+        var clip = new AssetRef(Guid.NewGuid());
+        File.WriteAllText(path, AnimatorControllerDocument.NewJson(clip.ToString()));
+        var document = new AnimatorControllerDocument(path);
+        Assert.Empty(document.Problems);
+        Assert.True(document.IsForSprites);
+        Assert.Equal(clip.ToString(), document.States[0].Clip);
+        Assert.False(New().IsForSprites);
+    }
+
+    [Fact]
     public void Saving_WritesTheRuntimeFormat_WithPositions_AndUndoRedoWork()
     {
         var document = New();

@@ -77,6 +77,44 @@ internal sealed class ProjectActions(EditorContext context)
     public void CreateAnimatorController(string folder) =>
         CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
 
+    /// <summary>A new sprite animation, opened in its editor; with a texture it is cut as it seems to be meant.</summary>
+    public void CreateSpriteAnimation(string folder, Guid texture = default)
+    {
+        var name = Assets.TryGetPath(texture, out var picture) ? Path.GetFileNameWithoutExtension(picture) : "New Animation";
+        if (CreateAnimation(folder, name, Services.SpriteAnimationDocument.NewJson(Cut(texture))) is { } guid)
+        {
+            context.OpenSpriteAnimationRequest = Assets.FullPath(guid);
+        }
+    }
+
+    /// <summary>How a texture seems to be cut into frames; the usual size when it cannot be read.</summary>
+    public Services.SheetGrid Cut(Guid texture)
+    {
+        try
+        {
+            if (Assets.TryGetPath(texture, out var path))
+            {
+                var image = Graphics.Image.Load(Path.Combine(Assets.AssetsDirectory, path));
+                return Services.SheetGrid.Guess(texture, image.Width, image.Height);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            EditorLog.ActionFailed(context.Logger, ex, "Read the sheet");
+        }
+
+        return new Services.SheetGrid(texture, 16, 16, 1);
+    }
+
+    /// <summary>Writes an animator controller with one state under a free name; null when that failed (logged).</summary>
+    public Guid? CreateController(string folder, string name, AssetRef clip)
+    {
+        Guid? guid = null;
+        var path = FreePath(folder, string.Concat(name.Split(Path.GetInvalidFileNameChars())), Serialization.AnimatorControllerDefinition.Extension);
+        Try($"Create animator controller {path}", () => guid = Assets.WriteText(path, Services.AnimatorControllerDocument.NewJson(clip.IsNone ? "" : clip.ToString())));
+        return guid;
+    }
+
     /// <summary>A new tile set, opened in the Tile Set editor.</summary>
     public void CreateTileSet(string folder) =>
         CreateDocument(FreePath(folder, "New Tile Set", TileSet.Extension), "tile set", Services.TileSetDocument.CreateNew, full => context.OpenTileSetRequest = full);

@@ -75,6 +75,7 @@ internal sealed class AssetView : StackPanel
                 Children.Add(image);
             }
 
+            Children.Add(Button("Make a sprite animation", () => new Panels.ProjectActions(Context).CreateSpriteAnimation((Path.GetDirectoryName(record.Path) ?? "").Replace('\\', '/'), guid)));
             Children.Add(new TextureSettingsEditor(Context, record));
         }
         else if (record.Type == AssetTypes.Prefab)
@@ -92,6 +93,10 @@ internal sealed class AssetView : StackPanel
         else if (record.Type == AssetTypes.AnimatorController)
         {
             Children.Add(Button("Edit in Animator", () => Context.OpenAnimatorRequest = assets.FullPath(guid)));
+        }
+        else if (record.Type == AssetTypes.Animation)
+        {
+            Children.Add(Button("Edit in Sprite Animation", () => Context.OpenSpriteAnimationRequest = assets.FullPath(guid)));
         }
         else if (record.Type == AssetTypes.TileSet)
         {

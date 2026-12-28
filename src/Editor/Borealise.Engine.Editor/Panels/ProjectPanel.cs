@@ -285,8 +285,12 @@ internal sealed class ProjectPanel(EditorContext context)
                     {
                         context.OpenAnimatorRequest = context.Session.Assets.FullPath(guid);
                     }
+                    else if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && record.Type == AssetTypes.Animation)
+                    {
+                        context.OpenSpriteAnimationRequest = context.Session.Assets.FullPath(guid);
+                    }
                     else if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && record.Type is AssetTypes.Script or AssetTypes.Text or AssetTypes.Json
-                        or AssetTypes.Shader or AssetTypes.Animation or AssetTypes.Material or AssetTypes.TileSet)
+                        or AssetTypes.Shader or AssetTypes.Material or AssetTypes.TileSet)
                     {
                         context.OpenScriptRequest = context.Session.Assets.FullPath(guid); // text assets open in the Script Editor
                     }

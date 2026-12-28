@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Borealise.Engine.Editor.Services;
-using Borealise.Engine.Editor.Shell.Tiles;
+using Borealise.Engine.Editor.Shell.Sheets;
 
 namespace Borealise.Engine.Editor.Shell.Properties.Tools;
 
@@ -27,7 +27,7 @@ internal sealed class TilePaletteTool : ComponentTool
     private readonly TextBlock _problem = Note("");
     private readonly WrapPanel _autos = new();
     private readonly Button _tileSet;
-    private readonly TileSheetView _sheet;
+    private readonly SheetView _sheet;
     private readonly ScrollViewer _room;
     private string _shownAutos = "";
 
@@ -56,7 +56,7 @@ internal sealed class TilePaletteTool : ComponentTool
             Turn(Icons.RotateCcw, "Turn left (Shift+Z)", TileTurn.CounterClockwise), Turn(Icons.RotateCw, "Turn right (Z)", TileTurn.Clockwise),
         ]);
 
-        _sheet = new TileSheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        _sheet = new SheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         _sheet.Picked += (from, to, _) => Paint(() =>
         {
             (Brush.Stamp, Brush.Auto, Brush.Active) = (TileStamp.FromSheet(from, to, _tilemap.Tiles.Columns), null, true);
@@ -109,7 +109,7 @@ internal sealed class TilePaletteTool : ComponentTool
 
         _sheet.Fit(_room.Viewport.Width - 2);
         _sheet.Chosen = brush.Auto is null && brush.Stamp is { } stamp ? [.. stamp.Cells.Select(c => c.Tile).Distinct()] : [];
-        _sheet.Show(tiles);
+        _sheet.Show(SheetGrid.Of(tiles));
         (_problem.Text, _problem.IsVisible, _room.IsVisible) = (_sheet.Problem, _sheet.Problem is not null, _sheet.Problem is null);
         var named = !_tilemap.TileSet.IsNone;
         var name = named && _editor.ShellContext.Session.Assets.TryGetPath(_tilemap.TileSet.Guid, out var path) ? Path.GetFileNameWithoutExtension(path) : "tile set";
