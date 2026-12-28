@@ -67,13 +67,19 @@ public static partial class EngineReferences
     private static void Change(string projectDirectory, string file)
     {
         var old = File.ReadAllText(file);
+        var roots = EngineRoot().Matches(old).Select(m => m.Groups["root"].Value).Where(IsOfOneComputer).Distinct(StringComparer.Ordinal).ToList();
+        if (roots.Count == 0)
+        {
+            return; // it finds the engine in a way of its own: its version is its own matter too
+        }
+
         var text = SdkVersion().Replace(old, "$1$(BrlsEngineVersion)$2");
-        foreach (var root in EngineRoot().Matches(old).Select(m => m.Groups["root"].Value).Where(IsOfOneComputer).Distinct(StringComparer.Ordinal))
+        foreach (var root in roots)
         {
             text = text.Replace(root, "$(BrlsEngineRoot)", StringComparison.Ordinal);
         }
 
-        if (text == old || text.Contains("Engine.props", StringComparison.Ordinal))
+        if (text.Contains("Engine.props", StringComparison.Ordinal))
         {
             return;
         }

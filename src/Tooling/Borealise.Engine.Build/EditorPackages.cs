@@ -419,7 +419,7 @@ public static class EditorPackageImporter
 
         if (plan.CreatesScriptsProject)
         {
-            CreateScriptsProject(project, engineRoot);
+            CreateScriptsProject(project);
         }
 
         if (plan.CreatesEditorProject)
@@ -443,35 +443,30 @@ public static class EditorPackageImporter
     /// The scripts project an import, or the first blocks, create, as the Basic templates' (<c>templates/Basic2D/Scripts</c>): the engine's
     /// gameplay API from its source tree, or the Borealise.Engine.Sdk package of an installed engine. Set as <c>scripts.project</c>.
     /// </summary>
-    internal static void CreateScriptsProject(GameProject project, string engineRoot)
+    internal static void CreateScriptsProject(GameProject project)
     {
         var file = System.IO.Path.Combine(project.RootDirectory, EditorPackageFile.ScriptsArea, Identifier(project) + ".Scripts.csproj");
-        var root = System.IO.Path.GetFullPath(engineRoot).Replace('\\', '/').TrimEnd('/');
-        var references = EngineLocation.InstalledVersion(engineRoot) is { } installed
-            ? $"""
-                <PropertyGroup><RestoreAdditionalProjectSources>{root}/Engine/Packages</RestoreAdditionalProjectSources></PropertyGroup>
-                  <ItemGroup>
-                    <PackageReference Include="Borealise.Engine.Sdk" Version="{installed.PackageVersion}" ExcludeAssets="runtime" />
-                  </ItemGroup>
-                """
-            : $"""
-                <Import Project="{root}/src/Sdk/GameplayReferences.props" />
-                  <ItemGroup>
-                    <ProjectReference Update="@(ProjectReference)" Private="false" />
-                  </ItemGroup>
-                """;
         if (!File.Exists(file))
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, $"""
+            File.WriteAllText(file, """
                 <Project Sdk="Microsoft.NET.Sdk">
+                  <!-- Where the engine is on this computer; the editor and brls write it. -->
+                  <Import Project="../Library/Engine.props" Condition="Exists('../Library/Engine.props')" />
                   <!-- The game's C# components. Compiled by the editor, `brls run` and `brls build`; references the engine's gameplay API only. -->
                   <PropertyGroup>
                     <TargetFramework>net10.0</TargetFramework>
                     <Nullable>enable</Nullable>
                     <ImplicitUsings>enable</ImplicitUsings>
+                    <RestoreAdditionalProjectSources Condition="!Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')">$(BrlsEngineRoot)/Engine/Packages</RestoreAdditionalProjectSources>
                   </PropertyGroup>
-                  {references}
+                  <Import Project="$(BrlsEngineRoot)/src/Sdk/GameplayReferences.props" Condition="Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')" />
+                  <ItemGroup Condition="Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')">
+                    <ProjectReference Update="@(ProjectReference)" Private="false" />
+                  </ItemGroup>
+                  <ItemGroup Condition="!Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')">
+                    <PackageReference Include="Borealise.Engine.Sdk" Version="$(BrlsEngineVersion)" ExcludeAssets="runtime" />
+                  </ItemGroup>
                 </Project>
 
                 """);
