@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
+using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.Serialization;
 
@@ -32,6 +33,10 @@ public sealed class UIDocument : Component, ISwitched
     /// <summary>Logical pixels to window pixels (UI scale).</summary>
     [SerializeField]
     public float Scale { get; set; } = 1f;
+
+    /// <summary>The screen size it was laid out for, such as 1280 by 720: it shrinks and grows with the window to look the same. (0, 0) keeps its size in pixels.</summary>
+    [SerializeField]
+    public Vector2 DesignedFor { get; set; }
 
     /// <summary>It waits until it is shown: by its key, a button, a trigger or <see cref="Show"/>.</summary>
     [SerializeField]
@@ -79,6 +84,7 @@ public sealed class UIDocument : Component, ISwitched
         Context.ActionInvoked += (_, action) => Do(action);
         Context.SortOrder = SortOrder;
         Context.Scale = Scale;
+        Context.FitDesign(DesignedFor);
         if (Layout.IsNone)
         {
             Log.Warn($"UIDocument on '{GameObject.Name}' has no layout.");

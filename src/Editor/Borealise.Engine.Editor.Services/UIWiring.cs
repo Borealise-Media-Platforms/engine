@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-28.
 
+using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.Serialization;
 using Borealise.Engine.UI;
@@ -15,6 +16,9 @@ namespace Borealise.Engine.Editor.Services;
 /// </summary>
 public static class UIWiring
 {
+    /// <summary>The screen a new layout is made for.</summary>
+    public static Vector2 Design { get; } = new(1280f, 720f);
+
     /// <summary>The object of the scene that shows a layout.</summary>
     public static UIDocument? Find(Scene scene, Guid layout)
     {
@@ -28,6 +32,7 @@ public static class UIWiring
         ArgumentNullException.ThrowIfNull(scene);
         var document = scene.CreateGameObject(name).AddComponent<UIDocument>();
         document.Layout = new AssetRef(layout);
+        document.DesignedFor = Design;
         document.SortOrder = scene.FindObjectsOfType<UIDocument>().Where(d => d != document).Select(d => d.SortOrder + 1).DefaultIfEmpty(0).Max();
         return document;
     }

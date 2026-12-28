@@ -39,6 +39,8 @@ internal sealed class UIEditorView : ShellPanel
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("174,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
     private readonly StackPanel _toolbar;
+    private readonly ComboBox _resolution;
+    private readonly UIDevices _devices;
     private List<UIElement> _rows = [];
     private string? _treeShown;
     private UILayoutDocument? _document;
@@ -53,10 +55,18 @@ internal sealed class UIEditorView : ShellPanel
         _type.ItemsSource = UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal).ToList();
         _type.SelectedItem = "Button";
         _tree.Styles.Add(ShellTheme.CompactItems());
-        var resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 170, FontSize = 12 };
+        var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 190, FontSize = 12 };
         resolution.SelectionChanged += (_, _) =>
         {
             Panel.Resolution = resolution.SelectedIndex;
+            Panel.CaptureSoon();
+        };
+        var strip = _devices = new UIDevices(index => resolution.SelectedIndex = index);
+        var devices = new CheckBox { Content = "Other screens", FontSize = 12, IsChecked = true, Focusable = false, Margin = new Thickness(6, 0) };
+        ToolTip.SetTip(devices, "Shows the layout on a phone and a tablet as well, under the preview");
+        devices.IsCheckedChanged += (_, _) =>
+        {
+            Panel.ShowDevices = strip.IsVisible = devices.IsChecked == true;
             Panel.CaptureSoon();
         };
         var toolbar = _toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
@@ -68,7 +78,7 @@ internal sealed class UIEditorView : ShellPanel
             _type,
             Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))),
             Child("Duplicate", d => d.Duplicate()), Child("Delete", d => d.Delete()), Child("Up", d => d.Move(-1)), Child("Down", d => d.Move(1)),
-            resolution,
+            resolution, devices,
         ]);
         _tree.SelectionChanged += (_, _) =>
         {
@@ -83,7 +93,10 @@ internal sealed class UIEditorView : ShellPanel
         _preview.MenuAsked += at => Menu(at).Open(_preview);
         _wiring = new UIWiringView(editor, Edited);
         var inspector = new ScrollViewer { Content = new StackPanel { Children = { _wiring, _inspector } } };
-        Grid.SetColumn(_preview, 1);
+        var middle = new DockPanel();
+        SetDock(_devices, Avalonia.Controls.Dock.Bottom);
+        middle.Children.AddRange([_devices, _preview]);
+        Grid.SetColumn(middle, 1);
         Grid.SetColumn(inspector, 2);
         var palette = new UIPalette(_preview, piece => Act(d => d.Add(piece)), (piece, at) => Act(d => d.AddAt(piece, _preview.ToLayout(at))));
         var left = new Grid { RowDefinitions = new RowDefinitions("2*,4,*") };
@@ -99,7 +112,7 @@ internal sealed class UIEditorView : ShellPanel
                 Menu(new Mathematics.Vector2(selected.Bounds.X + (selected.Bounds.Width / 2f), selected.Bounds.Y + (selected.Bounds.Height / 2f))).Open(_tree);
             }
         });
-        _body.Children.AddRange([left, _preview, inspector]);
+        _body.Children.AddRange([left, middle, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
         _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
@@ -140,7 +153,13 @@ internal sealed class UIEditorView : ShellPanel
         if (Panel.TakeCapture() is { } capture)
         {
             _preview.Document = _document;
+            _preview.LayoutScale = Panel.LayoutScale;
             _preview.Show(capture.Pixels, capture.Width, capture.Height);
+        }
+
+        if (Panel.TakeDevices() is { } shots)
+        {
+            _devices.Show(shots);
         }
     }
 
@@ -166,6 +185,7 @@ internal sealed class UIEditorView : ShellPanel
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);
         _wiring.Show(document);
+        Panel.Design = _wiring.Design;
         _inspector.Show(document);
     }
 

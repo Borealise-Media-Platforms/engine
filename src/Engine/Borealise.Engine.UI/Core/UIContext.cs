@@ -203,7 +203,7 @@ public sealed partial class UIContext : IDisposable
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
         Dispatcher.Drain();
-        _fit = FitScale(windowSize.X, windowSize.Y, ReferenceWidth, ReferenceHeight, MinFit, MaxFit);
+        _fit = FitTo(windowSize);
         var size = windowSize / Scale;
         if (size != Size || framebufferScale != FramebufferScale)
         {

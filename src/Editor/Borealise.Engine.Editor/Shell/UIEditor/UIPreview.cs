@@ -46,6 +46,16 @@ internal sealed class UIPreview : CapturedImage
 
     public UILayoutDocument? Document { get; set; }
 
+    /// <summary>Pixels of the picture for one of the layout: a layout that fits every screen is drawn larger or smaller.</summary>
+    public float LayoutScale { get; set; } = 1f;
+
+    /// <summary>Where the picture is, and this control's pixels for one of the layout.</summary>
+    private (Rect Rect, double Scale) OnPicture()
+    {
+        var (rect, scale) = Fit();
+        return (rect, scale * LayoutScale);
+    }
+
     /// <summary>Something moved: the picture is out of date.</summary>
     public event Action? Changing;
 
@@ -56,7 +66,7 @@ internal sealed class UIPreview : CapturedImage
     public event Action<EnginePoint>? MenuAsked;
 
     /// <summary>Whether a point of this control is on the layout's picture.</summary>
-    public bool Holds(Point at) => Document is not null && Fit().Rect.Contains(at);
+    public bool Holds(Point at) => Document is not null && OnPicture().Rect.Contains(at);
 
     /// <summary>Shows what would hold a thing of the palette dropped here; null when nothing is dragged.</summary>
     public void DropAt(Point? at, bool whole, string name)
@@ -68,7 +78,7 @@ internal sealed class UIPreview : CapturedImage
     /// <summary>A point of this control in layout pixels.</summary>
     public EnginePoint ToLayout(Point at)
     {
-        var (image, scale) = Fit();
+        var (image, scale) = OnPicture();
         return new EnginePoint((float)((at.X - image.X) / scale), (float)((at.Y - image.Y) / scale));
     }
 
@@ -100,7 +110,7 @@ internal sealed class UIPreview : CapturedImage
             return;
         }
 
-        var (image, scale) = Fit();
+        var (image, scale) = OnPicture();
         Rect On(EngineRect r) => new(image.X + (r.X * scale), image.Y + (r.Y * scale), r.Width * scale, r.Height * scale);
         if (_hover is { } hover && _drag is null && !document.Selection.Contains(hover) && IsInside(hover, document.Root)) // gone after an undo or a delete
         {
@@ -220,7 +230,7 @@ internal sealed class UIPreview : CapturedImage
         }
 
         drag.Started = true;
-        var scale = Fit().Scale;
+        var scale = OnPicture().Scale;
         Move(document, drag, (float)(by.X / scale), (float)(by.Y / scale), ToLayout(at), e.KeyModifiers.HasFlag(KeyModifiers.Alt) ? 0f : (float)(Reach / scale));
         Changing?.Invoke();
         InvalidateVisual();
@@ -319,12 +329,12 @@ internal sealed class UIPreview : CapturedImage
             return null;
         }
 
-        var (image, scale) = Fit();
+        var (image, scale) = OnPicture();
         var b = selected.Bounds;
         foreach (var (edges, x, y, cursor) in Handles)
         {
             var middle = new Point(image.X + ((b.X + (b.Width * x)) * scale), image.Y + ((b.Y + (b.Height * y)) * scale));
-            if (Pulls(selected, edges) && Math.Abs(at.X - middle.X) <= Handle && Math.Abs(at.Y - middle.Y) <= Handle)
+            if (Pulls(selected, edges) && Near(at.X - middle.X, x, b.Width * scale) && Near(at.Y - middle.Y, y, b.Height * scale))
             {
                 return (edges, cursor);
             }
@@ -332,6 +342,9 @@ internal sealed class UIPreview : CapturedImage
 
         return null;
     }
+
+    /// <summary>Outwards a handle can be caught from its size away, inwards less on a small element: its middle is for moving it.</summary>
+    private static bool Near(double away, double side, double length) => Math.Abs(away) <= ((side == 0 && away > 0) || (side == 1 && away < 0) ? Math.Min(Handle, length / 4) : Handle);
 
     private static bool IsInside(UIElement element, UIElement other)
     {
