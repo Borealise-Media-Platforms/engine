@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -34,6 +34,7 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
     private GameObject? _shown;
+    private Control? _beforeName; // what had the keyboard before the name was asked for: Enter and Escape give it back
     private int _count;
     private (Guid Root, AssetRef Prefab) _prefab;
     private Component[] _components = [];
@@ -62,15 +63,35 @@ internal sealed class PropertiesPanel : DockPanel
         editor.ShellRename = () =>
         {
             Show(); // the selection may be newer than what is shown
+            _beforeName = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { } from && from != _name ? from : null;
             _name.Focus();
             _name.SelectAll();
         };
+        editor.ShellAddComponent = () =>
+        {
+            Show();
+            _add!.BringIntoView();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _add!.Flyout?.ShowAt(_add), Avalonia.Threading.DispatcherPriority.Loaded); // after the scroll
+        };
         _name.KeyDown += (_, e) =>
         {
-            if (e.Key == Avalonia.Input.Key.Enter)
+            if (e.Key is not (Avalonia.Input.Key.Enter or Avalonia.Input.Key.Escape))
+            {
+                return;
+            }
+
+            if (e.Key == Avalonia.Input.Key.Escape)
+            {
+                _name.Text = _shown?.Name ?? "";
+            }
+
+            e.Handled = true;
+            if (_beforeName is not { } before || !before.Focus()) // leaving the field applies the name
             {
                 Rename();
             }
+
+            _beforeName = null;
         };
         _search.TextChanged += (_, _) => Filter();
         _add = new ComponentPicker(editor, type => Edit("Add Component", o =>
@@ -288,7 +309,8 @@ internal sealed class PropertiesPanel : DockPanel
     {
         if (_name.Text is { Length: > 0 } name && _shown is { } shown && name != shown.Name)
         {
-            Edit("Rename", o => o.Name = name);
+            var all = _editor.ShellActOn(shown);
+            _editor.Shell(() => _editor.ShellContext.Rename(all, name));
         }
     }
 

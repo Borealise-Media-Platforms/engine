@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -103,6 +103,8 @@ internal sealed partial class ShellWindow : Window
             game.Shell(action);
         }));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
+        _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
+        _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
         _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
@@ -119,6 +121,26 @@ internal sealed partial class ShellWindow : Window
             _keyboardRest.Focus();
             field.Focus();
         }
+    }
+
+    /// <summary>Runs in the next frame when the engine's surface shows the scene (the game keeps its clicks).</summary>
+    private void OnScene(Action run)
+    {
+        if (_game.ShellSurfaceView == ShellSurface.Scene)
+        {
+            _game.Shell(run);
+        }
+    }
+
+    private void OpenSceneMenu(Mathematics.Vector2 mouse)
+    {
+        var entries = _game.ShellSceneEntries(mouse);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => // not inside the engine's frame
+        {
+            var menu = new ContextMenu { Placement = PlacementMode.Pointer };
+            ShellMenu.Fill(menu, entries, _game.Shell);
+            menu.Open(_view);
+        });
     }
 
     /// <summary>Graphics could not start: the reason, for the caller to report.</summary>

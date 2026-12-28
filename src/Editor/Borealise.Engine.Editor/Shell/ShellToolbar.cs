@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -18,7 +18,7 @@ namespace Borealise.Engine.Editor.Shell;
 internal sealed class ShellToolbar : Border
 {
     private readonly Button _undo, _redo, _save;
-    private readonly ToggleButton _hand, _move, _rotate, _scale, _pivot, _local, _snap, _play, _pause;
+    private readonly ToggleButton _hand, _move, _rotate, _scale, _rect, _pivot, _local, _snap, _play, _pause;
     private readonly Button _step;
     private readonly StackPanel _handles, _editing;
     private readonly ToggleButton _testLayout;
@@ -34,19 +34,20 @@ internal sealed class ShellToolbar : Border
         _undo = ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", editor.ShellUndo);
         _redo = ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", editor.ShellRedo);
         _hand = ShellTheme.Toggle(Icons.Hand, "Hand: left drag pans (Q)", editor.ShellHand);
-        _move = ShellTheme.Toggle(Icons.Move, "Move (W)", () => editor.ShellTool(GizmoTool.Move));
+        _move = ShellTheme.Toggle(Icons.Move, "Move (W or V)", () => editor.ShellTool(GizmoTool.Move));
         _rotate = ShellTheme.Toggle(Icons.RotateCw, "Rotate (E)", () => editor.ShellTool(GizmoTool.Rotate));
         _scale = ShellTheme.Toggle(Icons.Scale3D, "Scale (R)", () => editor.ShellTool(GizmoTool.Scale));
+        _rect = ShellTheme.Toggle(Icons.SquareDashed, "Rectangle (T): drag corners and edges to resize; Shift keeps the proportions, Alt resizes from the middle", () => editor.ShellTool(GizmoTool.Rect));
         _pivot = ShellTheme.Toggle(Icons.Crosshair, "Center: handles at the selection's bounds center (off: at the pivot)", editor.ShellTogglePivot);
         _local = ShellTheme.Toggle(Icons.Cuboid, "Local: handles follow the object's rotation (off: world axes)", editor.ShellToggleLocal);
-        _snap = ShellTheme.Toggle(Icons.Magnet, "Snapping without Ctrl", editor.ShellToggleSnap);
+        _snap = ShellTheme.Toggle(Icons.Magnet, "Snap to the grid without Ctrl (Ctrl then turns it off)", editor.ShellToggleSnap);
         _play = ShellTheme.Toggle(Icons.Play, "Play (Ctrl+P)", editor.ShellTogglePlay);
         _pause = ShellTheme.Toggle(Icons.Pause, "Pause", editor.ShellTogglePause);
         _step = ShellTheme.IconButton(Icons.StepForward, "Step one frame", editor.ShellStep);
         var recompile = ShellTheme.IconButton(Icons.RefreshCw, "Recompile scripts", editor.ShellRecompile, 26);
         _handles = Group(ShellTheme.Separator(), _pivot, _local, _snap);
 
-        _editing = Group(_save, ShellTheme.Separator(), _undo, _redo, ShellTheme.Separator(), _hand, _move, _rotate, _scale, _handles, ShellTheme.Separator());
+        _editing = Group(_save, ShellTheme.Separator(), _undo, _redo, ShellTheme.Separator(), _hand, _move, _rotate, _scale, _rect, _handles, ShellTheme.Separator());
         var left = Group(_editing, _play, _pause, _step, _time);
         var right = Group(_build, _scripts, recompile, ShellTheme.Separator(), _testLayout);
         right.HorizontalAlignment = HorizontalAlignment.Right;
@@ -77,6 +78,8 @@ internal sealed class ShellToolbar : Border
         _move.Show(!state.Hand && state.Tool == GizmoTool.Move);
         _rotate.Show(!state.Hand && state.Tool == GizmoTool.Rotate);
         _scale.Show(!state.Hand && state.Tool == GizmoTool.Scale);
+        _rect.IsVisible = !state.Is3D;
+        _rect.Show(!state.Hand && state.Tool == GizmoTool.Rect);
         _pivot.IsVisible = _local.IsVisible = state.Is3D;
         _pivot.Show(state.PivotCenter);
         _local.Show(state.LocalSpace);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -16,7 +16,7 @@ namespace Borealise.Engine.Editor.Shell;
 internal static class ShellMenu
 {
     /// <summary>In a text field these are about its text, also when the field itself has no use for them: never the selected object.</summary>
-    private static readonly HashSet<string> ForObjects = ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+D"];
+    private static readonly HashSet<string> ForObjects = ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+D", "Ctrl+A", "Ctrl+G", "Ctrl+Shift+G"];
 
     public static Menu Build(IReadOnlyList<TopMenu> menus, Action<Action> run)
     {
@@ -42,13 +42,20 @@ internal static class ShellMenu
     public static void Fill(ItemsControl parent, IReadOnlyList<MenuEntry> entries, Action<Action> run)
     {
         ArgumentNullException.ThrowIfNull(parent);
+        Fill(parent.Items, entries, run);
+    }
+
+    /// <summary>The same for the items of a flyout, which is no control.</summary>
+    public static void Fill(System.Collections.IList items, IReadOnlyList<MenuEntry> entries, Action<Action> run)
+    {
+        ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(entries);
-        parent.Items.Clear();
+        items.Clear();
         foreach (var entry in entries)
         {
             if (entry.IsSeparator)
             {
-                parent.Items.Add(new Separator());
+                items.Add(new Separator());
                 continue;
             }
 
@@ -72,7 +79,7 @@ internal static class ShellMenu
                 item.Click += (_, _) => run(action);
             }
 
-            parent.Items.Add(item);
+            items.Add(item);
         }
     }
 
@@ -86,7 +93,7 @@ internal static class ShellMenu
         ArgumentNullException.ThrowIfNull(pressed);
         var typing = pressed.Source is TextBox or AvaloniaEdit.Editing.TextArea;
         var redo = pressed is { Key: Avalonia.Input.Key.Z, KeyModifiers: KeyModifiers.Control | KeyModifiers.Shift };
-        foreach (var entry in menus.SelectMany(m => m.Items()))
+        foreach (var entry in menus.SelectMany(m => m.Items()).SelectMany(All))
         {
             if (entry is { Enabled: true, Action: { } action, Shortcut: { } shortcut } && shortcut.StartsWith("Ctrl+", StringComparison.Ordinal)
                 && !(typing && ForObjects.Contains(shortcut)) && (TryGesture(shortcut)?.Matches(pressed) == true || (redo && shortcut == "Ctrl+Y")))
@@ -98,6 +105,8 @@ internal static class ShellMenu
 
         return false;
     }
+
+    private static IEnumerable<MenuEntry> All(MenuEntry entry) => entry is { Enabled: true, Children: { } children } ? children.SelectMany(All) : [entry];
 
     private static KeyGesture? TryGesture(string shortcut)
     {

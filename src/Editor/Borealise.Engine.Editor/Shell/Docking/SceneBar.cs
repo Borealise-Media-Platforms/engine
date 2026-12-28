@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 
 /// <summary>
 /// The Scene view's own bar, over the engine's surface while the Scene tab shows (the surface is a native window: the
-/// shell cannot draw on it). 2D: gizmos and the zoom. 3D: lighting, audio, effects, hidden objects, grid, gizmos, the
+/// shell cannot draw on it). 2D: gizmos, snapping to objects, collider shapes, arranging, the grid steps and the zoom. 3D: lighting, audio, effects, hidden objects, grid, gizmos, the
 /// snap increments and camera settings, and buttons for the axis views and the main camera in place of the navigation
 /// gizmo. The tools, pivot, space and snapping switch are on the main toolbar.
 /// </summary>
@@ -46,7 +46,7 @@ internal sealed class SceneBar : Border
             button.Show(on());
         }
 
-        _label.Text = is3D ? View.View3D.ViewLabel + "   Alt+drag orbit, middle pan, right look + WASD, F frame" : $"zoom {View.Zoom:0.##}x";
+        _label.Text = is3D ? View.View3D.ViewLabel + "   Alt+drag orbit, middle pan, right look + WASD, F frame" : View.Hint ?? $"zoom {View.Zoom:0.##}x";
     }
 
     private void Build(bool is3D)
@@ -56,8 +56,15 @@ internal sealed class SceneBar : Border
         if (!is3D)
         {
             Toggle(Icons.Eye, "Gizmos: what the project's editor code draws over the scene", () => View.ShowGizmos, () => View.ShowGizmos = !View.ShowGizmos);
+            Toggle(Icons.AlignCenterVertical, "Snap to the edges and middles of other objects (hold Alt to move freely)", () => View.SnapToObjects, () => View.SnapToObjects = !View.SnapToObjects);
+            Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
+            var arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => { }, 26);
+            var menu = new MenuFlyout();
+            menu.Opening += (_, _) => ShellMenu.Fill(menu.Items, _editor.ShellArrangeEntries(), _editor.Shell);
+            arrange.Flyout = menu;
+            _row.Children.Add(arrange);
             var handles = View.Gizmo2D;
-            _row.Children.Add(Flyout(Icons.Magnet, "Snap increments: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(
+            _row.Children.Add(Flyout(Icons.Magnet, "Grid steps: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(
                 (handles.MoveSnap, v => handles.MoveSnap = v), (handles.RotateSnap, v => handles.RotateSnap = v), (handles.ScaleSnap, v => handles.ScaleSnap = v))));
             _row.Children.Add(_label);
             return;

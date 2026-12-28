@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -15,11 +15,12 @@ namespace Borealise.Engine.Editor.Panels;
 /// lights, see <see cref="SceneView3D"/> for its controls). Laid out like Unity's Scene view: a toolbar (2D/3D,
 /// Global/Local, snapping, grid, gizmos, camera settings) and the tool palette (hand, move, rotate, scale) floating
 /// over the view's top-left corner. In 2D: left click selects or drags gizmo handles; right/middle drag pans;
-/// wheel zooms at the cursor; W/E/R pick the tool, F frames the selection, Delete removes it. Dropping a texture
+/// wheel zooms at the cursor; W/E/R/T pick the tool, F frames the selection, Delete removes it. A click takes a whole group,
+/// a double-click goes inside it, Escape comes out. Dropping a texture
 /// from the Project panel creates a sprite at the drop point. With a Tilemap selected and painting on (B), left drag
 /// paints the palette tile and Ctrl + left drag erases.
 /// </summary>
-internal sealed class SceneViewPanel : IDisposable
+internal sealed partial class SceneViewPanel : IDisposable
 {
     private static readonly Color Background = new(0.18f, 0.19f, 0.21f);
 
@@ -62,7 +63,7 @@ internal sealed class SceneViewPanel : IDisposable
     public GizmoTool Tool
     {
         get => _gizmo.Tool;
-        set => (_gizmo.Tool, _hand) = (value, false);
+        set => (_gizmo.Tool, _hand, _editsColliders) = (value, false, false);
     }
 
     /// <summary>3D: handles at the selection's bounds center instead of the pivot.</summary>
@@ -159,6 +160,8 @@ internal sealed class SceneViewPanel : IDisposable
         {
             HandleInput(input);
         }
+
+        FinishGoingInside();
         _context.AudioPreview.Update(_context.ActiveScene, _context.PlayMode.IsPlaying, new Vector3(_camera.Position, 0f), ImGui.GetIO().DeltaTime);
     }
 
@@ -227,15 +230,8 @@ internal sealed class SceneViewPanel : IDisposable
         }
         else if (_context.SelectedAll is { Count: > 0 } selected)
         {
-            foreach (var one in selected)
-            {
-                if (one.GetComponent<SpriteRenderer>() is { } sprite)
-                {
-                    DrawQuad(batch, SceneEditing.SpriteCorners(sprite), new Color(1f, 0.6f, 0.1f), upp);
-                }
-            }
-
-            if (!_hand && HandleTarget(selected) is { } target)
+            DrawSelection(batch, selected, upp);
+            if (!_hand && !EditsColliders && HandleTarget(selected) is { } target)
             {
                 _gizmo.Draw(batch, target.Transform, upp, _hovered);
             }
@@ -472,7 +468,7 @@ internal sealed class SceneViewPanel : IDisposable
     /// <summary>Shows all of these: moves there, and zooms so that they fill a good part of the view.</summary>
     private void Frame(IReadOnlyList<GameObject> objects)
     {
-        var bounds = objects.Select(SceneEditing.Bounds).Aggregate(Rect.Union);
+        var bounds = objects.Select(o => SceneEditing.TreeBounds(o) ?? SceneEditing.Bounds(o)).Aggregate(Rect.Union);
         _camera.Position = bounds.Center;
         if (MathF.Max(bounds.Width, bounds.Height) > 0.01f)
         {
@@ -522,19 +518,36 @@ internal sealed class SceneViewPanel : IDisposable
                 _hand = true;
             }
 
-            if (input.WasKeyPressed(Key.W))
+            if (input.WasKeyPressed(Key.W) || (input.WasKeyPressed(Key.V) && !input.Ctrl))
             {
-                (_gizmo.Tool, _hand) = (GizmoTool.Move, false);
+                Tool = GizmoTool.Move;
+            }
+
+            if (input.WasKeyPressed(Key.T) && !input.Ctrl)
+            {
+                Tool = GizmoTool.Rect;
+            }
+
+            if (input.WasKeyPressed(Key.F2) && all.Count > 0)
+            {
+                _context.RenameRequest?.Invoke();
+            }
+
+            if (input.WasKeyPressed(Key.Escape))
+            {
+                StepOut(all);
+                all = _context.SelectedAll;
+                selected = HandleTarget(all);
             }
 
             if (input.WasKeyPressed(Key.E))
             {
-                (_gizmo.Tool, _hand) = (GizmoTool.Rotate, false);
+                Tool = GizmoTool.Rotate;
             }
 
             if (input.WasKeyPressed(Key.R))
             {
-                (_gizmo.Tool, _hand) = (GizmoTool.Scale, false);
+                Tool = GizmoTool.Scale;
             }
 
             if (input.WasKeyPressed(Key.B))
@@ -582,7 +595,13 @@ internal sealed class SceneViewPanel : IDisposable
             return;
         }
 
-        _hovered = selected is not null && hovered && !_gizmo.IsDragging ? _gizmo.HitTest(selected.Transform, mouseWorld, upp) : GizmoHandle.None;
+        if (!_gizmo.IsDragging && _pressed is null && DragBox(input, mouseWorld, upp, all))
+        {
+            _hovered = GizmoHandle.None;
+            return;
+        }
+
+        _hovered = selected is not null && hovered && !_gizmo.IsDragging && !EditsColliders ? _gizmo.HitTest(selected.Transform, mouseWorld, upp) : GizmoHandle.None;
 
         if (hovered && input.WasPressed(MouseButton.Left))
         {
@@ -603,7 +622,7 @@ internal sealed class SceneViewPanel : IDisposable
                 if (_frame is null && Vector2.Distance(pressed, mouseWorld) > 4f * upp)
                 {
                     // A selected object is taken along by its body; from anywhere else the mouse draws a frame.
-                    if (!_adds && selected is not null && all.Any(o => o.GetComponent<SpriteRenderer>() is { } sprite && SceneEditing.SpriteContains(sprite, pressed)))
+                    if (!_adds && selected is not null && all.SelectMany(SceneEditing.Tree).Any(o => o.GetComponent<SpriteRenderer>() is { } sprite && SceneEditing.SpriteContains(sprite, pressed)))
                     {
                         _pressed = null;
                         BeginDrag(selected, all, GizmoHandle.Free, pressed);
@@ -618,7 +637,7 @@ internal sealed class SceneViewPanel : IDisposable
             {
                 if (_frame is { } corner)
                 {
-                    var caught = SceneEditing.InFrame(scene, corner, mouseWorld, _context.Visibility.IsPickable);
+                    GameObject[] caught = [.. SceneEditing.InFrame(scene, corner, mouseWorld, _context.Visibility.IsPickable).Select(o => ObjectGroups.Clicked(o, all)).Distinct()];
                     if (_adds)
                     {
                         _context.Session.Selection.Add(caught);
@@ -637,11 +656,11 @@ internal sealed class SceneViewPanel : IDisposable
                 }
                 else if (_adds)
                 {
-                    _context.Session.Selection.Toggle(picked);
+                    _context.Session.Selection.Toggle(ObjectGroups.Clicked(picked, all));
                 }
                 else
                 {
-                    _context.Session.Selection.Select(picked);
+                    _context.Session.Selection.Select(ObjectGroups.Clicked(picked, all));
                 }
 
                 (_pressed, _frame) = (null, null);
@@ -652,8 +671,9 @@ internal sealed class SceneViewPanel : IDisposable
         {
             if (selected is not null && input.IsDown(MouseButton.Left))
             {
-                if (_gizmo.Drag(selected.Transform, mouseWorld, input.Ctrl != AlwaysSnap))
+                if (_gizmo.Drag(selected.Transform, mouseWorld, OnGrid(input)))
                 {
+                    HoldToNeighbours(selected.Transform, input, upp);
                     _group.Follow(selected.Transform);
                     _context.Changed("Transform");
                 }
@@ -661,6 +681,7 @@ internal sealed class SceneViewPanel : IDisposable
             else
             {
                 _gizmo.EndDrag();
+                _neighbours.End();
                 _gizmo.Tool = _toolBeforeBody ?? _gizmo.Tool;
                 _toolBeforeBody = null;
             }
@@ -675,7 +696,9 @@ internal sealed class SceneViewPanel : IDisposable
         }
 
         _gizmo.BeginDrag(target.Transform, handle, mouseWorld, _camera.UnitsPerPixel);
-        _group.Begin(target.Transform, GroupDrag.TopLevel(all));
+        var top = GroupDrag.TopLevel(all);
+        _group.Begin(target.Transform, top);
+        BeginNeighbours(target.Transform, top);
     }
 
     /// <summary>The palette's tool: a stroke, a rectangle (also with Shift) or a fill; Ctrl erases, I or Alt+click takes the tile under the mouse.</summary>
@@ -814,11 +837,11 @@ internal sealed class SceneViewPanel : IDisposable
         public void FillRectangle(Rect rect, Color color) => batch.FillRectangle(rect, color, depth: -39f);
     }
 
-    private static void DrawQuad(SpriteBatch batch, Vector2[] corners, Color color, float upp)
+    private static void DrawQuad(SpriteBatch batch, Vector2[] corners, Color color, float upp, float depth = -50f)
     {
         for (var i = 0; i < 4; i++)
         {
-            batch.DrawLine(corners[i], corners[(i + 1) % 4], color, 1.5f * upp, depth: -50f);
+            batch.DrawLine(corners[i], corners[(i + 1) % 4], color, 1.5f * upp, depth: depth);
         }
     }
 

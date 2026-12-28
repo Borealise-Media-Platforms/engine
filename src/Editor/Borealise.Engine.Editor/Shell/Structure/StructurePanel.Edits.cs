@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Editor.Services;
 using Avalonia.Controls;
@@ -10,7 +10,7 @@ namespace Borealise.Engine.Editor.Shell.Structure;
 /// <summary>The Structure tree's edits: a row's context menu, reparenting by drag, folding.</summary>
 internal sealed partial class StructurePanel
 {
-    /// <summary>A row's menu: Create (as a child), Rename, Copy, Paste, Duplicate, Delete. Filled when it opens, so it lists the current component types.</summary>
+    /// <summary>A row's menu: Create (as a child), then what the Scene view's menu has. Filled when it opens, so it lists the current component types.</summary>
     private ContextMenu Menu(GameObject gameObject)
     {
         var menu = new ContextMenu();
@@ -22,36 +22,10 @@ internal sealed partial class StructurePanel
                 _open.Add(gameObject.Id); // show the new child
                 _editor.Shell(action);
             });
-            var delete = new MenuItem { Header = "Delete", InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.Delete) };
-            delete.Click += (_, _) => _editor.ShellDelete(gameObject);
             menu.Items.Clear();
-            menu.Items.Add(create);
-            menu.Items.Add(new Separator());
-            var rename = new MenuItem { Header = "Rename", InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.F2) };
-            rename.Click += (_, _) => _editor.ShellRename?.Invoke();
-            menu.Items.Add(rename);
-            foreach (var (header, key, run) in new (string, Avalonia.Input.Key, Action)[]
-            {
-                ("Copy", Avalonia.Input.Key.C, () => _editor.ShellContext.Copy(_editor.ShellActOn(gameObject))),
-                ("Paste beside", Avalonia.Input.Key.V, () => { _editor.ShellContext.Session.Selection.Select(gameObject); _editor.ShellContext.Paste(); }),
-                ("Duplicate", Avalonia.Input.Key.D, () => _editor.ShellContext.Duplicate(_editor.ShellActOn(gameObject))),
-            })
-            {
-                var item = new MenuItem { Header = header, InputGesture = new Avalonia.Input.KeyGesture(key, Avalonia.Input.KeyModifiers.Control), IsEnabled = key != Avalonia.Input.Key.V || _editor.ShellContext.CanPaste };
-                item.Click += (_, _) => _editor.Shell(run);
-                menu.Items.Add(item);
-            }
-
-            menu.Items.Add(delete);
-            menu.Items.Add(new Separator());
-            var prefab = new MenuItem { Header = gameObject.Prefab.IsNone ? "Make a prefab" : "Make a new prefab" };
-            ToolTip.SetTip(prefab, "Saves it with everything below it in Assets/Prefabs, to put in scenes many times");
-            prefab.Click += (_, _) => _editor.Shell(() =>
-            {
-                new Panels.ProjectActions(_editor.ShellContext).CreatePrefab(gameObject, "Prefabs");
-                _editor.ShellContext.Session.Selection.Select(gameObject);
-            });
-            menu.Items.Add(prefab);
+            ShellMenu.Fill(menu, _editor.ShellRowEntries(gameObject), _editor.Shell);
+            menu.Items.Insert(0, create);
+            menu.Items.Insert(1, new Separator());
         };
         menu.Items.Add(new MenuItem { Header = "" }); // something to open: the items come at Opening
         return menu;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -467,6 +467,13 @@ internal sealed partial class EditorApp
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
+
+    /// <summary>The Structure's entries for a row: what <see cref="ShellObjectEntries"/> has, pasting beside it.</summary>
+    internal IReadOnlyList<MenuEntry> ShellRowEntries(GameObject gameObject) => ShellObjectEntries(ShellActOn(gameObject), new MenuEntry("Paste beside", "Ctrl+V", () =>
+    {
+        _context.Session.Selection.Select(gameObject);
+        _context.Paste();
+    }, _context.CanPaste));
 
     /// <summary>Puts the keyboard in the selected object's name (the shell's Properties).</summary>
     internal Action? ShellRename { get; set; }
