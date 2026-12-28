@@ -8,22 +8,25 @@ namespace Borealise.Engine.Editor.Services;
 public sealed class DiskFile
 {
     private string _text = "";
-    private DateTime _time;
+    private (DateTime, long) _stamp;
+
+    // Two writes can have one time: the clocks of file systems are coarse.
+    private static (DateTime, long) StampOf(string path) => new FileInfo(path) is { Exists: true } file ? (file.LastWriteTimeUtc, file.Length) : default;
 
     /// <summary>The editor read or wrote this text just now.</summary>
-    public void Took(string path, string text) => (_text, _time) = (text, File.GetLastWriteTimeUtc(path));
+    public void Took(string path, string text) => (_text, _stamp) = (text, StampOf(path));
 
     /// <summary>The file's text when it is another than the editor knows; null when it is not, or the file is gone. Each change is told once.</summary>
     /// <exception cref="IOException">The file cannot be read now.</exception>
     public string? News(string path)
     {
-        if (!File.Exists(path) || File.GetLastWriteTimeUtc(path) is var time && time == _time)
+        if (!File.Exists(path) || StampOf(path) is var stamp && stamp == _stamp)
         {
             return null;
         }
 
         var text = File.ReadAllText(path);
-        _time = time;
+        _stamp = stamp;
         return text == _text ? null : text;
     }
 

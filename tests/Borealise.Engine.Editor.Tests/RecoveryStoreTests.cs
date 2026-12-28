@@ -68,10 +68,11 @@ public sealed class RecoveryStoreTests : IDisposable
         var first = File.ReadAllText(file);
         Assert.Equal(OutsideChange.None, document.CheckDisk());
 
+        var clock = DateTime.UtcNow;
         void Outside(string text)
         {
             File.WriteAllText(file, text);
-            File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddSeconds(5)); // clocks of file systems are coarse
+            File.SetLastWriteTimeUtc(file, clock = clock.AddSeconds(5)); // clocks of file systems are coarse
         }
 
         Outside(first.Replace("\"Root\"", "\"Pulled\"", StringComparison.Ordinal));
