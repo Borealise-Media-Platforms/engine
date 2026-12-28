@@ -147,7 +147,7 @@ if ($linux) {
 - ``./install.sh``: puts the editor in your desktop's menu and ``brls`` in ~/.local/bin, for you alone; ``./install.sh --remove``
   takes both away. Leave this folder where it is afterwards.
 
-You need a graphics driver with Vulkan 1.3 and X11 or XWayland. The editor carries its .NET runtime; playing and exporting
+You need a graphics driver with Vulkan 1.3 or OpenGL 3.3, and X11 or XWayland. The editor carries its .NET runtime; playing and exporting
 need the .NET 10 SDK: game scripts and the game's program are compiled then. The embedded browser is for Windows only.
 
 Developed by nikt_ani_nic. Original by norelock and mrmatek11. MIT License (LICENSE).

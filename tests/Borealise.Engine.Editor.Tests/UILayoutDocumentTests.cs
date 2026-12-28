@@ -71,6 +71,45 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void EveryPiece_IsSavedAndLoadedAsItWas()
+    {
+        foreach (var piece in UIPieces.All)
+        {
+            var document = Create();
+            var added = document.Add(piece);
+            Assert.Same(added, document.Selected);
+            Assert.Same(document.Root, added.Parent);
+            Assert.Equal(piece.IsScreen, added.Width == UIUnit.Percent(100f) && added.Height == UIUnit.Percent(100f));
+            document.Save();
+            Assert.Equal(document.Serialize(), new UILayoutDocument(document.FullPath, _ => null).Serialize());
+            document.Undo();
+            Assert.Empty(document.Root.Children); // one step
+        }
+    }
+
+    [Fact]
+    public void AnElement_MovesIntoAnother_ButNotIntoItself()
+    {
+        var document = Create();
+        var window = document.Add(UIPieces.All.Single(p => p.Name == "Window"));
+        document.Selected = document.Root;
+        var button = document.Add("Button");
+        Assert.False(document.MoveInto(window, window, 0));
+        Assert.False(document.MoveInto(window, button, 0)); // a button holds nothing
+        Assert.False(document.MoveInto(document.Root, window, 0));
+        Assert.True(document.MoveInto(button, window, 0));
+        Assert.Equal([button, window.Children[1]], window.Children);
+        Assert.False(document.MoveInto(window, window.Children[1], 0));
+        Assert.False(document.MoveInto(button, window, 1)); // it is there
+        Assert.True(document.MoveInto(button, window, 2));
+        Assert.Same(button, window.Children[1]);
+        Assert.True(document.Add(UIPieces.All.Single(p => p.Name == "Button")).Width.IsAuto); // as wide as the window
+        document.Delete();
+        Assert.True(document.MoveInto(button, document.Root, 0));
+        Assert.Equal([button, window], document.Root.Children);
+    }
+
+    [Fact]
     public void PropertyStyleAndFontEdits_AreSaved()
     {
         var document = Create();

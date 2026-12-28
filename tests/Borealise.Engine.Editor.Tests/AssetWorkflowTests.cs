@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Editor.Services;
@@ -10,6 +10,11 @@ using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine.Editor.Tests;
 
+/// <summary>Application.Quit ends every Play Mode of the process: the tests that call it run alone.</summary>
+[CollectionDefinition(nameof(QuitsTheGame), DisableParallelization = true)]
+public sealed class QuitsTheGame;
+
+[Collection(nameof(QuitsTheGame))]
 public sealed class AssetWorkflowTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("brls-editor-assets-").FullName;

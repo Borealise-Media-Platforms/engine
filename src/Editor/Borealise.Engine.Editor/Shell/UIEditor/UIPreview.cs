@@ -34,6 +34,7 @@ internal sealed class UIPreview : CapturedImage
     private Drag? _drag;
     private UIElement? _hover;
     private (float? X, float? Y) _guides;
+    private (UIElement Holder, Point At, string Name)? _drop;
 
     /// <summary>What a press began: the elements with where they were, and the sides that move.</summary>
     private sealed record Drag(Point From, UIEdges Edges, List<(UIElement Element, EngineRect Was)> Moving)
@@ -53,6 +54,23 @@ internal sealed class UIPreview : CapturedImage
 
     /// <summary>The right button, at a point of the layout, after the element there was selected.</summary>
     public event Action<EnginePoint>? MenuAsked;
+
+    /// <summary>Whether a point of this control is on the layout's picture.</summary>
+    public bool Holds(Point at) => Document is not null && Fit().Rect.Contains(at);
+
+    /// <summary>Shows what would hold a thing of the palette dropped here; null when nothing is dragged.</summary>
+    public void DropAt(Point? at, bool whole, string name)
+    {
+        _drop = at is { } point && Document is { } document && Holds(point) ? (whole ? document.Root : document.HolderAt(ToLayout(point)), point, name) : null;
+        InvalidateVisual();
+    }
+
+    /// <summary>A point of this control in layout pixels.</summary>
+    public EnginePoint ToLayout(Point at)
+    {
+        var (image, scale) = Fit();
+        return new EnginePoint((float)((at.X - image.X) / scale), (float)((at.Y - image.Y) / scale));
+    }
 
     /// <summary>Gives up the drag in progress; false when there is none.</summary>
     public bool Cancel()
@@ -109,6 +127,12 @@ internal sealed class UIPreview : CapturedImage
                 context.DrawLine(Place, at - new Point(6, 0), at + new Point(6, 0));
                 context.DrawLine(Place, at - new Point(0, 6), at + new Point(0, 6));
             }
+        }
+
+        if (_drop is { } drop)
+        {
+            context.DrawRectangle(Place, On(drop.Holder.Bounds));
+            context.DrawText(new FormattedText(drop.Name, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.White), drop.At + new Point(12, 10));
         }
 
         if (_guides.X is { } gx)
@@ -307,12 +331,6 @@ internal sealed class UIPreview : CapturedImage
         }
 
         return null;
-    }
-
-    private EnginePoint ToLayout(Point at)
-    {
-        var (image, scale) = Fit();
-        return new EnginePoint((float)((at.X - image.X) / scale), (float)((at.Y - image.Y) / scale));
     }
 
     private static bool IsInside(UIElement element, UIElement other)

@@ -279,7 +279,8 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
   - Double-click a `.brlsui` asset in the Project panel, or press **Edit in UI Editor** in its inspector.
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
   - `--edit Assets/UI/Menu.brlsui` opens one on start.
-- **Element tree** (left). Click to select. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
+- **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. Their buttons have an **Action** (`play`, `resume`, `restart`, `menu`, `quit`) and their numbers and bars a data name (`points`, `health`), which a script answers to ([data in layouts](../ui/components.md#data-in-layout-documents)). They are ordinary widgets: take them apart as you like.
+- **Element tree** (bottom left). Click to select, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
   - **Click** selects, **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
@@ -295,7 +296,7 @@ The UI Editor edits game UI layouts (`.brlsui`, see [game UI](../ui/ui-system.md
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
   - Units take `120`, `50%` or `auto`, and asset fields take a path; press Enter to apply.
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
-- **Limitations:** no drag and drop in the tree, and quitting the editor does not ask about an unsaved layout.
+- **Limitations:** quitting the editor does not ask about an unsaved layout.
 
 ## Conversations and Timeline
 

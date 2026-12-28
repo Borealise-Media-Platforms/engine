@@ -163,12 +163,27 @@ public sealed class UILayoutDocument
             text.SetValue(element, typeName); // visible at once
         }
 
-        var parent = Selected ?? Root;
-        while (!UIPlacement.IsContainer(parent) && parent != Root && parent.Parent is { } above)
+        return Put(element);
+    }
+
+    /// <summary>Adds something ready into the selected element (or the root) and selects it. A screen fills the root.</summary>
+    public UIElement Add(UIPiece piece)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        if (!piece.IsScreen)
         {
-            parent = Owner(above); // next to a selected button, not inside it
+            return Put(piece.Make());
         }
 
+        Selected = Root;
+        var screen = Put(piece.Make());
+        (screen.Anchor, screen.Pivot, screen.Width, screen.Height) = (Vector2.Zero, Vector2.Zero, UIUnit.Percent(100f), UIUnit.Percent(100f));
+        return screen;
+    }
+
+    private UIElement Put(UIElement element)
+    {
+        var parent = HolderOf(Selected ?? Root);
         var into = parent is ScrollView scroll ? scroll.Content : parent;
         into.AddChild(element);
         if (into.Layout == LayoutMode.Absolute)
@@ -176,7 +191,12 @@ public sealed class UILayoutDocument
             (element.Anchor, element.Pivot) = (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)); // in the middle, where it is seen
         }
 
-        if (element is Panel && element.Width.IsAuto && element.Height.IsAuto)
+        if (into is { Layout: LayoutMode.Column, AlignItems: Align.Stretch } && element is not Image)
+        {
+            element.Width = UIUnit.Auto; // as wide as the others there
+        }
+
+        if (element is Panel { Children.Count: 0 } && element.Width.IsAuto && element.Height.IsAuto)
         {
             (element.Width, element.Height) = (UIUnit.Pixels(320f), UIUnit.Pixels(200f)); // an empty one that fits its content has no size
         }
@@ -189,7 +209,83 @@ public sealed class UILayoutDocument
     public UIElement AddAt(string typeName, Vector2 point)
     {
         Selected = ElementAt(point) ?? Root;
-        var element = Add(typeName);
+        return MiddleAt(Add(typeName), point);
+    }
+
+    /// <summary>The same for something ready; a screen goes over everything, wherever it is dropped.</summary>
+    public UIElement AddAt(UIPiece piece, Vector2 point)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        Selected = ElementAt(point) ?? Root;
+        return piece.IsScreen ? Add(piece) : MiddleAt(Add(piece), point);
+    }
+
+    /// <summary>What would hold a thing dropped at a point.</summary>
+    public UIElement HolderAt(Vector2 point) => HolderOf(ElementAt(point) ?? Root);
+
+    private UIElement HolderOf(UIElement element)
+    {
+        while (!UIPlacement.IsContainer(element) && element != Root && element.Parent is { } above)
+        {
+            element = Owner(above); // next to a button, not inside it
+        }
+
+        return element;
+    }
+
+    /// <summary>Moves an element with its children into another, before the one at <paramref name="index"/>; false when that is not possible.</summary>
+    /// <param name="index">Counted before the element is taken out of where it is.</param>
+    public bool MoveInto(UIElement element, UIElement holder, int index)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        ArgumentNullException.ThrowIfNull(holder);
+        if (element == Root || element.Parent is not { } from || !CanMoveInto(element, holder))
+        {
+            return false;
+        }
+
+        var into = holder is ScrollView scroll ? scroll.Content : holder;
+        var was = IndexIn(from, element);
+        if (into == from && (index == was || index == was + 1))
+        {
+            return false; // where it is
+        }
+
+        var bounds = element.Bounds;
+        from.RemoveChild(element);
+        into.InsertChild(Math.Clamp(into == from && index > was ? index - 1 : index, 0, into.Children.Count), element);
+        if (into != from && UIPlacement.IsFree(element))
+        {
+            UIPlacement.SetRect(element, bounds); // it stays where it is seen
+        }
+
+        Selected = element;
+        return true;
+    }
+
+    /// <summary>Whether an element can be put into another: not into itself, nor into one that does not hold others.</summary>
+    public static bool CanMoveInto(UIElement element, UIElement holder)
+    {
+        for (var e = holder; e is not null; e = e.Parent)
+        {
+            if (e == element)
+            {
+                return false;
+            }
+        }
+
+        return UIPlacement.IsContainer(holder);
+    }
+
+    /// <summary>The element a child belongs to in the layout: the scroll view, not the panel inside it.</summary>
+    public static UIElement? HolderOfChild(UIElement child)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+        return child.Parent is { } parent ? Owner(parent) : null;
+    }
+
+    private static UIElement MiddleAt(UIElement element, Vector2 point)
+    {
         if (UIPlacement.IsFree(element))
         {
             var area = element.Parent!.ContentBounds;
