@@ -1,8 +1,8 @@
 # Engine modules
 
-The engine is a set of **modules**. A project has a module or does not. Which ones it has follows from its [profile](project-profiles.md) (2D or 3D), each module's activation, and the project's own switches. The module catalog, the resolver and the lifecycle are explicit: modules are registered in code, resolved deterministically and started in dependency order. Nothing is discovered by scanning assemblies.
+The engine is a set of **modules**. A project has a module or does not. Which ones it has follows from its [profile](project-profiles.md) (2D, 3D or app), each module's activation, and the project's own switches. The module catalog, the resolver and the lifecycle are explicit: modules are registered in code, resolved deterministically and started in dependency order. Nothing is discovered by scanning assemblies.
 
-> Status: catalog, resolver, lifecycle and `brls modules` are in place (phase 2). The game host registers and starts only the project's modules, and validation rejects content of modules a project does not have. Exports still contain every module's assemblies; stripping them is phase 3. See [limitations](#limitations).
+A game registers, starts and ships only its own modules, and validation rejects content of modules a project does not have.
 
 ## The catalog
 
@@ -27,6 +27,8 @@ The engine is a set of **modules**. A project has a module or does not. Which on
 - A required dependency exists in every profile of the module that requires it (`BRLB609`). Optional integrations may be profile-specific.
 
 ### Built-in modules
+
+Modules marked "2D, 3D" are in apps too.
 
 | Module | Profiles | Activation | Requires | Optional | Ships |
 |---|---|---|---|---|---|
@@ -163,7 +165,7 @@ public interface IEngineModule
 - `Shutdown()` stops the initialized modules in reverse order, once; later calls do nothing. Every module is asked to stop even if another fails, and failures are reported together (`ModuleShutdownException`, one `ModuleFailureException` per module).
 - **Ownership.** The host owns the modules it is given. Modules keep no static state. The registry passed to `Start` stays the caller's; discard it after a failed start. Most modules register components only: their systems (physics worlds, audio, UI) attach to each scene on first use, so `Initialize` and `Shutdown` default to doing nothing.
 
-Implementations are created by id in `EngineModules.Create` (Runtime), a plain switch: `audio`, `scripting`, `ui`, `physics.2d`, `physics.3d`, `terrain`. `GameApplication` resolves the project's modules, starts a `ModuleHost` with the enabled ones, runs the game, and shuts the modules down. Scenes load against a registry with only those modules' components.
+The host creates the implementations: an exported game in its generated `HostModules.Create`, a host built with every module in its own list (`HostModules.cs`). `GameApplication` resolves the project's modules, starts a `ModuleHost` with the enabled ones, runs the game, and shuts the modules down. Scenes load against a registry with only those modules' components.
 
 ## Integration points
 

@@ -247,9 +247,9 @@ Each environment variable overrides the matching setting. `BuildOptions.VersionV
 The CI provider and run id are detected for GitHub Actions, Azure Pipelines, GitLab, Jenkins and TeamCity. Only these
 two values are recorded: no other environment variable, no secret and no path reaches the metadata.
 
-The repository's own CI is `.github/workflows/build.yml` (windows-latest). Every push to `main` and every pull
+The repository's own CI is `.github/workflows/build.yml` (Windows and Linux; changes to documents alone do not run it). Every push to `main` and every pull
 request runs `scripts\build.cmd Release` with `BRLS_BUILD_NUMBER` set to the run number, then the test suite. The
-hosted runners have no Vulkan 1.4 GPU, so GPU tests and the export tests that launch the game skip there. Every push
+hosted runners have no Vulkan 1.3 GPU, so GPU tests and the export tests that launch the game skip there. Every push
 to `main` that builds and passes its tests is published as a GitHub release `v<version>` on the `release` channel,
 its notes the commits since the previous release (header refreshes left out). Running the workflow by hand
 (Actions, "Build", "Run workflow") publishes one on a chosen channel; any but `release` is a prerelease. Its asset `Borealise.Engine-<version>-win-x64.zip` is an installed engine without sources

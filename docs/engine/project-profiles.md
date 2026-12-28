@@ -2,7 +2,7 @@
 
 Every project is **2D**, **3D** or an **app**. The profile is the project's primary rendering mode. It decides which engine modules the project gets, which editor tools open, and which runtime modules an export ships. An [app](apps.md) has an interface and no world, and draws only when something changes. The profiles are mutually exclusive. There is no hybrid profile, and a project never becomes one through its content.
 
-> Status: the profile is stored, validated, migrated and chosen at creation (phase 1), and the editor's Scene view follows it. It selects the project's [engine modules](modules.md), which the game host starts and validation enforces (phase 2). Build-time stripping of the other profile's assemblies follows in phase 3; until then, exports still contain every engine module.
+The profile selects the project's [engine modules](modules.md). An export carries only the modules the game uses, so never those of another profile.
 
 ## In the project file
 

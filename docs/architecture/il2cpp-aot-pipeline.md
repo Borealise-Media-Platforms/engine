@@ -21,7 +21,7 @@ How Borealise.Engine games can run without a JIT, what exists today, and what do
 - **Licensing.** IL2CPP is a proprietary part of the Unity Editor. The converter and the `libil2cpp` runtime that ships with the editor come under Unity's terms for making Unity content. Unity offers no separate license that lets another engine use, extract or redistribute them. This project assumes they cannot be reused, and nothing in it depends on Unity code.
 - **Coupling.** The converter targets Unity's class libraries and runtime conventions: its own GC integration, its own icalls and Mono-derived class libraries. Even technically it is not a general-purpose .NET tool.
 
-Other IL-to-C++ work exists, but none of it is a maintained, general .NET 11 option. CoreRT had an experimental C++ code generator that was not carried into NativeAOT, and the community converters are research-grade. Building our own converter would mean a new compiler and a new runtime (GC, exceptions, generics, threading). That is far outside this engine's scope. If a platform without a JIT is ever needed, the first choice is NativeAOT for that platform where .NET supports it.
+Other IL-to-C++ work exists, but none of it is a maintained, general .NET option. CoreRT had an experimental C++ code generator that was not carried into NativeAOT, and the community converters are research-grade. Building our own converter would mean a new compiler and a new runtime (GC, exceptions, generics, threading). That is far outside this engine's scope. If a platform without a JIT is ever needed, the first choice is NativeAOT for that platform where .NET supports it.
 
 ## The NativeAOT backend
 
@@ -74,8 +74,8 @@ The NativeAOT publish adds about one minute to a build. The basic-2d template's 
 
 ## Limitations and next steps
 
-- **Windows x64 only**, like the JIT backend. Other NativeAOT targets need their native libraries (glfw, vma, OpenAL) and a host linker.
-- **Requires the MSVC linker** (Visual Studio C++ build tools) on the build machine, as NativeAOT does on Windows.
+- **Windows x64 and Linux x64 only**, and each builds only on its own system (`BRLB127`). Browser and Android builds do not take `aot`.
+- **Needs a linker** on the build machine, as NativeAOT does: on Windows MSVC (Visual Studio C++ build tools), on Linux clang.
 - **Debug AOT builds** include dev tools like Debug JIT builds; the overlay works (Platformer, `--overlay`). They keep the executable's native `.pdb` (about 170 MB) for native debugging.
 - **Preservation is coarse.** Whole module assemblies are rooted. Source-generated serializers for components would let the trimmer drop unused engine code and remove most analysis warnings. That is the path to smaller executables, and it would be needed for any IL2CPP-like future.
 - **Game code reflection** beyond component serialization is the game's responsibility (rooted game assembly; see above).

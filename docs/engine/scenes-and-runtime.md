@@ -68,7 +68,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "name": "Main",
   "gameObjects": [
     { "id": "<guid>", "name": "Player", "active": true, "parent": null,
@@ -105,7 +105,7 @@ Schema 2 files (2D transforms: `{x, y}` positions and scales, rotation in degree
 
 ```text
 MyGame/
-├── MyGame.brlsproj   { "schemaVersion": 2, "name", "profile": "2d" | "3d", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
+├── MyGame.brlsproj   { "schemaVersion": 2, "name", "profile": "2d" | "3d" | "app", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
 └── Assets/
     ├── Scenes/Main.brls
     └── Textures/player.png
@@ -122,14 +122,14 @@ A game host is a few lines (see `src/Tooling/Borealise.Engine.Player/Program.cs`
 
 ```csharp
 return GameApplication.Run(args,
-    (window, logger) => VulkanGraphicsDevice.Create(window.VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, logger,
+    (window, logger) => VulkanGraphicsDevice.Create(((GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, logger,
         VulkanDeviceOptions.ForApplication("MyGame", window.Options.VSync, window.Options.GraphicsValidation)),
     loggerFactory,
     (project, registry) => LoadScripts(project, registry)); // false aborts startup (exit code 3)
 ```
 
 - **Project discovery:** the host uses the project path argument, or else the single `.brlsproj` next to the executable.
-- **Options:** `--frames N` exits after N frames, `--screenshot file.png` saves the last frame, and `--gpu-validation` enables the Vulkan validation layer. Exit code 4 means no Vulkan 1.4 GPU or driver was found.
+- **Options:** `--frames N` exits after N frames, `--screenshot file.png` saves the last frame, and `--gpu-validation` enables the Vulkan validation layer. Exit code 4 means that no window or no graphics device could be made (neither Vulkan 1.3 nor OpenGL 3.3).
 - **Exit codes:** 0 ok, 1 GPU resource leak, 2 project or startup scene unreadable.
 - **Scene switching:** `SceneManager.LoadScene(path)` switches at the end of the frame. A broken target scene is logged and the current scene keeps running. The frame in which a scene switches in is drawn black. Objects that set themselves up in their first `Start`/`LateUpdate` (an avatar hidden until placed, UI built on arrival) are not shown half set up for that one frame. Without the black frame, the new scene showed through a fade overlay rebuilt in `OnMovedToScene`. The editor's Game view does the same in Play Mode (`PlayModeController.TakeFreshScene`).
 - **Content still loading:** `SceneManager.PendingAssetLoads` counts textures decoding in the background (streamed
@@ -153,7 +153,7 @@ return GameApplication.Run(args,
       `OnMovedToScene`: the same elements, animations and focus, without a frame of rebuilding (a loading screen stays
       up through the load). False when either scene has no UI.
   - Unlike Unity there is no separate "DontDestroyOnLoad" scene: the objects are part of the new scene (`Find`,
-    `FindObjectsOfType`, the editor's Hierarchy in Play Mode).
+    `FindObjectsOfType`, the editor's Structure in Play Mode).
   - Only roots persist: for a child it logs a warning and does nothing.
   - Loading a scene that contains the same object again gives the carried one a new id. Avoid duplicates as in Unity:
     a singleton that destroys the newcomer.

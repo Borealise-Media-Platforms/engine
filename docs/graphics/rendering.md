@@ -6,7 +6,7 @@
 |---|---|
 | `Borealise.Engine.Graphics` | Backend-independent API: `IGraphicsDevice`, resources, `Material`, `SpriteBatch`, `Renderer2D`, `Camera2D`, `Image` decoding (StbImageSharp). No Vulkan types. |
 | `Borealise.Engine.Graphics.Vulkan` | `VulkanGraphicsDevice`: Vulkan 1.3 (dynamic rendering, synchronization2; push descriptors on 1.4 devices) via Silk.NET, GPU memory through VMA, GLSL to SPIR-V with shaderc. |
-| `Borealise.Engine.Graphics.WebGL` | `WebGLGraphicsDevice`: 2D on WebGL2 or desktop OpenGL 3.3. It records commands into a stream that an executor runs (`IGlExecutor`): the page's script in a browser, `DesktopGl` on a desktop. GLSL 450 is rewritten to ES 3.00 or 330 core (`GlslEs`). No instanced or skinned draws. |
+| `Borealise.Engine.Graphics.WebGL` | `WebGLGraphicsDevice`: 2D and 3D on WebGL 2 or OpenGL 3.3. It records commands into a stream that an executor runs (`IGlExecutor`): the page's script in a browser, `DesktopGl` on a desktop. GLSL 450 is rewritten to ES 3.00 or 330 core (`GlslEs`). No instanced or skinned draws. |
 | `Borealise.Engine.Graphics.OpenGL` | `OpenGLGraphicsDevice`: the WebGL device on a desktop GL 3.3 core context or an OpenGL ES 3.0 one (`DesktopGl`, Silk.NET.OpenGL; shaders stay GLSL ES on ES), the fallback for machines and phones without a Vulkan 1.3 GPU. |
 | `Borealise.Engine.Platform` | `IGameWindow` (what runtime, UI and tools see of a window), `GameWindow` (its GLFW implementation, which also exposes a Vulkan surface source), `InputState`, `GameFrames` (one frame of the loop). On Windows `GameWindow` subclasses its window so frames go on while it is dragged or resized (`WindowsMoveLoop`: a timer inside the system's modal move loop). Knows nothing about Graphics. |
 
@@ -62,8 +62,8 @@ browser's `requestAnimationFrame`) calls `GameFrames.Run` itself.
 - **Shader compilation is a tool.** shaderc lives in `Borealise.Engine.Graphics.Vulkan.ShaderCompiler` (`ShadercCompiler`, `options.WithShaderc()`), which the editor, Player, CLI, build and tests pass to the device. Exported games have no compiler: the build precompiles the sprite shader, the built-in shaders of the project's modules (`IResourceIntegration.BuiltinShaders`) and every material's shader into the default resources, and a shader missing from them fails with `ShaderCompilationException` ("not precompiled"). The validator rejects shaderc in a package (BRLB507).
   - Fragment inputs are linked to vertex outputs by name.
   - Material uniforms are matched by name through SPIR-V reflection.
-  - Two names are reserved: `uViewProjection` and `uTexture` (binding 0, the only texture). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
-  - Storage buffers, push constants and extra samplers are rejected.
+  - `uViewProjection` and `uTexture` (binding 0, the texture of the draw) are reserved. Other `sampler2D`s get their textures from the material by name ([materials](materials-and-lighting.md)). Supported uniform types are `float`, `int`, `vec2`, `vec4` and `mat4`. Other types compile but cannot be set (they read as 0).
+  - Storage buffers and push constants are rejected.
 - Compile failures throw `ShaderCompilationException` with stage `vertex` or `fragment` and the compiler log. Linking and resource problems use stage `link`.
 - Exported games ship every shader precompiled to SPIR-V in `defaultresources.brlspack` (`VulkanShaderPrecompiler` at build time, `VulkanDeviceOptions.PrecompiledShaders` at run time). In development, compiled SPIR-V is cached on disk by a hash of the source. Pipelines are created once per shader, blend mode, topology, vertex layout and target format, and the driver's pipeline cache is saved between runs. Both caches live in `%LOCALAPPDATA%\Borealise.Engine\GpuCache\<application>` and are safe to delete.
 

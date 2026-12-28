@@ -61,7 +61,7 @@ var options = new ContentBundleLoadOptions(
     AllowComponent: type => type == typeof(Tilemap) || type == typeof(SpriteRenderer) || type == typeof(SceneDescriptor));
 using var bundle = ContentBundles.Load(downloadedFile, options);
 var instance = bundle.Instantiate(scene, parent);
-foreach (var problem in instance.Problems) { Log.Warning(problem); }
+foreach (var problem in instance.Problems) { Log.Warn(problem); }
 ```
 
 - **Isolation.** `AssetDatabase.MountBundle` mounts the package with a `PrefixedFileSystemProvider`: its `Assets/`

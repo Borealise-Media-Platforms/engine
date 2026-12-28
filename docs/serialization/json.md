@@ -16,7 +16,7 @@ Never construct `JsonSerializerSettings` by hand for engine data.
 | Culture | Invariant | |
 | `MaxDepth` | 64 | Guards against pathological nesting |
 
-Polymorphic data (components, mission nodes) will use an explicit type registry with stable string IDs (Milestone 2), not CLR type names.
+Polymorphic data (components, mission nodes) goes through an explicit type registry with stable string ids (`ComponentRegistry`), never CLR type names.
 
 ## Math type formats
 

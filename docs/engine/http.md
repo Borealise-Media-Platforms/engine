@@ -28,7 +28,7 @@ public sealed class Leaderboard : Component
         var top = await _api!.GetAsync<Score[]>("scores", r => r.Query["limit"] = "10");
         if (!top.Ok)
         {
-            Log.Warning(top.ErrorData<ApiError>()?.Message ?? top.Error!.Message);
+            Log.Warn(top.ErrorData<ApiError>()?.Message ?? top.Error!.Message);
             return;
         }
 

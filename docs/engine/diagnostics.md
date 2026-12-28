@@ -95,9 +95,10 @@ public sealed class PlayerController : Component
     public override void Update()
     {
         Debug.DrawText("Player is moving", new Vector2(20, 40), Color.Green);              // screen pixels, top-left origin
-        Debug.DrawLine(Transform.Position, Transform.Position + new Vector2(2, 0), Color.Red); // world units
-        Debug.DrawCircle(Transform.Position, 0.5f, Color.Yellow);
-        Debug.DrawLabel($"hp {Health}", Transform.Position + new Vector2(0, 1), Color.White);
+        Vector2 position = (Vector2)Transform.Position;
+        Debug.DrawLine(position, position + new Vector2(2, 0), Color.Red);                 // world units
+        Debug.DrawCircle(position, 0.5f, Color.Yellow);
+        Debug.DrawLabel($"hp {Health}", position + new Vector2(0, 1), Color.White);
         Debug.DrawRect(new Rect(10, 10, 100, 50), Color.White, space: DebugSpace.Screen);
     }
 }
@@ -115,7 +116,7 @@ public sealed class PlayerController : Component
   - Rendering shares the debug UI's vertex buffer and font atlas, so all debug draws together cost a few draw calls.
   - Text is real TrueType text: JetBrains Mono (SIL OFL 1.1), embedded in `Borealise.Engine.DebugUI`, so the HUD's numbers and tables line up the same on every system and the font leaves with the debug UI in Release exports. Without it, the host's font (`SystemFonts`), otherwise ImGui's built-in font.
   - If a frame needs more than about 120 000 vertices, the rest is skipped.
-- **Depth:** the engine is 2D without a depth buffer. Debug draws appear over the scene, world space first, and under the debug windows.
+- **Depth:** debug draws ignore it, in 3D games too. They appear over the scene, world space first, and under the debug windows.
 - **No-ops:** with drawing off (F4), in Release builds, or without diagnostics, every call returns immediately.
 
 **Logging:** `Debug.Log(message, category)`, `Debug.LogWarning`, `Debug.LogError` and `Debug.LogException(exception)`.
@@ -242,12 +243,12 @@ The `diagnostics` section of the `.brlsproj`. Every value is optional; the defau
   "shortcutsEnabled": true,
   "maxDebugDrawCommands": 20000,
   "warmupFrames": 60,
-  "warningRepeatSeconds": 10,
+  "warningRepeatSeconds": 60,
   "disabledPanels": [],
   "disabledProviders": [],
   "keys": { "toggleOverlay": "F1", "toggleProfiler": "F2", "toggleConsole": "F3", "toggleDebugDrawing": "F4", "toggleWarnings": "F5", "toggleWindows": "F6" },
   "overlay": { "sections": ["frame", "memory", "renderer", "runtime", "audio", "network", "warnings"], "corner": "topLeft", "opacity": 0.55, "scale": 1, "title": "DEVELOPMENT BUILD", "theme": "dark" },
-  "budgets": { "frameTimeMs": 16.67, "maxDrawCalls": 1000, "maxEntities": 10000, "managedMemoryMb": 1024, "textureMemoryMb": 512 },
+  "budgets": { "frameTimeMs": 33.3, "maxDrawCalls": 1000, "maxEntities": 10000, "managedMemoryMb": 1024, "textureMemoryMb": 512 },
   "thresholds": { "information": 0.7, "warning": 0.85, "error": 1.0, "critical": 1.5 }
 }
 ```

@@ -1,8 +1,9 @@
-# WebGL2 backend
+# WebGL 2 backend
 
 `Borealise.Engine.Graphics.WebGL` implements `IGraphicsDevice` on WebGL2 for games that run in a browser
-(.NET `browser-wasm`). It covers the 2D path: sprites, text, UI, render targets, scissor, blending and `ReadPixels`.
-3D draws with joints or instances throw `NotSupportedException`.
+(.NET `browser-wasm`), in 2D and 3D. The same device draws on OpenGL 3.3 and OpenGL ES 3.0 for hardware without Vulkan 1.3
+([the fallback](rendering.md)). It has no matrix arrays (`SupportsMatrixArrays` is false): animated models are moved by the processor
+and copies of a mesh are drawn one by one.
 
 ## How a frame reaches the GPU
 
@@ -32,13 +33,13 @@ Uniforms are set by name on every draw, as a uniform block would be:
 - other uniforms come from the material;
 - anything unset is zero.
 
-Uniform arrays (`uJoints`, `uInstances`, lights) are not supported.
+The matrix arrays `uJoints` and `uInstances` are not supported.
 
 ## Conventions
 
 - Viewport and scissor origins are bottom-left, as on the Vulkan backend. The Vulkan backend gets there by flipping its viewport; WebGL has this natively.
 - Render targets render bottom-up, as GL does, so `RenderTarget2D.IsFlippedVertically` is true here. On Vulkan it is false. `SpriteBatch` and `UIPainter` already honour it.
-- Projections use Vulkan's 0..1 depth range. GL clips to -1..1, so 2D depth ordering is kept but half the depth precision is unused.
+- Projections use Vulkan's 0..1 depth range. GL clips to -1..1; in 3D the device maps one to the other.
 
 ## Use
 

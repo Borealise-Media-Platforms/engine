@@ -45,7 +45,7 @@ Each value of an IntGrid layer is a tilemap without a picture, called as the val
 ## In code
 
 ```csharp
-foreach (var door in Scene.FindObjectsOfType<MapObject>().Where(o => o.Type == "Door"))
+foreach (var door in GameObject.Scene.FindObjectsOfType<MapObject>().Where(o => o.Type == "Door"))
 {
     var leads = door.Text("leadsTo");          // null when it is not there
     var price = door.Number("price", 0);

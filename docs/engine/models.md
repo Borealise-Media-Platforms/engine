@@ -120,7 +120,7 @@ An alias whose old name is a mesh of the model again, or whose target is not a m
 - Each artifact file is written next to its target and moved over it.
 - An import that fails keeps the **last good artifact**. Scenes keep drawing it while the error shows in the asset inspector.
 - Deleting the model deletes its artifacts. `.gltf` buffers (`.bin`) are dependencies too.
-- `AssetDatabase.ReadArtifact(guid, name)` reads an artifact: through the virtual file system: from the packages in exported games, from `Library/Artifacts` in development.
+- `AssetDatabase.ReadArtifact(guid, name)` reads an artifact through the virtual file system: from the packages in exported games, from `Library/Artifacts` in development.
 
 Who imports:
 
@@ -156,7 +156,7 @@ Who imports:
 
 ## Using a model
 
-- **Editor:** drag the model from the Assets panel into the Hierarchy or the Scene view, or select it and press **Add to scene**. This creates one GameObject per node, with the node's transform. Nodes with a mesh get a `MeshRenderer` whose `Mesh` is `"asset:<guid>#mesh/<name>"`.
+- **Editor:** drag the model from Project onto the scene or Structure, or select it and press **Add to scene**. This creates one GameObject per node, with the node's transform. Nodes with a mesh get a `MeshRenderer` whose `Mesh` is `"asset:<guid>#mesh/<name>"`.
 - **Code:** `ModelInstantiation.Instantiate(scene, guid, modelData, name, parent)` does the same.
 - **`MeshRenderer.Mesh`.** It takes precedence over `Primitive`.
   - A reference to a whole model (no `#mesh/...`) draws the model's mesh if it has exactly one.
@@ -203,7 +203,7 @@ engine's -Z goes on a child GameObject with that rotation.
     - Culling uses the mesh's bounds moved by every joint matrix, which is conservative.
     - Up to 128 joints (`MaterialShaders.MaxJoints`).
   - **On the CPU**, into a dynamic vertex buffer per renderer, for meshes with blend shapes, more joints, or a material with another shader. It runs once per frame and is shared by the shadow and main passes. Bounds follow the deformed mesh. It costs about the vertex count times four matrix blends per frame.
-  - `SceneRenderer.GpuSkinning = false` (`GameRuntimeOptions.GpuSkinning`) skins everything on the CPU. Both give the same picture; a test compares them.
+  - `GameRuntimeOptions.GpuSkinning = false` (`MeshScenePass.GpuSkinning`) skins everything on the CPU. Both give the same picture; a test compares them.
 - **Hosts** give scenes the clips through `Scene.ModelAnimations` (`ModelAnimationProvider`, which reads model artifacts), like `Scene.TextAssets`. The runtime and editor Play Mode set it.
 - **Tested** with the Khronos CesiumMan (GLB, and as FBX written by Assimp's exporter) and BoxAnimated. Assimp's FBX exporter tags meter data as centimeters, so such files need `"scale": 100`; FBX files from Blender or Maya carry their real units.
 
@@ -221,7 +221,7 @@ squash and stretch.
   - Weights are kept per renderer: `BlendShapeWeights` (saved with the scene), with 0 the base shape and 1 the full shape.
   - Game code: `SetBlendShapeWeight(index or name, weight)`, `GetBlendShapeWeight`, `BlendShapeNames` and `ResetBlendShapeWeights()`.
   - A shape never set shows the model's default weight. Adding a model to a scene records its defaults.
-- **Inspector.** A renderer of a mesh with blend shapes shows a slider per shape, with undo, and **Reset to model defaults**.
+- **Properties.** A renderer of a mesh with blend shapes shows a slider per shape, with undo, and **Reset to model defaults**.
 - **Animation.** `ModelAnimator` clips with weight channels set the weights of the node's renderer every frame.
 - **Rendering.**
   - Blend shapes are applied on the CPU, before skinning, into the renderer's dynamic mesh.

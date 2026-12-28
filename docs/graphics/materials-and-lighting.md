@@ -184,9 +184,9 @@ fading `Saturation` to 0 when the player is disconnected.
 `PostProcess(context, source, destination)`. Several passes chain in `Order`, through two buffers kept per view size.
 `SceneViewOptions.PostProcessing = false` skips every effect.
 
-## Limitations
+## Limitations of 2D
 
 - There are no shadows, normal maps, spot or cone lights, or light layers. Everything in a lit scene is lit, so emissive sprites cannot opt out yet.
 - There is no HDR or bloom; post-processing is color grading only (no blur, no bloom).
-- Custom vertex stages are not supported; materials replace the fragment stage only.
+- Sprites and tiles keep the built-in vertex stage; `vertexShader` is for meshes.
 - The editor has no gizmo for a light's radius.

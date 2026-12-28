@@ -1,5 +1,7 @@
 # Engine composition audit (Phase A)
 
+> **Historical.** The measurements and the proposal behind the engine modules, from before they existed. What the engine does today is in [engine modules](../engine/modules.md).
+
 Goal: an exported game contains only the engine functionality its project uses, like a Tailwind production build. This audit maps what exists, what forces code into every game today, and the proposed architecture. It changes no code. All sizes were measured on the Phase 1 export of an empty 2D project (`Flat`, Release, win-x64). The 3D export was byte-identical in content.
 
 ## 1. What an export contains today
