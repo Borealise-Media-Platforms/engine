@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Text;
 using System.Text.RegularExpressions;
@@ -109,8 +109,14 @@ public static partial class ScriptTemplates
     /// <summary>Writes <c>Scripts/&lt;Name&gt;.cs</c> with a component skeleton in the project's namespace.</summary>
     /// <exception cref="ArgumentException">Invalid class name.</exception>
     /// <exception cref="IOException">The file already exists, or the project has no C# scripts project.</exception>
-    public static string CreateComponent(GameProject project, string name)
+    public static string CreateComponent(GameProject project, string name) => CreateComponent(project, name, null, ["public float Speed = 1f;"]);
+
+    /// <summary>The same for a class scenes already ask for: in the namespace of <paramref name="typeId"/>, with <paramref name="fields"/> for the values they kept.</summary>
+    /// <exception cref="ArgumentException">Invalid class name.</exception>
+    /// <exception cref="IOException">The file already exists, or the project has no C# scripts project.</exception>
+    public static string CreateComponent(GameProject project, string name, string? typeId, IReadOnlyList<string> fields)
     {
+        ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(project);
         if (!IsValidName(name))
         {
@@ -122,18 +128,23 @@ public static partial class ScriptTemplates
             : throw new IOException("This project has no C# scripts project (\"scripts\" in the project file).");
         var path = Path.Combine(scripts, name + ".cs");
         var ns = Identifier().IsMatch(project.Name.Replace(' ', '_').Replace('-', '_')) ? project.Name.Replace(' ', '_').Replace('-', '_') : "Game";
+        if (typeId is not null)
+        {
+            ns = typeId.LastIndexOf('.') is > 0 and var dot ? typeId[..dot] : ""; // the scene's id is the full name
+        }
+
+        var body = string.Concat(fields.Select(f => f.StartsWith('\n') ? f + "\n" : $"    {f}\n"));
         return Write(path, $$"""
             using Borealise.Engine;
             using Borealise.Engine.Mathematics;
 
-            namespace {{ns}};
+            {{(ns.Length > 0 ? $"namespace {ns};" : "")}}
 
             /// <summary>Describe what {{name}} does.</summary>
             public sealed class {{name}} : Component
             {
                 // Public fields are saved with the scene and shown in the Inspector.
-                public float Speed = 1f;
-
+            {{body}}
                 public override void Start()
                 {
                 }

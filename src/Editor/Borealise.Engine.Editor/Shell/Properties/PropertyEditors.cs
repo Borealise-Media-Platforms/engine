@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Globalization;
 using Avalonia;
@@ -116,7 +116,8 @@ internal static class PropertyEditors
     /// A reference: shows the current value's name, and lists the candidates (scene objects, assets) only when it opens,
     /// since they change while the row stays.
     /// </summary>
-    public static PropertyRow Pick(string label, Func<IReadOnlyList<(string Name, object? Value)>> candidates, Func<string> get, Action<object?> set)
+    /// <param name="fromObject">What an object dragged here from Structure gives; null when it does not fit.</param>
+    public static PropertyRow Pick(string label, Func<IReadOnlyList<(string Name, object? Value)>> candidates, Func<string> get, Action<object?> set, Func<GameObject, object?>? fromObject = null)
     {
         var combo = new ComboBox { FontSize = 12, MinHeight = 22, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(6, 0) };
         IReadOnlyList<(string Name, object? Value)> listed = [];
@@ -143,6 +144,12 @@ internal static class PropertyEditors
                 set(listed[index].Value);
             }
         };
+        if (fromObject is not null)
+        {
+            ObjectDrop.Allow(combo, o => fromObject(o) is not null, o => set(fromObject(o)));
+            ToolTip.SetTip(combo, "Choose one, or drag an object here from Structure");
+        }
+
         return new PropertyRow(label, combo, () =>
         {
             if (!combo.IsDropDownOpen && get() is var text && text != shown)
@@ -153,10 +160,18 @@ internal static class PropertyEditors
         });
     }
 
-    /// <summary>A color: a swatch and its hex (#RRGGBBAA), typed.</summary>
+    /// <summary>A color: a swatch, which opens a picker, and its hex (#RRGGBBAA), typed.</summary>
     public static PropertyRow Color(string label, Func<Mathematics.Color> get, Action<Mathematics.Color> set)
     {
-        var swatch = new Border { Width = 22, Margin = new Thickness(0, 0, 4, 0), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1) };
+        var swatch = new Border { Width = 22, Margin = new Thickness(0, 0, 4, 0), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+        ToolTip.SetTip(swatch, "Pick a color");
+        swatch.PointerPressed += (_, e) =>
+        {
+            var picker = new ColorPicker(set);
+            picker.Show(get());
+            new Flyout { Content = picker, Placement = PlacementMode.LeftEdgeAlignedTop }.ShowAt(swatch);
+            e.Handled = true;
+        };
         var box = Field();
         Commit(box, text =>
         {

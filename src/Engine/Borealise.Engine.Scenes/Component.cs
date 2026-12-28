@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 namespace Borealise.Engine;
 
@@ -59,34 +59,42 @@ public abstract class Component
 
     internal bool StartQueued { get; set; }
 
+    /// <summary>Once, when the object first becomes active; before Start. Look up other components here.</summary>
     public virtual void Awake()
     {
     }
 
+    /// <summary>Every time the component becomes active and enabled, also right after Awake.</summary>
     public virtual void OnEnable()
     {
     }
 
+    /// <summary>Once, before the first Update.</summary>
     public virtual void Start()
     {
     }
 
+    /// <summary>Every fixed step, at the same pace whatever the frame rate: for physics.</summary>
     public virtual void FixedUpdate()
     {
     }
 
+    /// <summary>Every frame. Multiply speeds by the frame's delta time.</summary>
     public virtual void Update()
     {
     }
 
+    /// <summary>Every frame, after every Update: for a camera that follows something.</summary>
     public virtual void LateUpdate()
     {
     }
 
+    /// <summary>Every time the component stops being active and enabled, also before OnDestroy.</summary>
     public virtual void OnDisable()
     {
     }
 
+    /// <summary>Once, at the end of the frame in which the component or its object is destroyed.</summary>
     public virtual void OnDestroy()
     {
     }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json.Linq;
@@ -212,6 +212,15 @@ public static class PrefabLinks
         {
             var json = (JObject)mine.Json.DeepClone();
             json["active"] = Pick(old?.Json["active"], now.Json["active"], json["active"]);
+            if (Pick(old?.Json["group"] ?? false, now.Json["group"] ?? false, json["group"] ?? false)?.Value<bool>() == true)
+            {
+                json["group"] = true;
+            }
+            else
+            {
+                json.Remove("group");
+            }
+
             if (!root)
             {
                 json["name"] = Pick(old?.Json["name"], now.Json["name"], json["name"]);

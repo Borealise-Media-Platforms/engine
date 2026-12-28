@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Box2D.NET;
 using Borealise.Engine.Mathematics;
@@ -515,7 +515,8 @@ public static class Physics2DComponents
     {
         ArgumentNullException.ThrowIfNull(registry);
         return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<TilemapCollider2D>()
-            .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>();
+            .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>()
+            .Register<Door2D>().Register<Trigger2D>().Register<Pickup2D>().Register<Inventory2D>();
     }
 }
 

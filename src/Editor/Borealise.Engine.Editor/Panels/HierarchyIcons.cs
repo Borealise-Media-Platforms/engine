@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using SysVector4 = System.Numerics.Vector4;
 
@@ -59,6 +59,11 @@ internal static class HierarchyIcons
         if (gameObject.Components.Any(IsScript))
         {
             return (Icons.FileCode, Script);
+        }
+
+        if (gameObject.IsGroup)
+        {
+            return (Icons.Group, Folder);
         }
 
         return gameObject.Transform.ChildCount > 0 ? (open ? Icons.FolderOpen : Icons.Folder, Folder) : (Icons.Box, Muted);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 
@@ -14,12 +14,14 @@ public static class SceneEditing
     /// most recently created); objects without sprites within <paramref name="pickRadius"/> of their position.
     /// </summary>
     /// <param name="isVisible">Scene visibility: objects it hides cannot be picked; null picks everything.</param>
-    public static GameObject? Pick(Scene scene, Vector2 world, float pickRadius, Func<GameObject, bool>? isVisible = null)
+    public static GameObject? Pick(Scene scene, Vector2 world, float pickRadius, Func<GameObject, bool>? isVisible = null) =>
+        PickAll(scene, world, pickRadius, isVisible, tiles: false) is [var top, ..] ? top : null;
+
+    /// <summary>Everything at <paramref name="world"/>, the topmost first; with <paramref name="tiles"/> also the tilemaps painted there.</summary>
+    public static IReadOnlyList<GameObject> PickAll(Scene scene, Vector2 world, float pickRadius, Func<GameObject, bool>? isVisible = null, bool tiles = true)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        GameObject? best = null;
-        var bestOrder = int.MinValue;
-
+        var found = new List<(GameObject Object, int Order)>();
         foreach (var gameObject in scene.GameObjects)
         {
             if (!gameObject.ActiveInHierarchy || (isVisible is not null && !isVisible(gameObject)))
@@ -27,34 +29,99 @@ public static class SceneEditing
                 continue;
             }
 
-            int order;
             if (gameObject.GetComponent<SpriteRenderer>() is { } sprite)
             {
-                if (!SpriteContains(sprite, world))
+                if (SpriteContains(sprite, world))
                 {
-                    continue;
+                    found.Add((gameObject, sprite.SortingOrder));
                 }
-
-                order = sprite.SortingOrder;
             }
             else if (Vector2.Distance((Vector2)gameObject.Transform.Position, world) <= pickRadius)
             {
-                order = int.MaxValue; // markers for empty objects sit above sprites
+                found.Add((gameObject, int.MaxValue)); // markers for empty objects sit above sprites
             }
-            else
+            else if (tiles && gameObject.GetComponent<Tilemap>() is { } tilemap && HasSize(gameObject.Transform) && tilemap.WorldToCell(world) is var (x, y) && tilemap.GetTile(x, y) >= 0)
             {
-                continue;
-            }
-
-            if (order >= bestOrder)
-            {
-                best = gameObject;
-                bestOrder = order;
+                found.Add((gameObject, tilemap.SortingOrder));
             }
         }
 
-        return best;
+        found.Reverse(); // of equals the most recently created first; the sort below keeps that
+        return [.. found.OrderByDescending(f => f.Order).Select(f => f.Object)];
     }
+
+    /// <summary>The object and everything below it.</summary>
+    public static IEnumerable<GameObject> Tree(GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        return gameObject.Transform.Children.SelectMany(c => Tree(c.GameObject)).Prepend(gameObject);
+    }
+
+    /// <summary>What the object itself shows, in its own units: its sprite or its painted tiles; null when neither.</summary>
+    public static Rect? OwnRect(GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        if (gameObject.GetComponent<SpriteRenderer>() is { } sprite)
+        {
+            var corner = -Vector2.Scale(sprite.Pivot, sprite.Size);
+            return Rect.FromMinMax(Vector2.Min(corner, corner + sprite.Size), Vector2.Max(corner, corner + sprite.Size));
+        }
+
+        if (gameObject.GetComponent<Tilemap>() is not { Count: > 0 } tilemap)
+        {
+            return null;
+        }
+
+        var (minX, minY, maxX, maxY) = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
+        foreach (var cell in tilemap.EnumerateTiles())
+        {
+            (minX, minY, maxX, maxY) = (Math.Min(minX, cell.X), Math.Min(minY, cell.Y), Math.Max(maxX, cell.X), Math.Max(maxY, cell.Y));
+        }
+
+        return Rect.FromMinMax(Vector2.Scale(new Vector2(minX, minY), tilemap.CellSize), Vector2.Scale(new Vector2(maxX + 1, maxY + 1), tilemap.CellSize));
+    }
+
+    /// <summary>The upright box in the world around what the object itself shows; null when it shows nothing.</summary>
+    public static Rect? OwnBounds(GameObject gameObject) => OwnRect(gameObject) is { } rect ? Around(Corners(rect, gameObject.Transform.LocalToWorldMatrix)) : null;
+
+    /// <summary>The upright box in the world around the object and all that is active below it; null when nothing of it shows.</summary>
+    public static Rect? TreeBounds(GameObject gameObject)
+    {
+        var boxes = Tree(gameObject).Where(o => o == gameObject || o.ActiveInHierarchy).Select(OwnBounds).OfType<Rect>().ToArray();
+        return boxes.Length == 0 ? null : boxes.Aggregate(Rect.Union);
+    }
+
+    /// <summary>The same in the object's own units, so it turns with it; null when nothing shows or the object has no size to measure in.</summary>
+    public static Rect? TreeRect(GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        if (!HasSize(gameObject.Transform))
+        {
+            return null;
+        }
+
+        var into = gameObject.Transform.WorldToLocalMatrix;
+        var boxes = Tree(gameObject).Where(o => o == gameObject || o.ActiveInHierarchy)
+            .Select(o => OwnRect(o) is { } rect ? Around(Corners(rect, into * o.Transform.LocalToWorldMatrix)) : (Rect?)null).OfType<Rect>().ToArray();
+        return boxes.Length == 0 ? null : boxes.Aggregate(Rect.Union);
+    }
+
+    /// <summary>The middle of what the objects show together, at their depth: where a group of them stands.</summary>
+    public static Vector3 Center(IReadOnlyList<GameObject> objects)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        var middle = ObjectGroups.MiddleOf(objects);
+        var center = objects.Select(o => TreeBounds(o) ?? new Rect((Vector2)o.Transform.Position, Vector2.Zero)).Aggregate(Rect.Union).Center;
+        return new Vector3(center.X, center.Y, middle.Z);
+    }
+
+    /// <summary>A rectangle's corners through a matrix: bottom-left, bottom-right, top-right, top-left.</summary>
+    public static Vector2[] Corners(Rect rect, Matrix4x4 space) =>
+        [.. new[] { rect.Min, new Vector2(rect.Max.X, rect.Min.Y), rect.Max, new Vector2(rect.Min.X, rect.Max.Y) }.Select(p => (Vector2)space.MultiplyPoint3x4(p))];
+
+    private static Rect Around(Vector2[] points) => Rect.FromMinMax(points.Aggregate(Vector2.Min), points.Aggregate(Vector2.Max));
+
+    private static bool HasSize(Transform transform) => transform.LossyScale is { X: not 0f, Y: not 0f, Z: not 0f };
 
     /// <summary>Corners of the sprite's quad in world space: bottom-left, bottom-right, top-right, top-left.</summary>
     public static Vector2[] SpriteCorners(SpriteRenderer sprite)

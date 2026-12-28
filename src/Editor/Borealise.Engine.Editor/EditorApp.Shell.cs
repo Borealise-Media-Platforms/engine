@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -439,23 +439,6 @@ internal sealed partial class EditorApp
         _ => "None",
     };
 
-    /// <summary>Removes a component in one undo step (never the Transform).</summary>
-    public void ShellRemoveComponent(Component component)
-    {
-        if (component is not Transform)
-        {
-            Shell(() =>
-            {
-                foreach (var one in ShellSame(component))
-                {
-                    one.Destroy();
-                }
-
-                _context.Changed("Remove Component");
-            });
-        }
-    }
-
     /// <summary>Turns a component on or off in one undo step.</summary>
     public void ShellEnable(Component component, bool enabled) => ShellEdit("Toggle Component", () =>
     {
@@ -467,6 +450,13 @@ internal sealed partial class EditorApp
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);
+
+    /// <summary>The Structure's entries for a row: what <see cref="ShellObjectEntries"/> has, pasting beside it.</summary>
+    internal IReadOnlyList<MenuEntry> ShellRowEntries(GameObject gameObject) => ShellObjectEntries(ShellActOn(gameObject), new MenuEntry("Paste beside", "Ctrl+V", () =>
+    {
+        _context.Session.Selection.Select(gameObject);
+        _context.Paste();
+    }, _context.CanPaste));
 
     /// <summary>Puts the keyboard in the selected object's name (the shell's Properties).</summary>
     internal Action? ShellRename { get; set; }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -99,6 +99,8 @@ internal readonly record struct SceneViewInput(
         Key.B => ImGuiKey.B,
         Key.I => ImGuiKey.I,
         Key.F => ImGuiKey.F,
+        Key.T => ImGuiKey.T,
+        Key.F2 => ImGuiKey.F2,
         Key.Delete => ImGuiKey.Delete,
         Key.Left => ImGuiKey.LeftArrow,
         Key.Right => ImGuiKey.RightArrow,

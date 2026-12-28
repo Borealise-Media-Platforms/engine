@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -100,7 +100,7 @@ internal sealed class ScriptEditorView : ShellPanel
                 return;
             }
 
-            var view = new CodeDocumentView(document, Problems);
+            var view = new CodeDocumentView(document, Problems, () => [.. ScriptSources.Files(Context.Session.Project).Where(f => !string.Equals(Path.GetFullPath(f), path, StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllText)]);
             tab = new ScriptTab(view, () => Close(view));
             view.Changed += () => ((ScriptTab)tab).ShowName();
             _tabs.Items.Add(tab);
@@ -109,6 +109,15 @@ internal sealed class ScriptEditorView : ShellPanel
         _tabs.SelectedItem = tab;
         _front = true;
         ShowTabs();
+    }
+
+    private int? _goTo;
+
+    /// <summary>Opens a file with the cursor at a line.</summary>
+    public void Open(string fullPath, int line)
+    {
+        Open(fullPath);
+        _goTo = line;
     }
 
     public override bool WantsFront()
@@ -120,6 +129,11 @@ internal sealed class ScriptEditorView : ShellPanel
 
     public override void Show()
     {
+        if (_goTo is { } line && Active is { IsEffectivelyVisible: true } shown && shown.GoTo(line, 1))
+        {
+            _goTo = null; // not before: a tab not shown yet, or a menu still closing over the window, keeps the keyboard from it
+        }
+
         foreach (var view in Views)
         {
             view.ShowProblems();

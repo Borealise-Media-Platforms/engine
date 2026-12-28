@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -20,6 +20,10 @@ namespace Borealise.Engine.Editor.Shell;
 /// </summary>
 internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering.ICustomHitTest
 {
+    private const double ClickReach = 4; // a hand on the mouse is never quite still
+
+    private (Avalonia.Input.MouseButton Button, Avalonia.Point At, int Count)? _click;
+
     public EngineView() => Focusable = true;
 
     /// <summary>
@@ -33,6 +37,12 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
 
     /// <summary>The native window is about to go: the engine must release its surface now.</summary>
     public event Action? NativeDestroying;
+
+    /// <summary>A right click without a drag, at a place in the view's coordinates.</summary>
+    public event Action<Vector2>? MenuAsked;
+
+    /// <summary>The second click of a double-click, without a drag.</summary>
+    public event Action<Vector2>? DoubleClicked;
 
     /// <summary>The engine reading this view's input; set once it runs.</summary>
     public HostedWindow? Engine { get; set; }
@@ -79,6 +89,11 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (_click is { } click && Avalonia.Point.Distance(click.At, e.GetPosition(this)) > ClickReach)
+        {
+            _click = null;
+        }
+
         MoveTo(e);
     }
 
@@ -105,7 +120,10 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
         Focus();
         e.Pointer.Capture(this); // a drag that leaves the view still reaches the engine
         MoveTo(e);
-        Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, true);
+        // Seen here and not by the engine, which looks once a frame and could miss a quick click or take it for a drag.
+        var kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+        _click = (kind.GetMouseButton(), e.GetPosition(this), e.ClickCount);
+        Button(kind, true);
         e.Handled = true;
     }
 
@@ -116,6 +134,20 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
         Button(e.GetCurrentPoint(this).Properties.PointerUpdateKind, false);
         e.Pointer.Capture(null);
         e.Handled = true;
+        if (_click is { } click && click.Button == e.InitialPressMouseButton)
+        {
+            var at = new Vector2((float)click.At.X, (float)click.At.Y);
+            if (click.Button == Avalonia.Input.MouseButton.Right)
+            {
+                MenuAsked?.Invoke(at);
+            }
+            else if (click is { Button: Avalonia.Input.MouseButton.Left, Count: 2 })
+            {
+                DoubleClicked?.Invoke(at);
+            }
+        }
+
+        _click = null;
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)

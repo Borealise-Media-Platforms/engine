@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -123,6 +123,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             LogHub = logHub,
             Logger = _logger,
         };
+        _context.RenameRequest = () => ShellRename?.Invoke();
 
         // Play sessions get the same diagnostics as a development build; they share the editor's profiler.
         _context.PlayMode.CreateDiagnostics = () =>
@@ -686,6 +687,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Copy", "Ctrl+C", () => CopySelected(cut: false), _context.Selected is not null),
                 new("Paste", "Ctrl+V", _context.Paste, _context.CanPaste),
                 new("Duplicate", "Ctrl+D", DuplicateSelected, _context.Selected is not null),
+                new("Select All", "Ctrl+A", _context.SelectAll),
                 MenuEntry.Separator,
                 new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
                 new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", Action: () => _context.PlayMode.TogglePause(), Enabled: _context.PlayMode.IsPlaying),
@@ -698,6 +700,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         [
             .. _hierarchy.CreateEntries(_context.Selected?.Transform),
             MenuEntry.Separator,
+            .. ArrangeEntries(_context.SelectedAll),
+            MenuEntry.Separator,
+            new("Rename", "F2", () => _context.RenameRequest?.Invoke(), _context.Selected is not null),
             new("Delete", "Del", () =>
             {
                 _context.Delete(_context.SelectedAll);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -47,6 +47,7 @@ internal sealed class StructureRow : Grid
         ContextMenu = actions.Menu(gameObject);
         PointerPressed += (_, e) =>
         {
+            PressedAt = e.Timestamp;
             actions.Select(gameObject, e); // a right click selects too, then opens the menu
             e.Handled = !e.GetCurrentPoint(this).Properties.IsRightButtonPressed;
         };
@@ -56,6 +57,9 @@ internal sealed class StructureRow : Grid
     private static readonly IBrush PrefabCopy = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x7F, 0xB8, 0xFF));
 
     public Guid Id { get; }
+
+    /// <summary>When the row itself was pressed last, not its fold arrow or a switch (<see cref="PointerEventArgs.Timestamp"/>).</summary>
+    public ulong PressedAt { get; private set; }
 
     /// <summary>Lights the row when it is the selection.</summary>
     public void Show(bool selected)

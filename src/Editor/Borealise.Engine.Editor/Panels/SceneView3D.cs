@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -78,6 +78,9 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
     public EditorCamera3D Camera => _camera;
 
+    /// <summary>What a click at <paramref name="mouse"/> (view pixels) hits.</summary>
+    public GameObject? PickAt(Vector2 mouse) => ScenePicker3D.Pick(context.ActiveScene, _camera.ScreenRay(mouse), MeshOf, _camera.UnitsPerPixel, context.Visibility.IsPickable);
+
     public void SetViewport(int width, int height) => _camera.SetViewport(width, height);
 
     /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
@@ -117,6 +120,17 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
             if (input.WasKeyPressed(Key.F) && selected is not null)
             {
                 _camera.Frame(BoundsOf(selected));
+            }
+
+            if (input.WasKeyPressed(Key.F2) && selected is not null)
+            {
+                context.RenameRequest?.Invoke();
+            }
+
+            if (input.WasKeyPressed(Key.Escape))
+            {
+                context.Session.Selection.Select(selected is null ? null : ObjectGroups.Outside(selected));
+                selected = HandleTarget();
             }
 
             if (input.WasKeyPressed(Key.Delete) && selected is not null)
@@ -185,12 +199,12 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
                 {
                     if (picked is not null)
                     {
-                        context.Session.Selection.Toggle(picked);
+                        context.Session.Selection.Toggle(ObjectGroups.Clicked(picked, context.SelectedAll));
                     }
                 }
                 else
                 {
-                    context.Session.Selection.Select(picked);
+                    context.Session.Selection.Select(picked is null ? null : ObjectGroups.Clicked(picked, context.SelectedAll));
                 }
             }
         }

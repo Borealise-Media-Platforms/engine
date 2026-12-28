@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Globalization;
 using Avalonia;
@@ -19,7 +19,7 @@ internal sealed record CodeProblem(int Line, int Column, bool IsError, string Me
 /// <summary>
 /// One open script in the Script Editor: the text (highlighted by its extension, with line numbers), a status line
 /// (cursor, saved or not, how it is checked) and its problems, which jump to their line when clicked. A mission script
-/// is checked shortly after typing stops; a C# file shows the last build's errors for it.
+/// is checked shortly after typing stops; a C# file shows the last build's errors for it and offers what can be written (<see cref="CompletionPopup"/>).
 /// </summary>
 internal sealed class CodeDocumentView : DockPanel
 {
@@ -39,7 +39,7 @@ internal sealed class CodeDocumentView : DockPanel
     private readonly Func<ScriptDocument, IEnumerable<CodeProblem>> _buildProblems;
     private IReadOnlyList<CodeProblem> _checked = [];
 
-    public CodeDocumentView(ScriptDocument document, Func<ScriptDocument, IEnumerable<CodeProblem>> buildProblems)
+    public CodeDocumentView(ScriptDocument document, Func<ScriptDocument, IEnumerable<CodeProblem>> buildProblems, Func<IReadOnlyList<string>> otherScripts)
     {
         Document = document;
         _buildProblems = buildProblems;
@@ -48,6 +48,11 @@ internal sealed class CodeDocumentView : DockPanel
         _editor.Options.ConvertTabsToSpaces = true;
         _editor.TextArea.TextView.LinkTextForegroundBrush = ShellTheme.Accent;
         _problems.IsVisible = false;
+        if (document.Kind == ScriptKind.CSharp)
+        {
+            _ = new CompletionPopup(_editor, otherScripts);
+        }
+
         _editor.TextChanged += (_, _) =>
         {
             document.Text = _editor.Text.ReplaceLineEndings("\n");
@@ -125,12 +130,12 @@ internal sealed class CodeDocumentView : DockPanel
         ShowStatus();
     }
 
-    public void GoTo(int line, int column)
+    public bool GoTo(int line, int column)
     {
         var offset = _editor.Document.GetOffset(Math.Clamp(line, 1, _editor.Document.LineCount), Math.Max(1, column));
         _editor.CaretOffset = offset;
         _editor.TextArea.Caret.BringCaretToView();
-        _editor.Focus();
+        return _editor.TextArea.Focus();
     }
 
     private void Check()

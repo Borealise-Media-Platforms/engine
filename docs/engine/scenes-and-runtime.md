@@ -81,6 +81,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
 Schema 2 files (2D transforms: `{x, y}` positions and scales, rotation in degrees about Z) are migrated on load: z = 0 for positions, z = 1 for scales, the angle becomes a quaternion. An Info diagnostic notes the migration; saving writes schema 3.
 
 - **Identity:** every GameObject and component has a stable GUID. A Transform shares its GameObject's id.
+- **Groups:** `"group": true` on an object (`GameObject.IsGroup`) means the editor selects it as a whole. It changes nothing in the game, and it is left out when false. An engine that does not know it warns and goes on.
 - **Ordering:** objects are written parents-first in sibling order. On load, sibling order follows file order.
 - **Types:** `type` is a stable id from the explicit `ComponentRegistry`. It is the full type name, or the value of `[ComponentId("...")]` when one is set. `[ComponentAlias("Old.Name")]` keeps old files loading after a rename. Data can never name a CLR type to instantiate.
 - **Data:** public fields, plus fields or properties marked `[SerializeField]`, minus `[DontSerialize]`. Names are camelCase with a leading `_` removed. Members typed `GameObject` or `Component`, or collections of them, are stored as id strings and resolved after every object exists.
