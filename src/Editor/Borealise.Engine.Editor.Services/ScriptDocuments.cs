@@ -133,7 +133,7 @@ public static partial class ScriptTemplates
             ns = typeId.LastIndexOf('.') is > 0 and var dot ? typeId[..dot] : ""; // the scene's id is the full name
         }
 
-        var body = string.Concat(fields.Select(f => $"    {f}\n"));
+        var body = string.Concat(fields.Select(f => f.StartsWith('\n') ? f + "\n" : $"    {f}\n"));
         return Write(path, $$"""
             using Borealise.Engine;
             using Borealise.Engine.Mathematics;

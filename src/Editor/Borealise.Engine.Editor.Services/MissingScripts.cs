@@ -123,12 +123,74 @@ public static class MissingScripts
         return typeId[(typeId.LastIndexOfAny(['.', '+']) + 1)..];
     }
 
-    /// <summary>The fields a script for these values needs, as C# lines; what cannot be told from a value is left out.</summary>
+    /// <summary>
+    /// The fields a script for these values needs, as C# lines, with a class for every group of settings among them. A value whose type cannot
+    /// be told gets a comment instead: without a field the scene would lose it when it is saved.
+    /// </summary>
     public static IReadOnlyList<string> Fields(JObject values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return [.. values.Properties().Where(p => ScriptTemplates.IsValidName(p.Name)).Select(p => (p.Name, Type: TypeOf(p.Value))).Where(p => p.Type is not null)
-            .Select(p => $"public {p.Type} {char.ToUpperInvariant(p.Name[0])}{p.Name[1..]}{(p.Type!.StartsWith("List<", StringComparison.Ordinal) ? " = []" : p.Type == "string" ? " = \"\"" : "")};")];
+        List<string> classes = [];
+        var fields = Fields(values, "", classes);
+        return [.. fields, .. classes];
+    }
+
+    private static List<string> Fields(JObject values, string prefix, List<string> classes)
+    {
+        List<string> lines = [];
+        foreach (var value in values.Properties().Where(p => p.Value is not (JValue { Value: null } or JArray { Count: 0 } or JObject { Count: 0 }))) // empty: nothing to lose
+        {
+            var name = ScriptTemplates.IsValidName(value.Name) ? char.ToUpperInvariant(value.Name[0]) + value.Name[1..] : null;
+            if (name is null || TypeOf([value.Value], $"{prefix}{name}Settings", classes) is not { } type)
+            {
+                lines.Add($"// The scene also has a value \"{value.Name}\" whose type cannot be told: add a field for it before saving the scene.");
+                continue;
+            }
+
+            var start = type == "string" ? " = \"\"" : type.StartsWith("List<", StringComparison.Ordinal) ? " = []" : type.EndsWith("Settings", StringComparison.Ordinal) ? " = new()" : "";
+            lines.Add($"public {type} {name}{start};");
+        }
+
+        return lines;
+    }
+
+    /// <summary>The one type that holds all these values: the entries of a list may be a whole number, then a fraction, or say different settings.</summary>
+    private static string? TypeOf(IReadOnlyList<JToken> values, string className, List<string> classes)
+    {
+        if (values.All(v => v is JArray))
+        {
+            return values.SelectMany(v => v).ToList() is { Count: > 0 } entries && TypeOf(entries, className, classes) is { } element && !element.StartsWith("List<", StringComparison.Ordinal)
+                ? $"List<{element.TrimEnd('?')}>"
+                : null;
+        }
+
+        var types = values.Select(TypeOf).Distinct().ToList();
+        if (types.Count == 1 && types[0] is { } same)
+        {
+            return same;
+        }
+
+        if (types.TrueForAll(t => t is "int" or "float"))
+        {
+            return "float";
+        }
+
+        if (!values.All(v => v is JObject) || types.Exists(t => t is not null))
+        {
+            return null;
+        }
+
+        var all = new JObject();
+        foreach (var value in values.Cast<JObject>())
+        {
+            all.Merge(value.DeepClone());
+        }
+
+        List<string> within = [];
+        var fields = Fields(all, className[..^"Settings".Length], within);
+        classes.Add($"\n    public sealed class {className}\n    {{\n{string.Concat(fields.Select(f => $"        {f}\n"))}    }}");
+        classes.AddRange(within);
+        return className;
     }
 
     private static string? TypeOf(JToken value) => value switch
@@ -143,7 +205,6 @@ public static class MissingScripts
         JObject o when Has(o, "x", "y", "width", "height") => nameof(Rect),
         JObject o when Has(o, "x", "y", "z") => nameof(Vector3),
         JObject o when Has(o, "x", "y") => nameof(Vector2),
-        JArray { Count: > 0 } list when TypeOf(list[0]) is { } element && !element.StartsWith("List<", StringComparison.Ordinal) => $"List<{element.TrimEnd('?')}>",
         _ => null,
     };
 

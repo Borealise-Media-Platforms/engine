@@ -177,16 +177,26 @@ public sealed class ComponentToolsTests : IDisposable
     [Fact]
     public void ANewScript_HasFieldsForTheKeptValues()
     {
-        var data = JObject.Parse("""{ "speed": 2.5, "coins": 3, "open": true, "name": "x", "at": { "x": 1, "y": 2 }, "tint": { "r": 1, "g": 1, "b": 1, "a": 1 }, "sound": "asset:3a24dc38-df5b-57ae-8fb2-ce5170f9c0a2", "goal": "3a24dc38-df5b-57ae-8fb2-ce5170f9c0a2", "names": ["a"], "odd": { "z": 1 }, "nothing": null }""");
+        var data = JObject.Parse("""{ "speed": 2.5, "coins": 3, "open": true, "name": "x", "at": { "x": 1, "y": 2 }, "tint": { "r": 1, "g": 1, "b": 1, "a": 1 }, "sound": "asset:3a24dc38-df5b-57ae-8fb2-ce5170f9c0a2", "goal": "3a24dc38-df5b-57ae-8fb2-ce5170f9c0a2", "names": ["a"], "steps": [1, 2.5], "main": { "key": "iron", "inner": { "deep": 1 } }, "waves": [{ "count": 1 }, { "count": 2, "boss": true }], "mixed": [1, "a"], "nothing": null }""");
         var file = ScriptTemplates.CreateComponent(_session.Project, "Door", "Moss.Things.Door", MissingScripts.Fields(data));
         var text = File.ReadAllText(file).ReplaceLineEndings("\n");
         Assert.Contains("namespace Moss.Things;", text, StringComparison.Ordinal);
-        foreach (var line in new[] { "float Speed;", "int Coins;", "bool Open;", "string Name = \"\";", "Vector2 At;", "Color Tint;", "AssetRef Sound;", "GameObject? Goal;", "List<string> Names = [];" })
+        foreach (var line in new[] { "float Speed;", "int Coins;", "bool Open;", "string Name = \"\";", "Vector2 At;", "Color Tint;", "AssetRef Sound;", "GameObject? Goal;", "List<string> Names = [];", "List<float> Steps = [];", "MainSettings Main = new();", "List<WavesSettings> Waves = [];" })
         {
             Assert.Contains($"    public {line}\n", text, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain("Odd", text, StringComparison.Ordinal);
+        Assert.Contains("""
+                public sealed class MainSettings
+                {
+                    public string Key = "";
+                    public MainInnerSettings Inner = new();
+                }
+            """.ReplaceLineEndings("\n"), text, StringComparison.Ordinal);
+        Assert.Contains("        public int Deep;\n", text, StringComparison.Ordinal);
+        Assert.Contains("        public int Count;\n        public bool Boss;\n", text, StringComparison.Ordinal); // of all the entries, not only the first
+        Assert.Contains("// The scene also has a value \"mixed\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("othing", text, StringComparison.Ordinal);
         Assert.Contains("    public float Speed = 1f;\n\n    public override void Start()", File.ReadAllText(ScriptTemplates.CreateComponent(_session.Project, "Plain")).ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
