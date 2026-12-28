@@ -34,8 +34,8 @@ internal sealed class TilePaletteTool : ComponentTool
     public TilePaletteTool(EditorApp editor, Tilemap tilemap)
     {
         (_editor, _tilemap) = (editor, tilemap);
-        _paint.Click += (_, _) => Brush.Active = _paint.IsChecked == true;
-        _eraser.Click += (_, _) => (Brush.Stamp, Brush.Auto, Brush.Active) = (null, null, true);
+        _paint.Click += (_, _) => Paint(() => Brush.Active = _paint.IsChecked == true);
+        _eraser.Click += (_, _) => Paint(() => (Brush.Stamp, Brush.Auto, Brush.Active) = (null, null, true));
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (tool, icon, tip) in new[]
         {
@@ -45,7 +45,7 @@ internal sealed class TilePaletteTool : ComponentTool
         })
         {
             var button = ShellTheme.IconButton(new ToggleButton(), icon, tip, 26);
-            button.Click += (_, _) => (Brush.Tool, Brush.Active) = (tool, true);
+            button.Click += (_, _) => Paint(() => (Brush.Tool, Brush.Active) = (tool, true));
             _tools.Add((button, tool));
             tools.Children.Add(button);
         }
@@ -57,11 +57,11 @@ internal sealed class TilePaletteTool : ComponentTool
         ]);
 
         _sheet = new TileSheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        _sheet.Picked += (from, to, _) =>
+        _sheet.Picked += (from, to, _) => Paint(() =>
         {
             (Brush.Stamp, Brush.Auto, Brush.Active) = (TileStamp.FromSheet(from, to, _tilemap.Tiles.Columns), null, true);
             Brush.Tool = Brush.Tool == TileTool.Select ? TileTool.Brush : Brush.Tool;
-        };
+        });
         _room = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _sheet, MaxHeight = _height, Background = ShellTheme.ChromeDark };
         var grip = new Border { Height = 6, Background = ShellTheme.Line, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.SizeNorthSouth) };
         double? pulled = null;
@@ -83,6 +83,13 @@ internal sealed class TilePaletteTool : ComponentTool
         DockPanel.SetDock(_tileSet, Dock.Left);
         bar.Children.AddRange([_tileSet, zoom]);
         Children.AddRange([Heading("Tile palette"), _paint, tools, _count, _autos, bar, _problem, _room, grip]);
+    }
+
+    /// <summary>A choice in the palette; the keys are for the scene from then on (X, Y, Z, B).</summary>
+    private void Paint(Action choose)
+    {
+        choose();
+        _editor.ShellFocusScene?.Invoke();
     }
 
     private TilePainter Brush => _editor.ShellContext.Tiles;
@@ -144,11 +151,11 @@ internal sealed class TilePaletteTool : ComponentTool
                 var index = i;
                 var button = new ToggleButton { Content = tiles.AutoTiles[i].Name, FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 2, 4, 2) };
                 ToolTip.SetTip(button, "Auto tiles: edges and corners fit themselves");
-                button.Click += (_, _) =>
+                button.Click += (_, _) => Paint(() =>
                 {
                     (brush.Auto, brush.Active) = (index, true);
                     brush.Tool = brush.Tool == TileTool.Select ? TileTool.Brush : brush.Tool;
-                };
+                });
                 _autos.Children.Add(button);
             }
         }

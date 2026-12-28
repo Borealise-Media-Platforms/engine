@@ -44,6 +44,7 @@ internal sealed class TileSetSettings : StackPanel
     private readonly StackPanel _page = new() { Margin = new Thickness(8, 4) };
     private readonly TabStrip _pages = new();
     private readonly TileShapeView _shape = new() { Width = 236, Height = 236, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6) };
+    private readonly TileShapeView _playing = new() { Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6) };
     private TileSetDocument? _document;
     private Action<int, int>? _next;
     private string _asks = "";
@@ -152,6 +153,13 @@ internal sealed class TileSetSettings : StackPanel
         }
 
         _pageRows.ForEach(r => r.Refresh());
+        if (Page == TileSetPage.Animations && Animation is { Frames.Count: > 0 } animation && _sheet.Picture is { } sheet)
+        {
+            var now = Set.SourceRect(animation.Frames[(int)(Environment.TickCount64 / 1000.0 * Math.Max(0, animation.FramesPerSecond) % animation.Frames.Count)]);
+            _playing.Tile = (sheet, new Rect(now.X, now.Y, now.Width, now.Height));
+            _playing.InvalidateVisual();
+        }
+
         if (Page == TileSetPage.Shapes && _chosen.Count > 0)
         {
             _shape.Points = Set.Info(_chosen.Min).Outline();
@@ -355,7 +363,8 @@ internal sealed class TileSetSettings : StackPanel
 
         // Undo makes new objects: the rows ask for the one there is.
         Put(PropertyEditors.Text("Name", () => Auto?.Name ?? "", v => Edit(() => Auto!.Name = v)));
-        Put(PropertyEditors.Switch("Pieces one tile wide", () => Auto?.Size == 4, v => Edit(() => Auto!.Size = v ? 4 : 3)));
+        _page.Children.Add(Note("Thin pieces: the block is 4 x 4, its last column and row are for ground one tile wide."));
+        Put(PropertyEditors.Switch("Thin pieces", () => Auto?.Size == 4, v => Edit(() => Auto!.Size = v ? 4 : 3)));
         Put(PropertyEditors.Number("Sprinkle", () => Auto?.Sprinkle ?? 0, v => Edit(() => Auto!.Sprinkle = (float)Math.Clamp(v, 0, 1)), 0.01));
         _page.Children.AddRange([
             Button("Set the block...", () => Ask("Click the top left tile of the block (green).", (first, _) => Auto!.First = first)),
@@ -403,8 +412,9 @@ internal sealed class TileSetSettings : StackPanel
             return;
         }
 
-        Put(PropertyEditors.Number("Frames per second", () => Animation?.FramesPerSecond ?? 0, v => Edit(() => Animation!.FramesPerSecond = (float)v), 0.1));
+        Put(PropertyEditors.Number("Frames / s", () => Animation?.FramesPerSecond ?? 0, v => Edit(() => Animation!.FramesPerSecond = (float)v), 0.1));
         _page.Children.AddRange([
+            _playing,
             Note($"Frames: {string.Join(", ", animation.Frames)}"),
             Button("Add frames...", () => Ask("Click the next frames one after the other, or drag over them.", (from, to) => Animation!.Frames.AddRange(_sheet.Between(from, to)), once: false)),
             Button("Take the last frame out", () => Edit(() =>

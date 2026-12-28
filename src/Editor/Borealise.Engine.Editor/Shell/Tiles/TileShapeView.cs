@@ -14,7 +14,7 @@ namespace Borealise.Engine.Editor.Shell.Tiles;
 internal sealed class TileShapeView : Control
 {
     private const double Handle = 6;
-    private static readonly IBrush Solid = new SolidColorBrush(Color.FromArgb(0x80, 0x3A, 0xA0, 0xFF));
+    private static readonly IBrush Solid = new SolidColorBrush(Color.FromArgb(0x58, 0x3A, 0xA0, 0xFF));
     private static readonly IPen Edge = new Pen(new SolidColorBrush(Color.FromRgb(0x7A, 0xC4, 0xFF)), 1.5);
     private static readonly IPen Frame = new Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly IBrush Behind = new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x32));

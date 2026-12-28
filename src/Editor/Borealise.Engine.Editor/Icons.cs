@@ -72,8 +72,8 @@ internal static class Icons
     public const string Film = "\uE0D0"; // film
     public const string Filter = "\uE0DC"; // filter
     public const string Flag = "\uE0D1"; // flag
-    public const string FlipHorizontal = "\uE35E"; // flip-horizontal-2
-    public const string FlipVertical = "\uE360"; // flip-vertical-2
+    public const string FlipHorizontal = "\uE360"; // flip-vertical-2: beside an upright line
+    public const string FlipVertical = "\uE35E"; // flip-horizontal-2: above and below a level line
     public const string Folder = "\uE0D7"; // folder
     public const string FolderOpen = "\uE247"; // folder-open
     public const string Frame = "\uE291"; // frame
