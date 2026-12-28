@@ -88,7 +88,7 @@ internal sealed class AnimatorView : ShellPanel
 
     public override string Icon => Icons.Workflow;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
+    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 

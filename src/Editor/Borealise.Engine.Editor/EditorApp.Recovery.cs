@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using Borealise.Engine.Editor.Services;
+
+namespace Borealise.Engine.Editor;
+
+/// <summary>Unsaved work is copied every minute and before each Play, and offered at the next start when the editor went down (<see cref="RecoveryStore"/>).</summary>
+internal sealed partial class EditorApp
+{
+    private const double KeepEverySeconds = 60;
+    private RecoveryStore _recovery = null!;
+    private RecoveredWork? _recovered;
+    private double _keepAt = KeepEverySeconds;
+    private bool _asking;
+
+    /// <summary>What the question is about, for its window.</summary>
+    internal RecoveredWork? ShellRecovered => _recovered;
+
+    /// <summary>At the start, before the first scene opens: true while the user is asked about work an earlier editor left.</summary>
+    private bool AsksAboutLostWork()
+    {
+        if (_asking)
+        {
+            return _recovered is not null;
+        }
+
+        _asking = true;
+        _recovered = ShellWindows is null ? null : _recovery.Find();
+        if (_recovered is not null && ShellWindows?.Invoke("Recover") != true)
+        {
+            _recovered = null;
+        }
+
+        return _recovered is not null;
+    }
+
+    internal void ShellFinishRecovery(bool putBack)
+    {
+        if (_recovered is not { } work)
+        {
+            return;
+        }
+
+        _recovered = null;
+        try
+        {
+            if (putBack)
+            {
+                _recovery.PutBack(work);
+                _context.Session.Assets.Refresh();
+                EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", work.Files.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
+                if (work.Files.Select(f => InAssets(f.File)).FirstOrDefault(f => f?.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) == true) is { } scene)
+                {
+                    _startupScene = scene; // go on where the work was
+                }
+            }
+            else
+            {
+                _recovery.PutAside();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            EditorLog.ActionFailed(_logger, ex, "Recover unsaved work");
+        }
+    }
+
+    private void KeepUnsavedWork(double now)
+    {
+        if (now >= _keepAt)
+        {
+            _keepAt = now + KeepEverySeconds;
+            KeepUnsavedWork();
+        }
+    }
+
+    private void KeepUnsavedWork()
+    {
+        if (_startupScene is not null || _recovered is not null)
+        {
+            return; // nothing was done yet, and what an earlier editor left is not to be written over
+        }
+
+        var root = _context.Session.Project.RootDirectory;
+        string Relative(string full) => Path.GetRelativePath(root, full).Replace('\\', '/');
+        var files = new List<UnsavedText>();
+        var session = _context.Session;
+        if (session.IsDirty)
+        {
+            files.Add(new UnsavedText(Relative(Path.Combine(session.Project.AssetsDirectory, session.ScenePath ?? "Scenes/Recovered.brls")), session.History.Snapshot));
+        }
+
+        files.AddRange(ShellOpenDrafts.Select(d => new UnsavedText(Relative(d.File), d.Text())));
+        try
+        {
+            _recovery.Keep(files);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            EditorLog.ActionFailed(_logger, ex, "Keep a copy of unsaved work");
+        }
+    }
+
+    /// <summary>The user closes the editor and was asked about everything.</summary>
+    private void ForgetUnsavedWork()
+    {
+        try
+        {
+            _recovery.Clear();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            EditorLog.ActionFailed(_logger, ex, "Clear the copy of unsaved work");
+        }
+    }
+
+    private string? InAssets(string file)
+    {
+        var project = _context.Session.Project;
+        var path = Path.GetRelativePath(project.AssetsDirectory, Path.Combine(project.RootDirectory, file)).Replace('\\', '/');
+        return path.StartsWith("..", StringComparison.Ordinal) ? null : path;
+    }
+}

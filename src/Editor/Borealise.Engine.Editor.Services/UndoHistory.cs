@@ -28,6 +28,9 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
 
     public int Count => _undo.Count;
 
+    /// <summary>The scene as of the last <see cref="Commit"/>: at hand without serializing it.</summary>
+    public string Snapshot => _baseline;
+
     /// <summary>Forgets every step and takes the current scene as the starting point (new or opened scene).</summary>
     public void Reset()
     {

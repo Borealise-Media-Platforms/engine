@@ -96,7 +96,7 @@ internal sealed partial class UIEditorPanel : IDisposable
     }
 
     /// <summary>The open layout, when it has unsaved changes.</summary>
-    public IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
+    public IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     public bool Save()
     {

@@ -99,6 +99,9 @@ public sealed class AnimatorControllerDocument
 
     public bool IsDirty => _committed != _saved;
 
+    /// <summary>What <see cref="Save"/> would write, as of the last <see cref="Commit"/>.</summary>
+    public string Committed => _committed;
+
     public bool CanUndo => _undo.Count > 0 || Serialize() != _committed;
 
     public bool CanRedo => _redo.Count > 0;

@@ -6,7 +6,9 @@ namespace Borealise.Engine.Editor;
 
 /// <summary>A file open in one of the editor's tabs (script, animator, UI layout) with changes that are not on the disk.</summary>
 /// <param name="Save">Writes it; false when that failed, which its tab then says.</param>
-internal sealed record Draft(string Name, Func<bool> Save);
+/// <param name="File">Its full path.</param>
+/// <param name="Text">What saving would write.</param>
+internal sealed record Draft(string Name, Func<bool> Save, string File, Func<string> Text);
 
 /// <summary>Files edited in the shell's tabs are not part of the scene: they are asked about too before they would be lost.</summary>
 internal sealed partial class EditorApp
@@ -52,5 +54,9 @@ internal sealed partial class EditorApp
         }
     }
 
-    private void CloseAsked() => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(_context.Window.Close));
+    private void CloseAsked() => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
+    {
+        ForgetUnsavedWork();
+        _context.Window.Close();
+    }));
 }

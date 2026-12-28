@@ -55,6 +55,9 @@ public sealed class ScriptDocument
 
     public string SavedText { get; private set; }
 
+    /// <summary><see cref="Text"/> with the line endings files have here.</summary>
+    public string TextForDisk => OperatingSystem.IsWindows() ? Text.Replace("\n", "\r\n", StringComparison.Ordinal) : Text;
+
     public bool IsDirty => Text != SavedText;
 
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -64,8 +67,7 @@ public sealed class ScriptDocument
     /// <exception cref="IOException">The file cannot be written.</exception>
     public void Save()
     {
-        var text = OperatingSystem.IsWindows() ? Text.Replace("\n", "\r\n", StringComparison.Ordinal) : Text;
-        EditorFiles.WriteText(FullPath, text);
+        EditorFiles.WriteText(FullPath, TextForDisk);
         SavedText = Text;
         _diskTime = File.GetLastWriteTimeUtc(FullPath);
     }

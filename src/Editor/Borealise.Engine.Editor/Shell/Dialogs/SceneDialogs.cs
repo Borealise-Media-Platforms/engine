@@ -131,3 +131,24 @@ internal sealed class UnsavedFilesDialog : ShellDialog
             Buttons(this, (names.Length == 1 ? "Save" : "Save all", () => Answer(true)), ("Don't save", () => Answer(false))));
     }
 }
+
+/// <summary>At the start: the last editor of this project went down with unsaved work.</summary>
+internal sealed class RecoverDialog : ShellDialog
+{
+    public RecoverDialog(EditorApp editor)
+        : base("Unsaved work", 480)
+    {
+        var work = editor.ShellRecovered!;
+        Closed += (_, _) => editor.ShellFinishRecovery(putBack: false); // nothing happens when it was answered
+        void Answer(bool putBack)
+        {
+            editor.ShellFinishRecovery(putBack);
+            Close();
+        }
+
+        Content = Body(
+            new TextBlock { Text = $"The editor did not close properly. This work was not saved ({work.SavedAt.ToLocalTime():g}):\n{string.Join('\n', work.Files.Select(f => f.File))}", TextWrapping = TextWrapping.Wrap },
+            Note("The files as they are now are kept in Library/Recovery/Before."),
+            Buttons(this, ("Put it back", () => Answer(true)), ("Leave it", () => Answer(false))));
+    }
+}

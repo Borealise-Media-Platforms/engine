@@ -104,7 +104,7 @@ internal sealed class ConversationView : ShellPanel
 
     public override string Icon => Icons.MessageSquare;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } ? [new Draft(FileName, Save)] : [];
+    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document && Context.Session.Assets.Get(_asset) is not null ? [new Draft(FileName, Save, Context.Session.Assets.FullPath(_asset), () => document.Text)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
