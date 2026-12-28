@@ -12,6 +12,7 @@ changes. So change a map where you drew it, and put what is only yours in the sc
 A file with frames but no tags becomes one animation, `hero.brlsanim`. Play them with a `SpriteAnimator`.
 
 - Frames that stay longer do so in the game. Tags may go backwards or there and back; one with a number of repeats plays that often and stops.
+- Importing again takes the frames, times and tags from the drawing and keeps the events and pivots you gave the animation in the editor.
 - Hidden layers, reference layers and what is in hidden groups stay out.
 - Blend modes other than Normal and tilemap layers are not known here: the console says so. Merge the layer down, or convert it.
 
@@ -29,8 +30,10 @@ A file with frames but no tags becomes one animation, `hero.brlsanim`. Play them
 | group, image layer, opacity, tint, offset, parallax | the same |
 
 Walls: a layer with the property `solid`, tiles with that property or with a shape in Tiled's collision editor, and everything called
-*wall*, *solid* or *collision*: a layer, a tile's type, a rectangle. Tiles collide as whole cells;
-for slopes, make a [tile set](tilemaps.md#tile-sets-brlstiles) of the map and give its tiles shapes.
+*wall*, *solid* or *collision*: a layer, a tile's type, a rectangle. 
+Shapes from the collision editor come along in a [tile set](tilemaps.md#tile-sets-brlstiles) next to the map, `level-tiles.brlstiles`:
+rectangles, polygons and ellipses, turned ones too. A tile has one shape, so of several the largest is taken, and the console says so. Other
+tiles collide as whole cells. Tags, auto tiles and shapes of other tiles that you add to that file stay when the map is imported again.
 
 Maps have to have square or rectangular cells (no isometric or hexagonal ones). Layers may be stored as CSV, or Base64 plain, zlib or gzip.
 Objects made from templates have to be detached to keep what the template says.

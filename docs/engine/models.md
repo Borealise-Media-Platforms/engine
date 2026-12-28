@@ -231,7 +231,7 @@ squash and stretch.
 
 ## Animator controllers
 
-A `.brlsanimator` asset is a state machine of a model's clips, like Unity's Animator Controller. Put a
+A `.brlsanimator` asset is a state machine of a model's clips, like Unity's Animator Controller. [Sprites](animation.md#states) use the same files. Put a
 `ModelAnimatorController` next to the `ModelAnimator`, set its `Controller`, and drive it from game code:
 
 ```json

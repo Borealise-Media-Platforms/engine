@@ -108,5 +108,4 @@ Select a GameObject with a `Tilemap`. Its inspector shows the sheet as a tile pa
 ## Limitations
 
 - An outline is solid from outside only. A thing put deep into the ground is pushed out by the core, not always the shortest way. Tiles that are solid in part have no core.
-- A collider takes a changed tile set file when it is built again (the scene starts, the map is painted), not in the middle of play.
 - All tiles of a map come from one sheet.

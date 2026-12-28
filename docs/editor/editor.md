@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
@@ -182,10 +182,26 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 
 ## A tool in its own window
 
-Script Editor, Animator, Conversations, UI Editor and Tile Set are tabs beside the scene, or windows, for a second screen for example.
+Script Editor, Animator, Conversations, UI Editor, Tile Set and Sprite Animation are tabs beside the scene, or windows, for a second screen for example.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
+
+## Sprite Animation editor
+
+Makes a [sprite animation](../engine/animation.md) (`.brlsanim`). Double-click one, right-click a folder in the Project panel and choose
+**Create > Sprite Animation**, select a texture and press **Make a sprite animation**, or press the button under a `SpriteAnimator`.
+
+- **Pictures.** Click the sheet: each click adds a frame after the chosen one, a drag adds several. The numbers on the sheet say where a picture is used.
+- **Order.** Drag frames in the strip under the sheet. Shift and Ctrl choose several, Ctrl+A all, Ctrl+D doubles them, Delete takes them out.
+- **Time.** **Frames / s** is for the whole clip; **Seconds** gives the chosen frames their own time, 0 takes it away.
+- **At the end:** loop, once, ping-pong, or ping-pong once.
+- **Preview.** Space plays and stops, the arrows go from frame to frame, and the list next to them sets the speed. The layers button shows the frame before through this one.
+- **Pivot.** Drag the cross in the preview, for the chosen frames. **Pivot for all frames** takes it for the whole clip.
+- **Events.** A name, and a value if you like, that [scripts hear](../engine/game-2d.md#frames-that-do-something) when the frame shows.
+- **Clips of the rows** makes a clip of each row of the sheet at once: name them, clear the names you do not want. Empty cells are left out. Tags of an Aseprite file [become clips by themselves](../engine/importing-art.md).
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo, one step for each thing done.
 
 ## Tile Set editor
 
@@ -212,13 +228,14 @@ The Animator window edits animator controllers (`.brlsanimator`, see [animator c
 - **Open:** double-click a `.brlsanimator` asset in the Project panel, or press **Edit in Animator** in its inspector. **Create > Animator Controller** in the Project panel makes a new one with an Idle state. `--edit <file.brlsanimator>` opens one at startup.
 - **Parameters** (left): add a float, int, bool or trigger, rename it (conditions follow), set its default, delete it (its conditions go too).
 - **Graph** (middle):
-  - States are nodes: the default state has an orange border. During Play Mode, a state a running `ModelAnimatorController` of this asset is in is green, with a bar showing how far it has played.
+  - States are nodes: the default state has an orange border. During Play Mode, a state a running `ModelAnimatorController` or `SpriteAnimatorController` of this asset is in is green, with a bar showing how far it has played.
   - **Any State** is the teal node.
   - Drag nodes to move them. Middle-drag or Alt+drag pans, and **Frame** brings the nodes back into view.
-  - Right-click the graph for **Add State**. Right-click a state for **Make Transition** (then click the target state), **Set as Default State** and **Delete**.
+  - Right-click the graph for **Add State**, or **Add State for Clip**, which is named after the clip. Right-click a state for **Make Transition** (then click the target state), **Set as Default State** and **Delete**.
   - Click an arrow to select its transition; Delete removes it.
 - **Inspector** (right): a state's name (transitions follow renames), clip, speed and looping. A transition's fade, exit time and conditions; each condition offers the comparisons its parameter's type allows.
-- **Clip names:** pick a model in the toolbar to choose clips from its animations; otherwise type them.
+- **Where the clips are:** the list in the toolbar has **Sprite animations**, all those of the project, and the models. With sprites the states play `.brlsanim` files, see [states for sprites](../engine/animation.md#states), and there is no fade. Without a choice, clip names are typed.
+- Under a `SpriteAnimatorController` in Properties is a button that opens its controller, or makes one.
 - The toolbar shows whether the controller is valid; hover the problem count for the runtime's messages. **Ctrl+S** saves, **Ctrl+Z/Y** undo and redo while the window has focus.
 - Node positions are saved under `"editor"` in the file; the runtime ignores them.
 

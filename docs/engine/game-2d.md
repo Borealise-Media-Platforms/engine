@@ -107,7 +107,7 @@ GetComponent<Inventory2D>()!.Changed += (item, count) => label.Text = $"{item}: 
 An animation clip may name its frames, counted from 0:
 
 ```json
-{ "frames": [0, 1, 2, 3], "frameRate": 10, "events": { "1": "step", "3": "step" } }
+{ "frames": [0, 1, 2, 3], "frameRate": 10, "events": { "1": "step", "3": { "name": "hit", "value": "2" } } }
 ```
 
 A component on the same object hears them:
@@ -119,7 +119,16 @@ public sealed class Feet : Component, IAnimationEvents
 }
 ```
 
-In code, `SpriteAnimator.FrameEvent` says the same. No event is lost when a frame of the game takes long.
+An event with a value comes with it when the component asks for the whole event:
+
+```csharp
+public void OnAnimationEvent(AnimationEvent said)
+{
+    if (said.Name == "hit") Strike(said.Number);   // Value is the text, Number the same as a number
+}
+```
+
+In code, `SpriteAnimator.FrameEvent` and `FrameEventWithValue` say the same. No event is lost when a frame of the game takes long.
 
 ## Effects
 

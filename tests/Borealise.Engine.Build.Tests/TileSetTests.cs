@@ -66,4 +66,25 @@ public sealed class TileSetTests : IDisposable
         using var bundle = ContentBundleFile.Open(result.File, new ContentBundlePolicy { Kind = "game.world" });
         Assert.Equal(["Art/Ground.brlstiles", "Art/Sheet.png", "Level.brlsprefab"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public void ABundle_TakesTheClipsOfASpriteController_AndTheirSheet()
+    {
+        const string clip = "7e550000-0000-4000-8000-000000000004";
+        Write("Game.brlsproj", """{ "schemaVersion": 2, "name": "Game", "profile": "2d", "startupScene": "Main.brls" }""");
+        Write("Assets/Main.brls", """{ "schemaVersion": 3, "name": "Main", "gameObjects": [] }""", "7e550000-0000-4000-8000-0000000000ff");
+        Write("Assets/Sheet.png", "not decoded by the builder", Sheet);
+        Write("Assets/Walk.brlsanim", $$"""{ "schemaVersion": 1, "texture": "asset:{{Sheet}}", "frameWidth": 8, "frameHeight": 8, "columns": 2, "frames": [0, 1] }""", clip);
+        Write("Assets/Hero.brlsanimator", $$"""{ "schemaVersion": 1, "states": [ { "name": "Walk", "clip": "asset:{{clip}}" } ] }""", Set);
+        Write("Assets/Hero.brlsprefab", $$"""
+            { "schemaVersion": 3, "name": "Hero", "gameObjects": [ { "id": "{{Guid.NewGuid()}}", "name": "Hero", "active": true, "parent": null,
+              "components": [ { "type": "Borealise.Engine.SpriteAnimatorController", "id": "{{Guid.NewGuid()}}", "enabled": true, "data": { "controller": "asset:{{Set}}" } } ] } ] }
+            """, Prefab);
+
+        var result = BundleBuilder.Build(GameProject.Load(Path.Combine(_root, "Game.brlsproj")), new BundleRequest("Assets/Hero.brlsprefab", "game.world", "Hero", Path.Combine(_root, "out")));
+
+        Assert.NotNull(result.File);
+        using var bundle = ContentBundleFile.Open(result.File, new ContentBundlePolicy { Kind = "game.world" });
+        Assert.Equal(["Hero.brlsanimator", "Hero.brlsprefab", "Sheet.png", "Walk.brlsanim"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
+    }
 }
