@@ -284,13 +284,16 @@ public sealed class UILayoutDocument
         return child.Parent is { } parent ? Owner(parent) : null;
     }
 
+    /// <summary>Puts the middle of a new element at a point, tied to the corner, side or middle it is close to, so it stays there on other screens.</summary>
     private static UIElement MiddleAt(UIElement element, Vector2 point)
     {
         if (UIPlacement.IsFree(element))
         {
             var area = element.Parent!.ContentBounds;
-            element.Left = UIUnit.Pixels(MathF.Round(point.X - area.X - (area.Width / 2f)));
-            element.Top = UIUnit.Pixels(MathF.Round(point.Y - area.Y - (area.Height / 2f)));
+            static float Near(float at, float length) => at < length / 3f ? 0f : at > length * 2f / 3f ? 1f : 0.5f;
+            element.Anchor = new Vector2(Near(point.X - area.X, area.Width), Near(point.Y - area.Y, area.Height));
+            element.Left = UIUnit.Pixels(MathF.Round(point.X - area.X - (area.Width * element.Anchor.X)));
+            element.Top = UIUnit.Pixels(MathF.Round(point.Y - area.Y - (area.Height * element.Anchor.Y)));
         }
 
         return element;

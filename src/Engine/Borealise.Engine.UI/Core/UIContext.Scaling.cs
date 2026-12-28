@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-09.
 
+using Borealise.Engine.Mathematics;
+
 namespace Borealise.Engine.UI;
 
 /// <summary>
@@ -49,6 +51,24 @@ public sealed partial class UIContext
             MarkLayoutDirty();
         }
     }
+
+    /// <summary>
+    /// Fits the design to a window of any shape: its longer side is compared with the window's longer one, so a phone held upright shows
+    /// things as large as one on its side. Grows on large screens as well. (0, 0) ends the fitting.
+    /// </summary>
+    public void FitDesign(Vector2 size)
+    {
+        var fits = size.X > 0f && size.Y > 0f;
+        ReferenceWidth = fits ? size.X : null;
+        ReferenceHeight = fits ? size.Y : null;
+        (_turns, MaxFit) = (fits, fits ? 8f : 1f);
+    }
+
+    private bool _turns;
+
+    private float FitTo(Vector2 window) => _turns && window.X > window.Y != ReferenceWidth > ReferenceHeight
+        ? FitScale(window.X, window.Y, ReferenceHeight, ReferenceWidth, MinFit, MaxFit)
+        : FitScale(window.X, window.Y, ReferenceWidth, ReferenceHeight, MinFit, MaxFit);
 
     /// <summary>The smallest fit: 1 / 2.2 keeps text readable in a small window.</summary>
     public float MinFit { get; set; } = 1f / 2.2f;

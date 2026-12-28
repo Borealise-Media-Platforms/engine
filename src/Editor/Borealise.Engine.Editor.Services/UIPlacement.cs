@@ -14,6 +14,31 @@ namespace Borealise.Engine.Editor.Services;
 /// </summary>
 public static class UIPlacement
 {
+    /// <summary>The visible elements that do not fit on a screen of a size; of one inside another only the outer. What scrolls may be longer.</summary>
+    public static IReadOnlyList<UIElement> OffScreen(UIElement root, Vector2 size)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        List<UIElement> found = [];
+        void Look(UIElement element)
+        {
+            foreach (var child in UILayoutDocument.EditableChildren(element).Where(c => c.Visible))
+            {
+                var b = child.Bounds;
+                if (b.Width > 0f && b.Height > 0f && (b.X < -1f || b.Y < -1f || b.X + b.Width > size.X + 1f || b.Y + b.Height > size.Y + 1f))
+                {
+                    found.Add(child);
+                }
+                else if (child is not ScrollView)
+                {
+                    Look(child);
+                }
+            }
+        }
+
+        Look(root);
+        return found;
+    }
+
     /// <summary>How far from the edge an element goes that is sent to a corner.</summary>
     public const float EdgeGap = 16f;
 

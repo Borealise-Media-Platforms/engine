@@ -98,6 +98,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
     zoom times `clamp(windowWidth / ReferenceWidth, MinFit, MaxFit)`. Defaults: `MinFit` 1 / 2.2 (never smaller),
     `MaxFit` 1 (never larger than designed), so a narrower window shows the same layout, smaller. Reads of `Scale`
     give the effective value, so input, text and screen-to-UI conversions follow it.
+  - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too.
   - The context tracks focus (Tab and Shift+Tab), hover and pressed state.
   - Pointer events carry the keyboard modifiers (`Shift`, `Control`, `Alt`): Shift-click extends a text field's selection.
   - Text fields undo and redo (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z). Typing and deleting merge into one step per word, at most 100 steps are kept, and setting `Text` from code clears the history (`TextEditor.Undo`, `Redo`, `CanUndo`, `CanRedo`).
@@ -169,7 +170,8 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
   writes the player's change back, when the value can be set.
 - **When pressed.** A button can go to a scene (the open one starts again), show or hide a screen or any object, call a public method
   without parameters of a component (`Door2D.Open`), or quit the game. Code that listens to the action's name still gets it.
-- **Screen**, with the root selected: **Starts Hidden**, **Opens With** a key that shows and hides it, and **Pauses The Game** while it
+- **Screen**, with the root selected: **Fits Every Screen** makes the layout smaller and larger with the window (`UIDocument.DesignedFor`, 1280 by 720
+  for a layout put into the scene from the editor; without it sizes are pixels), **Starts Hidden**, **Opens With** a key that shows and hides it, and **Pauses The Game** while it
   shows. A pause menu is all three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
   `Trigger2D` can switch it as well.
 

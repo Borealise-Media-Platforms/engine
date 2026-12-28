@@ -55,6 +55,9 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         _rows.ForEach(r => r.Refresh());
     }
 
+    /// <summary>The screen the layout is made for: its object's, or what it would get when it is put into the scene.</summary>
+    public Mathematics.Vector2 Design => Screen?.DesignedFor ?? UIWiring.Design;
+
     private UIDocument? Screen => UIWiring.Find(editor.ShellContext.Session.Scene, _layout);
 
     private void Build(UILayoutDocument document, UIElement element, UIDocument? screen, bool playing)
@@ -79,6 +82,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         if (element == document.Root)
         {
             Heading("Screen");
+            Row(PropertyEditors.Switch("Fits Every Screen", () => Screen is { DesignedFor.X: > 0f }, v => OnScreen(s => s.DesignedFor = v ? UIWiring.Design : default)));
             Row(PropertyEditors.Switch("Starts Hidden", () => Screen?.StartsHidden == true, v => OnScreen(s => s.StartsHidden = v)));
             Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
                 v => OnScreen(s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));

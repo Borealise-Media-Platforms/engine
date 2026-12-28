@@ -51,7 +51,7 @@ internal sealed partial class UIEditorPanel
     }
 
     /// <summary>Asks for a capture on the next render, not waiting for the interval (an edit, a new resolution).</summary>
-    public void CaptureSoon() => _lastCapture = DateTime.MinValue;
+    public void CaptureSoon() => (_lastCapture, _devicesAsked) = (DateTime.MinValue, true);
 
     private void CaptureForShell()
     {

@@ -28,7 +28,12 @@ namespace Borealise.Engine.Editor.Panels;
 /// </summary>
 internal sealed partial class UIEditorPanel : IDisposable
 {
-    private static readonly (string Name, int Width, int Height)[] Resolutions = [("1280 x 720", 1280, 720), ("1920 x 1080", 1920, 1080), ("800 x 600", 800, 600), ("1080 x 1920 (portrait)", 1080, 1920)];
+    // In the units a game's window has: on a phone density-independent pixels, not those of its screen.
+    private static readonly (string Name, int Width, int Height, bool Beside)[] Resolutions =
+    [
+        ("Computer 1280 x 720", 1280, 720, true), ("Computer 1920 x 1080", 1920, 1080, false), ("Window 800 x 600", 800, 600, false),
+        ("Phone on its side", 915, 412, true), ("Phone upright", 412, 915, true), ("Tablet", 1024, 768, true),
+    ];
     private static readonly SysVector4 ErrorColor = new(1f, 0.45f, 0.45f, 1f);
     private readonly EditorContext _context;
     private readonly ViewTarget _view;
@@ -39,6 +44,7 @@ internal sealed partial class UIEditorPanel : IDisposable
     private UILayoutDocument? _document;
     private UIElement? _shown;
     private int _resolution;
+    private Vector2 _design;
     private string _addType = "Button";
     private UIState _stateStyle = UIState.Hover;
     private string? _error;
@@ -182,14 +188,16 @@ internal sealed partial class UIEditorPanel : IDisposable
             _shown = _preview.Root.AddChild(_document.Root); // after undo the document has a new root
         }
 
-        var (_, width, height) = Resolutions[_resolution];
-        _view.Request(width, height);
-        _view.EnsureSize();
-        _noInput.BeginFrame();
-        _preview.Update(_noInput.ForUI, new Vector2(width, height), 1f, deltaSeconds);
-        _context.Device.SetRenderTarget(_view.Target);
-        _context.Device.Clear(new Color(0.11f, 0.12f, 0.14f, 1f));
-        _context.GameUI.Render(_preview, _view.Target.Width, _view.Target.Height);
+        if (_design != Design)
+        {
+            _design = Design;
+            _preview.FitDesign(Design);
+            CaptureSoon();
+        }
+
+        DrawDevices(_document);
+        DrawOn(_view, _resolution, deltaSeconds); // last: the edited one's places are what the mouse works with
+        LayoutScale = _preview.Scale;
         CaptureForShell();
     }
 
@@ -294,7 +302,7 @@ internal sealed partial class UIEditorPanel : IDisposable
 
     private void DrawPreview(UILayoutDocument document)
     {
-        var (_, width, height) = Resolutions[_resolution];
+        var (_, width, height, _) = Resolutions[_resolution];
         var avail = ImGui.GetContentRegionAvail();
         var scale = Math.Min(avail.X / width, avail.Y / height);
         if (scale <= 0f)
@@ -306,6 +314,7 @@ internal sealed partial class UIEditorPanel : IDisposable
         ImGui.SetCursorPos(ImGui.GetCursorPos() + ((avail - size) * 0.5f));
         var origin = ImGui.GetCursorScreenPos();
         Gui.Image(_view.Id, _view.Target, size);
+        scale *= LayoutScale;
         if (ImGui.IsItemClicked())
         {
             var local = (ImGui.GetMousePos() - origin) / scale;
@@ -638,5 +647,9 @@ internal sealed partial class UIEditorPanel : IDisposable
     {
         _previewScene.Unload(); // disposes the preview context and the fonts it loaded
         _view.Dispose();
+        foreach (var view in _deviceViews.Values)
+        {
+            view.Dispose();
+        }
     }
 }

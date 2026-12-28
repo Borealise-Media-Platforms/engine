@@ -154,6 +154,22 @@ public sealed class UIDocumentTests
         Assert.Equal(0f, scene.TimeScale);
     }
 
+    [Theory]
+    [InlineData(1280f, 720f, 1f)]
+    [InlineData(2560f, 1440f, 2f)]
+    [InlineData(960f, 360f, 0.5f)]
+    [InlineData(360f, 960f, 0.5f)] // the same phone, upright
+    public void ADesign_FitsAScreenOfAnyShape(float width, float height, float scale)
+    {
+        var context = new UIContext(UIHarness.Font);
+        context.FitDesign(new Vector2(1280f, 720f));
+        context.Update(new InputState().ForUI, new Vector2(width, height), 1f, 0f);
+        Assert.Equal(scale, context.Scale, 3);
+        context.FitDesign(Vector2.Zero);
+        context.Update(new InputState().ForUI, new Vector2(width, height), 1f, 0f);
+        Assert.Equal(1f, context.Scale);
+    }
+
     [Fact]
     public void OnlyWhatALayoutCanUse_IsOfferedToLinkTo()
     {

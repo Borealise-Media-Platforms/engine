@@ -3,6 +3,8 @@
 // Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Editor.Services;
+using Borealise.Engine.Graphics.Text;
+using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.UI;
 using Borealise.Engine.UI.Widgets;
@@ -66,5 +68,28 @@ public sealed class UIWiringTests
         Assert.Equal("health3", UIWiring.FreeName(root, "Player.Health"));
         Assert.Equal("points", UIWiring.FreeName(root, "Player.Points"));
         Assert.Equal("value", UIWiring.FreeName(root, "Player.-"));
+    }
+
+    [Fact]
+    public void WhatDoesNotFitOnAScreen_IsFound_TheOuterOneOnly()
+    {
+        using var context = new UIContext(Font.LoadDefault());
+        var root = context.Root.AddChild(new Panel { Layout = LayoutMode.Absolute, Width = UIUnit.Percent(100f), Height = UIUnit.Percent(100f) });
+        var window = root.AddChild(new Panel { Left = 500f, Width = 300f, Height = 100f });
+        window.AddChild(new Panel { Width = 300f, Height = 50f });
+        root.AddChild(new Panel { Left = 700f, Width = 300f, Height = 100f, Visible = false });
+        var list = root.AddChild(new ScrollView { Width = 100f, Height = 100f });
+        list.Content.AddChild(new Panel { Width = 50f, Height = 900f });
+
+        IReadOnlyList<UIElement> On(float width, float height)
+        {
+            context.Update(new InputState().ForUI, new Vector2(width, height), 1f, 0f);
+            return UIPlacement.OffScreen(root, context.Size);
+        }
+
+        Assert.Empty(On(1280f, 720f));
+        Assert.Equal([window], On(600f, 400f));
+        context.FitDesign(new Vector2(1280f, 720f));
+        Assert.Empty(On(915f, 412f)); // made smaller, it fits
     }
 }

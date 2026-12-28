@@ -267,7 +267,7 @@ public sealed class UILayoutDocumentTests : IDisposable
         Arrange(document);
         UIPlacement.SetRect(a, new Rect(0f, 0f, 90f, 40f));
         document.Revert();
-        Assert.Equal(-440f, document.Root.Children[0].Left.Value);
+        Assert.Equal((200f, Vector2.Zero), (document.Root.Children[0].Left.Value, a.Anchor)); // tied to the corner it was dropped near
         document.Selected = document.Root.Children[0];
         document.Toggle(document.Root.Children[1]);
         Assert.True(document.Delete());
