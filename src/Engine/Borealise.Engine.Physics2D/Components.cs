@@ -224,6 +224,7 @@ public abstract class Collider2D : Component
 
     protected override void OnMovedToScene(Scene previous) => PhysicsWorld2D.Moved(this, previous);
 
+    /// <param name="scale">Of the object, negative where it is mirrored: that moves the offset to the other side.</param>
     internal abstract IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale);
 
     internal B2ShapeDef CreateDefinition()
@@ -261,7 +262,7 @@ public sealed class BoxCollider2D : Collider2D
 
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
-        var box = b2MakeOffsetBox(_size.X * scale.X * 0.5f, _size.Y * scale.Y * 0.5f, new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), B2MathFunction.b2MakeRot(0f));
+        var box = b2MakeOffsetBox(_size.X * MathF.Abs(scale.X) * 0.5f, _size.Y * MathF.Abs(scale.Y) * 0.5f, new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), B2MathFunction.b2MakeRot(0f));
         return [b2CreatePolygonShape(body, in definition, in box)];
     }
 }
@@ -277,7 +278,7 @@ public sealed class CircleCollider2D : Collider2D
 
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
-        var circle = new B2Circle { center = new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), radius = _radius * Math.Max(scale.X, scale.Y) };
+        var circle = new B2Circle { center = new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), radius = _radius * Math.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y)) };
         return [b2CreateCircleShape(body, in definition, in circle)];
     }
 }
@@ -453,7 +454,7 @@ public sealed class TilemapCollider2D : Collider2D
         foreach (var (x, y, width) in SolidRuns())
         {
             var center = new B2Vec2(((x + (width * 0.5f)) * cell.X + Offset.X) * scale.X, ((y + 0.5f) * cell.Y + Offset.Y) * scale.Y);
-            var box = b2MakeOffsetBox((width - (outlined ? 2f * Inset : 0f)) * cell.X * scale.X * 0.5f, (1f - (outlined ? 2f * Inset : 0f)) * cell.Y * scale.Y * 0.5f, center, B2MathFunction.b2MakeRot(0f));
+            var box = b2MakeOffsetBox((width - (outlined ? 2f * Inset : 0f)) * cell.X * MathF.Abs(scale.X) * 0.5f, (1f - (outlined ? 2f * Inset : 0f)) * cell.Y * MathF.Abs(scale.Y) * 0.5f, center, B2MathFunction.b2MakeRot(0f));
             shapes.Add(b2CreatePolygonShape(body, in definition, in box));
         }
 
@@ -461,6 +462,11 @@ public sealed class TilemapCollider2D : Collider2D
         {
             var chain = B2Types.b2DefaultChainDef();
             chain.points = [.. loop.Select(p => new B2Vec2(((p.X * cell.X) + Offset.X) * scale.X, ((p.Y * cell.Y) + Offset.Y) * scale.Y))];
+            if (scale.X * scale.Y < 0f)
+            {
+                Array.Reverse(chain.points); // mirrored: the solid side stays on the left
+            }
+
             (chain.count, chain.isLoop, chain.enableSensorEvents) = (chain.points.Length, true, true);
             (chain.materials, chain.materialCount) = ([definition.material], 1);
             var id = b2CreateChain(body, in chain);

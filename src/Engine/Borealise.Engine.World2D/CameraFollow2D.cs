@@ -17,7 +17,8 @@ public sealed class CameraFollow2D : Component, IMovesCamera
 {
     private readonly Random _dice = new();
     private float _size, _shake, _shakeFor, _shakeLeft;
-    private Vector2 _at, _ahead, _last;
+    private Vector2 _at, _ahead, _last, _heading;
+    private float _stood;
     private bool _there;
 
     [SerializeField]
@@ -112,7 +113,9 @@ public sealed class CameraFollow2D : Component, IMovesCamera
 
             var went = _there ? at - _last : Vector2.Zero;
             _last = at;
-            _ahead = Vector2.Lerp(_ahead, LookAhead > 0f && went.Magnitude > 0.0001f ? went.Normalized * LookAhead : Vector2.Zero, _there ? 1f - MathF.Exp(-2f * Time.DeltaTime) : 1f);
+            // A body moves in physics steps, 60 a second: on a faster screen the frames between them do not mean that it stands.
+            (_heading, _stood) = went.Magnitude > 0.0001f ? (went.Normalized, 0f) : (_heading, _stood + Time.DeltaTime);
+            _ahead = Vector2.Lerp(_ahead, LookAhead > 0f && _there && _stood < 0.05f ? _heading * LookAhead : Vector2.Zero, _there ? 1f - MathF.Exp(-2f * Time.DeltaTime) : 1f);
             var goal = (at * Follow) + Offset + _ahead;
             var off = goal - _at;
             goal = _at + (_there ? new Vector2(Beyond(off.X, DeadZone.X), Beyond(off.Y, DeadZone.Y)) : off);

@@ -108,6 +108,71 @@ public sealed class Agent2DTests
     }
 
     [Fact]
+    public void AnAgent_WalksAroundCrates_AndThroughADoorOnlyWhenItIsOpen()
+    {
+        var (scene, walls) = Room();
+        walls.SetTile(5, 3, -1); // a doorway in the wall
+        var door = At(scene, "Door", 5.5f, 3.5f);
+        door.AddComponent<BoxCollider2D>().Size = new Vector2(0.2f, 1f);
+        walls.SetTile(5, 7, 0); // and no other way
+        var crate = At(scene, "Crate", 2.5f, 3.5f);
+        crate.AddComponent<BoxCollider2D>();
+        var agent = At(scene, "Agent", 1.5f, 3.5f).AddComponent<Agent2D>();
+        agent.Speed = 4f;
+        scene.Start();
+        Run(scene, 0.1f);
+        Assert.False(agent.GoTo(new Vector2(8.5f, 3.5f)));
+
+        door.Transform.Position = new Vector3(5.5f, 5.5f, 0f); // slid into the wall
+        Run(scene, 0.1f);
+        Assert.True(agent.GoTo(new Vector2(8.5f, 3.5f)));
+        Run(scene, 4f, () => Assert.True(MathF.Abs(agent.Transform.Position.X - 2.5f) > 0.6f || MathF.Abs(agent.Transform.Position.Y - 3.5f) > 0.6f, "it is in the crate"));
+        Assert.InRange(Vector2.Distance((Vector2)agent.Transform.Position, new Vector2(8.5f, 3.5f)), 0f, 0.2f);
+    }
+
+    [Fact]
+    public void ALevelOfBoxes_NeedsNoTiles_AndAShutDoorHides()
+    {
+        var scene = new Scene { RethrowScriptExceptions = true };
+        var wall = At(scene, "Wall", 4f, 0f);
+        wall.AddComponent<BoxCollider2D>().Size = new Vector2(0.1f, 6f);
+        var player = At(scene, "Player", 8f, 0f);
+        player.AddComponent<CircleCollider2D>();
+        var agent = At(scene, "Agent", 0f, 0f).AddComponent<Agent2D>();
+        (agent.Task, agent.Target, agent.Speed, agent.Sight, agent.StopDistance, agent.NeedsToSee) = (AgentTask.Chase, player, 4f, 20f, 1f, true);
+        scene.Start();
+        Run(scene, 0.5f);
+        Assert.False(agent.Noticed);
+
+        agent.NeedsToSee = false;
+        Run(scene, 5f, () => Assert.True(MathF.Abs(agent.Transform.Position.X - 4f) > 0.2f || MathF.Abs(agent.Transform.Position.Y) > 3f, "it is in the wall"));
+        Assert.InRange(Vector3.Distance(agent.Transform.Position, player.Transform.Position), 0f, 1.1f);
+    }
+
+    [Fact]
+    public void AHinge_KeepsItsZero_WhenItsMotorOrItsBodyChanges()
+    {
+        var scene = new Scene { RethrowScriptExceptions = true };
+        var body = At(scene, "Door", 0f, 0f).AddComponent<Rigidbody2D>();
+        body.GravityScale = 0f;
+        body.GameObject.AddComponent<BoxCollider2D>().Size = new Vector2(2f, 0.2f);
+        var hinge = body.GameObject.AddComponent<HingeJoint2D>();
+        (hinge.UseLimits, hinge.LowerAngle, hinge.UpperAngle, hinge.MotorTorque, hinge.MotorSpeed) = (true, 0f, 60f, 100f, 180f);
+        scene.Start();
+        for (var i = 0; i < 4; i++)
+        {
+            Run(scene, 1f);
+            Assert.InRange(body.Transform.Rotation2D, 57f, 63f); // not 60 more each time
+            hinge.MotorSpeed += 1f;
+            body.GravityScale = i % 2 == 0 ? 0.01f : 0f;
+        }
+
+        hinge.MotorSpeed = -180f;
+        Run(scene, 1f);
+        Assert.InRange(body.Transform.Rotation2D, -3f, 3f);
+    }
+
+    [Fact]
     public void APatrol_VisitsItsPoints_InTurn()
     {
         var (scene, _) = Room();

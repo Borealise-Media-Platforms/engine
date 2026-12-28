@@ -20,7 +20,9 @@
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
-    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- With an app bundle for Google Play the SDK makes that first and the APK from it. -->
+    <AndroidPackageFormats Condition="'$(BrlsBundle)' == 'true'">aab;apk</AndroidPackageFormats>
+    <AndroidPackageFormat Condition="'$(BrlsBundle)' != 'true'">apk</AndroidPackageFormat>
     <!-- A standalone APK in every configuration (Debug otherwise deploys assemblies beside it through adb). -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <!-- The game's code loads at run time and calls whatever engine API it likes: nothing may be trimmed away. -->
@@ -34,7 +36,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources;BrlsOrientation;BrlsMicrophone;BrlsBackground</BrlsGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources;BrlsOrientation;BrlsBundle;BrlsMicrophone;BrlsBackground</BrlsGameProperties>
     <DefineConstants Condition="'$(BrlsOrientation)' == 'Any'">$(DefineConstants);BRLS_ANY_WAY</DefineConstants>
     <DefineConstants Condition="'$(BrlsOrientation)' == 'Portrait'">$(DefineConstants);BRLS_PORTRAIT</DefineConstants>
     <!-- What the game's code uses (AndroidPermissions, Build); all of it when the host is built without a game. -->

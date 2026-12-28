@@ -204,4 +204,20 @@ public sealed class TweenTests
         Run(1f);
         Assert.Equal(4f, coin.Transform.Position.Y, 3);
     }
+
+    [Fact]
+    public void LookingAhead_IsAsFar_WhenTheHeroMovesOnlyEveryThirdFrame()
+    {
+        var hero = _scene.CreateGameObject("Hero");
+        var follow = _scene.CreateGameObject("Camera").AddComponent<Camera>().GameObject.AddComponent<CameraFollow2D>();
+        (follow.Target, follow.LookAhead, follow.Sharpness) = (hero, 3f, 0f);
+        _scene.Start();
+        for (var i = 0; i < 1080; i++)
+        {
+            hero.Transform.Position += new Vector3(i % 3 == 0 ? 0.1f : 0f, 0f, 0f); // physics at 60, a screen at 180
+            Run(1f / 180f);
+        }
+
+        Assert.InRange(follow.Transform.Position.X - hero.Transform.Position.X, 2.9f, 3.01f);
+    }
 }

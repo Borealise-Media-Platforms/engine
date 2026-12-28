@@ -34,6 +34,9 @@ public sealed class ComponentPool<T> : IComponentPool
     private T[] _dense = new T[16];
     private int[] _denseEntities = new int[16];
     private int[] _sparse = [];
+    private long[] _made = new long[16];
+    private long _next;
+    private bool _mixed; // a removal put the last one into a hole
 
     public Type ComponentType => typeof(T);
 
@@ -61,10 +64,12 @@ public sealed class ComponentPool<T> : IComponentPool
         {
             Array.Resize(ref _dense, Count * 2);
             Array.Resize(ref _denseEntities, Count * 2);
+            Array.Resize(ref _made, Count * 2);
         }
 
         _dense[Count] = component;
         _denseEntities[Count] = entityIndex;
+        _made[Count] = _next++;
         _sparse[entityIndex] = Count;
         Count++;
     }
@@ -93,6 +98,8 @@ public sealed class ComponentPool<T> : IComponentPool
         {
             _dense[slot] = _dense[last];
             _denseEntities[slot] = _denseEntities[last];
+            _made[slot] = _made[last];
+            _mixed = true;
             _sparse[_denseEntities[slot]] = slot;
         }
 
@@ -100,6 +107,35 @@ public sealed class ComponentPool<T> : IComponentPool
         _sparse[entityIndex] = Absent;
         Count--;
         return true;
+    }
+
+    /// <summary>
+    /// The components in the order they were added, which <see cref="Components"/> loses with a removal: for drawing, where things of
+    /// one layer must not change places because another one was destroyed. Moves them in the pool: not while something goes over it.
+    /// </summary>
+    public ReadOnlySpan<T> InOrder()
+    {
+        if (!_mixed)
+        {
+            return Components;
+        }
+
+        var (components, entities) = (Components.ToArray(), EntityIndices.ToArray());
+        var (made, order) = (_made.AsSpan(0, Count).ToArray(), new int[Count]);
+        for (var i = 0; i < order.Length; i++)
+        {
+            order[i] = i;
+        }
+
+        Array.Sort(made, order);
+        for (var i = 0; i < order.Length; i++)
+        {
+            (_dense[i], _denseEntities[i], _made[i]) = (components[order[i]], entities[order[i]], made[i]);
+            _sparse[_denseEntities[i]] = i;
+        }
+
+        _mixed = false;
+        return Components;
     }
 
     public void AddBoxed(int entityIndex, object component) => Add(entityIndex, (T)component);

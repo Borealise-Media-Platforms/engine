@@ -536,6 +536,11 @@ public sealed class GameProject
             section["orientation"] = orientation.ToString().ToLowerInvariant();
         }
 
+        if (settings.GooglePlay)
+        {
+            section["googlePlay"] = true;
+        }
+
         if (section.Count > 0)
         {
             document["android"] = section;

@@ -31,6 +31,9 @@ public sealed partial class AndroidSettings
     /// <summary>How the game is held; null: games on the side, apps every way.</summary>
     public AndroidOrientation? Orientation { get; set; }
 
+    /// <summary>Builds make an app bundle (.aab) beside the APK: the only thing Google Play takes.</summary>
+    public bool GooglePlay { get; set; }
+
     /// <summary>Two or more parts with dots between, each a letter and then letters, digits or '_': what Android accepts.</summary>
     public static bool IsValidApplicationId(string id) => id.Length <= 200 && ApplicationIdPattern().IsMatch(id);
 

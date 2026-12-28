@@ -68,6 +68,10 @@ public static class ProjectTemplates
         return templates;
     }
 
+    /// <summary>Whether a project can be called so: anything on one line without quotes, slashes and the like. Its files get <see cref="GamePackage.ExecutableNameFor"/> of it.</summary>
+    public static bool IsValidName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 64 && name.Any(char.IsLetterOrDigit) && !name.Any(c => char.IsControl(c) || c is '/' or '\\' or '"' or '<' or '>' or '|');
+
     /// <summary>Creates <paramref name="targetDirectory"/> from the template and checks that the new project loads.</summary>
     /// <returns>The new .brlsproj file.</returns>
     /// <exception cref="ArgumentException">The name is not a valid project name.</exception>
@@ -75,9 +79,10 @@ public static class ProjectTemplates
     public static string Create(ProjectTemplate template, string name, string targetDirectory, string engineRoot)
     {
         ArgumentNullException.ThrowIfNull(template);
-        if (!GamePackage.IsValidExecutableName(name))
+        name = (name ?? "").Trim();
+        if (!IsValidName(name))
         {
-            throw new ArgumentException($"'{name}' is not a valid project name: use letters, digits, '_', '-' or '.', starting with a letter.", nameof(name));
+            throw new ArgumentException($"'{name}' is not a valid project name: use up to 64 letters, digits and spaces, without quotes and slashes.", nameof(name));
         }
 
         if (System.IO.Directory.Exists(targetDirectory) && System.IO.Directory.EnumerateFileSystemEntries(targetDirectory).Any())
@@ -85,15 +90,16 @@ public static class ProjectTemplates
             throw new IOException($"'{targetDirectory}' already exists and is not empty.");
         }
 
+        var file = GamePackage.ExecutableNameFor(name);
         var tokens = new Dictionary<string, string>
         {
             ["Name"] = name,
-            ["Identifier"] = name.Replace('-', '_'),
+            ["Identifier"] = file.Replace('-', '_'),
         };
 
-        foreach (var file in System.IO.Directory.EnumerateFiles(template.Directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach (var source in System.IO.Directory.EnumerateFiles(template.Directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
-            var relative = Path.GetRelativePath(template.Directory, file);
+            var relative = Path.GetRelativePath(template.Directory, source);
             if (relative == ManifestFile || relative.Split(Path.DirectorySeparatorChar).SkipLast(1).Any(SkippedFolders.Contains))
             {
                 continue;
@@ -101,15 +107,15 @@ public static class ProjectTemplates
 
             foreach (var (token, value) in tokens)
             {
-                relative = relative.Replace($"__{token}__", value, StringComparison.Ordinal);
+                relative = relative.Replace($"__{token}__", token == "Name" ? file : value, StringComparison.Ordinal);
             }
 
             var destination = Path.Combine(targetDirectory, relative);
             System.IO.Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            var extension = Path.GetExtension(file).Length > 0 ? Path.GetExtension(file) : Path.GetFileName(file);
+            var extension = Path.GetExtension(source).Length > 0 ? Path.GetExtension(source) : Path.GetFileName(source);
             if (TextExtensions.Contains(extension))
             {
-                var text = File.ReadAllText(file);
+                var text = File.ReadAllText(source);
                 foreach (var (token, value) in tokens)
                 {
                     text = text.Replace($"{{{{{token}}}}}", value, StringComparison.Ordinal);
@@ -119,7 +125,7 @@ public static class ProjectTemplates
             }
             else
             {
-                File.Copy(file, destination);
+                File.Copy(source, destination);
             }
         }
 

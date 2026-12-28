@@ -39,8 +39,18 @@ A build takes several minutes. The APK carries the game's version (the scripts a
 
 ### Signing
 
-Without a key the APK has the SDK's debug signature. The build's environment names the game's own (`AndroidSigning`;
-a half-set one fails with `BRLB131`, apksigner's errors are `BRLB132`):
+Without a key of its own a game has the SDK's debug signature: fine to try, not to release. **Build Settings > Android > Create Key** makes one, and so does
+
+```bash
+brls tools android-key MyGame
+```
+
+The key (`game.keystore`) and its password (`password.txt`) go into a folder of yours outside the project, `Borealise.Engine/Keys/AndroidKeys/<app id>` in the
+local application data. Builds on this computer use it by themselves; copied to the same place on another computer it works there too. **Keep a copy in a safe
+place.** A game that is already out signed with another key goes on with that one: phones refuse the update otherwise.
+
+A build server gives the key in its environment, which goes before the folder (`AndroidSigning`; a half-set one fails with `BRLB131`, errors of the signing
+tools are `BRLB132`):
 
 | Variable | |
 |---|---|
@@ -50,6 +60,12 @@ a half-set one fails with `BRLB131`, apksigner's errors are `BRLB132`):
 Android refuses an update signed with another key, so keep the keystore and its password backed up: losing them means
 every player installs again. `apksigner rotate --out lineage --old-signer --ks old --new-signer --ks new` makes a lineage.
 Android 13 and later then know the app by the new key, older versions by the old one.
+
+### Google Play
+
+Google Play takes app bundles only. **For Google Play** in Build Settings (`"googlePlay": true` in the project's `"android"` section) makes `<Game>.aab` beside the
+APK, signed with the same key; Play calls it the upload key. The APK is still the one to try on a phone. A bundle with the debug signature is made with the
+warning `BRLB133`, for Play refuses it.
 
 ## What the APK contains
 

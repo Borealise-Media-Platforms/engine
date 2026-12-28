@@ -32,6 +32,17 @@ public static class AndroidExport
     /// <summary>The APK in the output folder.</summary>
     public static string ApkFile(string executableName) => executableName + ".apk";
 
+    /// <summary>The app bundle beside it, for Google Play (<see cref="AndroidSettings.GooglePlay"/>).</summary>
+    public static string BundleFile(string executableName) => executableName + ".aab";
+
+    /// <summary>The app's id: the project's, or one of the executable's name, as the host project makes it.</summary>
+    public static string ApplicationId(GameProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var name = project.BuildProfiles.FirstOrDefault(IsAndroid)?.ExecutableName ?? GamePackage.ExecutableNameFor(project.Name);
+        return project.Android.ApplicationId ?? "com.brlsengine." + name.ToLowerInvariant();
+    }
+
     /// <summary>BRLB128 (a module without an Android build), BRLB129 (ahead-of-time scripts).</summary>
     public static IEnumerable<BuildDiagnostic> Check(BuildProfile profile, ModuleResolution resolution)
     {
@@ -55,10 +66,12 @@ public static class AndroidExport
     /// </summary>
     /// <param name="orientation">How the phone is held.</param>
     /// <param name="applicationId">The app's id; null makes one of the executable's name.</param>
+    /// <param name="key">The game's key on this computer; the environment's goes first.</param>
+    /// <param name="bundle">Also makes the app bundle for Google Play.</param>
     /// <param name="permissions">What the game's code needs to ask the player for.</param>
     /// <param name="icon">The resource folder of <see cref="AndroidIcon"/>; null keeps Android's default icon.</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, AndroidOrientation orientation = AndroidOrientation.Landscape, string? applicationId = null, AndroidPermissions permissions = default)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, AndroidOrientation orientation = AndroidOrientation.Landscape, string? applicationId = null, AndroidPermissions permissions = default, AndroidKey? key = null, bool bundle = false)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -74,7 +87,7 @@ public static class AndroidExport
         }
 
         List<BuildDiagnostic> signingProblems = [];
-        var signing = AndroidSigning.FromEnvironment(Environment.GetEnvironmentVariable, signingProblems);
+        var signing = AndroidSigning.FromEnvironment(Environment.GetEnvironmentVariable, signingProblems) ?? (key is null ? null : AndroidSigning.FromComputer(key));
         if (signingProblems.HasErrors())
         {
             return signingProblems; // before the minutes of building
@@ -99,7 +112,7 @@ public static class AndroidExport
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
             $"-p:BrlsTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
             $"-p:BrlsGameName={executableName}",
-            $"-p:BrlsGameTitle={title}",
+            $"-p:BrlsGameTitle={Escaped(title)}",
             $"-p:BrlsGameData={dataDirectory}",
             $"-p:BrlsPackageKey={packageKey}",
             $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
@@ -110,6 +123,11 @@ public static class AndroidExport
             .. permissions.HostProperties(),
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
+        if (bundle)
+        {
+            arguments.Add("-p:BrlsBundle=true");
+        }
+
         if (applicationId is not null)
         {
             arguments.Add($"-p:BrlsApplicationId={applicationId}");
@@ -164,8 +182,33 @@ public static class AndroidExport
             File.Delete(target + ".idsig"); // apksigner's file for adb's incremental installs
         }
 
+        if (bundle && !diagnostics.HasErrors())
+        {
+            diagnostics.AddRange(await FinishBundleAsync(publish, Path.Combine(packageDirectory, BundleFile(executableName)), signing, cancellationToken).ConfigureAwait(false));
+        }
+
         return diagnostics;
     }
+
+    private static async Task<IReadOnlyList<BuildDiagnostic>> FinishBundleAsync(string publish, string target, AndroidSigning? signing, CancellationToken cancellationToken)
+    {
+        var made = Directory.EnumerateFiles(publish, "*.aab").ToLookup(f => f.EndsWith("-Signed.aab", StringComparison.Ordinal));
+        if ((signing is null ? made[true] : made[false]).FirstOrDefault() is not { } bundle)
+        {
+            return [BuildDiagnostic.Error("BRLB403", $"dotnet publish made no app bundle in {publish}.")];
+        }
+
+        if (signing is not null)
+        {
+            return await signing.SignBundleAsync(bundle, target, cancellationToken).ConfigureAwait(false);
+        }
+
+        File.Copy(bundle, target, overwrite: true);
+        return [BuildDiagnostic.Warning("BRLB133", "The app bundle is signed with this computer's test key, which Google Play refuses. Make the game's own key: Build Settings, Android, Create Key.")];
+    }
+
+    /// <summary>For a value of an MSBuild property on the command line: "Run; Hide, 100%" would end at the semicolon.</summary>
+    private static string Escaped(string value) => value.Replace("%", "%25", StringComparison.Ordinal).Replace(";", "%3B", StringComparison.Ordinal).Replace(",", "%2C", StringComparison.Ordinal);
 
     /// <summary>
     /// Android's own version number, which must grow for an update to install over the last one: 0.1.886 is 100886.

@@ -65,6 +65,7 @@ public static class Cli
                                 Export a standalone game (default: the "release" profile into Builds/<profile>)
                                 --obfuscate renames the game's code (JIT exports; seed: BRLS_OBFUSCATION_SEED)
           tools android [--accept-licenses]
+          tools android-key <project>
                                 Get what Android builds need: .NET's android workload, Google's Android SDK and a JDK
           package build <project> [--profile name] [--configuration ...] [--output folder] [--signing-key key.pem]
                                 Build only the content packages (.brlspack) and their signed manifest
@@ -180,9 +181,23 @@ public static class Cli
 
     private static async Task<int> ToolsAsync(CommandLine command, TextWriter output, CancellationToken cancellationToken)
     {
+        if (command.Positional is ["android-key", var game])
+        {
+            var project = GameProject.Load(game);
+            var key = AndroidKey.For(AndroidExport.ApplicationId(project));
+            if (!key.Exists && await key.CreateAsync(project.Name, cancellationToken).ConfigureAwait(false) is { } wrong)
+            {
+                output.WriteLine($"error: {wrong}");
+                return Failed;
+            }
+
+            output.WriteLine($"The key of {AndroidExport.ApplicationId(project)} is in {key.Folder}.\nKeep a copy in a safe place: without it nobody gets updates of the game.");
+            return Ok;
+        }
+
         if (command.Positional is not ["android"])
         {
-            throw new FormatException("Say which tools: brls tools android");
+            throw new FormatException("Say which tools: brls tools android, or brls tools android-key <project>");
         }
 
         var engineRoot = EngineLocation.FindRoot();
@@ -234,7 +249,7 @@ public static class Cli
             throw new FormatException($"Template '{template.Id}' is {template.Profile.DisplayName()}, not {wanted.DisplayName()}.");
         }
 
-        var target = Path.GetFullPath(Path.Combine(command.Value("--path") ?? ".", name));
+        var target = Path.GetFullPath(Path.Combine(command.Value("--path") ?? ".", ProjectTemplates.IsValidName(name) ? GamePackage.ExecutableNameFor(name) : name));
         var file = ProjectTemplates.Create(template, name, target, engineRoot);
         var solution = SolutionFile.Write(target);
         output.WriteLine($"Created {template.Profile.DisplayName()} project {file} from '{template.Id}'.\nOpen {Path.GetFileName(solution)} in Visual Studio, or: brls run \"{target}\"  or  brls editor \"{target}\"");

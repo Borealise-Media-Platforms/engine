@@ -280,6 +280,50 @@ public class PhysicsTests
     }
 
     [Fact]
+    public void TurningAround_TakesTheColliderAlong_AndLeavesNothingItTouches()
+    {
+        var scene = NewScene();
+        Box(scene, "Floor", Vector2.Zero, new Vector2(20f, 1f), null);
+        var hero = Box(scene, "Hero", new Vector2(0f, 1f), Vector2.One, RigidbodyType2D.Dynamic);
+        hero.GetComponent<BoxCollider2D>()!.Offset = new Vector2(1f, 0f);
+        hero.GetComponent<Rigidbody2D>()!.FixedRotation = true;
+        var recorder = hero.AddComponent<Recorder>();
+        scene.Start();
+        Simulate(scene, 0.5f);
+        var rays = PhysicsWorld2D.For(scene);
+        Assert.Same(hero, rays.Raycast(new Vector2(1f, 5f), Vector2.Down, 10f)?.Collider.GameObject);
+
+        hero.Transform.LocalScale = new Vector3(-1f, 1f, 1f);
+        Simulate(scene, 0.5f);
+        Assert.Same(hero, rays.Raycast(new Vector2(-1f, 5f), Vector2.Down, 10f)?.Collider.GameObject);
+        Assert.NotSame(hero, rays.Raycast(new Vector2(1f, 5f), Vector2.Down, 10f)?.Collider.GameObject);
+        Assert.Equal(["enter Floor"], recorder.Events);
+
+        hero.Transform.LocalScale = new Vector3(-1f, 0.5f, 1f); // smaller, and lifted: now it does leave the floor
+        hero.Transform.Position = new Vector3(0f, 8f, 0f);
+        Simulate(scene, 0.1f);
+        Assert.Equal(["enter Floor", "exit Floor"], recorder.Events);
+    }
+
+    [Fact]
+    public void AMirroredTilemap_IsStillSolidFromOutside()
+    {
+        var scene = NewScene();
+        var tiles = scene.CreateGameObject("Tiles").AddComponent<Tilemap>();
+        for (var x = 0; x < 6; x++)
+        {
+            tiles.SetTile(x, 0, 0);
+        }
+
+        tiles.GameObject.AddComponent<TilemapCollider2D>();
+        tiles.Transform.LocalScale = new Vector3(-1f, 1f, 1f);
+        var crate = Box(scene, "Crate", new Vector2(-3f, 3f), Vector2.One, RigidbodyType2D.Dynamic);
+        scene.Start();
+        Simulate(scene, 2f);
+        Assert.InRange(crate.Transform.Position.Y, 1.45f, 1.55f);
+    }
+
+    [Fact]
     public void UnloadingScenes_FreesTheirWorlds()
     {
         // Box2D allows a limited number of live worlds per process; leaking one per scene would fail long before 300.

@@ -19,14 +19,14 @@ public abstract class Joint2D : Component
     private bool _collide;
 
     [SerializeField]
-    public Rigidbody2D? ConnectedBody { get => _connected; set => Set(ref _connected, value); }
+    public Rigidbody2D? ConnectedBody { get => _connected; set => Set(ref _connected, value, moves: true); }
 
     [SerializeField]
-    public Vector2 Anchor { get => _anchor; set => Set(ref _anchor, value); }
+    public Vector2 Anchor { get => _anchor; set => Set(ref _anchor, value, moves: true); }
 
     /// <summary>On the other body; without one, a place in the world, and (0, 0) then means where the anchor is at the start.</summary>
     [SerializeField]
-    public Vector2 ConnectedAnchor { get => _connectedAnchor; set => Set(ref _connectedAnchor, value); }
+    public Vector2 ConnectedAnchor { get => _connectedAnchor; set => Set(ref _connectedAnchor, value, moves: true); }
 
     /// <summary>Whether the two bodies still bump into each other.</summary>
     [SerializeField]
@@ -34,18 +34,29 @@ public abstract class Joint2D : Component
 
     internal bool Dirty { get; set; } = true;
 
+    /// <summary>
+    /// How things were placed when the joint was first made: the angle 0 of a hinge, the length of a rope without one, the place in the world. A
+    /// changed motor or a body that is built again must not take where they are now for that.
+    /// </summary>
+    internal (float Angle, float Apart, Vector2 End)? Rest { get; set; }
+
     public override void OnEnable() => PhysicsWorld2D.Joined(this);
 
-    public override void OnDisable() => PhysicsWorld2D.Joined(this);
+    public override void OnDisable()
+    {
+        Rest = null;
+        PhysicsWorld2D.Joined(this);
+    }
 
     protected override void OnMovedToScene(Scene previous) => PhysicsWorld2D.Moved(this, previous);
 
-    private protected void Set<T>(ref T field, T value)
+    private protected void Set<T>(ref T field, T value, bool moves = false)
     {
         if (!EqualityComparer<T>.Default.Equals(field, value))
         {
             field = value;
             Dirty = true;
+            Rest = moves ? null : Rest;
         }
     }
 }

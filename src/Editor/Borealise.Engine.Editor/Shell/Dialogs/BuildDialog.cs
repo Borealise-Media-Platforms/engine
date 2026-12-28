@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Build;
 using Borealise.Engine.Runtime;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -22,6 +23,9 @@ internal sealed class BuildDialog : ShellDialog
     private readonly EditorApp _editor;
     private string _appId;
     private AndroidOrientation? _held;
+    private bool _googlePlay;
+    private readonly TextBlock _key = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _keyButton = new();
     private readonly StackPanel _settings = new() { Spacing = 6 };
     private readonly TextBlock _summary = Note("");
     private readonly TextBlock _state = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
@@ -45,21 +49,29 @@ internal sealed class BuildDialog : ShellDialog
         ToolTip.SetTip(browser, "One ZIP for itch.io or any web space, whatever the profile above says. 2D games only.");
         var project = editor.ShellContext.Session.Project;
         _appId = project.Android.ApplicationId ?? "";
-        _held = project.Android.Orientation;
+        (_held, _googlePlay) = (project.Android.Orientation, project.Android.GooglePlay);
         var wrong = Note("");
         (wrong.Foreground, wrong.IsVisible) = (ShellTheme.Error, false);
         var appId = Text("App id", _appId, v =>
         {
             _appId = v.Trim();
             wrong.IsVisible = _appId.Length > 0 && !AndroidSettings.IsValidApplicationId(_appId);
+            ShowKey();
             wrong.Text = "Parts of letters, digits and _ with dots between, such as com.mystudio.mygame. It is not saved like this.";
         });
         ToolTip.SetTip(appId, "The app's name for Android, such as com.mystudio.mygame. Choose it before the first release: an update must have the same one.");
         string[] ways = ["Automatic", "On its side", "Upright", "Every way"];
         var held = Combo("Held", ways, _held is { } h ? (int)h + 1 : 0, i => _held = i == 0 ? null : (AndroidOrientation)(i - 1));
         ToolTip.SetTip(held, "Automatic: games on the side, apps every way.");
+        var play = Check("For Google Play", _googlePlay, v => _googlePlay = v);
+        ToolTip.SetTip(play, "Makes an app bundle (.aab) beside the APK: Google Play takes nothing else. The APK is still the one to try on a phone.");
+        _keyButton.Click += (_, _) => MakeOrShowKey();
+        var key = new DockPanel();
+        DockPanel.SetDock(_keyButton, Dock.Right);
+        key.Children.AddRange([_keyButton, _key]);
+        ShowKey();
         var android = new StackPanel { Spacing = 6 };
-        android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held]);
+        android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held, play, key]);
         Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, android, _state);
         _timer.Tick += (_, _) => ShowState();
         Opened += (_, _) => _timer.Start();
@@ -77,19 +89,61 @@ internal sealed class BuildDialog : ShellDialog
         _editor.ShellStartBuild(run);
     }
 
+    // The key goes with the id: another id is another app.
+    private AndroidKey Key()
+    {
+        var project = _editor.ShellContext.Session.Project;
+        return AndroidKey.For(AndroidSettings.IsValidApplicationId(_appId) ? _appId : AndroidExport.ApplicationId(project));
+    }
+
+    private void ShowKey()
+    {
+        var exists = Key().Exists;
+        _key.Text = exists
+            ? "Signed with the game's own key. Keep a copy of its folder in a safe place: without it nobody gets updates."
+            : "Signed with this computer's test key: fine to try, not to release. A game that is out already goes on with the key it has.";
+        _keyButton.Content = exists ? "Show Key" : "Create Key";
+    }
+
+    private async void MakeOrShowKey()
+    {
+        var key = Key();
+        if (key.Exists)
+        {
+            _editor.ShellShowInFiles(key.Keystore);
+            return;
+        }
+
+        SaveAndroid();
+        (_keyButton.IsEnabled, _key.Text) = (false, "Making the key...");
+        string? failed;
+        try
+        {
+            failed = await key.CreateAsync(_editor.ShellContext.Session.Project.Name, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            failed = ex.Message;
+        }
+
+        _keyButton.IsEnabled = true;
+        ShowKey();
+        _key.Text = failed ?? _key.Text;
+    }
+
     /// <summary>Into the project file, when it changed and is right.</summary>
     private void SaveAndroid()
     {
         var project = _editor.ShellContext.Session.Project;
         var id = _appId.Length > 0 ? _appId : null;
-        if ((id == project.Android.ApplicationId && _held == project.Android.Orientation) || (id is not null && !AndroidSettings.IsValidApplicationId(id)))
+        if ((id == project.Android.ApplicationId && _held == project.Android.Orientation && _googlePlay == project.Android.GooglePlay) || (id is not null && !AndroidSettings.IsValidApplicationId(id)))
         {
             return;
         }
 
         try
         {
-            project.SaveAndroid(new AndroidSettings { ApplicationId = id, Orientation = _held });
+            project.SaveAndroid(new AndroidSettings { ApplicationId = id, Orientation = _held, GooglePlay = _googlePlay });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
         {
