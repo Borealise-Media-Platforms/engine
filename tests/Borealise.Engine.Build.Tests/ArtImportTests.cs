@@ -148,11 +148,12 @@ public sealed class ArtImportTests : IDisposable
         Put("slopes.tmx", Map);
         var done = Import("slopes.tmx");
         Assert.Equal(["slopes-tiles.png", "slopes-tiles.brlstiles", "slopes.brlsprefab"], done.Files);
-        Assert.Contains("2 shapes", Assert.Single(done.Notes), StringComparison.Ordinal);
+        Assert.Empty(done.Notes);
 
         TileSet Set() => TileSet.Parse(File.ReadAllText(Full("slopes-tiles.brlstiles")), "slopes");
         Assert.Equal((TileShape.Full, TileShape.SlopeUp, TileShape.Polygon), (Set().Info(0).Shape, Set().Info(1).Shape, Set().Info(2).Shape));
-        Assert.Contains(new Vector2(1f, 0.75f), Set().Info(2).Points);
+        Assert.Contains(new Vector2(1f, 0.75f), Set().Info(2).Points); // the largest first
+        Assert.Contains(new Vector2(0.25f, 0.75f), Assert.Single(Set().Info(2).More));
         var ground = Find(Load("slopes.brlsprefab"), "ground");
         Assert.Equal(Guid("slopes-tiles.brlstiles"), ground.GetComponent<Tilemap>()!.TileSet.Guid);
         Assert.Equal([3], ground.GetComponent<TilemapCollider2D>()!.IgnoredTiles); // the one Tiled says nothing about

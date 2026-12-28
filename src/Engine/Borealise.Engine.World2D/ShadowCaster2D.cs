@@ -124,7 +124,7 @@ public sealed class ShadowCaster2D : Component
             var without = _leftOut.ToHashSet();
             return _outlines =
             [
-                .. TileOutlines.Around(Map.EnumerateTiles().Where(c => !without.Contains(c.Tile)).Select(c => (c.X, c.Y, set.Info(c.Tile).Outline(c.Turn))).Where(c => c.Item3.Count > 2))
+                .. TileOutlines.Around(Map.EnumerateTiles().Where(c => !without.Contains(c.Tile)).SelectMany(c => set.Info(c.Tile).Outlines(c.Turn).Select(o => (c.X, c.Y, o))).Where(c => c.Item3.Count > 2))
                     .Select(loop => (IReadOnlyList<Vector2>)[.. loop.Select(p => Vector2.Scale(p, _cell))]),
             ];
         }

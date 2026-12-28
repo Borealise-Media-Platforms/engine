@@ -25,10 +25,41 @@ public sealed class GamepadState
     private readonly bool[] _releasedForStep = new bool[ButtonCount];
     private GamepadReading _shaped;
     private GamepadReading _raw;
+    private float _low;
+    private float _high;
+    private TimeSpan _until;
 
     internal GamepadState(InputState owner) => _owner = owner;
 
     public bool Connected { get; private set; }
+
+    /// <summary>
+    /// Shakes it for a while; a new call takes the place of the last. Nothing happens on one that cannot, and while
+    /// <see cref="InputState.RumbleStrength"/> is 0.
+    /// </summary>
+    /// <param name="low">The heavy motor, 0 to 1: a hit, an engine.</param>
+    /// <param name="high">The light, quick one, 0 to 1: a click, a coin.</param>
+    /// <param name="seconds">At most <see cref="InputState.LongestRumble"/>.</param>
+    public void Rumble(float low, float high, float seconds = 0.2f)
+    {
+        var shakes = seconds > 0f && (low > 0f || high > 0f);
+        var pad = _owner.Real(this);
+        (pad._low, pad._high) = shakes ? (Math.Clamp(low, 0f, 1f), Math.Clamp(high, 0f, 1f)) : (0f, 0f);
+        pad._until = shakes ? _owner.Now() + TimeSpan.FromSeconds(Math.Min(seconds, InputState.LongestRumble)) : default;
+    }
+
+    public void StopRumble() => Rumble(0f, 0f, 0f);
+
+    /// <summary>What its motors are to do now, for a host to hand on once a frame.</summary>
+    public GamepadMotors Motors
+    {
+        get
+        {
+            var left = (float)(_until - _owner.Now()).TotalSeconds;
+            var strength = _owner.RumbleStrength;
+            return left > 0f && strength > 0f && (_low > 0f || _high > 0f) ? new GamepadMotors(_low * strength, _high * strength, left) : default;
+        }
+    }
 
     /// <summary>+X right, +Y up, length 0 to 1 past the dead zone.</summary>
     public Vector2 LeftStick => Hidden ? Vector2.Zero : _shaped.LeftStick;

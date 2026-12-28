@@ -110,6 +110,27 @@ public sealed class TileShapeTests
     }
 
     [Fact]
+    public void ATileOfTwoPosts_IsSolidInBoth_AndABallFallsBetweenThem()
+    {
+        var (scene, map, collider) = Level(new TileCell(0, 0, Full));
+        var set = new TileSet
+        {
+            Tiles = [new() { Tile = Post, Shape = TileShape.Polygon, Points = [new(0, 0), new(0.2f, 0), new(0.2f, 1), new(0, 1)], More = [[new(0.8f, 0), new(1, 0), new(1, 1), new(0.8f, 1)]] }],
+        };
+        scene.TextAssets = new Files(set.Serialize());
+        map.TileSet = new AssetRef(Guid.NewGuid());
+        map.Cells = [new(0, 0, Post)];
+        Assert.Equal(2, collider.Outlines().Count);
+        Assert.Equal(2, collider.ShapesAt(0, 0).Count());
+        var ball = Ball(scene, 0.5f, 2f);
+        var onPost = Ball(scene, 0.1f, 3f, box: true);
+        scene.Start();
+        Run(scene, 90);
+        Assert.True(ball.Transform.Position.Y < -0.5f, $"{ball.Transform.Position}");
+        Assert.Equal(1.25f, onPost.Transform.Position.Y, 1);
+    }
+
+    [Fact]
     public void Shapes_TurnWithTheTile()
     {
         var (_, _, collider) = Level(new(0, 0, SlopeUp) { Turn = TileTurn.FlipX }, new(1, 0, Half) { Turn = TileTurn.Clockwise }, new(2, 0, Half) { Turn = TileTurn.Half });

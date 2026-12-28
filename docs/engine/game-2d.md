@@ -21,6 +21,12 @@ its own: a boss room the camera does not leave, with **View Size** nearer or fur
 **`Parallax2D`** makes a layer move less than the level: **Distance** 1 is the sky, 0 the level itself, below 0 in front of it. **Drift** lets
 clouds go by themselves. With **Repeats After** (the width of one picture) three pictures side by side never end.
 
+## Exact pixels
+
+Pixel art flickers and gets pixels of different sizes when the screen does not fit it. Set **Pixels Per Unit** on the camera to how many pixels of the art make one unit (16 for tiles of 16
+pixels in cells of 1). Each of them is then a whole number of screen pixels, and the camera moves by whole screen pixels. The view gets a little larger or smaller than **Orthographic Size**
+says, as near as it can. Give the pictures the `point` filter.
+
 ## Several cameras, split screen and a map
 
 Every enabled `Camera` draws, the lower **Order** first. `Scene.MainCamera` is the one that fills the screen.

@@ -8,6 +8,7 @@
 
 import { drain } from './events';
 import { startFrames, stopFrames } from './frames';
+import { rumble } from './gamepad';
 import { holdMouse } from './mouse';
 import { hookPage } from './setup';
 import { setTextEntry } from './text-input';
@@ -15,5 +16,5 @@ import { clipboard, openUrl, setClipboard, setFullscreen, setSize, setTitle, sta
 
 export const web = {
     init: hookPage, drain, start: startFrames, stop: stopFrames, setTextEntry,
-    holdMouse, setTitle, setFullscreen, setSize, started, touchScreen, clipboard, setClipboard, openUrl,
+    holdMouse, rumble, setTitle, setFullscreen, setSize, started, touchScreen, clipboard, setClipboard, openUrl,
 };

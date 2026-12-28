@@ -290,7 +290,7 @@ public sealed class Agent2D : Component, IGivesWay
         }
 
         var middle = new Vector2(0.5f, 0.5f);
-        return Touches(wall.Collider.ShapeAt(x, y), middle, middle, Radius / MathF.Max(0.001f, MathF.Abs(wall.Map.CellToWorld(1, 0).X - wall.Map.CellToWorld(0, 0).X)));
+        return wall.Collider.ShapesAt(x, y).Any(s => Touches(s, middle, middle, Radius / MathF.Max(0.001f, MathF.Abs(wall.Map.CellToWorld(1, 0).X - wall.Map.CellToWorld(0, 0).X))));
     }
 
     /// <summary>Whether something that thick touches a shape on its straight way between two points.</summary>
@@ -379,7 +379,7 @@ public sealed class Agent2D : Component, IGivesWay
                 for (var x = (int)MathF.Floor(low.X - thick); x <= (int)MathF.Floor(high.X + thick); x++)
                 {
                     var cell = new Vector2(x, y);
-                    if (wall.Map.GetTile(x, y) >= 0 && !IsFull(wall, x, y) && Touches(wall.Collider.ShapeAt(x, y), a - cell, b - cell, thick))
+                    if (wall.Map.GetTile(x, y) >= 0 && !IsFull(wall, x, y) && wall.Collider.ShapesAt(x, y).Any(s => Touches(s, a - cell, b - cell, thick)))
                     {
                         return false;
                     }

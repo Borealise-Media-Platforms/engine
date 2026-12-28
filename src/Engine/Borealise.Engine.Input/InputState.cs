@@ -282,6 +282,11 @@ public sealed partial class InputState
             Set(_buttonDown, _buttonPressed, _buttonReleased, i, false);
         }
 
+        foreach (var pad in _pads)
+        {
+            pad.StopRumble();
+        }
+
         SetGamepads([.. _readings.Select(r => r is null ? r : default(GamepadReading))]);
         SetScreenGamepad(default);
         ReleaseTouches();

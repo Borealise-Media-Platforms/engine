@@ -361,9 +361,12 @@ public sealed class TilemapCollider2D : Collider2D, IOutlined2D
         base.OnDisable();
     }
 
-    /// <summary>The solid part of a cell, counter-clockwise, in cells from its bottom-left corner; empty when nothing of it is solid.</summary>
-    public IReadOnlyList<Vector2> ShapeAt(int x, int y) =>
-        GameObject.GetComponent<Tilemap>() is { } map && map.GetCell(x, y) is { Tile: >= 0 } cell && !_ignoredTiles.Contains(cell.Tile) ? map.Tiles.Info(cell.Tile).Outline(cell.Turn) : [];
+    /// <summary>The solid part of a cell, counter-clockwise, in cells from its bottom-left corner; empty when nothing of it is solid. Of several the first.</summary>
+    public IReadOnlyList<Vector2> ShapeAt(int x, int y) => ShapesAt(x, y).FirstOrDefault() ?? [];
+
+    /// <summary>Every solid part of a cell, as <see cref="ShapeAt"/> has the first.</summary>
+    public IEnumerable<IReadOnlyList<Vector2>> ShapesAt(int x, int y) =>
+        GameObject.GetComponent<Tilemap>() is { } map && map.GetCell(x, y) is { Tile: >= 0 } cell && !_ignoredTiles.Contains(cell.Tile) ? map.Tiles.Info(cell.Tile).Outlines(cell.Turn) : [];
 
     /// <summary>The tile somebody touches: of a contact or a ray that ends on this collider, a little behind the point.</summary>
     public TileCell? TileAt(Vector2 point, Vector2 normal)
@@ -390,7 +393,10 @@ public sealed class TilemapCollider2D : Collider2D, IOutlined2D
         {
             if (!ignored.Contains(cell.Tile) && tiles.Info(cell.Tile) is { Shape: not (TileShape.Full or TileShape.None) } info)
             {
-                yield return (cell.X, cell.Y, info.Outline(cell.Turn));
+                foreach (var part in info.Outlines(cell.Turn))
+                {
+                    yield return (cell.X, cell.Y, part);
+                }
             }
         }
     }

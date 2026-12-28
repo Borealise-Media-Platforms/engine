@@ -91,6 +91,27 @@ public sealed class Camera : Component
         }
     }
 
+    /// <summary>
+    /// 2D pixel art: how many pixels of a picture make one unit, and the camera then shows each as a whole number of screen pixels, all
+    /// equally large. The view comes as near to <see cref="OrthographicSize"/> as that allows. 0 is off.
+    /// </summary>
+    [SerializeField]
+    public float PixelsPerUnit { get => _pixelsPerUnit; set => _pixelsPerUnit = float.IsFinite(value) ? Math.Max(0f, value) : 0f; }
+
+    private float _pixelsPerUnit;
+
+    /// <summary>Half of the height a picture this high shows: <see cref="OrthographicSize"/>, or what is nearest to it with <see cref="PixelsPerUnit"/>.</summary>
+    public float VisibleSize(float pixelsHigh)
+    {
+        if (_pixelsPerUnit <= 0f || pixelsHigh < 1f || Projection != CameraProjection.Orthographic)
+        {
+            return _orthographicSize;
+        }
+
+        var each = MathF.Max(1f, MathF.Round(pixelsHigh / (2f * _orthographicSize * _pixelsPerUnit))); // screen pixels for one of the art
+        return pixelsHigh / (2f * each * _pixelsPerUnit);
+    }
+
     [SerializeField]
     public Color BackgroundColor { get; set; } = new(0.1f, 0.1f, 0.14f);
 
@@ -172,7 +193,14 @@ public sealed class Camera : Component
     /// <summary>Output pixels per window pixel (2.6 on a phone): what the cursor's position is multiplied by. Maintained by the renderer.</summary>
     public float PixelsPerPoint { get; set; } = 1f;
 
-    public Vector2 HalfExtents => new(_orthographicSize * ViewportSize.X / ViewportSize.Y, _orthographicSize);
+    public Vector2 HalfExtents
+    {
+        get
+        {
+            var half = VisibleSize(ViewportSize.Y);
+            return new(half * ViewportSize.X / ViewportSize.Y, half);
+        }
+    }
 
     /// <summary>Width / height of the output.</summary>
     public float Aspect => ViewportSize.Y > 0f ? ViewportSize.X / ViewportSize.Y : 1f;

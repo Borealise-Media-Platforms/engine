@@ -9,6 +9,17 @@ let last = '';
 
 const whole = (value: number) => Math.round(Math.max(-1, Math.min(1, value || 0)) * 32767);
 
+/** Shakes the gamepad at a place, in a browser that can (Firefox cannot); 0 milliseconds stops it. */
+export function rumble(place: number, low: number, high: number, milliseconds: number): void {
+    try {
+        const motors = navigator.getGamepads?.()[place]?.vibrationActuator;
+        const done = milliseconds > 0
+            ? motors?.playEffect?.('dual-rumble', { duration: Math.min(5000, milliseconds), strongMagnitude: low, weakMagnitude: high })
+            : motors?.reset?.();
+        done?.catch?.(() => {});
+    } catch { /* refused in a page inside another one */ }
+}
+
 /**
  * The gamepads with the standard layout as WebEvents reads them (kinds 9 to 12), each at its place; nothing when they are as they were.
  * The browser keeps a gamepad's index while it is connected.

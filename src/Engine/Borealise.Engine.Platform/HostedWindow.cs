@@ -136,7 +136,9 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
             Input.SetGamepads((_gamepad ??= new HostedGamepad()).Read());
         }
 
-        return _frames.Run(nowSeconds);
+        var ran = _frames.Run(nowSeconds);
+        _gamepad?.Rumble(Input);
+        return ran;
     }
 
     /// <summary>The host's window is closing: asks <see cref="CloseRequested"/>; false keeps it open.</summary>
@@ -148,6 +150,7 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
         if (_game is { } game)
         {
             (_game, _frames) = (null, null);
+            _gamepad?.Dispose();
             game.Unload();
             _stopped?.TrySetResult();
         }

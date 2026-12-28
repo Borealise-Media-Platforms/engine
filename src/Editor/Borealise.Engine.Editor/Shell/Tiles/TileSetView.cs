@@ -230,7 +230,10 @@ internal sealed class TileSetView : ShellPanel
             case TileSetPage.Shapes:
                 for (var tile = 0; tile < _sheet.Count; tile++)
                 {
-                    TileShapeView.Draw(context, _sheet.Place(tile), set.Info(tile).Outline(), edges: set.Info(tile).Shape != TileShape.Full);
+                    foreach (var part in set.Info(tile).Outlines())
+                    {
+                        TileShapeView.Draw(context, _sheet.Place(tile), part, edges: set.Info(tile).Shape != TileShape.Full);
+                    }
                 }
 
                 break;

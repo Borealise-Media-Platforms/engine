@@ -92,11 +92,13 @@ internal sealed class GameViewPanel : IDisposable
         if (!_context.PlayMode.IsPlaying || !_focused)
         {
             game.ReleaseAll();
+            CopyRumble(game);
             _overlay?.BeginFrame();
             return;
         }
 
         CopyInput(game);
+        CopyRumble(game);
         _overlay?.BeginFrame();
     }
 
@@ -120,6 +122,16 @@ internal sealed class GameViewPanel : IDisposable
                 Platform.SystemFonts.Text,
                 _context.Logs,
                 Path.Combine(_context.Session.Project.RootDirectory, "Library", "Editor", "game-debug-ui.ini")));
+        }
+    }
+
+    /// <summary>The window has the gamepads, and the game says how they shake.</summary>
+    private void CopyRumble(InputState game)
+    {
+        for (var place = 0; place < InputState.MaxGamepads; place++)
+        {
+            var motors = game.Gamepads[place].Motors;
+            _context.Window.Input.Gamepads[place].Rumble(motors.Low, motors.High, motors.Seconds);
         }
     }
 

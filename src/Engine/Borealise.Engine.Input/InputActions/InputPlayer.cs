@@ -27,6 +27,15 @@ public sealed class InputPlayer
     /// <summary>Keyboard, mouse, touch and the game's own sources are this player's.</summary>
     public bool UsesKeyboard { get; set; }
 
+    /// <summary>Shakes this player's gamepad, when they have one: <see cref="GamepadState.Rumble"/>.</summary>
+    public void Rumble(float low, float high, float seconds = 0.2f)
+    {
+        if (Gamepad is { } place && _manager.State?.Gamepads is { } pads && place >= 0 && place < pads.Count)
+        {
+            pads[place].Rumble(low, high, seconds);
+        }
+    }
+
     /// <summary>This player's state of an action.</summary>
     /// <exception cref="KeyNotFoundException">There is no such action.</exception>
     public InputAction this[string id]
