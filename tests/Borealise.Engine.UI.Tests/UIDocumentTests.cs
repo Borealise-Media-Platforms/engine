@@ -56,6 +56,135 @@ public sealed class UIDocumentTests
         Assert.Empty(system.Contexts);
     }
 
+    private static string Hud()
+    {
+        var hud = new Panel { Name = "Hud" };
+        var label = new Label { Name = "Points" };
+        label.DataBindings["text"] = "points";
+        var bar = new ProgressBar { Name = "Health", Maximum = 10f };
+        bar.DataBindings["value"] = "health";
+        hud.AddChild(label);
+        hud.AddChild(bar);
+        var slider = new Slider { Name = "Set", Maximum = 10f };
+        slider.DataBindings["value"] = "health";
+        hud.AddChild(slider);
+        hud.AddChild(new Button { Name = "Heal", Text = "Heal", Action = "heal" });
+        hud.AddChild(new Button { Name = "Pause", Text = "Pause", Action = "pause" });
+        return UILayoutSerializer.Save(hud);
+    }
+
+    private static Scene Linked(out GameObject hud, out GameObject menu)
+    {
+        var scene = new Scene();
+        var player = scene.CreateGameObject("Player");
+        player.AddComponent<Hero>();
+        (hud, menu) = (scene.CreateGameObject("HUD"), scene.CreateGameObject("Pause"));
+        var document = hud.AddComponent<UIDocument>();
+        document.Layout = Layout;
+        document.Values.Add(new UIValueLink { Name = "points", From = player, Value = "Hero.gold" });
+        document.Values.Add(new UIValueLink { Name = "health", From = player, Value = "Hero.Health" });
+        document.Actions.Add(new UIActionLink { Action = "heal", Does = UIDeed.Call, Target = player, Method = "Hero.Heal" });
+        document.Actions.Add(new UIActionLink { Action = "pause", Does = UIDeed.ShowOrHide, Target = menu });
+        var screen = menu.AddComponent<UIDocument>();
+        (screen.Layout, screen.StartsHidden, screen.PausesGame, screen.ToggleKey) = (Layout, true, true, Key.Escape);
+        return scene;
+    }
+
+    private static void Frame(Scene scene) => scene.Update(new Core.Timing.FrameTime(0.016f, 0.016f, 0.016f, 0.016f, 1));
+
+    [Fact]
+    public void Links_ShowValues_AndDoWhatButtonsSay_WithoutCode()
+    {
+        var serializer = new SceneSerializer(UIComponents.Register(ComponentRegistry.CreateDefault()).Register<Hero>());
+        var loaded = serializer.Deserialize(serializer.Serialize(Linked(out _, out _)));
+        Assert.Empty(loaded.Diagnostics);
+        var scene = loaded.Scene; // as the game loads it: the links point at its own objects
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Hud()), null));
+        scene.Input = new InputState();
+        scene.Start();
+        Frame(scene);
+
+        var hud = scene.Find("HUD")!.GetComponent<UIDocument>()!;
+        var hero = scene.Find("Player")!.GetComponent<Hero>()!;
+        Assert.Equal("3", hud.Root!.Find<Label>("Points")!.Text);
+        Assert.Equal(2.456f, hud.Root!.Find<ProgressBar>("Health")!.Value);
+        hero.Gold = 4;
+        Frame(scene);
+        Assert.Equal("4", hud.Root!.Find<Label>("Points")!.Text);
+        hud.Context!.RaiseAction(hud.Root!.Find<Button>("Heal")!, "heal");
+        Assert.Equal(10f, hero.Health);
+        hud.Root!.Find<Slider>("Set")!.Value = 6f; // dragged by the player: written back
+        Assert.Equal(6f, hero.Health);
+
+        var pause = scene.Find("Pause")!.GetComponent<UIDocument>()!;
+        Assert.False(pause.Context!.Visible);
+        hud.Context!.RaiseAction(hud.Root!.Find<Button>("Pause")!, "pause");
+        Assert.True(pause.IsShown && pause.Context!.Visible);
+        Assert.Equal(0f, scene.TimeScale);
+        scene.Input.BeginFrame();
+        scene.Input.SetKey(Key.Escape, true);
+        Frame(scene);
+        Assert.False(pause.Context!.Visible);
+        Assert.Equal(1f, scene.TimeScale);
+    }
+
+    [Fact]
+    public void AScreenThatHoldsTheGame_LetsGo_WhenTheLastOneCloses()
+    {
+        var scene = new Scene();
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        UIDocument Screen(string name)
+        {
+            var screen = scene.CreateGameObject(name).AddComponent<UIDocument>();
+            (screen.Layout, screen.StartsHidden, screen.PausesGame) = (Layout, true, true);
+            return screen;
+        }
+
+        var (first, second) = (Screen("A"), Screen("B"));
+        scene.TimeScale = 0.5f;
+        scene.Start();
+        first.Show();
+        second.Show();
+        first.Hide();
+        Assert.Equal(0f, scene.TimeScale);
+        second.GameObject.SetActive(false);
+        Assert.Equal(0.5f, scene.TimeScale);
+        second.Show(); // wakes its object too
+        Assert.True(second.Context!.Visible);
+        Assert.Equal(0f, scene.TimeScale);
+    }
+
+    [Fact]
+    public void OnlyWhatALayoutCanUse_IsOfferedToLinkTo()
+    {
+        Assert.Equal(["Gold", "Health", "Name"], UILinks.ValuesOf(typeof(Hero)));
+        Assert.Equal(["Gold", "Health"], UILinks.ValuesOf(typeof(Hero), texts: false));
+        Assert.Equal(["Heal"], UILinks.MethodsOf(typeof(Hero)));
+        Assert.Contains("Show", UILinks.MethodsOf(typeof(UIDocument)));
+        Assert.DoesNotContain("Update", UILinks.MethodsOf(typeof(UIDocument)));
+    }
+
+    public sealed class Hero : Component, IGivesValues
+    {
+        public int Gold = 3;
+
+        public float Health { get; set; } = 2.456f;
+
+        public string Name { get; } = "Hero";
+
+        public Vector2 Place { get; set; }
+
+        public void Heal() => Health = 10f;
+
+        public void Hurt(int by) => Health -= by;
+
+        public override void Update()
+        {
+        }
+
+        public object? Give(string name) => name == "gold" ? Gold : null;
+    }
+
     [Fact]
     public void ContextsAreDrawn_ModalLast_ThenByOrder_ThenAsCreated()
     {

@@ -32,6 +32,7 @@ internal sealed class UIEditorView : ShellPanel
     private readonly ListBox _tree = new() { FontSize = 12 };
     private readonly UIPreview _preview = new();
     private readonly UIInspector _inspector;
+    private readonly UIWiringView _wiring;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
     private readonly ComboBox _type = new() { Width = 130, FontSize = 12 };
@@ -80,7 +81,8 @@ internal sealed class UIEditorView : ShellPanel
         _preview.Changing += () => Panel.CaptureSoon();
         _preview.Changed += Edited;
         _preview.MenuAsked += at => Menu(at).Open(_preview);
-        var inspector = new ScrollViewer { Content = _inspector };
+        _wiring = new UIWiringView(editor, Edited);
+        var inspector = new ScrollViewer { Content = new StackPanel { Children = { _wiring, _inspector } } };
         Grid.SetColumn(_preview, 1);
         Grid.SetColumn(inspector, 2);
         var palette = new UIPalette(_preview, piece => Act(d => d.Add(piece)), (piece, at) => Act(d => d.AddAt(piece, _preview.ToLayout(at))));
@@ -163,6 +165,7 @@ internal sealed class UIEditorView : ShellPanel
         var isChild = document.Selected is { } s && s != document.Root;
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);
+        _wiring.Show(document);
         _inspector.Show(document);
     }
 

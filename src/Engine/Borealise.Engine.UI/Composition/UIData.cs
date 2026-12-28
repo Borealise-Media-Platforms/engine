@@ -51,6 +51,13 @@ public sealed class UIData
         return Add(name, new Source(() => value(), typeof(T), null));
     }
 
+    /// <summary>A value linked in the editor: its type is only known when it is read, and texts show it rounded.</summary>
+    internal void SetLinked(string name, Signal<object?> value, Action<object?>? write) => Add(name, new Source(() => value.Value, typeof(object), write is null ? null : edited =>
+    {
+        write(edited);
+        value.Value = edited;
+    }, UILinks.Text));
+
     public bool Remove(string name)
     {
         if (!_sources.Remove(name))
@@ -104,7 +111,8 @@ public sealed class UIData
                     return;
                 }
 
-                var value = Convert(source.Read(), info.PropertyType, name);
+                var read = source.Read();
+                var value = source.Text is { } text && info.PropertyType == typeof(string) ? text(read) : Convert(read, info.PropertyType, name);
                 Reactive.Untrack(() =>
                 {
                     if (!Equals(info.GetValue(element), value))
@@ -165,5 +173,5 @@ public sealed class UIData
         }
     }
 
-    private sealed record Source(Func<object?> Read, Type Type, Action<object?>? Write);
+    private sealed record Source(Func<object?> Read, Type Type, Action<object?>? Write, Func<object?, string>? Text = null);
 }

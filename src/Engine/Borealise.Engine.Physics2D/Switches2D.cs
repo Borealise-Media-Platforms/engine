@@ -8,12 +8,6 @@ using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine;
 
-/// <summary>Something a <see cref="Trigger2D"/> turns on and off. A door opens; implement it on a component of your own for a lamp or a trap.</summary>
-public interface ISwitched
-{
-    void Switch(bool isOn);
-}
-
 /// <summary>What a <see cref="Trigger2D"/> does when somebody has left it, or comes again.</summary>
 public enum TriggerMode2D
 {
@@ -272,7 +266,7 @@ public sealed class Pickup2D : Component, ITriggerHandler2D
 
 /// <summary>What somebody has picked up. Put it on the player.</summary>
 [ComponentId("Borealise.Engine.Inventory2D")]
-public sealed class Inventory2D : Component
+public sealed class Inventory2D : Component, IGivesValues
 {
     private readonly Dictionary<string, int> _items = new(StringComparer.OrdinalIgnoreCase);
 
@@ -280,6 +274,8 @@ public sealed class Inventory2D : Component
 
     /// <summary>There is more or less of an item: which, and how many now.</summary>
     public event Action<string, int>? Changed;
+
+    object? IGivesValues.Give(string name) => Count(name); // none is 0
 
     public int Count(string item) => _items.GetValueOrDefault(item);
 

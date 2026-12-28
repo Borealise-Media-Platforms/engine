@@ -46,7 +46,7 @@ public partial class UIElement
     /// </summary>
     public IDictionary<string, string> DataBindings => _dataBindings ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    internal bool HasDataBindings => _dataBindings is { Count: > 0 };
+    public bool HasDataBindings => _dataBindings is { Count: > 0 };
 
     /// <summary>
     /// A point in context coordinates (where the pointer is) in this element's layout space (where its

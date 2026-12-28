@@ -1,0 +1,216 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Borealise.Engine.Editor.Services;
+using Borealise.Engine.Editor.Shell.Properties;
+using Borealise.Engine.Serialization;
+using Borealise.Engine.UI;
+using Button = Avalonia.Controls.Button;
+using TextBlock = Avalonia.Controls.TextBlock;
+
+namespace Borealise.Engine.Editor.Shell.UIEditor;
+
+/// <summary>
+/// What the selected element shows and does, chosen from lists: a value of an object, a scene to go to, a method to call. The layout keeps
+/// the names, the open scene's <see cref="UIDocument"/> the objects behind them (<see cref="UIWiring"/>).
+/// </summary>
+internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
+{
+    private static readonly (string Text, UIDeed Deed)[] Deeds =
+    [
+        ("Nothing", UIDeed.Nothing), ("Go to a scene", UIDeed.LoadScene), ("Show", UIDeed.Show), ("Hide", UIDeed.Hide), ("Show or hide", UIDeed.ShowOrHide),
+        ("Do something in an object", UIDeed.Call), ("Quit the game", UIDeed.Quit),
+    ];
+
+    private readonly List<PropertyRow> _rows = [];
+    private object? _shown;
+    private Guid _layout;
+
+    /// <summary>Follows the layout, its selected element and the scene; the rows are made anew only when others are needed.</summary>
+    public void Show(UILayoutDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var session = editor.ShellContext.Session;
+        var element = document.Selected;
+        var known = session.Assets.TryGetGuid(Path.GetRelativePath(session.Project.AssetsDirectory, document.FullPath).Replace('\\', '/'), out _layout);
+        var screen = known ? Screen : null;
+        var playing = editor.ShellContext.PlayMode.IsPlaying;
+        object key = (element, screen is not null, playing, known, screen is null || element is null ? UIDeed.Nothing : UIWiring.ActionOf(screen, element.Action)?.Does,
+            element is null ? "" : string.Join(' ', UIWiring.Slots(element).Where(s => Link(element, s.Property) is not null).Select(s => s.Property)));
+        if (!Equals(key, _shown))
+        {
+            _shown = key;
+            Children.Clear();
+            _rows.Clear();
+            if (element is not null && known)
+            {
+                Build(document, element, screen, playing);
+            }
+        }
+
+        _rows.ForEach(r => r.Refresh());
+    }
+
+    private UIDocument? Screen => UIWiring.Find(editor.ShellContext.Session.Scene, _layout);
+
+    private void Build(UILayoutDocument document, UIElement element, UIDocument? screen, bool playing)
+    {
+        Margin = new Avalonia.Thickness(6, 4, 6, 0);
+        if (playing)
+        {
+            Children.Add(Note("Stop the game to choose what this shows and does."));
+            return;
+        }
+
+        if (screen is null)
+        {
+            Children.Add(Note("Put this layout into the open scene to choose what it shows and what its buttons do."));
+            var place = new Button { Content = "Put it into the scene", FontSize = 12, Padding = new Avalonia.Thickness(8, 2), Margin = new Avalonia.Thickness(0, 4) };
+            var name = Path.GetFileNameWithoutExtension(document.FullPath);
+            place.Click += (_, _) => Edit("Add UI", () => UIWiring.Place(Scene, _layout, name));
+            Children.Add(place);
+            return;
+        }
+
+        if (element == document.Root)
+        {
+            Heading("Screen");
+            Row(PropertyEditors.Switch("Starts Hidden", () => Screen?.StartsHidden == true, v => OnScreen(s => s.StartsHidden = v)));
+            Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
+                v => OnScreen(s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));
+            Row(PropertyEditors.Switch("Pauses The Game", () => Screen?.PausesGame == true, v => OnScreen(s => s.PausesGame = v)));
+            return;
+        }
+
+        Heading("Shows");
+        foreach (var (label, property) in UIWiring.Slots(element))
+        {
+            Row(PropertyEditors.Pick(label, () => [("Nothing", null), .. UIWiring.Objects(Scene, o => UIWiring.Values(o, property)).Select(o => (o.Name, (object?)o))], () => Link(element, property)?.From is { IsDestroyed: false } from ? from.Name : "Nothing",
+                v => SetFrom(document, element, property, v as GameObject), o => UIWiring.Values(o, property).Count > 0 ? o : null));
+            if (Link(element, property) is null)
+            {
+                continue; // its value is asked for once there is an object
+            }
+
+            Row(PropertyEditors.Pick("", () => Link(element, property)?.From is { IsDestroyed: false } from ? [.. UIWiring.Values(from, property).Select(v => (v, (object?)v))] : [], () => Link(element, property)?.Value is { Length: > 0 } value ? value : "-",
+                v => SetPath(element, property, (string)v!)));
+        }
+
+        if (element is not UI.Widgets.Button)
+        {
+            return;
+        }
+
+        Heading("When pressed");
+        UIActionLink? Deed() => Screen is { } s ? UIWiring.ActionOf(s, element.Action) : null;
+        void Do(Action<UIActionLink> change)
+        {
+            if (string.IsNullOrEmpty(element.Action))
+            {
+                element.Action = UIWiring.FreeName(document.Root, element.Name.Length > 0 ? element.Name : "press");
+                edited();
+            }
+
+            var action = element.Action;
+            OnScreen(s => change(UIWiring.NeedAction(s, action)));
+        }
+
+        Row(PropertyEditors.Choice("Does", [.. Deeds.Select(d => d.Text)], () => Deeds.First(d => d.Deed == (Deed()?.Does ?? UIDeed.Nothing)).Text, v => Do(link =>
+        {
+            link.Does = Deeds.First(d => d.Text == v).Deed;
+            if (link.Does == UIDeed.LoadScene && link.Scene.IsNone && editor.ShellContext.Session.ScenePath is { } path && editor.ShellContext.Session.Assets.TryGetGuid(path, out var open))
+            {
+                link.Scene = new AssetRef(open); // the open scene: start again
+            }
+        })));
+        switch (Deed()?.Does)
+        {
+            case UIDeed.LoadScene:
+                Row(PropertyEditors.Pick("Scene", () => [.. editor.ShellContext.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Scene).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
+                    () => editor.ShellDescribe(Deed()?.Scene), v => Do(link => link.Scene = (AssetRef)v!)));
+                break;
+            case UIDeed.Show or UIDeed.Hide or UIDeed.ShowOrHide:
+                Row(PropertyEditors.Pick("What", () => [.. Scene.GameObjects.OrderBy(o => o.GetComponent<UIDocument>() is null ? 1 : 0).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Select(o => (o.Name, (object?)o))],
+                    () => editor.ShellDescribe(Deed()?.Target), v => Do(link => link.Target = (GameObject)v!), o => o));
+                break;
+            case UIDeed.Call:
+                Row(PropertyEditors.Pick("Object", () => [.. UIWiring.Objects(Scene, UIWiring.Methods).Select(o => (o.Name, (object?)o))], () => editor.ShellDescribe(Deed()?.Target), v => Do(link =>
+                {
+                    link.Target = (GameObject)v!;
+                    var methods = UIWiring.Methods(link.Target);
+                    link.Method = methods.Contains(link.Method) ? link.Method : methods.Count > 0 ? methods[0] : "";
+                }), o => UIWiring.Methods(o).Count > 0 ? o : null));
+                Row(PropertyEditors.Pick("What", () => Deed()?.Target is { IsDestroyed: false } target ? [.. UIWiring.Methods(target).Select(m => (m, (object?)m))] : [], () => Deed()?.Method is { Length: > 0 } method ? method : "-",
+                    v => Do(link => link.Method = (string)v!)));
+                break;
+        }
+    }
+
+    private Scene Scene => editor.ShellContext.Session.Scene;
+
+    private static string? NameOf(UIElement element, string property) => element.HasDataBindings ? element.DataBindings.TryGetValue(property, out var name) ? name : null : null;
+
+    private UIValueLink? Link(UIElement element, string property) => Screen is { } screen ? UIWiring.ValueOf(screen, NameOf(element, property)) : null;
+
+    private void SetFrom(UILayoutDocument document, UIElement element, string property, GameObject? from)
+    {
+        var name = NameOf(element, property);
+        if (from is null)
+        {
+            if (name is not null)
+            {
+                element.DataBindings.Remove(property);
+                edited();
+                if (!document.Root.Descendants().Any(e => e.HasDataBindings && e.DataBindings.Values.Contains(name)))
+                {
+                    OnScreen(s => UIWiring.SetValue(s, name, null, ""));
+                }
+            }
+
+            return;
+        }
+
+        var values = UIWiring.Values(from, property);
+        var before = Link(element, property)?.Value;
+        var value = before is not null && values.Contains(before) ? before : values[0];
+        if (name is null)
+        {
+            element.DataBindings[property] = name = UIWiring.FreeName(document.Root, value);
+            edited();
+        }
+
+        OnScreen(s => UIWiring.SetValue(s, name, from, value));
+    }
+
+    private void SetPath(UIElement element, string property, string value)
+    {
+        if (NameOf(element, property) is { } name && Link(element, property)?.From is { } from)
+        {
+            OnScreen(s => UIWiring.SetValue(s, name, from, value));
+        }
+    }
+
+    private void OnScreen(Action<UIDocument> change) => Edit("Link UI", () =>
+    {
+        if (Screen is { } screen)
+        {
+            change(screen);
+        }
+    });
+
+    private void Edit(string label, Action change) => editor.ShellEdit(label, change);
+
+    private void Row(PropertyRow row)
+    {
+        _rows.Add(row);
+        Children.Add(row);
+    }
+
+    private void Heading(string text) => Children.Add(new TextBlock { Text = text, FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Avalonia.Thickness(0, 6, 0, 2) });
+
+    private static TextBlock Note(string text) => new() { Text = text, FontSize = 11, Foreground = ShellTheme.Muted, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
+}

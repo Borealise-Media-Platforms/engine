@@ -11,12 +11,16 @@ namespace Borealise.Engine.UI;
 /// <summary>
 /// Shows a UI layout asset (<c>.brlsui</c>, made in the editor's UI Editor) in its own context while the component is
 /// active. Game code binds behaviour by action name (<c>GetComponent&lt;UIDocument&gt;().Context!.OnAction("play", ...)</c>)
-/// and data by name (<c>.Data.Set("score", score)</c>, for the layout's <c>bind</c> entries).
+/// and data by name (<c>.Data.Set("score", score)</c>, for the layout's <c>bind</c> entries). <see cref="Values"/> and
+/// <see cref="Actions"/> do both without code; the UI Editor fills them.
 /// Without a UI system in the scene (the editor's edit mode) it shows nothing.
 /// </summary>
 [ComponentId("Borealise.Engine.UIDocument")]
-public sealed class UIDocument : Component
+public sealed class UIDocument : Component, ISwitched
 {
+    private UIValueFeed? _feed;
+    private float? _speedBefore; // while this screen holds the game
+
     [SerializeField]
     [AssetType(AssetTypes.UILayout)]
     public AssetRef Layout { get; set; }
@@ -28,6 +32,29 @@ public sealed class UIDocument : Component
     /// <summary>Logical pixels to window pixels (UI scale).</summary>
     [SerializeField]
     public float Scale { get; set; } = 1f;
+
+    /// <summary>It waits until it is shown: by its key, a button, a trigger or <see cref="Show"/>.</summary>
+    [SerializeField]
+    public bool StartsHidden { get; set; }
+
+    /// <summary>Shows and hides it, such as Escape for a pause menu.</summary>
+    [SerializeField]
+    public Key ToggleKey { get; set; }
+
+    /// <summary>The game stands still while it shows.</summary>
+    [SerializeField]
+    public bool PausesGame { get; set; }
+
+    /// <summary>Where the layout's data names get their values from.</summary>
+    [SerializeField]
+    public List<UIValueLink> Values { get; set; } = [];
+
+    /// <summary>What the layout's buttons do.</summary>
+    [SerializeField]
+    public List<UIActionLink> Actions { get; set; } = [];
+
+    /// <summary>Whether the screen is up (its object may still be inactive).</summary>
+    public bool IsShown { get; private set; }
 
     /// <summary>The context showing the layout; null before Awake, without a UI system, or after destruction.</summary>
     public UIContext? Context { get; private set; }
@@ -46,7 +73,10 @@ public sealed class UIDocument : Component
             return;
         }
 
+        IsShown = !StartsHidden;
         Context = system.CreateContext();
+        Context.Visible = IsShown;
+        Context.ActionInvoked += (_, action) => Do(action);
         Context.SortOrder = SortOrder;
         Context.Scale = Scale;
         if (Layout.IsNone)
@@ -66,9 +96,117 @@ public sealed class UIDocument : Component
         }
     }
 
-    public override void OnEnable() => Context?.Visible = true;
+    public override void Start()
+    {
+        _feed = new UIValueFeed(this, message => Log.Warn(message));
+        _feed.Connect(); // after every Awake
+    }
 
-    public override void OnDisable() => Context?.Visible = false;
+    public override void Update()
+    {
+        if (ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey))
+        {
+            Switch(!IsShown);
+        }
+    }
+
+    /// <summary>After the frame's scripts, so the screen shows what they did.</summary>
+    public override void LateUpdate()
+    {
+        if (IsShown)
+        {
+            _feed?.Read();
+        }
+    }
+
+    public void Show() => Switch(true);
+
+    public void Hide() => Switch(false);
+
+    public void Toggle() => Switch(!IsShown);
+
+    public void Switch(bool isOn)
+    {
+        IsShown = isOn;
+        if (isOn && !GameObject.ActiveInHierarchy)
+        {
+            GameObject.SetActive(true);
+        }
+
+        Apply(isOn && GameObject.ActiveInHierarchy);
+    }
+
+    public override void OnEnable() => Apply(IsShown);
+
+    public override void OnDisable() => Apply(false);
+
+    private void Apply(bool visible)
+    {
+        Context?.Visible = visible;
+        if (visible && PausesGame && _speedBefore is null)
+        {
+            (_speedBefore, GameObject.Scene.TimeScale) = (GameObject.Scene.TimeScale, 0f);
+        }
+        else if (!visible && _speedBefore is { } before)
+        {
+            _speedBefore = null;
+            if (GameObject.Scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => d._speedBefore is not null) is { } other)
+            {
+                other._speedBefore = MathF.Max(before, other._speedBefore!.Value); // another screen still holds the game
+            }
+            else
+            {
+                GameObject.Scene.TimeScale = before;
+            }
+        }
+    }
+
+    /// <summary>What the links say an action does; code that listens to it by name gets it as well.</summary>
+    private void Do(string action)
+    {
+        foreach (var link in Actions.Where(l => l.Action == action).ToArray())
+        {
+            if (link.Does is UIDeed.Call or UIDeed.Show or UIDeed.Hide or UIDeed.ShowOrHide && link.Target is not { IsDestroyed: false })
+            {
+                Log.Warn($"The button '{action}' of '{GameObject.Name}' has no object to act on: choose one in the UI Editor.");
+                continue;
+            }
+
+            switch (link.Does)
+            {
+                case UIDeed.Call when UILinks.Method(link.Target!, link.Method) is { } method:
+                    method();
+                    break;
+                case UIDeed.Call:
+                    Log.Warn($"The button '{action}' of '{GameObject.Name}' calls '{link.Method}', which '{link.Target!.Name}' does not have.");
+                    break;
+                case UIDeed.Show or UIDeed.Hide or UIDeed.ShowOrHide:
+                    Turn(link.Target!, link.Does);
+                    break;
+                case UIDeed.LoadScene when link.Scene.IsNone:
+                    Log.Warn($"The button '{action}' of '{GameObject.Name}' has no scene to go to: choose one in the UI Editor.");
+                    break;
+                case UIDeed.LoadScene:
+                    SceneManager.LoadScene(link.Scene);
+                    break;
+                case UIDeed.Quit:
+                    Application.Quit();
+                    break;
+            }
+        }
+    }
+
+    private static void Turn(GameObject target, UIDeed deed)
+    {
+        if (target.GetComponent<UIDocument>() is { } screen)
+        {
+            screen.Switch(deed == UIDeed.Show || (deed == UIDeed.ShowOrHide && !(screen.IsShown && target.ActiveInHierarchy)));
+        }
+        else
+        {
+            target.SetActive(deed == UIDeed.Show || (deed == UIDeed.ShowOrHide && !target.ActiveSelf));
+        }
+    }
 
     /// <summary>Moved by DontDestroyOnLoad: the context joins the new scene's UI (with the fonts it may use).</summary>
     protected override void OnMovedToScene(Scene previous)
