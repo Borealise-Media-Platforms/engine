@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -15,10 +15,9 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 /// The selected object's properties as a grid: its name and active switch, a search over the rows, then one category per
 /// component (Transform first) with a row per member, and Add Component. The rows are rebuilt when the selection or its
 /// components change and otherwise only show the current values (<see cref="Show"/>); edits go to the editor's queue
-/// and are recorded for undo there. Members the grid cannot edit (references, lists, custom inspectors) stay in the
-/// ImGui Inspector.
+/// and are recorded for undo there.
 /// </summary>
-internal sealed class PropertiesPanel : DockPanel
+internal sealed partial class PropertiesPanel : DockPanel
 {
     private readonly EditorApp _editor;
     private readonly TextBox _name = new() { FontSize = 13, MinHeight = 24, Background = ShellTheme.ChromeDark, BorderThickness = new Thickness(0) };
@@ -33,7 +32,9 @@ internal sealed class PropertiesPanel : DockPanel
     private readonly ScrollViewer _scroll;
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
+    private readonly HashSet<string> _folded = []; // component names: folded on one object, folded on the next
     private GameObject? _shown;
+    private Control? _beforeName; // what had the keyboard before the name was asked for: Enter and Escape give it back
     private int _count;
     private (Guid Root, AssetRef Prefab) _prefab;
     private Component[] _components = [];
@@ -62,15 +63,35 @@ internal sealed class PropertiesPanel : DockPanel
         editor.ShellRename = () =>
         {
             Show(); // the selection may be newer than what is shown
+            _beforeName = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { } from && from != _name ? from : null;
             _name.Focus();
             _name.SelectAll();
         };
+        editor.ShellAddComponent = () =>
+        {
+            Show();
+            _add!.BringIntoView();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _add!.Flyout?.ShowAt(_add), Avalonia.Threading.DispatcherPriority.Loaded); // after the scroll
+        };
         _name.KeyDown += (_, e) =>
         {
-            if (e.Key == Avalonia.Input.Key.Enter)
+            if (e.Key is not (Avalonia.Input.Key.Enter or Avalonia.Input.Key.Escape))
+            {
+                return;
+            }
+
+            if (e.Key == Avalonia.Input.Key.Escape)
+            {
+                _name.Text = _shown?.Name ?? "";
+            }
+
+            e.Handled = true;
+            if (_beforeName is not { } before || !before.Focus()) // leaving the field applies the name
             {
                 Rename();
             }
+
+            _beforeName = null;
         };
         _search.TextChanged += (_, _) => Filter();
         _add = new ComponentPicker(editor, type => Edit("Add Component", o =>
@@ -131,6 +152,7 @@ internal sealed class PropertiesPanel : DockPanel
             toggle.IsChecked = component.Enabled; // undo and Play Mode change it too
         }
 
+        RefreshMissing();
         foreach (var row in _rows)
         {
             if (row.IsVisible)
@@ -151,6 +173,7 @@ internal sealed class PropertiesPanel : DockPanel
         _rows.Clear();
         _tools.Clear();
         _switches.Clear();
+        _missing.Clear();
         _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
         if (_shown is not { } shown)
         {
@@ -169,12 +192,14 @@ internal sealed class PropertiesPanel : DockPanel
             _categories.Children.Add(PrefabBar(copy));
         }
 
-        _categories.Children.Add(Category("Transform", TransformRows(shown.Transform), null));
+        _categories.Children.Add(Category("Transform", TransformRows(shown.Transform), shown.Transform));
         foreach (var component in _components.Where(c => c is not Transform))
         {
             if (component is MissingComponent missing)
             {
-                _categories.Children.Add(Category($"Missing: {missing.TypeId}", [PropertyEditors.ReadOnly("Data", () => "kept and saved unchanged", "The type is not registered")], component));
+                var card = Category($"Missing: {MissingScripts.NameOf(missing.TypeId)}", [], component);
+                ((StackPanel)card.Content!).Children.Add(MissingCard(missing));
+                _categories.Children.Add(card);
                 continue;
             }
 
@@ -186,19 +211,32 @@ internal sealed class PropertiesPanel : DockPanel
         Filter();
     }
 
-    /// <summary>A component's foldout: its enabled switch and name; right-click for Remove Component.</summary>
+    /// <summary>A component's foldout: its enabled switch, its name and its menu, which a right click opens too.</summary>
     private Expander Category(string title, IReadOnlyList<PropertyRow> rows, Component? component)
     {
         _rows.AddRange(rows);
         var body = new StackPanel();
         body.Children.AddRange(rows);
-        foreach (var tool in component is null ? [] : Tools.ComponentTool.For(_editor, component))
+        foreach (var tool in component is null or Transform ? [] : Tools.ComponentTool.For(_editor, component))
         {
             _tools.Add(tool);
             body.Children.Add(tool);
         }
-        var header = new StackPanel { Orientation = Orientation.Horizontal };
-        if (component is not null and not MissingComponent)
+        var header = new DockPanel();
+        if (component is not null)
+        {
+            Button more = null!;
+            more = ShellTheme.IconButton(Icons.EllipsisVertical, "Copy, paste, move, reset, remove", () => ShellMenu.Open(more, _editor.ShellComponentEntries(component), _editor.Shell), 22);
+            DockPanel.SetDock(more, Dock.Right);
+            header.Children.Add(more);
+            header.ContextRequested += (_, e) =>
+            {
+                ShellMenu.Open(header, _editor.ShellComponentEntries(component), _editor.Shell, atPointer: true);
+                e.Handled = true;
+            };
+        }
+
+        if (component is not null and not MissingComponent and not Transform)
         {
             var enabled = new CheckBox { IsChecked = component.Enabled, Focusable = false, MinHeight = 0, MinWidth = 0, Margin = new Thickness(0, 0, 6, 0) };
             enabled.Click += (_, _) => _editor.ShellEnable(component, enabled.IsChecked == true);
@@ -207,23 +245,20 @@ internal sealed class PropertiesPanel : DockPanel
         }
 
         header.Children.Add(new TextBlock { Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-        if (component is not null)
+        var expander = new Expander
         {
-            var remove = new MenuItem { Header = "Remove Component" };
-            remove.Click += (_, _) => _editor.ShellRemoveComponent(component);
-            header.ContextMenu = new ContextMenu { Items = { remove } };
-        }
-
-        return new Expander
-        {
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Header = header,
             Content = body,
-            IsExpanded = true,
+            IsExpanded = !_folded.Contains(title),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(0, 2),
             Margin = new Thickness(0, 0, 0, 1),
             CornerRadius = new CornerRadius(0),
         };
+        expander.Expanded += (_, _) => _folded.Remove(title);
+        expander.Collapsed += (_, _) => _folded.Add(title);
+        return expander;
     }
 
     private PropertyRow[] TransformRows(Transform t) =>
@@ -288,7 +323,8 @@ internal sealed class PropertiesPanel : DockPanel
     {
         if (_name.Text is { Length: > 0 } name && _shown is { } shown && name != shown.Name)
         {
-            Edit("Rename", o => o.Name = name);
+            var all = _editor.ShellActOn(shown);
+            _editor.Shell(() => _editor.ShellContext.Rename(all, name));
         }
     }
 

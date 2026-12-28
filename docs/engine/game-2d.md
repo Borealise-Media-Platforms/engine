@@ -77,6 +77,29 @@ Each goes on an object with a `Rigidbody2D`, tied to **Connected Body** or, with
 
 **`MovingPlatform2D`** takes a kinematic body to **Travel** and back.
 
+## Doors, buttons and things to pick up
+
+A door without a line of code: draw its parts, group them (Ctrl+G), and add **`Door2D`** to the group. It **slides** or **turns** between shut, where
+it stands in the scene, and open, and its colliders go along. **Close After** shuts it by itself. It does not look whether somebody stands in the way.
+
+**`Trigger2D`** is what opens it: a button, a pressure plate, or a place in front of the door. It goes on an object with a collider that has
+**Is Trigger**, with the door's group in **Targets**. Keep it off the door itself when it is to work while somebody is inside: it would slide away with the door.
+
+| Mode | |
+|---|---|
+| **While Inside** | on while somebody is there |
+| **Stays On** | on for good |
+| **Toggles** | on and off in turns |
+
+A target that is no door is shown and hidden; a component of yours hears it as `ISwitched`. Anything with a body that moves sets it off, or **Only** one object.
+
+**`Pickup2D`** is a coin or a key: whoever has an **`Inventory2D`** and touches it has one more **Item**. A `Trigger2D` with **Needs** `key` works only for
+who has one, and **Uses It Up** if you like.
+
+```csharp
+GetComponent<Inventory2D>()!.Changed += (item, count) => label.Text = $"{item}: {count}";
+```
+
 ## Frames that do something
 
 An animation clip may name its frames, counted from 0:

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Scenes;
@@ -38,6 +38,12 @@ public sealed class GameObject
     /// with their prefab. It changes nothing in a running game.
     /// </summary>
     public AssetRef Prefab { get; set; }
+
+    /// <summary>
+    /// Its children belong together: in the editor's Scene view a click on any of them selects this object, a double-click goes
+    /// inside. Set by the editor's Group. It changes nothing in a running game.
+    /// </summary>
+    public bool IsGroup { get; set; }
 
     /// <summary>The scene this object is in; changes when <see cref="DontDestroyOnLoad"/> carries it into a newly loaded scene.</summary>
     public Scene Scene { get; internal set; }
@@ -132,6 +138,28 @@ public sealed class GameObject
         }
 
         return null;
+    }
+
+    /// <summary>Moves a component up (negative) or down among the object's own; the Transform stays first. False when it is already at that end.</summary>
+    /// <exception cref="ArgumentException">The component is another object's, or the Transform.</exception>
+    public bool MoveComponent(Component component, int by)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        var at = _components.IndexOf(component);
+        if (at < 1)
+        {
+            throw new ArgumentException($"'{Name}' has no such component to move.", nameof(component));
+        }
+
+        var to = Math.Clamp(at + by, 1, _components.Count - 1);
+        if (to == at)
+        {
+            return false;
+        }
+
+        _components.RemoveAt(at);
+        _components.Insert(to, component);
+        return true;
     }
 
     /// <summary>Destroys this object and its children at the end of the frame (immediately in edit mode).</summary>

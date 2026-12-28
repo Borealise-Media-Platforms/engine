@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -12,6 +12,9 @@ public enum GizmoTool
     Move,
     Rotate,
     Scale,
+
+    /// <summary>2D: the box's corners and edges (<see cref="RectTool"/>); the handles here are the other tools'.</summary>
+    Rect,
 }
 
 public enum GizmoHandle
@@ -58,6 +61,11 @@ public sealed class TransformGizmo
     public GizmoHandle HitTest(Transform transform, Vector2 world, float unitsPerPixel)
     {
         ArgumentNullException.ThrowIfNull(transform);
+        if (Tool == GizmoTool.Rect)
+        {
+            return GizmoHandle.None;
+        }
+
         var origin = (Vector2)transform.Position;
         var tolerance = HitTolerancePixels * unitsPerPixel;
         var length = AxisLengthPixels * unitsPerPixel;
@@ -141,6 +149,11 @@ public sealed class TransformGizmo
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(transform);
+        if (Tool == GizmoTool.Rect)
+        {
+            return;
+        }
+
         var origin = (Vector2)transform.Position;
         var thickness = 2f * unitsPerPixel;
         Color Tint(GizmoHandle handle, Color baseColor) => handle == ActiveHandle || handle == hovered ? Color.Yellow : baseColor;

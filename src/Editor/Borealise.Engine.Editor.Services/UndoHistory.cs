@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 namespace Borealise.Engine.Editor.Services;
 
@@ -63,6 +63,23 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
 
         _redo.Clear();
         _baseline = current;
+        return true;
+    }
+
+    /// <summary>
+    /// Closes the current changes as a part of the last step when that is <paramref name="step"/> (the name typed for a group just
+    /// made), else as a step of their own.
+    /// </summary>
+    public bool CommitInto(string step)
+    {
+        if (_pendingLabel is null || _undo.Last?.Value.Label != step)
+        {
+            return Commit();
+        }
+
+        _pendingLabel = null;
+        _redo.Clear();
+        _baseline = capture();
         return true;
     }
 

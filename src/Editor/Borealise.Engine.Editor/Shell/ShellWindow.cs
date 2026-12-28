@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -61,6 +61,7 @@ internal sealed partial class ShellWindow : Window
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
         game.ShellOpenScript = scripts.Open;
+        game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
         _bottom.Add(new Timeline.TimelineView(game));
@@ -103,6 +104,8 @@ internal sealed partial class ShellWindow : Window
             game.Shell(action);
         }));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
+        _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
+        _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
         _view.NativeCreated += Start;
         _view.NativeDestroying += Stop;
         _view.ReadClipboard = async () => Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
@@ -119,6 +122,21 @@ internal sealed partial class ShellWindow : Window
             _keyboardRest.Focus();
             field.Focus();
         }
+    }
+
+    /// <summary>Runs in the next frame when the engine's surface shows the scene (the game keeps its clicks).</summary>
+    private void OnScene(Action run)
+    {
+        if (_game.ShellSurfaceView == ShellSurface.Scene)
+        {
+            _game.Shell(run);
+        }
+    }
+
+    private void OpenSceneMenu(Mathematics.Vector2 mouse)
+    {
+        var entries = _game.ShellSceneEntries(mouse);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ShellMenu.Open(_view, entries, _game.Shell, atPointer: true)); // not inside the engine's frame
     }
 
     /// <summary>Graphics could not start: the reason, for the caller to report.</summary>

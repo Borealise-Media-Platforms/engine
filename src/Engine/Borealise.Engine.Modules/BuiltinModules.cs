@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 namespace Borealise.Engine.Modules;
 
@@ -142,7 +142,8 @@ public static class BuiltinModules
         Requires = ["world.2d"],
         RuntimeAssemblies = ["Borealise.Engine.Physics2D", "Box2D.NET"],
         Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.TilemapCollider2D",
-            "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.MovingPlatform2D"],
+            "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.MovingPlatform2D",
+            "Borealise.Engine.Door2D", "Borealise.Engine.Trigger2D", "Borealise.Engine.Pickup2D", "Borealise.Engine.Inventory2D"],
     };
 
     public static ModuleDefinition Physics3D { get; } = new("physics.3d", "3D physics", "Rigidbodies, colliders, joints and the character controller (BEPUphysics 2).")

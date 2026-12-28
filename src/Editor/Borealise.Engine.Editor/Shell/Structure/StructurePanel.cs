@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -58,7 +58,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
         scroll.ContextMenu = EmptyMenu();
-        _ = new StructureDrag(scroll, _rows, Reparent, Released);
+        _ = new StructureDrag(scroll, _rows, Reparent, Released, id => _editor.ShellScene?.FindById(id));
         _search.TextChanged += (_, _) => Rebuild(force: true);
         KeyDown += (_, e) =>
         {

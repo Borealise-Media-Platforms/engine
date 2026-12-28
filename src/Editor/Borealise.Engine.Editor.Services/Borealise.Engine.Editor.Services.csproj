@@ -3,6 +3,8 @@
   <ItemGroup>
     <!-- DPAPI for extensions' secrets (EditorSecretStore). -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <!-- Completion in the Script Editor. To compile against only: the compiler itself is the installed SDK's (SdkCompiler). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" ExcludeAssets="runtime;analyzers;build;buildTransitive" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Borealise.Engine.Editor.Extensions\Borealise.Engine.Editor.Extensions.csproj" />

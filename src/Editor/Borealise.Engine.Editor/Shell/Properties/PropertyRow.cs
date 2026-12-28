@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -18,6 +18,7 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 internal sealed class PropertyRow : Grid
 {
     private readonly TextBlock _name;
+    private readonly Border _nameCell;
     private Point? _scrubFrom;
 
     /// <summary>A number is being dragged by its name: the whole drag is one undo step.</summary>
@@ -37,7 +38,7 @@ internal sealed class PropertyRow : Grid
             Margin = new Thickness(18, 0, 6, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        var nameCell = new Border { Background = Brushes.Transparent, Child = name, Cursor = scrub is null ? Cursor.Default : new Cursor(StandardCursorType.SizeWestEast) };
+        var nameCell = _nameCell = new Border { Background = Brushes.Transparent, Child = name, Cursor = scrub is null ? Cursor.Default : new Cursor(StandardCursorType.SizeWestEast) };
         ToolTip.SetTip(nameCell, scrub is null ? label : $"{label} (drag sideways to change)");
         if (scrub is not null)
         {
@@ -77,6 +78,33 @@ internal sealed class PropertyRow : Grid
     {
         ColumnDefinitions = new ColumnDefinitions("22,3,*");
         _name.Margin = new Thickness(3, 0, 0, 0);
+        return this;
+    }
+
+    /// <summary>Puts what does not fit beside the name below it, over the whole width.</summary>
+    public PropertyRow Below(Control body)
+    {
+        RowDefinitions = new RowDefinitions("Auto,Auto");
+        MinHeight = 0;
+        SetRow(body, 1);
+        SetColumnSpan(body, 3);
+        Children.Add(body);
+        return this;
+    }
+
+    /// <summary>Tells about the value when the mouse rests on the name; asked for only then.</summary>
+    public PropertyRow About(Func<string> about)
+    {
+        var asked = false;
+        _nameCell.PointerEntered += (_, _) =>
+        {
+            if (!asked && about() is { Length: > 0 } text)
+            {
+                ToolTip.SetTip(_nameCell, new TextBlock { Text = $"{text}\n\n{ToolTip.GetTip(_nameCell)}", TextWrapping = TextWrapping.Wrap, MaxWidth = 360 });
+            }
+
+            asked = true;
+        };
         return this;
     }
 

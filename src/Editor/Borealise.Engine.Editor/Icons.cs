@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 // Generated from lucide-static 1.69.0 font/codepoints.json (ISC, see Resources/Fonts/lucide-LICENSE.txt).
 // To add an icon: find its name at https://lucide.dev/icons and its codepoint in that package's codepoints.json.
@@ -22,6 +22,12 @@ internal static class Icons
         }
     }
 
+    public const string AlignCenterVertical = "\uE26D"; // align-center-vertical
+    public const string ArrowDown = "\uE042"; // arrow-down
+    public const string ArrowUp = "\uE04A"; // arrow-up
+    public const string Frame = "\uE291"; // frame
+    public const string Group = "\uE464"; // group
+    public const string VectorSquare = "\uE67C"; // vector-square
     public const string Activity = "\uE038"; // activity
     public const string AppWindow = "\uE426"; // app-window
     public const string Atom = "\uE3D7"; // atom

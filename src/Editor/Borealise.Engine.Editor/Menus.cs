@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using ImGuiNET;
 
@@ -16,7 +16,7 @@ internal sealed record MenuEntry(string Label, string? Shortcut = null, Action? 
 
     public bool IsSeparator => ReferenceEquals(this, Separator);
 
-    public static MenuEntry Submenu(string label, IReadOnlyList<MenuEntry> children) => new(label, Children: children);
+    public static MenuEntry Submenu(string label, IReadOnlyList<MenuEntry> children, bool enabled = true) => new(label, Enabled: enabled, Children: children);
 }
 
 /// <summary>A top-level menu: its title and its items, built when it opens (so enabled and checked states are current).</summary>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -76,22 +76,11 @@ internal sealed class ComponentPicker : Button
         var present = _target is { } id && _editor.ShellScene?.FindById(id) is { } target ? target.Components.Select(c => c.GetType()).ToHashSet() : [];
         _entries = ComponentCatalog.List(
             _editor.ShellComponentTypes.Select(t => t.Value).Where(t => !present.Contains(t)),
-            () => ScriptFiles(project).Select(File.ReadAllText));
+            () => ScriptSources.Files(project).Select(File.ReadAllText));
         _search.Text = "";
         Say(null);
         Find();
         _search.Focus();
-    }
-
-    private static IEnumerable<string> ScriptFiles(Runtime.GameProject project)
-    {
-        if (project.Scripts?.Project is not { Length: > 0 } relative || Path.GetDirectoryName(project.ResolveProjectFile(relative)) is not { } folder || !Directory.Exists(folder))
-        {
-            return [];
-        }
-
-        return Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !Path.GetRelativePath(folder, f).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"));
     }
 
     private void Find()

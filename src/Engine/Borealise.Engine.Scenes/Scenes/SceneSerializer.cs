@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -25,7 +25,7 @@ public sealed record PrefabInstance(GameObject Root, IReadOnlyList<Serialization
 /// <remarks>
 /// Format (schema 3): <c>{ schemaVersion, name, gameObjects: [ { id, name, active, parent, transform: { localPosition,
 /// localRotation, localScale }, components: [ { type, id, enabled, data } ] } ] }</c>. GameObjects are written
-/// parents-first in sibling order; on load, sibling order follows file order. Asset references are
+/// parents-first in sibling order, with <c>group: true</c> on the editor's groups (<see cref="GameObject.IsGroup"/>); on load, sibling order follows file order. Asset references are
 /// <c>"asset:&lt;guid&gt;"</c> strings. Transforms are 3D: position and scale {x, y, z}, rotation a quaternion {x, y, z, w}.
 /// Schema 1 stored sprite textures as paths; schema 2 stored 2D transforms (rotation in degrees about Z); both are
 /// converted on load.
@@ -35,7 +35,7 @@ public sealed class SceneSerializer
     public const int CurrentSchemaVersion = 3;
 
     private static readonly HashSet<string> RootKeys = ["schemaVersion", "name", "gameObjects"];
-    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "prefab", "transform", "components"];
+    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "prefab", "group", "transform", "components"];
     private static readonly HashSet<string> ComponentKeys = ["type", "id", "enabled", "data"];
 
     private readonly ComponentRegistry _registry;
@@ -74,6 +74,29 @@ public sealed class SceneSerializer
         Write(root, objects, serializer);
         objects[0]["parent"] = null;
         return Document(root.Name, objects);
+    }
+
+    /// <summary>The values of one component, as a scene file has them under <c>data</c>.</summary>
+    public static JObject SerializeComponent(Component component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        return JObject.FromObject(component, CreateSerializer(new SceneReferenceConverter(null, null, null)));
+    }
+
+    /// <summary>
+    /// Gives a component in a scene the values <see cref="SerializeComponent"/> wrote, whole: its lists are replaced, not added to.
+    /// References are found in the component's scene. What cannot be read stays as it was and is reported.
+    /// </summary>
+    public static IReadOnlyList<SerializationDiagnostic> PopulateComponent(Component component, JObject data)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(data);
+        var diagnostics = new List<SerializationDiagnostic>();
+        var scene = component.GameObject.Scene;
+        var serializer = CreateSerializer(new SceneReferenceConverter(scene, scene.GameObjects.SelectMany(g => g.Components).Where(c => c is not Transform).ToDictionary(c => c.Id), diagnostics));
+        serializer.ObjectCreationHandling = ObjectCreationHandling.Replace;
+        Populate(component, data, serializer, diagnostics);
+        return diagnostics;
     }
 
     /// <exception cref="SerializationException">Malformed JSON, unsupported schema version, or missing object list.</exception>
@@ -179,6 +202,7 @@ public sealed class SceneSerializer
                 gameObject.Prefab = prefab;
             }
 
+            gameObject.IsGroup = item["group"] is JValue { Value: true };
             ReadTransform(gameObject.Transform, item["transform"], serializer, diagnostics);
             ReadComponents(gameObject, item["components"], componentsById, pendingData, diagnostics);
         }
@@ -315,6 +339,11 @@ public sealed class SceneSerializer
         if (!gameObject.Prefab.IsNone)
         {
             written["parent"]!.Parent!.AddAfterSelf(new JProperty("prefab", gameObject.Prefab.ToString()));
+        }
+
+        if (gameObject.IsGroup)
+        {
+            written["transform"]!.Parent!.AddBeforeSelf(new JProperty("group", true));
         }
 
         output.Add(written);

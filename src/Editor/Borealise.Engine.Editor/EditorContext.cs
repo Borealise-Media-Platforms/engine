@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -13,7 +13,7 @@ using Borealise.Engine.Runtime;
 namespace Borealise.Engine.Editor;
 
 /// <summary>Services shared by the editor panels. Created in <see cref="EditorApp.Load"/> after the graphics device.</summary>
-internal sealed class EditorContext
+internal sealed partial class EditorContext
 {
     public required IVulkanWindow Window { get; init; }
 
@@ -95,6 +95,7 @@ internal sealed class EditorContext
     /// <summary>Records an edit for undo. Edits made during Play Mode change only the copy and are discarded on Stop.</summary>
     public void Changed(string label = "Edit")
     {
+        _justGrouped = null;
         if (!PlayMode.IsPlaying)
         {
             Session.Edited(label);
