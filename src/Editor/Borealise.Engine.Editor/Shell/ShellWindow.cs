@@ -20,7 +20,7 @@ namespace Borealise.Engine.Editor.Shell;
 /// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
-internal sealed partial class ShellWindow : Window
+internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
 {
     private const double ChromeSeconds = 0.1;
 
@@ -54,12 +54,17 @@ internal sealed partial class ShellWindow : Window
             _view,
             [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game)],
             surface => game.ShellSurfaceView = surface,
-            _sceneBar = new Docking.SceneBar(game));
+            _sceneBar = new Docking.SceneBar(game))
+        {
+            Preferences = () => game.ShellContext?.Preferences,
+            Shortcut = RunShortcut,
+        };
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         _center.Add(new Animator.AnimatorView(game));
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
+        _center.Add(new Tiles.TileSetView(game));
         game.ShellOpenScript = scripts.Open;
         game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
@@ -98,11 +103,7 @@ internal sealed partial class ShellWindow : Window
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
         SizeChanged += (_, e) => FitPanels(e.NewSize.Width);
-        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
-        {
-            CommitTyped();
-            game.Shell(action);
-        }));
+        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
         _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
         _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
@@ -123,6 +124,12 @@ internal sealed partial class ShellWindow : Window
             field.Focus();
         }
     }
+
+    private bool RunShortcut(KeyEventArgs e) => ShellMenu.RunShortcut(_game.ShellMenus, e, action =>
+    {
+        CommitTyped();
+        _game.Shell(action);
+    });
 
     /// <summary>Runs in the next frame when the engine's surface shows the scene (the game keeps its clicks).</summary>
     private void OnScene(Action run)
@@ -249,7 +256,7 @@ internal sealed partial class ShellWindow : Window
         Window? dialog = name switch
         {
             "About" => new Dialogs.AboutDialog(),
-            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
+            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext, _center),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),

@@ -232,16 +232,6 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         return device.CreateTexture(Size, Size, pixels, SamplerState.LinearClamp, "Lighting.Disc");
     }
 
-    /// <summary>
-    /// A tile without the outermost sliver of its texels. Where the edge of a tile falls between two pixels, rounding may ask for
-    /// the texel just outside, which is another tile of the sheet: thin lines across the map. Too little to see otherwise.
-    /// </summary>
-    private static Rect WithinTile(Rect tile)
-    {
-        const float Sliver = 0.02f;
-        return new Rect(tile.X + Sliver, tile.Y + Sliver, tile.Width - (2f * Sliver), tile.Height - (2f * Sliver));
-    }
-
     /// <summary>The painted cells in view: a big map costs what is seen of it, a small one is gone through whole.</summary>
     private static IEnumerable<TileCell> Near(Tilemap tilemap, Vector2 size, Rect visible)
     {
@@ -272,13 +262,10 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var texture = services.Resources.GetTexture(tiles.Texture);
         var material = services.Resources.GetMaterial(tilemap.Material);
         var effects = material is null ? _spriteEffects.Of(tilemap.GameObject) : null;
-        var transform = tilemap.Transform;
-        var scale = transform.LossyScale;
-        var size = Vector2.Scale(tilemap.CellSize, Vector2.Abs((Vector2)scale));
+        var place = new TilePlacement(tilemap);
+        var size = place.CellSize;
         var radius = size.Magnitude;
-        var mirrored = (scale.X < 0f ? TileTurn.FlipX : TileTurn.None) | (scale.Y < 0f ? TileTurn.FlipY : TileTurn.None);
-        var rotation = transform.Rotation2D; // worked out up the parents each time: once for the map, not once a tile
-        foreach (var cell in rotation == 0f && scale is { X: > 0f, Y: > 0f } ? Near(tilemap, size, visible) : tilemap.EnumerateTiles())
+        foreach (var cell in place.IsStraight ? Near(tilemap, size, visible) : tilemap.EnumerateTiles())
         {
             var corner = tilemap.CellToWorld(cell.X, cell.Y);
             if (corner.X + radius < visible.Min.X || corner.X - radius > visible.Max.X || corner.Y + radius < visible.Min.Y || corner.Y - radius > visible.Max.Y)
@@ -287,19 +274,9 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 continue;
             }
 
-            // Drawn from the cell's corner, so that neighbours share it to the last digit; one with a quarter turn to the
-            // left turns about the corner to the right of it.
-            var turn = cell.Turn ^ mirrored;
-            var (flipX, flipY, swapped) = turn.Look();
-            if (turn != TileTurn.None)
-            {
-                corner = tilemap.CellToWorld(cell.X + (swapped != (scale.X < 0f) ? 1 : 0), cell.Y + (scale.Y < 0f ? 1 : 0));
-            }
-
-            var flip = (flipX ? SpriteFlip.Horizontal : SpriteFlip.None) | (flipY ? SpriteFlip.Vertical : SpriteFlip.None);
             var tile = tiles.SourceRect(tiles.Shown(cell.Tile, services.Resources.Time));
             var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
-            batch.Draw(texture, corner, swapped ? new Vector2(size.Y, size.X) : size, tilemap.Color, swapped ? rotation + 90f : rotation, Vector2.Zero, WithinTile(tile), flip, -tilemap.SortingOrder, look);
+            place.Draw(batch, texture, cell, tile, tilemap.Color, -tilemap.SortingOrder, look);
             drawn++;
         }
     }

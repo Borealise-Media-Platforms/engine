@@ -273,7 +273,7 @@ internal sealed class UIEditorView : ShellPanel
 
     private void Save()
     {
-        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
+        (TopLevel.GetTopLevel(this) as ICommitsTyped)?.CommitTyped();
         if (Panel.Save())
         {
             _editor.ShellSaveLinks();

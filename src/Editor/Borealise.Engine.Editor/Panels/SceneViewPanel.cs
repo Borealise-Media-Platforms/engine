@@ -31,8 +31,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     private bool _direct; // drawn by the shell this frame (no ImGui window)
     private readonly SceneView3D _view3D;
     private GizmoHandle _hovered;
-    private Vector2? _lastPaint;
-    private bool _paintsRectangle; // from _lastPaint, once the button is let go
+    private TileStroke? _stroke;
     private readonly GroupDrag _group = new();
     private Vector2 _mouseWorld;
     private Vector2? _pressed; // a press beside the handles, not yet a click or a drag
@@ -223,10 +222,7 @@ internal sealed partial class SceneViewPanel : IDisposable
 
         if (PaintTarget() is { } tilemap)
         {
-            var (x, y) = tilemap.WorldToCell(_mouseWorld);
-            var (x2, y2) = _paintsRectangle && _lastPaint is { } corner ? tilemap.WorldToCell(corner) : (x, y);
-            (x, x2, y, y2) = (Math.Min(x, x2), Math.Max(x, x2) + 1, Math.Min(y, y2), Math.Max(y, y2) + 1);
-            DrawQuad(batch, [tilemap.CellToWorld(x, y), tilemap.CellToWorld(x2, y), tilemap.CellToWorld(x2, y2), tilemap.CellToWorld(x, y2)], new Color(0.3f, 0.9f, 1f), upp);
+            DrawPainting(batch, tilemap, upp);
         }
         else if (_context.SelectedAll is { Count: > 0 } selected)
         {
@@ -460,7 +456,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     }
 
     /// <summary>The selected tilemap while tile painting is on.</summary>
-    private Tilemap? PaintTarget() => _context.Tiles.Active ? _context.Selected?.GetComponent<Tilemap>() : null;
+    private Tilemap? PaintTarget() => _context.PaintedTilemap;
 
     /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
     private static GameObject? HandleTarget(IReadOnlyList<GameObject> selected) => GroupDrag.TopLevel(selected) is [.., var last] ? last : null;
@@ -533,7 +529,11 @@ internal sealed partial class SceneViewPanel : IDisposable
                 _context.RenameRequest?.Invoke();
             }
 
-            if (input.WasKeyPressed(Key.Escape))
+            if (input.WasKeyPressed(Key.Escape) && PaintTarget() is { } chosen && _context.Tiles.SelectionOn(chosen) is not null)
+            {
+                _context.Tiles.Select(chosen, null);
+            }
+            else if (input.WasKeyPressed(Key.Escape))
             {
                 StepOut(all);
                 all = _context.SelectedAll;
@@ -560,8 +560,16 @@ internal sealed partial class SceneViewPanel : IDisposable
                 Frame(all);
             }
 
-            Nudge(input, all);
-            if (input.WasKeyPressed(Key.Delete) && all.Count > 0)
+            if (PaintTarget() is { } map && _context.Tiles.SelectionOn(map) is not null)
+            {
+                EditPiece(map, input);
+            }
+            else if (PaintTarget() is null)
+            {
+                Nudge(input, all);
+            }
+
+            if (input.WasKeyPressed(Key.Delete) && all.Count > 0 && PaintTarget() is null)
             {
                 _context.Delete(all);
                 (all, selected) = ([], null);
@@ -701,65 +709,162 @@ internal sealed partial class SceneViewPanel : IDisposable
         BeginNeighbours(target.Transform, top);
     }
 
-    /// <summary>The palette's tool: a stroke, a rectangle (also with Shift) or a fill; Ctrl erases, I or Alt+click takes the tile under the mouse.</summary>
+    /// <summary>A press of the mouse on a tilemap that goes on.</summary>
+    /// <param name="From">Where the brush was the last time.</param>
+    /// <param name="Picks">It takes the tiles it goes over to paint with.</param>
+    /// <param name="Moves">It moves the selected piece.</param>
+    private readonly record struct TileStroke(TileTool Tool, (int X, int Y) Start, (int X, int Y) From, bool Erases, bool Picks = false, bool Moves = false);
+
+    /// <summary>
+    /// The palette's tool: a stroke, a line, a rectangle (also with Shift), a fill, or a piece to select and move; Ctrl erases, I takes
+    /// the tile under the mouse, Alt and a drag take several, X, Y and Z turn.
+    /// </summary>
     private void Paint(Tilemap tilemap, Vector2 mouseWorld, SceneViewInput input)
     {
         _hovered = GizmoHandle.None;
         var tiles = _context.Tiles;
-        var pressed = input.Hovered && input.WasPressed(MouseButton.Left);
-        if ((pressed && input.Alt) || (input.Focused && !input.Typing && input.WasKeyPressed(Key.I)))
+        var cell = tilemap.WorldToCell(mouseWorld);
+        if (input.Focused && !input.Typing && !input.Ctrl)
         {
-            var (x, y) = tilemap.WorldToCell(mouseWorld);
-            if (tilemap.GetTile(x, y) is var under and >= 0)
+            if (input.WasKeyPressed(Key.I))
             {
-                (tiles.Tile, tiles.Auto) = (under, null);
+                tiles.Pick(tilemap, TileArea.Between(cell, cell));
+            }
+
+            var turn = input.WasKeyPressed(Key.X) ? TileTurn.FlipX : input.WasKeyPressed(Key.Y) ? TileTurn.FlipY
+                : input.WasKeyPressed(Key.Z) ? input.Shift ? TileTurn.CounterClockwise : TileTurn.Clockwise : TileTurn.None;
+            if (turn != TileTurn.None && tiles.Turn(tilemap, turn) > 0)
+            {
+                _context.Changed("Turn Tiles");
+            }
+        }
+
+        if (input.Hovered && input.WasPressed(MouseButton.Left))
+        {
+            var tool = input.Shift && tiles.Tool != TileTool.Select ? TileTool.Rectangle : tiles.Tool;
+            _stroke = new TileStroke(tool, cell, cell, input.Ctrl, input.Alt, tool == TileTool.Select && tiles.SelectionOn(tilemap)?.Contains(cell) == true);
+            if (tool == TileTool.Fill && !input.Alt)
+            {
+                _stroke = null;
+                if (!TilePainter.IsClosed(tilemap, cell))
+                {
+                    EditorLog.Warning(_context.Logger, "Nothing filled: this empty place is open. Close it off with tiles first, or draw a rectangle.");
+                }
+
+                Painted(tiles.Paint(tilemap, tiles.Plan(tilemap, tool, cell, cell, cell, input.Ctrl)));
+            }
+        }
+
+        if (_stroke is not { } stroke)
+        {
+            return;
+        }
+
+        if (input.IsDown(MouseButton.Left))
+        {
+            if (stroke is { Tool: TileTool.Brush, Picks: false })
+            {
+                Painted(tiles.Paint(tilemap, tiles.Plan(tilemap, stroke.Tool, stroke.Start, stroke.From, cell, stroke.Erases)));
+                _stroke = stroke with { From = cell };
             }
 
             return;
         }
 
-        if (pressed)
+        _stroke = null;
+        if (stroke.Picks)
         {
-            _paintsRectangle = input.Shift || tiles.Tool == TileTool.Rectangle;
-            _lastPaint = mouseWorld;
-            if (!_paintsRectangle && tiles.Tool == TileTool.Fill)
-            {
-                _lastPaint = null;
-                Painted(tiles.Fitted(tilemap, TilePainter.Fill(tilemap, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
-                return;
-            }
+            tiles.Pick(tilemap, TileArea.Between(stroke.Start, cell));
         }
-
-        if (_lastPaint is not { } from)
+        else if (stroke.Moves)
         {
-            return;
+            Painted(tiles.Move(tilemap, cell.X - stroke.Start.X, cell.Y - stroke.Start.Y), "Move Tiles");
         }
-
-        var down = input.IsDown(MouseButton.Left);
-        if (!_paintsRectangle && down)
+        else if (stroke.Tool == TileTool.Select)
         {
-            Painted(tiles.Fitted(tilemap, TilePainter.Stroke(tilemap, from, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
-            _lastPaint = mouseWorld;
+            var area = TileArea.Between(stroke.Start, cell);
+            tiles.Select(tilemap, area is { Width: 1, Height: 1 } && tilemap.GetTile(cell.X, cell.Y) < 0 ? null : area); // a click beside the tiles lets go
         }
-        else if (!down)
+        else if (stroke.Tool != TileTool.Brush)
         {
-            _lastPaint = null;
-            if (_paintsRectangle)
-            {
-                Painted(tiles.Fitted(tilemap, TilePainter.Rectangle(tilemap, from, mouseWorld, tiles.Paints(tilemap, input.Ctrl))));
-            }
+            Painted(tiles.Paint(tilemap, tiles.Plan(tilemap, stroke.Tool, stroke.Start, stroke.From, cell, stroke.Erases)));
         }
     }
 
-    private void Painted(int cells)
+    /// <summary>Keys for the selected piece of the map: Delete clears it, the arrows move it by a cell.</summary>
+    private void EditPiece(Tilemap tilemap, SceneViewInput input)
+    {
+        if (input.WasKeyPressed(Key.Delete))
+        {
+            Painted(_context.Tiles.Delete(tilemap), "Delete Tiles");
+        }
+
+        var right = (input.WasKeyPressed(Key.Right) ? 1 : 0) - (input.WasKeyPressed(Key.Left) ? 1 : 0);
+        var up = (input.WasKeyPressed(Key.Up) ? 1 : 0) - (input.WasKeyPressed(Key.Down) ? 1 : 0);
+        Painted(_context.Tiles.Move(tilemap, right, up), "Move Tiles");
+    }
+
+    private void Painted(int cells, string label = "Paint Tiles")
     {
         if (cells > 0)
         {
-            _context.Changed("Paint Tiles");
+            _context.Changed(label);
         }
-        else if (cells < 0)
+    }
+
+    /// <summary>What a press would paint, half there, with the cells it takes in a frame; and the piece that is selected.</summary>
+    private void DrawPainting(SpriteBatch batch, Tilemap tilemap, float upp)
+    {
+        const int Most = 4000; // more is a frame only
+        var brush = _context.Tiles;
+        var mouse = tilemap.WorldToCell(_mouseWorld);
+        void Frame(TileArea a, Color color) =>
+            DrawQuad(batch, [tilemap.CellToWorld(a.X, a.Y), tilemap.CellToWorld(a.X + a.Width, a.Y), tilemap.CellToWorld(a.X + a.Width, a.Y + a.Height), tilemap.CellToWorld(a.X, a.Y + a.Height)], color, upp);
+
+        IReadOnlyList<TileCell> cells = [];
+        var blue = new Color(0.3f, 0.9f, 1f);
+        if (brush.SelectionOn(tilemap) is { } selected)
         {
-            EditorLog.Warning(_context.Logger, "Nothing filled: this empty place is open. Close it off with tiles first, or draw a rectangle.");
+            Frame(selected, new Color(1f, 0.8f, 0.2f));
+            if (_stroke is { Moves: true, Start: var start })
+            {
+                var (right, up) = (mouse.X - start.X, mouse.Y - start.Y);
+                Frame(selected with { X = selected.X + right, Y = selected.Y + up }, blue);
+                cells = selected.Width * selected.Height > Most ? [] : [.. TileStamp.FromMap(tilemap, selected).Cells.Select(c => c with { X = c.X + selected.X + right, Y = c.Y + selected.Y + up })];
+            }
+        }
+
+        if (_stroke is { Picks: true } or { Tool: TileTool.Select, Moves: false })
+        {
+            Frame(TileArea.Between(_stroke.Value.Start, mouse), _stroke.Value.Picks ? new Color(0.5f, 1f, 0.5f) : blue);
+        }
+        else if (brush.Tool != TileTool.Select)
+        {
+            var (tool, start) = _stroke is { } stroke ? (stroke.Tool, stroke.Start) : (TileTool.Brush, mouse);
+            if (tool == TileTool.Rectangle && TileArea.Between(start, mouse) is { } whole && (long)whole.Width * whole.Height > Most)
+            {
+                Frame(whole, blue);
+            }
+            else
+            {
+                cells = brush.Plan(tilemap, tool, start, mouse, mouse, _stroke is { Erases: true });
+                if (cells.Count > 0)
+                {
+                    var area = TileArea.Between((cells.Min(c => c.X), cells.Min(c => c.Y)), (cells.Max(c => c.X), cells.Max(c => c.Y)));
+                    Frame(area, cells[0].Tile < 0 ? new Color(1f, 0.4f, 0.35f) : blue);
+                }
+            }
+        }
+
+        var tiles = tilemap.Tiles;
+        if (cells.Count is > 0 and <= Most && !tiles.Texture.IsNone)
+        {
+            var place = new World2D.Rendering.TilePlacement(tilemap);
+            var texture = _context.Resources.GetTexture(tiles.Texture);
+            foreach (var cell in cells.Where(c => c.Tile >= 0))
+            {
+                place.Draw(batch, texture, cell, tiles.SourceRect(cell.Tile), tilemap.Color with { A = tilemap.Color.A * 0.6f }, -40f);
+            }
         }
     }
 

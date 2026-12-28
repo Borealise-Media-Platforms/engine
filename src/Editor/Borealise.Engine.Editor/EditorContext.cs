@@ -93,6 +93,9 @@ internal sealed partial class EditorContext
     /// <summary>Tile brush shared by the inspector palette and the Scene view.</summary>
     public TilePainter Tiles { get; } = new();
 
+    /// <summary>The selected tilemap while tile painting is on.</summary>
+    public Tilemap? PaintedTilemap => Tiles.Active ? Selected?.GetComponent<Tilemap>() : null;
+
     /// <summary>Records an edit for undo. Edits made during Play Mode change only the copy and are discarded on Stop.</summary>
     public void Changed(string label = "Edit")
     {
@@ -152,6 +155,9 @@ internal sealed partial class EditorContext
 
     /// <summary>An animator controller (<c>.brlsanimator</c>) to open in the Animator window next frame.</summary>
     public string? OpenAnimatorRequest { get; set; }
+
+    /// <summary>A tile set (<c>.brlstiles</c>, full path) to open in the Tile Set editor next frame.</summary>
+    public string? OpenTileSetRequest { get; set; }
 
     /// <summary>A file or folder was renamed or moved in the Project panel (full paths, old and new); open tabs follow it.</summary>
     public event Action<string, string>? FileMoved;

@@ -214,6 +214,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             {
                 _context.OpenAnimatorRequest = full;
             }
+            else if (full.EndsWith(TileSet.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                _context.OpenTileSetRequest = full;
+            }
             else if (full.EndsWith(".brlsterrain", StringComparison.OrdinalIgnoreCase)
                 && _context.Session.Assets.TryGetGuid(Path.GetRelativePath(_context.Session.Assets.AssetsDirectory, full).Replace('\\', '/'), out var terrain))
             {
@@ -692,7 +696,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 MenuEntry.Separator,
                 new("Cut", "Ctrl+X", () => CopySelected(cut: true), _context.Selected is not null),
                 new("Copy", "Ctrl+C", () => CopySelected(cut: false), _context.Selected is not null),
-                new("Paste", "Ctrl+V", _context.Paste, _context.CanPaste),
+                new("Paste", "Ctrl+V", Paste, _context.CanPaste || (_context.PaintedTilemap is not null && _context.Tiles.Clipboard is not null)),
                 new("Duplicate", "Ctrl+D", DuplicateSelected, _context.Selected is not null),
                 new("Select All", "Ctrl+A", _context.SelectAll),
                 MenuEntry.Separator,
@@ -1049,10 +1053,28 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        if (_context.PaintedTilemap is { } tilemap && _context.Tiles.Copy(tilemap))
+        {
+            if (cut && _context.Tiles.Delete(tilemap) > 0)
+            {
+                _context.Changed("Cut Tiles");
+            }
+
+            return; // a piece of the map, not the object with it
+        }
+
         _context.Copy(selected);
         if (cut)
         {
             _context.Delete(selected);
+        }
+    }
+
+    private void Paste()
+    {
+        if (_context.PaintedTilemap is null || !_context.Tiles.Paste())
+        {
+            _context.Paste();
         }
     }
 

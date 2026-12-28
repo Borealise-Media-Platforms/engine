@@ -67,6 +67,7 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
             create.Items.Add(Item(Icons.Workflow, "Animator Controller", () => actions.CreateAnimatorController(here.Relative)));
             create.Items.Add(Item(Icons.MessageSquare, "Conversation", () => actions.CreateConversation(here.Relative)));
             create.Items.Add(Item(Icons.LayoutTemplate, "UI Layout", () => actions.CreateUILayout(here.Relative)));
+            create.Items.Add(Item(Icons.Grid3x3, "Tile Set", () => actions.CreateTileSet(here.Relative)));
             create.Items.Add(Item(Icons.Palette, "Material", () => actions.CreateMaterial(here.Relative)));
             create.Items.Add(Item(Icons.Sparkles, "Particle System", () => actions.CreateParticleSystem(here.Relative)));
             var prefab = Item(Icons.Package, "Prefab from Selection", () =>

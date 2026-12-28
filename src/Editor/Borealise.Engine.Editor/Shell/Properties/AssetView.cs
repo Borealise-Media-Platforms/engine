@@ -93,6 +93,10 @@ internal sealed class AssetView : StackPanel
         {
             Children.Add(Button("Edit in Animator", () => Context.OpenAnimatorRequest = assets.FullPath(guid)));
         }
+        else if (record.Type == AssetTypes.TileSet)
+        {
+            Children.Add(Button("Edit in Tile Set", () => Context.OpenTileSetRequest = assets.FullPath(guid)));
+        }
         else if (record.Type == AssetTypes.Script)
         {
             Children.Add(Button("Edit in Script Editor", () => Context.OpenScriptInternallyRequest = assets.FullPath(guid)));

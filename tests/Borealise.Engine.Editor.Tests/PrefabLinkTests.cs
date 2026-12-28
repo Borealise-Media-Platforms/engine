@@ -226,17 +226,4 @@ public sealed class SheetAndListTests
         var clip = Serialization.SpriteAnimationClip.Parse(sheet.ClipJson(Guid.NewGuid(), [0, 1, 2, 1]), "clip");
         Assert.Equal([0, 1, 2, 1], clip.Frames);
     }
-
-    [Fact]
-    public void Tiles_AreFilledInRectangles_AndInPlacesWithAnEnd()
-    {
-        var map = new Scene("Test").CreateGameObject("Map").AddComponent<Tilemap>();
-        Assert.Equal(20, TilePainter.Rectangle(map, new Vector2(4.5f, 3.5f), new Vector2(0.5f, 0.5f), 1));
-        Assert.Equal(6, TilePainter.Rectangle(map, new Vector2(1.5f, 1.5f), new Vector2(3.5f, 2.5f), -1));
-        Assert.Equal(-1, TilePainter.Fill(map, new Vector2(9f, 9f), 2)); // the sky has no end
-        Assert.Equal(14, map.Count);
-        Assert.Equal(6, TilePainter.Fill(map, new Vector2(2.5f, 1.5f), 2));
-        Assert.Equal(14, TilePainter.Fill(map, new Vector2(0.5f, 0.5f), 3));
-        Assert.Equal((2, 3, 20), (map.GetTile(2, 1), map.GetTile(0, 0), map.Count));
-    }
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
@@ -11,21 +11,92 @@ namespace Borealise.Engine.Editor.Tests;
 
 public class TilePainterTests
 {
-    [Fact]
-    public void Stroke_PaintsEveryCellAlongAFastDrag_AndErases()
+    private static int Paint(TilePainter brush, Tilemap map, TileTool tool, (int X, int Y) from, (int X, int Y) to, bool erase = false) => brush.Paint(map, brush.Plan(map, tool, from, from, to, erase));
+
+    private static Tilemap Map(int columns = 8)
     {
         var map = new Scene().CreateGameObject("Map").AddComponent<Tilemap>();
+        map.Columns = columns;
+        return map;
+    }
 
-        Assert.Equal(6, TilePainter.Stroke(map, new Vector2(0.5f, 0.5f), new Vector2(5.5f, 0.5f), 3));
+    [Fact]
+    public void ABrushOrALine_PaintsEveryCellOnItsWay_AndErases()
+    {
+        var (map, brush) = (Map(), new TilePainter { Tile = 3 });
+        Assert.Equal(6, Paint(brush, map, TileTool.Brush, (0, 0), (5, 0)));
         Assert.Equal([0, 1, 2, 3, 4, 5], map.Cells.Select(c => c.X));
-        Assert.Equal(0, TilePainter.Stroke(map, new Vector2(2.2f, 0.7f), new Vector2(2.8f, 0.1f), 3)); // same cell, same tile
+        Assert.Equal(0, Paint(brush, map, TileTool.Brush, (2, 0), (2, 0))); // same cell, same tile
 
-        Assert.Equal(4, TilePainter.Stroke(map, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 3.5f), 7)); // vertical
+        brush.Tile = 7;
+        Assert.Equal(4, Paint(brush, map, TileTool.Line, (0, 0), (0, 3)));
         Assert.Equal(7, map.GetTile(0, 0));
+        Assert.Equal([new(1, 1), new(2, 2), new(3, 3)], brush.Plan(map, TileTool.Line, (1, 1), (9, 9), (3, 3), false).Select(c => new Vector2(c.X, c.Y)));
 
-        Assert.Equal(2, TilePainter.Stroke(map, new Vector2(4.5f, 0.5f), new Vector2(5.5f, 0.5f), -1));
-        Assert.Equal(-1, map.GetTile(5, 0));
-        Assert.Equal(7, map.Count);
+        Assert.Equal(2, Paint(brush, map, TileTool.Brush, (4, 0), (5, 0), erase: true));
+        Assert.Equal((-1, 7), (map.GetTile(5, 0), map.Count));
+        brush.Tile = -1;
+        Assert.Equal(1, Paint(brush, map, TileTool.Brush, (0, 0), (0, 0)));
+    }
+
+    [Fact]
+    public void AStampOfSeveralTiles_RepeatsItself_WhereverItIsPainted()
+    {
+        // 2 x 2 of the sheet, the top row first
+        var (map, brush) = (Map(), new TilePainter { Stamp = TileStamp.FromSheet(9, 18, 8) });
+        Assert.Equal(-2, brush.Tile);
+        Assert.Equal(9, Paint(brush, map, TileTool.Rectangle, (0, 0), (2, 2)));
+        Assert.Equal([9, 10, 9, 17, 18, 17, 9, 10, 9], Rows(map, 0, 2));
+
+        map.Clear();
+        brush.Paint(map, brush.Plan(map, TileTool.Brush, (0, 0), (0, 0), (0, 0), false));
+        brush.Paint(map, brush.Plan(map, TileTool.Brush, (0, 0), (0, 0), (1, 0), false)); // dragged on: the pattern stays where it began
+        Assert.Equal([9, 10, 9], Enumerable.Range(0, 3).Select(x => map.GetTile(x, 1)));
+        Assert.Equal([17, 18, 17], Enumerable.Range(0, 3).Select(x => map.GetTile(x, 0)));
+
+        brush.Turn(map, TileTurn.Clockwise);
+        Assert.Equal((17, 9, 18, 10), (brush.Stamp.At(0, 1)!.Value.Tile, brush.Stamp.At(1, 1)!.Value.Tile, brush.Stamp.At(0, 0)!.Value.Tile, brush.Stamp.At(1, 0)!.Value.Tile));
+        Assert.All(brush.Stamp.Cells, c => Assert.Equal(TileTurn.Clockwise, c.Turn));
+        Assert.Equal((3, 1), (TileStamp.FromSheet(0, 16, 8).Turned(TileTurn.CounterClockwise).Width, TileStamp.FromSheet(0, 16, 8).Turned(TileTurn.CounterClockwise).Height));
+    }
+
+    [Fact]
+    public void AFill_TakesWhatLooksAlike_AndNeverAPlaceWithoutAnEnd()
+    {
+        var (map, brush) = (Map(), new TilePainter { Tile = 1 });
+        Assert.False(TilePainter.IsClosed(map, (0, 0)));
+        Paint(brush, map, TileTool.Rectangle, (0, 0), (4, 4));
+        Paint(brush, map, TileTool.Rectangle, (1, 1), (3, 3), erase: true);
+        brush.Tile = 2;
+        Assert.Equal(9, Paint(brush, map, TileTool.Fill, (2, 2), (2, 2)));
+        Assert.Equal(16, Paint(brush, map, TileTool.Fill, (0, 0), (0, 0)));
+        Assert.False(TilePainter.IsClosed(map, (9, 9)));
+        Assert.Equal(0, Paint(brush, map, TileTool.Fill, (9, 9), (9, 9)));
+    }
+
+    [Fact]
+    public void APieceOfTheMap_IsMovedCopiedTurnedAndDeleted()
+    {
+        var (map, brush) = (Map(), new TilePainter { Tool = TileTool.Select });
+        map.Cells = [new(0, 0, 1), new(1, 0, 2), new(5, 0, 9), new(6, 1, 8)];
+        Assert.Equal(0, brush.Delete(map));
+        brush.Select(map, TileArea.Between((1, 1), (0, 0)));
+        Assert.Null(brush.SelectionOn(Map()));
+
+        Assert.True(brush.Move(map, 5, 0) > 0);
+        Assert.Equal([new(5, 0, 1), new(6, 0, 2), new(6, 1, 8)], map.Cells); // empty cells of the piece cover nothing
+        Assert.Equal(new TileArea(5, 0, 2, 2), brush.SelectionOn(map));
+
+        Assert.True(brush.Copy(map));
+        brush.Turn(map, TileTurn.FlipX);
+        Assert.Equal([new(5, 0, 2) { Turn = TileTurn.FlipX }, new(6, 0, 1) { Turn = TileTurn.FlipX }, new(5, 1, 8) { Turn = TileTurn.FlipX }], map.Cells);
+        Assert.Equal(3, brush.Delete(map));
+        Assert.True(brush.Paste());
+        Assert.Equal((TileTool.Brush, 3), (brush.Tool, Paint(brush, map, brush.Tool, (0, 0), (0, 0))));
+        Assert.Equal([new(0, 0, 1), new(1, 0, 2), new(1, 1, 8)], map.Cells);
+        Assert.True(brush.Pick(map, new TileArea(1, 1, 1, 1)));
+        Assert.Equal(8, brush.Tile);
+        Assert.False(brush.Pick(map, new TileArea(9, 9, 1, 1)));
     }
 
     [Fact]
@@ -36,7 +107,7 @@ public class TilePainterTests
         map.Columns = 8;
         map.AutoTiles = [new AutoTile { Name = "Grass", First = 8, InsideCorners = 11 }];
         var brush = new TilePainter { Auto = 0 };
-        int Paint(Vector2 from, Vector2 to, bool erase = false) => brush.Fitted(map, TilePainter.Rectangle(map, from, to, brush.Paints(map, erase)));
+        int Paint(Vector2 from, Vector2 to, bool erase = false) => TilePainterTests.Paint(brush, map, TileTool.Rectangle, map.WorldToCell(from), map.WorldToCell(to), erase);
 
         Assert.True(Paint(new Vector2(0.5f, 0.5f), new Vector2(2.5f, 2.5f)) > 0);
         Assert.Equal([8, 9, 10, 16, 17, 18, 24, 25, 26], Rows(map, 0, 2));

@@ -20,6 +20,22 @@ public enum ExternalEditorKind
     Custom,
 }
 
+/// <summary>Where a tool of the editor opens.</summary>
+public sealed class ToolPlace
+{
+    /// <summary>In a window of its own instead of a tab.</summary>
+    public bool OwnWindow { get; set; }
+
+    /// <summary>Where that window stood last, in pixels of the screen.</summary>
+    public int? X { get; set; }
+
+    public int? Y { get; set; }
+
+    public double Width { get; set; } = 1100;
+
+    public double Height { get; set; } = 720;
+}
+
 /// <summary>The editor's settings that belong to the user, not to a project (stored in %AppData%\Borealise.Engine).</summary>
 public sealed class EditorPreferences
 {
@@ -37,6 +53,21 @@ public sealed class EditorPreferences
 
     /// <summary>Double-clicking a script (C#, .brlss) opens it in the external editor instead of the Script Editor.</summary>
     public bool OpenScriptsExternally { get; set; }
+
+    /// <summary>Where the tools open that were ever given a window, by the title of their tab.</summary>
+    public Dictionary<string, ToolPlace> Tools { get; set; } = [];
+
+    /// <summary>The place of a tool; a tab when nothing else was chosen.</summary>
+    public ToolPlace Tool(string title)
+    {
+        Tools ??= [];
+        if (!Tools.TryGetValue(title, out var place) || place is null)
+        {
+            Tools[title] = place = new ToolPlace();
+        }
+
+        return place;
+    }
 
     /// <summary>The saved preferences, or defaults when there are none or the file is unreadable.</summary>
     public static EditorPreferences Load(string file)

@@ -22,14 +22,11 @@ internal static class Icons
         }
     }
 
+    public const string Activity = "\uE038"; // activity
     public const string AlignCenterVertical = "\uE26D"; // align-center-vertical
+    public const string AppWindow = "\uE426"; // app-window
     public const string ArrowDown = "\uE042"; // arrow-down
     public const string ArrowUp = "\uE04A"; // arrow-up
-    public const string Frame = "\uE291"; // frame
-    public const string Group = "\uE464"; // group
-    public const string VectorSquare = "\uE67C"; // vector-square
-    public const string Activity = "\uE038"; // activity
-    public const string AppWindow = "\uE426"; // app-window
     public const string Atom = "\uE3D7"; // atom
     public const string AudioLines = "\uE55A"; // audio-lines
     public const string Bone = "\uE358"; // bone
@@ -37,6 +34,7 @@ internal static class Icons
     public const string BoxSelect = "\uE1CB"; // box-select
     public const string Boxes = "\uE2D0"; // boxes
     public const string Braces = "\uE36A"; // braces
+    public const string Brush = "\uE1D3"; // brush
     public const string Bug = "\uE20C"; // bug
     public const string Check = "\uE06C"; // check
     public const string ChevronDown = "\uE06D"; // chevron-down
@@ -56,9 +54,9 @@ internal static class Icons
     public const string Cuboid = "\uE524"; // cuboid
     public const string Cylinder = "\uE525"; // cylinder
     public const string Dumbbell = "\uE3A1"; // dumbbell
+    public const string EllipsisVertical = "\uE0B7"; // ellipsis-vertical
     public const string Eraser = "\uE28F"; // eraser
     public const string ExternalLink = "\uE0B9"; // external-link
-    public const string EllipsisVertical = "\uE0B7"; // ellipsis-vertical
     public const string Eye = "\uE0BA"; // eye
     public const string EyeOff = "\uE0BB"; // eye-off
     public const string File = "\uE0C0"; // file
@@ -74,11 +72,15 @@ internal static class Icons
     public const string Film = "\uE0D0"; // film
     public const string Filter = "\uE0DC"; // filter
     public const string Flag = "\uE0D1"; // flag
+    public const string FlipHorizontal = "\uE35E"; // flip-horizontal-2
+    public const string FlipVertical = "\uE360"; // flip-vertical-2
     public const string Folder = "\uE0D7"; // folder
     public const string FolderOpen = "\uE247"; // folder-open
+    public const string Frame = "\uE291"; // frame
     public const string Gamepad2 = "\uE0DF"; // gamepad-2
     public const string Globe = "\uE0E8"; // globe
     public const string Grid3x3 = "\uE0E9"; // grid-3x3
+    public const string Group = "\uE464"; // group
     public const string Hammer = "\uE0EC"; // hammer
     public const string Hand = "\uE1D7"; // hand
     public const string Heading = "\uE384"; // heading
@@ -93,8 +95,6 @@ internal static class Icons
     public const string ListTree = "\uE408"; // list-tree
     public const string Lock = "\uE10B"; // lock
     public const string LockOpen = ""; // lock-open
-    public const string Pin = ""; // pin
-    public const string PinOff = ""; // pin-off
     public const string Magnet = "\uE2B5"; // magnet
     public const string Map = "\uE110"; // map
     public const string Maximize2 = "\uE113"; // maximize-2
@@ -105,11 +105,14 @@ internal static class Icons
     public const string Move3D = "\uE2E5"; // move-3d
     public const string Orbit = "\uE3E7"; // orbit
     public const string Package = "\uE129"; // package
+    public const string PaintBucket = "\uE2E6"; // paint-bucket
     public const string Paintbrush = "\uE2E7"; // paintbrush
     public const string Palette = "\uE1DD"; // palette
     public const string PanelTop = "\uE435"; // panel-top
     public const string Pause = "\uE12E"; // pause
     public const string PersonStanding = "\uE21E"; // person-standing
+    public const string Pin = ""; // pin
+    public const string PinOff = ""; // pin-off
     public const string Play = "\uE13C"; // play
     public const string Plus = "\uE13D"; // plus
     public const string Puzzle = "\uE29C"; // puzzle
@@ -119,6 +122,7 @@ internal static class Icons
     public const string Redo2 = "\uE2A0"; // redo-2
     public const string RefreshCw = "\uE145"; // refresh-cw
     public const string Rotate3D = "\uE2EA"; // rotate-3d
+    public const string RotateCcw = "\uE148"; // rotate-ccw
     public const string RotateCw = "\uE149"; // rotate-cw
     public const string Save = "\uE14D"; // save
     public const string Scale3D = "\uE2EB"; // scale-3d
@@ -128,6 +132,7 @@ internal static class Icons
     public const string Settings = "\uE154"; // settings
     public const string Shapes = "\uE4B3"; // shapes
     public const string ShieldCheck = "\uE1FF"; // shield-check
+    public const string Slash = "\uE51D"; // slash
     public const string SlidersHorizontal = "\uE29A"; // sliders-horizontal
     public const string Sparkles = "\uE412"; // sparkles
     public const string Speaker = "\uE166"; // speaker
@@ -143,6 +148,7 @@ internal static class Icons
     public const string TriangleAlert = "\uE193"; // triangle-alert
     public const string Type = "\uE198"; // type
     public const string Undo2 = "\uE2A1"; // undo-2
+    public const string VectorSquare = "\uE67C"; // vector-square
     public const string Video = "\uE1A5"; // video
     public const string Volume2 = "\uE1AB"; // volume-2
     public const string WandSparkles = "\uE357"; // wand-sparkles
@@ -151,4 +157,6 @@ internal static class Icons
     public const string Workflow = "\uE425"; // workflow
     public const string X = "\uE1B2"; // x
     public const string Zap = "\uE1B4"; // zap
+    public const string ZoomIn = "\uE1B6"; // zoom-in
+    public const string ZoomOut = "\uE1B7"; // zoom-out
 }

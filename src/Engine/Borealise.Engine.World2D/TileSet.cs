@@ -80,23 +80,13 @@ public sealed class TileInfo
     public bool ShouldSerializeTags() => _tags.Length > 0;
 
     /// <summary>Why it cannot be used; null when it can.</summary>
-    internal string? Problem()
-    {
-        if (Tile < 0)
-        {
-            return "'tile' is a sheet index: 0 or more.";
-        }
-
-        if (Shape != TileShape.Polygon)
-        {
-            return null;
-        }
-
-        return _points.Length < 3 ? "A polygon needs at least 3 points."
-            : !Array.TrueForAll(_points, p => p.X is >= 0f and <= 1f && p.Y is >= 0f and <= 1f) ? "The points of a polygon are inside the tile: from 0 to 1."
-            : MathF.Abs(Area(_points)) < 0.001f ? "The polygon has no inside."
-            : Crosses(_points) ? "The sides of the polygon cross each other." : null;
-    }
+    [JsonIgnore]
+    public string? Problem => Tile < 0 ? "'tile' is a sheet index: 0 or more."
+        : Shape != TileShape.Polygon ? null
+        : _points.Length < 3 ? "A polygon needs at least 3 points."
+        : !Array.TrueForAll(_points, p => p.X is >= 0f and <= 1f && p.Y is >= 0f and <= 1f) ? "The points of a polygon are inside the tile: from 0 to 1."
+        : MathF.Abs(Area(_points)) < 0.001f ? "The polygon has no inside."
+        : Crosses(_points) ? "The sides of the polygon cross each other." : null;
 
     /// <summary>Whether two sides of a closed line cross or touch, other than neighbours at their corner.</summary>
     public static bool Crosses(IReadOnlyList<Vector2> points)
@@ -266,7 +256,7 @@ public sealed class TileSet
 
             foreach (var tile in root["tiles"]?.ToObject<TileInfo[]>(CreateSerializer()) ?? [])
             {
-                if (tile.Problem() is { } problem)
+                if (tile.Problem is { } problem)
                 {
                     Error($"tiles[{tile.Tile}]", problem);
                 }

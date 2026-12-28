@@ -161,7 +161,7 @@ internal sealed class AnimatorView : ShellPanel
 
     private bool Save()
     {
-        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
+        (TopLevel.GetTopLevel(this) as ICommitsTyped)?.CommitTyped();
         try
         {
             if (_document is { } document)

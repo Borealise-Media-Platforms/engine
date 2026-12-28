@@ -7,7 +7,7 @@ using Borealise.Engine.Editor.Services;
 
 namespace Borealise.Engine.Editor.Shell.Dialogs;
 
-/// <summary>Edit > Preferences: the external script editor (saved for the user, not the project), as the ImGui window had it.</summary>
+/// <summary>Edit > Preferences: the external script editor and where the tools open (saved for the user, not the project), as the ImGui window had it.</summary>
 internal sealed class PreferencesDialog : ShellDialog
 {
     private static readonly string Code = OperatingSystem.IsWindows() ? "Code.exe" : "The program code";
@@ -16,7 +16,7 @@ internal sealed class PreferencesDialog : ShellDialog
     private readonly StackPanel _details = new() { Spacing = 6 };
     private readonly TextBlock _error = new() { Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
 
-    public PreferencesDialog(EditorContext context)
+    public PreferencesDialog(EditorContext context, Docking.CenterTabs tools)
         : base("Preferences", 620)
     {
         _context = context;
@@ -41,8 +41,31 @@ internal sealed class PreferencesDialog : ShellDialog
             _details,
             external,
             Note("Off: they open in the Script Editor. Either way, right-click a script for both."),
+            new TextBlock { Text = "Tools", FontWeight = Avalonia.Media.FontWeight.SemiBold },
+            Places(tools),
+            Note("A right-click on a tool's tab does the same."),
             _error);
         _error.Text = context.ExternalEditorError;
+    }
+
+    /// <summary>A tab or a window of its own, for each tool.</summary>
+    private static Grid Places(Docking.CenterTabs tools)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("200,220"), RowSpacing = 4 };
+        foreach (var panel in tools.Panels)
+        {
+            var row = grid.RowDefinitions.Count;
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var name = new TextBlock { Text = panel.Title, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var where = new ComboBox { ItemsSource = new[] { "A tab", "Its own window" }, SelectedIndex = tools.HasOwnWindow(panel) ? 1 : 0, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            where.SelectionChanged += (_, _) => tools.SetOwnWindow(panel, where.SelectedIndex == 1);
+            Grid.SetRow(name, row);
+            Grid.SetRow(where, row);
+            Grid.SetColumn(where, 1);
+            grid.Children.AddRange([name, where]);
+        }
+
+        return grid;
     }
 
     private void ShowDetails()

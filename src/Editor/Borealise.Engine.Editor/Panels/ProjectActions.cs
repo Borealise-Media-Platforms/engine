@@ -77,6 +77,31 @@ internal sealed class ProjectActions(EditorContext context)
     public void CreateAnimatorController(string folder) =>
         CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
 
+    /// <summary>A new tile set, opened in the Tile Set editor.</summary>
+    public void CreateTileSet(string folder) =>
+        CreateDocument(FreePath(folder, "New Tile Set", TileSet.Extension), "tile set", Services.TileSetDocument.CreateNew, full => context.OpenTileSetRequest = full);
+
+    /// <summary>Makes a tile set of a tilemap's own settings, next to its sheet, and gives it to the map. Its collider takes the shapes from there.</summary>
+    public void MakeTileSet(Tilemap tilemap)
+    {
+        ArgumentNullException.ThrowIfNull(tilemap);
+        var sheet = Assets.TryGetPath(tilemap.Texture.Guid, out var picture) ? picture.Replace('\\', '/') : tilemap.GameObject.Name;
+        var path = FreePath(Path.GetDirectoryName(sheet)?.Replace('\\', '/') ?? "", string.Concat(Path.GetFileNameWithoutExtension(sheet).Split(Path.GetInvalidFileNameChars())), TileSet.Extension);
+        Try($"Create tile set {path}", () =>
+        {
+            var collider = tilemap.GetComponent<TilemapCollider2D>();
+            var guid = Assets.WriteText(path, Services.TileSetDocument.From(tilemap, collider?.IgnoredTiles ?? []).Serialize());
+            tilemap.TileSet = new AssetRef(guid);
+            if (collider is not null)
+            {
+                collider.IgnoredTiles = [];
+            }
+
+            context.Changed("Make a Tile Set");
+            context.OpenTileSetRequest = Assets.FullPath(guid);
+        });
+    }
+
     /// <summary>A new conversation, opened in the Conversations window.</summary>
     public void CreateConversation(string folder)
     {
