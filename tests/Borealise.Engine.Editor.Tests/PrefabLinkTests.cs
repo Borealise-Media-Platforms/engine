@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Borealise.Engine.Build.ArtImport;
 using Borealise.Engine.Editor.Services;
@@ -49,6 +49,19 @@ public sealed class PrefabLinkTests : IDisposable
         (copy.Name, copy.Prefab) = (name, of.Prefab);
         copy.Transform.Position = new Vector3(x, 0f, 0f);
         return copy;
+    }
+
+    [Fact]
+    public void AGroupMadeOfThePrefab_ComesToItsCopies()
+    {
+        var slime = Slime();
+        Copy(slime, "Plain", 5f);
+        slime.IsGroup = true;
+        PrefabLinks.Apply(_session, slime);
+        Assert.True(Named("Plain").IsGroup);
+        Named("Plain").IsGroup = false; // this copy's own wish
+        PrefabLinks.Apply(_session, Named("Slime"));
+        Assert.False(Named("Plain").IsGroup);
     }
 
     [Fact]
