@@ -12,7 +12,8 @@ Game components are written in C# in a class library that belongs to the project
 ```xml
 <!-- Scripts/MyGame.Scripts.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="<engine>/src/Sdk/GameplayReferences.props" />
+  <Import Project="../Library/Engine.props" Condition="Exists('../Library/Engine.props')" />
+  <Import Project="$(BrlsEngineRoot)/src/Sdk/GameplayReferences.props" />
   <ItemGroup>
     <ProjectReference Update="@(ProjectReference)" Private="false" />
   </ItemGroup>
@@ -22,6 +23,11 @@ Game components are written in C# in a class library that belongs to the project
 - **What game code references:** only the gameplay API: from the engine's source tree, the projects
   `src/Sdk/GameplayReferences.props` lists; with an installed engine, the `Borealise.Engine.Sdk` package, which bundles the
   same ones. The editor, ImGui and graphics backends are not available to game code.
+- **Where the engine is:** `Library/Engine.props` says it (`BrlsEngineRoot`, `BrlsEngineVersion`). The editor and `brls` write it whenever
+  they open or build the project, so the project itself is the same for everybody and an engine update needs no change in it. After cloning a
+  project, open it in the editor (or run `brls validate .`) once before opening it in an IDE. A project made by an older engine has the path of one computer in its
+  `.csproj`; it is changed at the first open, and the old file is kept in `Library/Recovery/Before`.
+- **NuGet packages:** add them with `<PackageReference>`; their libraries go beside the scripts and into the exported game.
 - **Path rules:** the scripts project path must stay inside the project folder.
 - **Build output:** `Library/ScriptAssemblies/` (gitignored). A source stamp there records which sources were built.
 - Every public, non-abstract `Component` subclass with a public parameterless constructor is registered automatically. No attribute is needed: a component is saved under its full type name (`Namespace.Class`). After renaming or moving a class, add `[ComponentAlias("Old.Namespace.OldName")]` and scenes saved under the old name still load, and they are saved under the new name from then on. `[ComponentId("...")]` fixes the id explicitly; you rarely need it.

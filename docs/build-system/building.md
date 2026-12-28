@@ -48,9 +48,9 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 A template is a folder with a `template.json` file (`id`, `name`, `description`, `profile`). Two kinds of tokens are replaced:
 
 - In file names: `__Name__` and `__Identifier__`.
-- In text files: `{{Name}}`, `{{Identifier}}` and `{{EngineRoot}}`.
+- In text files: `{{Name}}` and `{{Identifier}}`.
 
-The C# scripts project of `basic-2d` references the engine's gameplay assemblies (`src/Sdk/GameplayReferences.props`, the set `Borealise.Engine.Sdk` bundles) through `{{EngineRoot}}`, so a new project can live anywhere on disk.
+The C# scripts project of `basic-2d` references the engine's gameplay assemblies (`src/Sdk/GameplayReferences.props`, the set `Borealise.Engine.Sdk` bundles) through `$(BrlsEngineRoot)`, so a project can live anywhere on disk. That property and `$(BrlsEngineVersion)` come from `Library/Engine.props`, which the editor and `brls` write on each computer.
 
 ## Visual Studio and the engine SDK
 
@@ -59,7 +59,7 @@ VS Code) from a double-click; `brls sln <project>` writes one for an existing pr
 with XML documentation, so the IDE shows IntelliSense tooltips for the engine API.
 
 Inside this repository, a project's scripts reference the engine's gameplay `.csproj` files directly (through
-`{{EngineRoot}}`), which always matches the engine the host is built from. For a game developed against a **released**
+`$(BrlsEngineRoot)`), which always matches the engine the host is built from. For a game developed against a **released**
 engine (no source checkout), the engine also publishes **`Borealise.Engine.Sdk`** — its non-backend assemblies and their docs
 bundled as a NuGet package, versioned as the engine (`MAJOR.DDMM.PATCH`) and refreshed into the local feed
 `artifacts/nuget` on every build. A game references it compile-only (`ExcludeAssets="runtime"`); the game host provides

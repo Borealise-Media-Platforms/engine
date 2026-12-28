@@ -477,6 +477,7 @@ public static class EditorPackageImporter
                 """);
         }
 
+        EngineReferences.Follow(project.RootDirectory, file);
         project.Scripts ??= new ScriptSettings();
         project.Scripts.Project = SetScriptSetting(project, "project", file);
     }
@@ -510,6 +511,7 @@ public static class EditorPackageImporter
                 """);
         }
 
+        EngineReferences.Follow(project.RootDirectory, file);
         project.Scripts.EditorProject = SetScriptSetting(project, "editorProject", file);
     }
 
