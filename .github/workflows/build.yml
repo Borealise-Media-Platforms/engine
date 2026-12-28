@@ -190,6 +190,9 @@ jobs:
           dotnet build tests/Borealise.Engine.Build.Tests/Borealise.Engine.Build.Tests.csproj -c Release
           if ($LASTEXITCODE) { exit 1 }
           dotnet build src/Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj -c Debug
+          if ($LASTEXITCODE) { exit 1 }
+          # All that game scripts are compiled against, also modules the host does not have.
+          dotnet build src/Sdk/Borealise.Engine.Sdk/Borealise.Engine.Sdk.csproj -c Debug -p:GeneratePackageOnBuild=false
 
       # "built": these compile scripts against the engine built above; without this each of them looks through all its projects again.
       - name: Test
