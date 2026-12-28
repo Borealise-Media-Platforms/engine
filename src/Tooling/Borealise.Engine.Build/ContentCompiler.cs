@@ -476,6 +476,7 @@ public static class ContentCompiler
             .Select(m => new JProperty(m.Id, resolution.IsEnabled(m.Id))));
         document.Remove("scripts");
         document.Remove("buildProfiles");
+        document.Remove("android");
         return Encoding.UTF8.GetBytes(document.ToString(Formatting.Indented));
     }
 }

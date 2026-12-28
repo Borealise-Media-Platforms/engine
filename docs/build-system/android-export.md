@@ -62,7 +62,7 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   (`GameData`).
 - The copy is made on the game's thread, so the first start does not block Android's. The process ends with the activity:
   the game's statics would outlive it otherwise.
-- `GameActivity` is a full-screen activity (landscape for games, any way for apps) holding one `GameView` (a `SurfaceView`). The game runs on its own
+- `GameActivity` is a full-screen activity (held as `android.orientation` says) holding one `GameView` (a `SurfaceView`). The game runs on its own
   thread (`GameThread`) inside a `HostedWindow`. The activity gives that thread the `ANativeWindow` whenever Android
   creates one, and takes it away when Android destroys it.
 - Rendering is the Vulkan backend on `VK_KHR_android_surface` (`NativeWindowSurface`). In the background, the game
@@ -98,6 +98,18 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   every phone's shape shows, over the colour of its corner, plus its outline for themed icons and the notification.
 - Logs go to logcat under the `Borealise.Engine` tag, and to the `Logs` folder in the app's files directory.
 
+## The app's id and how the phone is held
+
+```json
+// MyGame.brlsproj
+"android": { "applicationId": "com.mystudio.mygame", "orientation": "portrait" }
+```
+
+- `applicationId` is the app's name for Android. An update must have the same one, and two games with one id replace each other on a phone, so
+  choose it before the first release. Without it the id is `com.brlsengine.<name>`.
+- `orientation` is `landscape`, `portrait` or `any`. Without it games are held on the side and [apps](../engine/apps.md) every way.
+- Both are in the editor's Build Settings.
+
 ## Input
 
 - Every finger is in `Input.Touches`; the first one is the mouse as well: the left button, at its position. [Touch controls](../engine/input.md#touch) put a stick and buttons on the screen.
@@ -115,5 +127,4 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
 - Modules with native code that has no Android build: `browser`, `browser.audio`, `browser.2d`, `browser.3d` and
   `devtools` (`BRLB128`).
 - Running the build (`brls build --run`): install the APK with `adb` (`BRLB130`).
-- A game held upright: games turn only between the two landscape ways. [Apps](../engine/apps.md) turn every way.
 - The Discord SDK has no Android library: Discord presence turns itself off.

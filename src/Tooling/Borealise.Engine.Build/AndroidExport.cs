@@ -53,11 +53,12 @@ public static class AndroidExport
     /// copies the signed APK to <paramref name="packageDirectory"/>. It is signed with the game's key when the environment
     /// names one (<see cref="AndroidSigning"/>), otherwise with the SDK's debug key.
     /// </summary>
-    /// <param name="upright">The screen turns every way (apps); otherwise it stays in landscape.</param>
+    /// <param name="orientation">How the phone is held.</param>
+    /// <param name="applicationId">The app's id; null makes one of the executable's name.</param>
     /// <param name="permissions">What the game's code needs to ask the player for.</param>
     /// <param name="icon">The resource folder of <see cref="AndroidIcon"/>; null keeps Android's default icon.</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, bool upright = false, AndroidPermissions permissions = default)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, AndroidOrientation orientation = AndroidOrientation.Landscape, string? applicationId = null, AndroidPermissions permissions = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -105,10 +106,15 @@ public static class AndroidExport
             $"-p:BrlsBootstrap={bootstrap}",
             $"-p:ApplicationVersion={VersionCode(gameVersion)}",
             $"-p:ApplicationDisplayVersion={(gameVersion is null ? "1.0" : gameVersion.ToString(3))}",
-            $"-p:BrlsUpright={(upright ? "true" : "false")}",
+            $"-p:BrlsOrientation={orientation}",
             .. permissions.HostProperties(),
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
+        if (applicationId is not null)
+        {
+            arguments.Add($"-p:BrlsApplicationId={applicationId}");
+        }
+
         if (icon is not null)
         {
             arguments.Add($"-p:BrlsIconResources={icon}");

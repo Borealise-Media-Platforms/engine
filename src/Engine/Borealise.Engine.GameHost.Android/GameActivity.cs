@@ -13,7 +13,7 @@ using Android.Widget;
 namespace Borealise.Engine.GameHost;
 
 /// <summary>
-/// The game's only screen: a full-screen <see cref="GameView"/> (in landscape; an app turns every way) that Vulkan draws to, its touch, keys and
+/// The game's only screen: a full-screen <see cref="GameView"/> (held as <c>android.orientation</c> says) that Vulkan draws to, its touch, keys and
 /// on-screen keyboard as the game's input. The game runs on its own thread (<see cref="GameThread"/>); this activity hands it the
 /// window as Android creates and destroys it.
 /// </summary>
@@ -25,8 +25,10 @@ namespace Borealise.Engine.GameHost;
     LaunchMode = LaunchMode.SingleTask)]
 public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 {
-#if BRLS_UPRIGHT
+#if BRLS_ANY_WAY
     private const ScreenOrientation Turns = ScreenOrientation.FullUser;
+#elif BRLS_PORTRAIT
+    private const ScreenOrientation Turns = ScreenOrientation.SensorPortrait;
 #else
     private const ScreenOrientation Turns = ScreenOrientation.SensorLandscape;
 #endif
