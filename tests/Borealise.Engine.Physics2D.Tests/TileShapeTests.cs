@@ -16,6 +16,10 @@ public sealed class TileShapeTests
 
     private sealed class Files(string text) : ITextAssetReader
     {
+        public int Revision { get; private set; }
+
+        public void Write(string changed) => (text, Revision) = (changed, Revision + 1);
+
         public string ReadText(AssetRef asset, string assetType) => assetType == AssetTypes.TileSet ? text : throw new InvalidOperationException("not a tile set");
     }
 
@@ -68,6 +72,24 @@ public sealed class TileShapeTests
             scene.FixedUpdate(1f / 60f);
             each?.Invoke();
         }
+    }
+
+    [Fact]
+    public void ATileSetChangedDuringPlay_ReachesTheCollider()
+    {
+        var (scene, map, _) = Level(new TileCell(0, 0, Full));
+        var ball = Ball(scene, 0.5f, 1.3f);
+        scene.Start();
+        Run(scene, 60);
+        Assert.Equal(1.25f, ball.Transform.Position.Y, 0.05f);
+
+        var files = (Files)scene.TextAssets!;
+        files.Write(map.Tiles.Serialize()); // something else changed: nothing here is another one
+        var same = map.Tiles;
+        files.Write(new TileSet { Tiles = [new() { Tile = Full, Shape = TileShape.Bottom }] }.Serialize());
+        Assert.NotSame(same, map.Tiles);
+        Run(scene, 60);
+        Assert.Equal(0.75f, ball.Transform.Position.Y, 0.05f);
     }
 
     [Fact]

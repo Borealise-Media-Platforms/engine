@@ -30,7 +30,7 @@ public sealed partial class Tilemap : Component, IFades
     private readonly Dictionary<(int X, int Y), (int Tile, TileTurn Turn)> _tiles = [];
     private readonly TileSet _own = new();
     private AssetRef _tileSet;
-    private (ITextAssetReader Reader, int Revision, TileSet? Set)? _loaded;
+    private (ITextAssetReader Reader, int Revision, string Text, TileSet? Set)? _loaded;
     private int _tileWidth = 16;
     private int _tileHeight = 16;
     private int _columns = 1;
@@ -277,16 +277,18 @@ public sealed partial class Tilemap : Component, IFades
         }
 
         TileSet? set = null;
+        var text = "";
         try
         {
-            set = Engine.TileSet.Parse(reader.ReadText(_tileSet, AssetTypes.TileSet), _tileSet.ToString());
+            text = reader.ReadText(_tileSet, AssetTypes.TileSet);
+            set = _loaded is { Set: { } same } before && before.Text == text ? same : Engine.TileSet.Parse(text, _tileSet.ToString()); // often it was another asset that changed
         }
         catch (Exception ex) when (ex is InvalidOperationException or SerializationException)
         {
             LogSetFailed(GameObject.Scene.Logger, ex, _tileSet.ToString(), GameObject.Name);
         }
 
-        _loaded = (reader, reader.Revision, set);
+        _loaded = (reader, reader.Revision, text, set);
         return set;
     }
 

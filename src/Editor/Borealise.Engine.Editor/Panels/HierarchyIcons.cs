@@ -42,6 +42,7 @@ internal static class HierarchyIcons
         ("Rigidbody2D", Icons.Dumbbell, new(0.55f, 0.86f, 0.45f, 1f)),
         ("Collider", Icons.Shapes, new(0.55f, 0.86f, 0.45f, 1f)),
         ("Collider2D", Icons.Shapes, new(0.55f, 0.86f, 0.45f, 1f)),
+        ("SpriteAnimatorController", Icons.Workflow, new(0.55f, 0.72f, 1f, 1f)),
         ("ModelAnimatorController", Icons.Workflow, new(0.55f, 0.72f, 1f, 1f)),
     ];
 

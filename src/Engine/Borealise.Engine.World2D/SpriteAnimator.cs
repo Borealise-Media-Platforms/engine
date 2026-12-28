@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Mathematics;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Serialization;
 
@@ -16,15 +17,17 @@ namespace Borealise.Engine;
 public sealed partial class SpriteAnimator : Component, IPlaysAsset
 {
     private readonly Dictionary<Guid, SpriteAnimationClip?> _clips = [];
+    private int _revision;
     private SpriteAnimationClip? _current;
     private AssetRef _currentRef;
+    private Vector2? _ownPivot; // the renderer's, while a clip moves it
 
     /// <summary>Clip played on start (and by <see cref="Play()"/>).</summary>
     [SerializeField]
     [AssetType(AssetTypes.Animation)]
     public AssetRef Clip { get; set; }
 
-    /// <summary>Playback speed multiplier.</summary>
+    /// <summary>Playback speed multiplier; negative plays backwards.</summary>
     [SerializeField]
     public float Speed { get; set; } = 1f;
 
@@ -48,8 +51,17 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
     /// </summary>
     public event Action<string>? FrameEvent;
 
+    /// <summary><see cref="FrameEvent"/> with the value the frame has.</summary>
+    public event Action<AnimationEvent>? FrameEventWithValue;
+
     /// <summary>Raised when a non-looping clip reaches its last frame.</summary>
     public event Action<SpriteAnimator>? Finished;
+
+    /// <summary>Seconds of one round of the current clip at speed 1; 0 without one.</summary>
+    public float Duration => _current?.Duration ?? 0f;
+
+    /// <summary>Whether the current clip starts again at its end.</summary>
+    public bool IsLooping => _current is { Loop: true } && !_once;
 
     public override void Start()
     {
@@ -63,7 +75,10 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
     public void Play() => Play(Clip, restart: true);
 
     /// <summary>Shows <paramref name="clip"/>; keeps its progress if it is already playing, unless <paramref name="restart"/>.</summary>
-    public void Play(AssetRef clip, bool restart = false)
+    public void Play(AssetRef clip, bool restart = false) => Play(clip, restart, once: false);
+
+    /// <param name="once">Stops at the end of a clip that loops, too.</param>
+    internal void Play(AssetRef clip, bool restart, bool once)
     {
         if (!restart && IsPlaying && clip == _currentRef)
         {
@@ -77,6 +92,7 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
 
         _current = loaded;
         _currentRef = clip;
+        _once = once;
         PlaybackTime = 0f;
         Frame = 0;
         IsPlaying = true;
@@ -84,11 +100,11 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
         _told = -1;
     }
 
-    /// <summary>Freezes on the current frame; <see cref="Resume"/> continues.</summary>
     string IPlaysAsset.Plays => AssetTypes.Animation;
 
     void IPlaysAsset.PlayAsset(AssetRef asset) => Play(asset, restart: true);
 
+    /// <summary>Freezes on the current frame; <see cref="Resume"/> continues.</summary>
     public void Pause() => IsPlaying = false;
 
     public void Resume() => IsPlaying = _current is not null;
@@ -112,8 +128,15 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
             return;
         }
 
+        if (GameObject.Scene.TextAssets is { } reader && reader.Revision != _revision && Load(_currentRef) is { } edited)
+        {
+            _current = clip = edited; // changed in the editor while the game runs: on from the same time
+        }
+
         PlaybackTime += Time.DeltaTime * Speed;
-        Frame = clip.FrameAt(PlaybackTime);
+        // Backwards the end comes first.
+        var time = PlaybackTime >= 0f ? PlaybackTime : IsLooping ? clip.Duration - (-PlaybackTime % clip.Duration) : clip.Duration + PlaybackTime;
+        Frame = clip.FrameOfStep(clip.StepAt(time, IsLooping));
         Apply();
         Tell(clip);
         if (_current != clip)
@@ -121,13 +144,14 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
             return; // what heard an event plays another one now
         }
 
-        if (!clip.Loop && PlaybackTime >= clip.Duration)
+        if (!IsLooping && MathF.Abs(PlaybackTime) >= clip.Duration)
         {
             IsPlaying = false;
             Finished?.Invoke(this);
         }
     }
 
+    private bool _once;
     private long _told = -1; // the last frame since the start whose event was told, counted through the loops
 
     private void Tell(SpriteAnimationClip clip)
@@ -137,20 +161,20 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
             return;
         }
 
-        var now = (long)MathF.Floor(PlaybackTime * clip.FrameRate);
-        now = clip.Loop ? now : Math.Min(now, clip.Frames.Count - 1);
-        for (var frame = Math.Max(_told + 1, now - clip.Frames.Count + 1); frame <= now && _current == clip; frame++) // none is skipped when a frame of the game takes long
+        var now = clip.StepAt(PlaybackTime, IsLooping);
+        for (var frame = Math.Max(_told + 1, now - clip.Steps + 1); frame <= now && _current == clip; frame++) // none is skipped when a frame of the game takes long
         {
             _told = frame;
-            if (!clip.Events.TryGetValue((int)(frame % clip.Frames.Count), out var name))
+            if (!clip.Events.TryGetValue(clip.FrameOfStep(frame), out var said))
             {
                 continue;
             }
 
-            FrameEvent?.Invoke(name);
+            FrameEvent?.Invoke(said.Name);
+            FrameEventWithValue?.Invoke(said);
             foreach (var handler in GameObject.Components.OfType<IAnimationEvents>().ToArray())
             {
-                handler.OnAnimationEvent(name);
+                handler.OnAnimationEvent(said);
             }
         }
     }
@@ -161,6 +185,17 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
         {
             renderer.Texture = new AssetRef(_current!.Texture);
             renderer.SourceRect = _current.FrameRect(Frame);
+            if (_current.PivotOf(Frame) is { } pivot)
+            {
+                _ownPivot ??= renderer.Pivot;
+                // A mirrored picture is held at the mirrored place: a foot stays where it is when the hero turns round.
+                var scale = Transform.LossyScale;
+                renderer.Pivot = new Vector2(renderer.FlipX ^ (scale.X < 0f) ? 1f - pivot.X : pivot.X, renderer.FlipY ^ (scale.Y < 0f) ? 1f - pivot.Y : pivot.Y);
+            }
+            else if (_ownPivot is { } own)
+            {
+                (renderer.Pivot, _ownPivot) = (own, null);
+            }
         }
     }
 
@@ -170,6 +205,12 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
         if (clip.IsNone)
         {
             return null;
+        }
+
+        if (GameObject.Scene.TextAssets is { } assets && assets.Revision != _revision)
+        {
+            _revision = assets.Revision;
+            _clips.Clear();
         }
 
         if (_clips.TryGetValue(clip.Guid, out var cached))
@@ -196,8 +237,15 @@ public sealed partial class SpriteAnimator : Component, IPlaysAsset
     private static partial void LogClipFailed(ILogger logger, Exception exception, string clip, string owner);
 }
 
-/// <summary>Implemented by components that want to hear the named frames of the <see cref="SpriteAnimator"/> on their object.</summary>
+/// <summary>
+/// Implemented by components that want to hear the named frames of the <see cref="SpriteAnimator"/> on their object. One of the two is
+/// enough: the name alone, or the event with its value.
+/// </summary>
 public interface IAnimationEvents
 {
-    void OnAnimationEvent(string name);
+    void OnAnimationEvent(string name)
+    {
+    }
+
+    void OnAnimationEvent(AnimationEvent said) => OnAnimationEvent(said.Name);
 }

@@ -292,6 +292,7 @@ public sealed class CircleCollider2D : Collider2D
 public sealed class TilemapCollider2D : Collider2D
 {
     private Tilemap? _tilemap;
+    private TileSet? _shapesFrom; // the tile set the shapes were made of
     private IReadOnlyList<int> _ignoredTiles = [];
 
     /// <summary>Sheet indices that do not collide (decoration, background).</summary>
@@ -415,6 +416,7 @@ public sealed class TilemapCollider2D : Collider2D
     {
         const float Inset = 0.2f;
         var outlined = !IsTrigger && AttachedRigidbody is not { BodyType: RigidbodyType2D.Dynamic };
+        _shapesFrom = GameObject.GetComponent<Tilemap>()?.Tiles;
         var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
         var shapes = new List<B2ShapeId>();
         foreach (var (x, y, width) in SolidRuns())
@@ -464,6 +466,15 @@ public sealed class TilemapCollider2D : Collider2D
         }
 
         return shapes;
+    }
+
+    /// <summary>The tile set's file was read again: its shapes may be others now.</summary>
+    internal void FollowTileSet()
+    {
+        if (_shapesFrom is { } from && _tilemap is { } map && !ReferenceEquals(map.Tiles, from))
+        {
+            PhysicsWorld2D.Refresh(this);
+        }
     }
 
     private void OnTilesChanged(Tilemap tilemap) => PhysicsWorld2D.Refresh(this);

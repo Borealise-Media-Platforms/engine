@@ -126,6 +126,11 @@ internal sealed class TiledMap
                 art.Walls.Add(look);
             }
 
+            if (tile.Element("objectgroup") is { } drawn && Shape(drawn, look, art.Name, id) is { } solid)
+            {
+                art.Shapes[look] = solid;
+            }
+
             if (tile.Element("animation")?.Elements("frame").ToList() is { Count: > 0 } frames)
             {
                 var shown = frames.Where(f => tiles.ContainsKey((uint)Int(f, "tileid"))).Select(f => tiles[(uint)Int(f, "tileid")]).ToList();
@@ -137,6 +142,74 @@ internal sealed class TiledMap
         _sets.Add((first, art, tiles, types, move is null ? 0 : Int(move, "x"), move is null ? 0 : Int(move, "y")));
         _map.Sets.Add(art);
     }
+
+    /// <summary>What Tiled's collision editor says of a tile; null when all of it is solid, or nothing usable was drawn.</summary>
+    private TileInfo? Shape(XElement drawn, ArtTile look, string set, uint id)
+    {
+        if (look.Width < 1 || look.Height < 1)
+        {
+            return null;
+        }
+
+        var shapes = new List<TileInfo>();
+        foreach (var node in drawn.Elements("object").Where(o => o.Element("point") is null && o.Element("polyline") is null && o.Element("text") is null))
+        {
+            var (at, size, turn) = (new Vector2(Number(node, "x"), Number(node, "y")), new Vector2(Number(node, "width"), Number(node, "height")), Number(node, "rotation"));
+            List<Vector2> corners = node.Element("polygon") is { } polygon ? Points(polygon)
+                : node.Element("ellipse") is not null ? [.. Enumerable.Range(0, 8).Select(i => MathF.SinCos((i + 0.5f) * MathF.PI / 4f)).Select(a => new Vector2(size.X * (0.5f + (a.Cos * 0.5f)), size.Y * (0.5f + (a.Sin * 0.5f))))]
+                : [Vector2.Zero, new(size.X, 0f), size, new(0f, size.Y)];
+            var (sin, cos) = MathF.SinCos(turn * MathF.PI / 180f);
+            Vector2 Cell(Vector2 p)
+            {
+                // Down in Tiled, up here; a corner a hair off its place is meant to be there.
+                var pixel = at + new Vector2((p.X * cos) - (p.Y * sin), (p.X * sin) + (p.Y * cos));
+                static float Tidy(float v) => Math.Clamp(MathF.Round(v * 256f) / 256f, 0f, 1f);
+                return new Vector2(Tidy(pixel.X / look.Width), Tidy(1f - (pixel.Y / look.Height)));
+            }
+
+            var points = new List<Vector2>();
+            foreach (var point in corners.Select(Cell))
+            {
+                if (points.Count == 0 || (points[^1] != point && points[0] != point))
+                {
+                    points.Add(point);
+                }
+            }
+
+            var info = new TileInfo { Shape = TileShape.Polygon, Points = [.. points] };
+            if (info.Problem is null)
+            {
+                shapes.Add(Named(info));
+            }
+        }
+
+        if (shapes.Count > 1)
+        {
+            _map.Notes.Add($"Tile {id} of {set} has {shapes.Count} shapes in Tiled's collision editor; a tile has one here, so the largest is used.");
+        }
+
+        return shapes.MaxBy(s => Area(s.Outline())) is { Shape: not TileShape.Full } shape ? shape : null;
+    }
+
+    /// <summary>The ready shape with the same corners, or the polygon as it is.</summary>
+    private static TileInfo Named(TileInfo polygon)
+    {
+        var corners = polygon.Outline().ToHashSet();
+        foreach (var shape in Enum.GetValues<TileShape>().Where(s => s is not (TileShape.None or TileShape.Polygon)))
+        {
+            if (corners.SetEquals(new TileInfo { Shape = shape }.Outline()))
+            {
+                return new TileInfo { Shape = shape };
+            }
+        }
+
+        return polygon;
+    }
+
+    private static float Area(IReadOnlyList<Vector2> points) => points.Select((p, i) => (p.X * points[(i + 1) % points.Count].Y) - (points[(i + 1) % points.Count].X * p.Y)).Sum() / 2f;
+
+    private static List<Vector2> Points(XElement shape) => [.. Text(shape, "points").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split(',')).Where(p => p.Length == 2)
+        .Select(p => new Vector2(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture)))];
 
     private ArtTile Whole(string path, XElement image) => Int(image, "width") > 0 && Int(image, "height") > 0
         ? new ArtTile(path, 0, 0, Int(image, "width"), Int(image, "height")) : new ArtTile(path, 0, 0, _images(path).Width, _images(path).Height);
@@ -289,8 +362,7 @@ internal sealed class TiledMap
         var (sin, cos) = MathF.SinCos(turn * MathF.PI / 180f);
         middle = new Vector2((middle.X * cos) - (middle.Y * sin), (middle.X * sin) + (middle.Y * cos));
         var points = (node.Element("polygon") ?? node.Element("polyline")) is { } shape
-            ? Text(shape, "points").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split(',')).Where(p => p.Length == 2)
-                .Select(p => new Vector2(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture))).ToList() : [];
+            ? Points(shape) : [];
         var type = Text(node, "class", Text(node, "type"));
         return new ArtThing(Text(node, "name"), type.Length > 0 ? type : Find(gid)?.Type ?? "", position + middle, size, -turn, Int(node, "visible", 1) != 0, tile, points, Properties(node));
     }

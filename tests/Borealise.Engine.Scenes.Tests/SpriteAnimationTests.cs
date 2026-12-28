@@ -46,6 +46,121 @@ public class SpriteAnimationTests
         Assert.Equal(1, once.FrameAt(5f));
     }
 
+    private static string Rich(string more, bool loop = true) =>
+        $$"""{ "schemaVersion": 1, "texture": "asset:{{Sheet}}", "frameWidth": 16, "frameHeight": 8, "columns": 3, "frames": [0, 1, 2], "frameRate": 10, "loop": {{(loop ? "true" : "false")}}, {{more}} }""";
+
+    [Fact]
+    public void AClip_GoesThereAndBack_WithTimesOfSingleFrames()
+    {
+        var clip = SpriteAnimationClip.Parse(Rich(""" "pingPong": true, "durations": { "1": 0.3 }, "margin": 1, "spacing": 2 """), "a.brlsanim");
+        Assert.Equal(0.8f, clip.Duration, 4); // 0 1 2 1
+        Assert.Equal((0, 1, 1), (clip.FrameAt(0.05f), clip.FrameAt(0.15f), clip.FrameAt(0.35f)));
+        Assert.Equal((2, 1, 0), (clip.FrameAt(0.45f), clip.FrameAt(0.75f), clip.FrameAt(0.85f)));
+        Assert.Equal((5L, 1), (clip.StepAt(0.95f), clip.FrameOfStep(5)));
+        Assert.Equal(new Rect(19, 1, 16, 8), clip.FrameRect(1));
+
+        var once = SpriteAnimationClip.Parse(Rich(""" "pingPong": true """, loop: false), "b.brlsanim");
+        Assert.Equal((0.5f, 0), (once.Duration, once.FrameAt(9f))); // 0 1 2 1 0, and stays
+        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse(Rich(""" "durations": { "3": 1 } """), "c.brlsanim"));
+        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse(Rich(""" "pivots": { "1": [0] } """), "d.brlsanim"));
+        Assert.Throws<SerializationException>(() => SpriteAnimationClip.Parse(Rich(""" "events": { "1": { "value": 2 } } """), "e.brlsanim"));
+    }
+
+    private sealed class Files(Dictionary<Guid, string> texts) : ITextAssetReader
+    {
+        public int Revision { get; private set; }
+
+        public string ReadText(AssetRef asset, string assetType) => texts[asset.Guid];
+
+        public void Write(AssetRef asset, string text) => (texts[asset.Guid], Revision) = (text, Revision + 1);
+    }
+
+    private sealed class Ears : Component, IAnimationEvents
+    {
+        public List<AnimationEvent> Heard { get; } = [];
+
+        public void OnAnimationEvent(AnimationEvent said) => Heard.Add(said);
+    }
+
+    [Fact]
+    public void Frames_SayValues_AndHoldThePictureWhereTheyWant()
+    {
+        var files = new Files(new() { [Walk.Guid] = Rich(""" "events": { "1": { "name": "hit", "value": 2.5 }, "2": "step" }, "pivots": { "1": [0.25, 0] } """), [Jump.Guid] = ClipJson("4, 5", 10, loop: true) });
+        var scene = new Scene { TextAssets = files, RethrowScriptExceptions = true };
+        var go = scene.CreateGameObject("Hero");
+        var sprite = go.AddComponent<SpriteRenderer>();
+        sprite.Pivot = new Vector2(0.5f, 0.1f);
+        var animator = go.AddComponent<SpriteAnimator>();
+        animator.Clip = Walk;
+        var ears = go.AddComponent<Ears>();
+        scene.Start();
+
+        Frames(scene, 1, 0.15f);
+        Assert.Equal((new AnimationEvent("hit", "2.5"), 2.5f), (ears.Heard.Single(), ears.Heard[0].Number));
+        Assert.Equal(new Vector2(0.25f, 0f), sprite.Pivot);
+        sprite.FlipX = true;
+        Frames(scene, 1, 0.01f);
+        Assert.Equal(new Vector2(0.75f, 0f), sprite.Pivot); // the same spot of the picture
+        Frames(scene, 1, 0.1f);
+        Assert.Equal(["hit", "step"], ears.Heard.Select(e => e.Name));
+        Assert.Equal(new Vector2(0.5f, 0.1f), sprite.Pivot); // its own again
+
+        files.Write(Walk, ClipJson("4", 10, loop: true)); // edited while the game runs
+        Frames(scene, 1, 0.01f);
+        Assert.Equal(new Rect(16, 8, 16, 8), sprite.SourceRect);
+
+        files.Write(Walk, Rich(""" "events": { "1": "x" } """));
+        animator.Speed = -1f;
+        animator.Play(Walk, restart: true);
+        Frames(scene, 1, 0.05f);
+        Assert.Equal(2, animator.Frame); // backwards from the end
+    }
+
+    [Fact]
+    public void AController_ShowsTheClipOfItsState_AndOneLineOfCodeChangesIt()
+    {
+        var controllerFile = new AssetRef(Guid.Parse("bbbbbbbb-0000-4000-8000-000000000003"));
+        var controllerJson = $$"""
+            { "schemaVersion": 1, "parameters": { "running": { "type": "bool" }, "jump": { "type": "trigger" } },
+              "states": [ { "name": "Idle", "clip": "" }, { "name": "Run", "clip": "{{Walk}}", "speed": 2 }, { "name": "Jump", "clip": "{{Walk}}", "loop": false } ],
+              "transitions": [
+                { "from": "Idle", "to": "Run", "conditions": [ { "parameter": "running", "is": true } ] },
+                { "from": "*", "to": "Jump", "conditions": [ { "parameter": "jump" } ] },
+                { "from": "Jump", "to": "Idle", "exitTime": 1 } ] }
+            """;
+        Assert.Equal([Walk.Guid], AnimatorControllerDefinition.Parse(controllerJson, "hero").SpriteClips);
+        var scene = new Scene { TextAssets = new Files(new() { [Walk.Guid] = ClipJson("0, 1, 2, 3", 10, loop: true), [controllerFile.Guid] = controllerJson }), RethrowScriptExceptions = true };
+        var go = scene.CreateGameObject("Hero");
+        go.AddComponent<SpriteRenderer>();
+        var animator = go.AddComponent<SpriteAnimator>();
+        animator.Clip = Jump; // not played: the states say what is
+        var controller = go.AddComponent<SpriteAnimatorController>();
+        controller.Controller = controllerFile;
+        var changes = new List<string>();
+        controller.StateChanged += (_, from, to) => changes.Add($"{from ?? "-"}>{to}");
+        scene.Start();
+        Frames(scene, 1, 0.01f);
+        Assert.Equal(("Idle", false), (controller.CurrentState, animator.IsPlaying));
+
+        go.GetComponent<SpriteAnimatorController>()!.SetBool("running", true);
+        Frames(scene, 1, 0.01f);
+        Assert.Equal(("Run", Walk, 2f, true), (controller.CurrentState, animator.CurrentClip, animator.Speed, animator.IsLooping));
+
+        controller.SetBool("running", false);
+        controller.SetTrigger("jump");
+        Frames(scene, 1, 0.01f);
+        Assert.False(animator.IsLooping);
+        Frames(scene, 1, 0.3f);
+        Assert.Equal("Jump", controller.CurrentState);
+        Frames(scene, 2, 0.1f);
+        Assert.Equal("Idle", controller.CurrentState);
+        Assert.Equal((false, 3), (animator.IsPlaying, animator.Frame)); // stopped at its end though the clip loops
+        Assert.Equal(["->Idle", "Idle>Run", "Run>Jump", "Jump>Idle"], changes);
+
+        var serializer = new SceneSerializer(TestRegistry.Create());
+        Assert.Equal(controllerFile, serializer.Deserialize(serializer.Serialize(scene)).Scene.Find("Hero")!.GetComponent<SpriteAnimatorController>()!.Controller);
+    }
+
     [Fact]
     public void InvalidClip_ReportsEveryProblem()
     {

@@ -22,7 +22,9 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
     private const int MaxSheet = 8192, MaxSprites = 5000;
 
     private readonly Dictionary<(int Width, int Height), TileSheet> _sheets = [];
+    private readonly Dictionary<(int Width, int Height), TileSet> _sets = [];
     private readonly Dictionary<ArtTile, Rect> _parts = [];
+    private IReadOnlyDictionary<(int Width, int Height), AssetRef> _files = new Dictionary<(int, int), AssetRef>();
     private readonly Scene _scene = new("map");
     private int _order;
     private int _sprites;
@@ -117,8 +119,40 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
         }
     }
 
-    public string Prefab(IReadOnlyDictionary<(int Width, int Height), AssetRef> sheets, AssetRef parts)
+    /// <summary>
+    /// The tile set of a sheet, when Tiled gave tiles a shape or there is one already. What was added to that one in the editor stays: tags,
+    /// auto tiles, and the shapes of tiles that have none in Tiled.
+    /// </summary>
+    public TileSet? Tiles((int Width, int Height) size, AssetRef picture, TileSet? there)
     {
+        var sheet = _sheets[size];
+        var shapes = map.Sets.SelectMany(s => s.Shapes).Where(s => sheet.Index.ContainsKey(s.Key)).ToList();
+        if (shapes.Count == 0 && there is null)
+        {
+            return null;
+        }
+
+        var set = there ?? new TileSet();
+        (set.Texture, set.TileWidth, set.TileHeight, set.Columns, set.Margin, set.Spacing) = (picture, size.Width, size.Height, sheet.Columns, 0, 0);
+        var moving = Moving(sheet).ToList();
+        set.Animations = [.. moving, .. set.Animations.Where(a => !moving.Exists(m => m.Tile == a.Tile))];
+        foreach (var (tile, shape) in shapes)
+        {
+            var at = sheet.Index[tile];
+            set.Set(new TileInfo { Tile = at, Shape = shape.Shape, Points = shape.Points, Tags = set.Info(at).Tags });
+        }
+
+        return _sets[size] = set;
+    }
+
+    private IEnumerable<TileAnimation> Moving(TileSheet sheet) => map.Sets.SelectMany(s => s.Animations)
+        .Where(a => a.Value.Frames.Count > 0 && a.Value.Frames.TrueForAll(sheet.Index.ContainsKey) && sheet.Index.ContainsKey(a.Key))
+        .Select(a => new TileAnimation { Tile = sheet.Index[a.Key], FramesPerSecond = a.Value.FramesPerSecond, Frames = [.. a.Value.Frames.Select(f => sheet.Index[f])] });
+
+    /// <param name="tileSets">The files of what <see cref="Tiles"/> gave.</param>
+    public string Prefab(IReadOnlyDictionary<(int Width, int Height), AssetRef> sheets, IReadOnlyDictionary<(int Width, int Height), AssetRef> tileSets, AssetRef parts)
+    {
+        _files = tileSets;
         var root = _scene.CreateGameObject(map.Name);
         var about = root.AddComponent<MapObject>();
         (about.Type, about.Size, about.Properties) = ("Map", new Vector2(map.Width, map.Height), [.. map.Properties]);
@@ -204,8 +238,11 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
         (tilemap.CellSize, tilemap.Color, tilemap.SortingOrder) = (new Vector2((float)layer.CellWidth / map.CellWidth, (float)layer.CellHeight / map.CellHeight), layer.Color, _order);
         tilemap.Cells = cells;
         var shown = cells.Select(c => c.Tile).ToHashSet();
-        tilemap.Animations = [.. map.Sets.SelectMany(s => s.Animations).Where(a => a.Value.Frames.Count > 0 && a.Value.Frames.TrueForAll(sheet.Index.ContainsKey) && sheet.Index.TryGetValue(a.Key, out var at) && shown.Contains(at))
-            .Select(a => new TileAnimation { Tile = sheet.Index[a.Key], FramesPerSecond = a.Value.FramesPerSecond, Frames = [.. a.Value.Frames.Select(f => sheet.Index[f])] })];
+        tilemap.Animations = [.. Moving(sheet).Where(a => shown.Contains(a.Tile))];
+        if (!picture.IsNone && _files.TryGetValue((layer.CellWidth, layer.CellHeight), out var file))
+        {
+            tilemap.TileSet = file;
+        }
 
         return tilemap;
     }
@@ -214,7 +251,8 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
     {
         var walls = map.Sets.SelectMany(s => s.Walls).ToHashSet();
         var sheet = tilemap.Texture.IsNone ? null : _sheets[(tilemap.TileWidth, tilemap.TileHeight)];
-        var open = all ? [] : tilemap.Cells.Select(c => c.Tile).Distinct().Where(t => sheet is null || !walls.Contains(sheet.Tiles[t])).ToList();
+        var open = all ? [] : tilemap.Cells.Select(c => c.Tile).Distinct().Where(t => sheet is null || !(walls.Contains(sheet.Tiles[t]) || HasShape(t))).ToList();
+        bool HasShape(int tile) => _sets.TryGetValue((tilemap.TileWidth, tilemap.TileHeight), out var set) && set.Info(tile).Shape is not (TileShape.Full or TileShape.None);
         if (all || open.Count < tilemap.Cells.Select(c => c.Tile).Distinct().Count())
         {
             tilemap.GameObject.AddComponent<TilemapCollider2D>().IgnoredTiles = open;

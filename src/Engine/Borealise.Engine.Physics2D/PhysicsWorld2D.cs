@@ -120,6 +120,11 @@ public sealed class PhysicsWorld2D : GameSystem
 
     public override void FixedUpdate(World world, float fixedDeltaTime)
     {
+        foreach (var tiles in world.Pool<TilemapCollider2D>().Components)
+        {
+            tiles.FollowTileSet();
+        }
+
         Flush();
         if (!_hasWorld)
         {

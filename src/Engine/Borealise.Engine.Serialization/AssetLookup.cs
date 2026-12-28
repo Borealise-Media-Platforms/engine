@@ -39,7 +39,7 @@ public static class AssetTypes
     /// <summary>A saved UI tree (<c>.brlsui</c>).</summary>
     public const string UILayout = "UILayout";
 
-    /// <summary>A state machine of model clips (<c>.brlsanimator</c>), played by <c>ModelAnimatorController</c>.</summary>
+    /// <summary>A state machine of clips (<c>.brlsanimator</c>), played by <c>SpriteAnimatorController</c> and <c>ModelAnimatorController</c>.</summary>
     public const string AnimatorController = "AnimatorController";
 
     /// <summary>A terrain world (<c>.brlsterrain</c>: TerrainHeaven project JSON), drawn by <c>WorldTerrain</c>.</summary>

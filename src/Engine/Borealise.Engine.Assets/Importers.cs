@@ -311,7 +311,7 @@ public sealed class AnimationImporter() : SimpleImporter("Animation", AssetTypes
     }
 }
 
-/// <summary>Animator controllers: validated with the runtime's parser (clip names are checked when they play, against the model).</summary>
+/// <summary>Animator controllers: validated with the runtime's parser (a model's clip names are checked when they play); sprite animations are dependencies.</summary>
 public sealed class AnimatorControllerImporter() : SimpleImporter("AnimatorController", AssetTypes.AnimatorController, AnimatorControllerDefinition.Extension)
 {
     public override void Import(AssetImportContext context)
@@ -320,6 +320,7 @@ public sealed class AnimatorControllerImporter() : SimpleImporter("AnimatorContr
         try
         {
             var controller = AnimatorControllerDefinition.Parse(new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(context.Data), context.RelativePath);
+            context.Dependencies.UnionWith(controller.SpriteClips);
             context.Properties["states"] = controller.States.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Properties["parameters"] = controller.Parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Properties["transitions"] = controller.Transitions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);

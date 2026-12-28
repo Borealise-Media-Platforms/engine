@@ -10,6 +10,7 @@ using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Build.Tests;
 
@@ -44,7 +45,8 @@ public sealed class ArtImportTests : IDisposable
         var sheet = Image.Load(Full("hero.png"));
         var walk = Clip("hero-walk.brlsanim");
         Assert.Equal((2, 1), (walk.FrameWidth, walk.FrameHeight));
-        Assert.Equal([0, 1, 2, 2, 2, 1], walk.Frames); // there and back, the last one three times as long
+        Assert.Equal([0, 1, 2], walk.Frames);
+        Assert.Equal([0, 1, 2, 2, 2, 1, 0], Enumerable.Range(0, 7).Select(i => walk.FrameAt((i * 0.1f) + 0.05f))); // there and back, the last one three times as long
         Assert.Equal(10f, walk.FrameRate);
         Assert.Equal((Red, None), (At(sheet, walk, 0, 0), At(sheet, walk, 0, 1)));
         Assert.Equal(Red, At(sheet, walk, 1, 0));
@@ -56,10 +58,16 @@ public sealed class ArtImportTests : IDisposable
         var settings = _assets.GetSettings(picture);
         settings["filter"] = "linear";
         _assets.UpdateSettings(picture, settings);
+        var said = JObject.Parse(File.ReadAllText(Full("hero-walk.brlsanim")));
+        (said["events"], said["pivot"]) = (new JObject { ["0"] = "step", ["2"] = "land" }, new JArray(0.5, 0));
+        Put("hero-walk.brlsanim", said.ToString());
         Put("hero.aseprite", Aseprite(2, 1, [50], [[Layer("body", 0), Tags(("walk", 0, 0, 0)), Cel(0, 0, 0, 1, 1, Blue)]]));
         Import("hero.aseprite");
         Assert.Equal((picture, clip, "linear"), (Guid("hero.png"), Guid("hero-walk.brlsanim"), _assets.GetSettings(picture).Value<string>("filter")));
-        Assert.Equal(20f, Clip("hero-walk.brlsanim").FrameRate);
+        var again = Clip("hero-walk.brlsanim");
+        Assert.Equal(20f, again.FrameRate);
+        Assert.Equal((0, new AnimationEvent("step")), (Assert.Single(again.Events).Key, again.Events[0])); // the frame that landed is gone
+        Assert.Equal((0.5f, 0f), again.Pivot);
     }
 
     [Fact]
@@ -121,6 +129,42 @@ public sealed class ArtImportTests : IDisposable
         Assert.Equal(["level.tmx"], ArtImporter.Affected(_assets, ["tiles.png"]));
         Assert.Equal(["level.tmx"], ArtImporter.Affected(_assets, ["set.tsx"]));
         Assert.Empty(ArtImporter.Affected(_assets, ["Coin.brlsprefab", "level-tiles.png"]));
+    }
+
+    [Fact]
+    public void ShapesOfTiledsCollisionEditor_BecomeATileSet_ThatKeepsWhatIsAddedToIt()
+    {
+        Picture("tiles.png", 8, 2, [.. Enumerable.Repeat(Red, 16)]);
+        const string Map = """
+            <map orientation="orthogonal" width="4" height="1" tilewidth="2" tileheight="2">
+              <tileset firstgid="1" name="ground" tilewidth="2" tileheight="2" tilecount="4" columns="4"><image source="tiles.png" width="8" height="2"/>
+                <tile id="0"><objectgroup><object id="1" x="0" y="0" width="2" height="2"/></objectgroup></tile>
+                <tile id="1"><objectgroup><object id="1" x="0" y="2"><polygon points="0,0 2,-2 2,0"/></object></objectgroup></tile>
+                <tile id="2"><objectgroup><object id="1" x="0" y="0" width="0.5" height="0.5"/><object id="2" x="0" y="0.5" width="2" height="1.5"/></objectgroup></tile>
+              </tileset>
+              <layer name="ground" width="4" height="1"><data encoding="csv">1,2,3,4</data></layer>
+            </map>
+            """;
+        Put("slopes.tmx", Map);
+        var done = Import("slopes.tmx");
+        Assert.Equal(["slopes-tiles.png", "slopes-tiles.brlstiles", "slopes.brlsprefab"], done.Files);
+        Assert.Contains("2 shapes", Assert.Single(done.Notes), StringComparison.Ordinal);
+
+        TileSet Set() => TileSet.Parse(File.ReadAllText(Full("slopes-tiles.brlstiles")), "slopes");
+        Assert.Equal((TileShape.Full, TileShape.SlopeUp, TileShape.Polygon), (Set().Info(0).Shape, Set().Info(1).Shape, Set().Info(2).Shape));
+        Assert.Contains(new Vector2(1f, 0.75f), Set().Info(2).Points);
+        var ground = Find(Load("slopes.brlsprefab"), "ground");
+        Assert.Equal(Guid("slopes-tiles.brlstiles"), ground.GetComponent<Tilemap>()!.TileSet.Guid);
+        Assert.Equal([3], ground.GetComponent<TilemapCollider2D>()!.IgnoredTiles); // the one Tiled says nothing about
+
+        var edited = Set();
+        edited.Set(new TileInfo { Tile = 1, Shape = TileShape.SlopeUp, Tags = ["grass"] });
+        edited.Set(new TileInfo { Tile = 3, Shape = TileShape.Bottom });
+        Put("slopes-tiles.brlstiles", edited.Serialize());
+        Put("slopes.tmx", Map.Replace("0,0 2,-2 2,0", "0,0 2,0 0,-2", StringComparison.Ordinal));
+        Import("slopes.tmx");
+        Assert.Equal((TileShape.SlopeDown, true, TileShape.Bottom), (Set().Info(1).Shape, Set().HasTag(1, "grass"), Set().Info(3).Shape));
+        Assert.Empty(Find(Load("slopes.brlsprefab"), "ground").GetComponent<TilemapCollider2D>()!.IgnoredTiles);
     }
 
     [Fact]
