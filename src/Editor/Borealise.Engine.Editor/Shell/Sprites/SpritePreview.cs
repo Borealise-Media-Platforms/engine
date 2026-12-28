@@ -23,7 +23,7 @@ internal sealed class SpritePreview : Control
 
     public SpritePreview()
     {
-        (ClipToBounds, Height) = (true, 220);
+        (Focusable, ClipToBounds, Height) = (true, true, 220);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
     }
 
@@ -93,6 +93,7 @@ internal sealed class SpritePreview : Control
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnPointerPressed(e);
+        Focus();
         if (Document is { } document && Sheet is not null && Frame >= 0 && Frame < document.Frames.Count && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             _still = Place(Frame);

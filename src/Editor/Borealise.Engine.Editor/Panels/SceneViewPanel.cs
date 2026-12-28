@@ -760,7 +760,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             return;
         }
 
-        if (input.IsDown(MouseButton.Left))
+        if (input.IsDown(MouseButton.Left) || input.WasPressed(MouseButton.Left)) // a short click is over within its frame
         {
             if (stroke is { Tool: TileTool.Brush, Picks: false })
             {

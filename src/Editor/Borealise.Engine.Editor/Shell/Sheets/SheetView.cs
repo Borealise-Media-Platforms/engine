@@ -34,7 +34,7 @@ internal sealed class SheetView : Control
     public SheetView(EditorApp editor)
     {
         _editor = editor;
-        ClipToBounds = true;
+        (Focusable, ClipToBounds) = (true, true);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None); // pixel art stays crisp
     }
 
@@ -206,6 +206,7 @@ internal sealed class SheetView : Control
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnPointerPressed(e);
+        Focus(); // the keys are for what is on the sheet now, not for a field typed in before
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && TileAt(e.GetPosition(this)) is { } tile)
         {
             (_from, _under) = (tile, tile);

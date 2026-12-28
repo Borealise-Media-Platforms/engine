@@ -220,6 +220,25 @@ internal sealed class CenterTabs : DockPanel
         foreach (var window in _windows.Values.Where(w => w.IsVisible))
         {
             window.Panel.Show();
+            KeepKeyboard(window.Panel);
+        }
+
+        if (_strip.SelectedIndex - _surfaces.Count is var selected and >= 0 && selected < _panels.Count && !HasOwnWindow(_panels[selected]))
+        {
+            KeepKeyboard(_panels[selected]);
+        }
+    }
+
+    /// <summary>
+    /// A button that was pressed and is gone since takes the keyboard with it. Then the keys are the shown tool's, or Ctrl+S would
+    /// save the scene in place of its file.
+    /// </summary>
+    private static void KeepKeyboard(ShellPanel panel)
+    {
+        if (panel.HasOwnObjects && TopLevel.GetTopLevel(panel) is Window { IsActive: true, FocusManager: { } focus } && focus.GetFocusedElement() is null)
+        {
+            panel.Focusable = true;
+            panel.Focus();
         }
     }
 

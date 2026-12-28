@@ -166,7 +166,9 @@ internal sealed class SpriteAnimationView : ShellPanel
 
         _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
         var problems = document.Problems;
-        _problems.Text = problems.Count == 0 ? "" : document.Frames.Count == 0 && document.Sheet.Texture != Guid.Empty ? "Click the pictures of the movement, one after the other" : problems[0];
+        var fresh = document.Frames.Count == 0 && document.Sheet.Texture != Guid.Empty;
+        _problems.Text = problems.Count == 0 ? "" : fresh ? "Click the pictures of the movement, one after the other" : problems[0];
+        _problems.Foreground = fresh ? ShellTheme.Muted : ShellTheme.Error;
         ToolTip.SetTip(_problems, problems.Count == 0 ? null : string.Join("\n", problems));
         _sheet.Fit(_room.Viewport.Width - 4);
         _sheet.Show(document.Sheet);
