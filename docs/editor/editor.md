@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
@@ -182,7 +182,7 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 
 ## A tool in its own window
 
-Script Editor, Animator, Conversations, UI Editor and Tile Set are tabs beside the scene, or windows, for a second screen for example.
+Script Editor, Animator, Conversations, UI Editor, Tile Set and Input are tabs beside the scene, or windows, for a second screen for example.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
@@ -197,6 +197,19 @@ Opens tile sets (`.brlstiles`, see [tilemaps](../engine/tilemaps.md#tile-sets-br
 - **Animations:** add one by dragging over its frames, set the speed, and it plays beside the list.
 
 Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here. The open scene shows a change once it is saved.
+
+## Input
+
+The project's [input actions](../engine/input.md#the-projects-actions): what the game calls "jump", and the keys, mouse and gamepad buttons and touches that do it.
+
+- **Actions** are on the left. **+** adds one, Del deletes the chosen one. An empty list offers move, jump, interact and pause for a start.
+- **A control:** click it, then press the key, or the mouse button on it, or the gamepad's button or stick. Escape leaves it as it was. The arrow beside it has the list of everything, touches too.
+- **Several controls** for one action are added below. A direction takes four keys, or a stick, or the mouse's movement; an axis takes two keys.
+- **Sensitivity and dead zone** are shown for sticks, triggers and movements.
+- **A yellow sign** marks an action without controls, or one whose key another action has as well.
+- **In Play Mode** a lit dot shows what is pressed, with its value, and a change here counts in the game at once. Put the tool in its own window to see it beside the game.
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here.
 
 ## Conversations and Timeline
 

@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Docking;
 using Borealise.Engine.Editor.Shell.Properties;
@@ -39,6 +40,7 @@ internal sealed class InputActionsView : ShellPanel
     private string? _chosen;
     private string? _listed;
     private string? _built;
+    private InputActionDefinition? _builtFor;
     private (InputBindingSet Binding, int Place)? _asks;
     private Button? _asking;
     private bool _padRests;
@@ -61,14 +63,14 @@ internal sealed class InputActionsView : ShellPanel
         _empty.Children.AddRange([
             new TextBlock { Text = "The game asks for an action, such as \"jump\", and here you say which keys, buttons and gamepad buttons it is. Players can change them.", Foreground = ShellTheme.Muted, TextWrapping = TextWrapping.Wrap },
             Wide("New action", NewAction),
-            Wide("Start with move, jump, interact and pause", () => Change(d => d.AddUsual())),
+            Wide("Add move, jump, interact, pause", () => Change(d => d.AddUsual())),
         ]);
         _list.SelectionChanged += (_, _) =>
         {
             if (!_listing && _list.SelectedItem is ListBoxItem { Tag: string name })
             {
-                Ask(null);
                 _chosen = name;
+                Ask(null, rebuild: false);
                 Show();
             }
         };
@@ -168,16 +170,34 @@ internal sealed class InputActionsView : ShellPanel
     private void ShowList(InputMap map)
     {
         var problems = map.Problems();
-        var listed = string.Join('\n', map.Actions.Select(a => $"{a.Name}|{a.Kind}|{string.Join(' ', problems.Where(p => p.Action == a.Name).Select(p => p.Message))}")) + "\n" + _chosen;
+        var listed = string.Join('\n', map.Actions.Select(a => $"{a.Name}|{a.Kind}|{string.Join(' ', problems.Where(p => p.Action == a.Name).Select(p => p.Message))}"));
         if (listed == _listed)
         {
+            // Not put together again for another choice: the list box is in the middle of telling about it.
+            if (_list.SelectedItem is not ListBoxItem { Tag: string shown } || shown != _chosen)
+            {
+                _listing = true;
+                _list.SelectedItem = _list.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag as string == _chosen);
+                _listing = false;
+            }
+
             return;
         }
 
         (_listed, _listing) = (listed, true);
         _live.Clear();
-        _list.Items.Clear();
-        foreach (var action in map.Actions)
+        // The items stay and say something else: a click that ends the typing of a name is on one of them.
+        while (_list.Items.Count > map.Actions.Count)
+        {
+            _list.Items.RemoveAt(_list.Items.Count - 1);
+        }
+
+        while (_list.Items.Count < map.Actions.Count)
+        {
+            _list.Items.Add(new ListBoxItem { Padding = new Thickness(8, 4) });
+        }
+
+        foreach (var (action, item) in map.Actions.Zip(_list.Items.Cast<ListBoxItem>()))
         {
             var light = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = ShellTheme.Line, VerticalAlignment = VerticalAlignment.Center };
             var value = new TextBlock { FontSize = 11, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center };
@@ -192,8 +212,7 @@ internal sealed class InputActionsView : ShellPanel
             }
 
             row.Children.Add(value);
-            var item = new ListBoxItem { Content = row, Tag = action.Name, Padding = new Thickness(8, 4) };
-            _list.Items.Add(item);
+            (item.Content, item.Tag) = (row, action.Name);
             if (action.Name == _chosen)
             {
                 _list.SelectedItem = item;
@@ -208,16 +227,22 @@ internal sealed class InputActionsView : ShellPanel
     {
         var action = document.Find(_chosen);
         var wrong = document.Map.Problems().Where(p => p.Action == _chosen).Select(p => p.Message).ToList();
-        var built = action is null ? "" : $"{action.Name}|{action.Kind}|{string.Join('\n', action.Bindings.Select(b => $"{b.Shape} {string.Join(',', b.Controls)} {b.DeadZone is null} {b.Vertical}"))}|{_asks?.Place} {(_asks is { } asks ? action.Bindings.IndexOf(asks.Binding) : -1)}|{string.Join('\n', wrong)}";
-        if (built == _built)
+        var built = action is null ? "" : $"{action.Kind}|{string.Join('\n', action.Bindings.Select(b => $"{b.Shape} {string.Join(',', b.Controls)}"))}|{_asks?.Place} {(_asks is { } asks ? action.Bindings.IndexOf(asks.Binding) : -1)}|{string.Join('\n', wrong)}";
+        if (built == _built && action == _builtFor)
         {
             return;
         }
 
-        _built = built;
+        var keyboard = IsKeyboardFocusWithin;
+        (_built, _builtFor) = (built, action);
         _rows.Clear();
         _settings.Children.Clear();
         _asking = null;
+        if (keyboard && !IsKeyboardFocusWithin)
+        {
+            Focus(); // it was on a field that is gone, and Ctrl+Z is to work
+        }
+
         if (action is null)
         {
             return;
@@ -225,9 +250,10 @@ internal sealed class InputActionsView : ShellPanel
 
         Row(PropertyEditors.Text("Name", () => action.Name, name =>
         {
+            var chosen = _chosen == action.Name;
             if (document.Rename(action, name))
             {
-                _chosen = action.Name;
+                _chosen = chosen ? action.Name : _chosen;
                 Commit();
             }
         }).About(() => "Scripts ask for the action by this name: Input.Action(\"jump\").WasPressed. Change it there, too."));
@@ -454,6 +480,11 @@ internal sealed class InputActionsView : ShellPanel
     {
         if (_asks is not { } asks)
         {
+            if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox { IsPointerOver: false } typed && this.IsVisualAncestorOf(typed))
+            {
+                Focus(); // what was typed counts before what is clicked, for the buttons here take no keyboard
+            }
+
             return;
         }
 
