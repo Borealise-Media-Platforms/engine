@@ -186,7 +186,7 @@ public sealed class BlockPage : IDisposable
 
                 if (_project.Scripts?.Project is null)
                 {
-                    EditorPackageImporter.CreateScriptsProject(_project, EngineLocation.FindRoot());
+                    EditorPackageImporter.CreateScriptsProject(_project);
                 }
 
                 Directory.CreateDirectory(Folder(_project));

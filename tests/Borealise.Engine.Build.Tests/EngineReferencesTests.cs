@@ -62,6 +62,10 @@ public sealed class EngineReferencesTests : IDisposable
         var file = Write("Scripts/Own.csproj", Own);
         EngineReferences.Follow(_root, file);
         Assert.Equal(Own, File.ReadAllText(file));
+        const string Finds = """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RestoreAdditionalProjectSources>$(EngineFolder)/Engine/Packages</RestoreAdditionalProjectSources></PropertyGroup><ItemGroup><PackageReference Include="Borealise.Engine.Sdk" Version="1.*" /></ItemGroup></Project>""";
+        file = Write("Scripts/Finds.csproj", Finds);
+        EngineReferences.Follow(_root, file);
+        Assert.Equal(Finds, File.ReadAllText(file));
         var editor = Write("Editor/Game.Editor.csproj", """<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><Reference Include="D:\Engine\Editor\Borealise.Engine.Editor.Extensions.dll" /></ItemGroup></Project>""");
         EngineReferences.Follow(_root, editor);
         Assert.Contains("Include=\"$(BrlsEngineRoot)\\Editor\\Borealise", File.ReadAllText(editor), StringComparison.Ordinal);
