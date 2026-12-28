@@ -132,7 +132,7 @@ public static class BundleBuilder
 
     private static readonly HashSet<string> Documents = new(StringComparer.Ordinal)
     {
-        AssetTypes.Prefab, AssetTypes.Scene, AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem, AssetTypes.Json,
+        AssetTypes.Prefab, AssetTypes.Scene, AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem, AssetTypes.TileSet, AssetTypes.CameraPicture, AssetTypes.Json,
     };
 
     /// <summary>

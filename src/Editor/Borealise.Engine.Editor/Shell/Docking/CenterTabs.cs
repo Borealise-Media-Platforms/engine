@@ -1,18 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
+using Borealise.Engine.Editor.Services;
 
 namespace Borealise.Engine.Editor.Shell.Docking;
 
 /// <summary>
 /// The middle of the window: the engine's surface under one tab per thing it can show (Scene in the ImGui workspace,
 /// Game filling it), then the shell's editors (Script Editor, ...). The engine's surface is only hidden while another
-/// tab shows, never taken out of the tree: that would destroy its native window and stop the engine.
+/// tab shows, never taken out of the tree: that would destroy its native window and stop the engine. Each editor can live in a
+/// window of its own instead (<see cref="SetOwnWindow"/>); its tab then brings that window forward.
 /// </summary>
 internal sealed class CenterTabs : DockPanel
 {
@@ -25,6 +28,8 @@ internal sealed class CenterTabs : DockPanel
     private readonly Control? _sceneBar;
     private bool _surfacesOnly;
     private int? _beforePlay;
+    private int _back; // the tab shown last, for when one is chosen that is a window
+    private readonly Dictionary<ShellPanel, PanelWindow> _windows = [];
 
     public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null)
     {
@@ -51,6 +56,63 @@ internal sealed class CenterTabs : DockPanel
 
     public IReadOnlyList<ShellPanel> Panels => _panels;
 
+    /// <summary>The user's settings, once the editor has read them.</summary>
+    public Func<EditorPreferences?> Preferences { get; init; } = () => null;
+
+    /// <summary>Runs the menu entry of a key pressed in a tool's own window.</summary>
+    public Func<KeyEventArgs, bool> Shortcut { get; init; } = _ => false;
+
+    public bool HasOwnWindow(ShellPanel panel) => Preferences()?.Tool(panel.Title).OwnWindow == true;
+
+    /// <summary>Takes a tool out into a window of its own, or back to a tab, and remembers that.</summary>
+    public void SetOwnWindow(ShellPanel panel, bool own)
+    {
+        if (Preferences() is not { } preferences || preferences.Tool(panel.Title).OwnWindow == own)
+        {
+            return;
+        }
+
+        preferences.Tool(panel.Title).OwnWindow = own;
+        SavePreferences();
+        if (own)
+        {
+            Open(panel);
+        }
+        else if (_windows.Remove(panel, out var window))
+        {
+            window.Release();
+            _pages.Children.Add(panel);
+        }
+
+        _strip.SelectedIndex = own ? (_back == _panels.IndexOf(panel) + _surfaces.Count ? 0 : _back) : _panels.IndexOf(panel) + _surfaces.Count;
+        ShowSelected();
+    }
+
+    /// <summary>The tool's own window, before the others.</summary>
+    private void Open(ShellPanel panel)
+    {
+        if (!_windows.TryGetValue(panel, out var window))
+        {
+            _pages.Children.Remove(panel);
+            _windows[panel] = window = new PanelWindow(panel, Preferences()!.Tool(panel.Title), SavePreferences, Shortcut, () => SetOwnWindow(panel, false));
+        }
+
+        window.Front();
+        panel.Show();
+    }
+
+    private void SavePreferences()
+    {
+        try
+        {
+            Preferences()?.Save(EditorPreferences.DefaultFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // It stays as chosen until the editor closes; Preferences says why it cannot be saved.
+        }
+    }
+
     /// <summary>The test layout: only the engine's surfaces (Scene, Game) have tabs; the editors' are hidden.</summary>
     public bool SurfacesOnly
     {
@@ -74,9 +136,20 @@ internal sealed class CenterTabs : DockPanel
     {
         ArgumentNullException.ThrowIfNull(panel);
         _panels.Add(panel);
-        _strip.Items.Add(Header(panel.Icon, panel.Title));
+        var header = Header(panel.Icon, panel.Title);
+        header.ContextFlyout = OwnWindowMenu(panel);
+        _strip.Items.Add(header);
         panel.IsVisible = false;
         _pages.Children.Add(panel);
+    }
+
+    private MenuFlyout OwnWindowMenu(ShellPanel panel)
+    {
+        var item = new MenuItem();
+        item.Click += (_, _) => SetOwnWindow(panel, !HasOwnWindow(panel));
+        var menu = new MenuFlyout { Items = { item } };
+        menu.Opening += (_, _) => item.Header = HasOwnWindow(panel) ? "Show as a tab" : "Open in its own window";
+        return menu;
     }
 
     /// <summary>Shows <paramref name="name"/>'s tab; false when there is no such panel here.</summary>
@@ -123,23 +196,63 @@ internal sealed class CenterTabs : DockPanel
         }
     }
 
-    /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes the one shown.</summary>
+    /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes those shown.</summary>
     public void Refresh()
     {
-        if (_panels.FindIndex(p => p.WantsFront()) is var front and >= 0 && !_surfacesOnly)
+        foreach (var (panel, index) in _panels.Select((p, i) => (p, i)))
         {
-            _strip.SelectedIndex = front + _surfaces.Count;
+            if (!panel.WantsFront())
+            {
+                continue;
+            }
+
+            if (HasOwnWindow(panel))
+            {
+                Open(panel);
+            }
+            else if (!_surfacesOnly)
+            {
+                _strip.SelectedIndex = index + _surfaces.Count;
+            }
         }
 
         ShowSelected();
+        foreach (var window in _windows.Values.Where(w => w.IsVisible))
+        {
+            window.Panel.Show();
+            KeepKeyboard(window.Panel);
+        }
+
+        if (_strip.SelectedIndex - _surfaces.Count is var selected and >= 0 && selected < _panels.Count && !HasOwnWindow(_panels[selected]))
+        {
+            KeepKeyboard(_panels[selected]);
+        }
     }
 
-    /// <summary>The frame's update of the shell editor shown, if one is (the UI Editor's preview).</summary>
+    /// <summary>
+    /// A button that was pressed and is gone since takes the keyboard with it. Then the keys are the shown tool's, or Ctrl+S would
+    /// save the scene in place of its file.
+    /// </summary>
+    private static void KeepKeyboard(ShellPanel panel)
+    {
+        if (panel.HasOwnObjects && TopLevel.GetTopLevel(panel) is Window { IsActive: true, FocusManager: { } focus } && focus.GetFocusedElement() is null)
+        {
+            panel.Focusable = true;
+            panel.Focus();
+        }
+    }
+
+    /// <summary>The frame's update of the shell editors shown (the UI Editor's preview).</summary>
     public void FrameSelected()
     {
         if (_strip.SelectedIndex - _surfaces.Count is var selected and >= 0 && selected < _panels.Count)
         {
             _panels[selected].Frame();
+        }
+
+        foreach (var window in _windows.Values.Where(w => w.IsVisible))
+        {
+            window.Panel.Frame();
         }
     }
 
@@ -149,21 +262,34 @@ internal sealed class CenterTabs : DockPanel
     /// <summary>Refreshes the shell editor shown, if one is.</summary>
     public void ShowSelected()
     {
+        if (_strip.SelectedIndex < 0)
+        {
+            return; // for a moment, between two tabs
+        }
+
         var selected = _strip.SelectedIndex - _surfaces.Count;
+        if (selected >= 0 && HasOwnWindow(_panels[selected]))
+        {
+            Open(_panels[selected]);
+            _strip.SelectedIndex = _back == _strip.SelectedIndex ? 0 : _back;
+            return;
+        }
+
+        _back = _strip.SelectedIndex;
         _engine.IsVisible = selected < 0;
-        if (selected < 0 && _strip.SelectedIndex >= 0)
+        if (selected < 0)
         {
             _show(_surfaces[_strip.SelectedIndex].Surface);
         }
 
         if (_sceneBar is not null)
         {
-            _sceneBar.IsVisible = selected < 0 && _strip.SelectedIndex >= 0 && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Scene;
+            _sceneBar.IsVisible = selected < 0 && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Scene;
         }
 
         for (var i = 0; i < _panels.Count; i++)
         {
-            _panels[i].IsVisible = i == selected;
+            _panels[i].IsVisible = i == selected || _windows.ContainsKey(_panels[i]);
         }
 
         if (selected >= 0)

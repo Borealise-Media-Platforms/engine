@@ -38,7 +38,7 @@ public sealed record ContentBundlePolicy
     public static readonly IReadOnlySet<string> DataTypes = new HashSet<string>(StringComparer.Ordinal)
     {
         AssetTypes.Texture, AssetTypes.Audio, AssetTypes.Font, AssetTypes.Prefab, AssetTypes.Json, AssetTypes.Text,
-        AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem,
+        AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem, AssetTypes.TileSet, AssetTypes.CameraPicture,
     };
 
     /// <summary>The kind the bundle must be; null accepts any.</summary>

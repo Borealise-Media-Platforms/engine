@@ -101,6 +101,7 @@ public static class AssetImporters
         new ModelPlaceholderImporter(),
         new JsonImporter(),
         new AnimationImporter(),
+        new CameraPictureImporter(),
         new AnimatorControllerImporter(),
         new MaterialImporter(),
         new TextImporter("Shader", AssetTypes.Shader, ".glsl", ".vert", ".frag"),
@@ -311,7 +312,25 @@ public sealed class AnimationImporter() : SimpleImporter("Animation", AssetTypes
     }
 }
 
-/// <summary>Animator controllers: validated with the runtime's parser (clip names are checked when they play, against the model).</summary>
+/// <summary>Pictures cameras draw into: their size.</summary>
+public sealed class CameraPictureImporter() : SimpleImporter("CameraPicture", AssetTypes.CameraPicture, CameraPicture.Extension)
+{
+    public override void Import(AssetImportContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        try
+        {
+            var picture = CameraPicture.Parse(new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(context.Data), context.RelativePath);
+            context.Properties["size"] = $"{picture.Width} x {picture.Height}";
+        }
+        catch (Exception ex) when (ex is SerializationException or DecoderFallbackException)
+        {
+            context.Errors.Add(ex.Message);
+        }
+    }
+}
+
+/// <summary>Animator controllers: validated with the runtime's parser (a model's clip names are checked when they play); sprite animations are dependencies.</summary>
 public sealed class AnimatorControllerImporter() : SimpleImporter("AnimatorController", AssetTypes.AnimatorController, AnimatorControllerDefinition.Extension)
 {
     public override void Import(AssetImportContext context)
@@ -320,6 +339,7 @@ public sealed class AnimatorControllerImporter() : SimpleImporter("AnimatorContr
         try
         {
             var controller = AnimatorControllerDefinition.Parse(new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(context.Data), context.RelativePath);
+            context.Dependencies.UnionWith(controller.SpriteClips);
             context.Properties["states"] = controller.States.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Properties["parameters"] = controller.Parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Properties["transitions"] = controller.Transitions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);

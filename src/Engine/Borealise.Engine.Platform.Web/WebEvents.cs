@@ -18,7 +18,7 @@ internal static class WebEvents
 
     public const int KeyDown = 1, KeyUp = 2, Text = 3, ButtonDown = 4, ButtonUp = 5, MouseMove = 6, Wheel = 7, Blur = 8;
 
-    /// <summary>The gamepad, three events when anything of it changed: buttons (a: bits, b: connected), then left and right stick (a, b) and triggers (a, b), in 1/32767.</summary>
+    /// <summary>The gamepads, all of them when anything of one changed: buttons (a: bits, b: connected, plus twice its place), then of the same one left and right stick (a, b) and triggers (a, b), in 1/32767.</summary>
     public const int PadButtons = 9, PadLeft = 10, PadRight = 11, PadTriggers = 12;
 
     /// <summary>A finger: its number times two, plus one while it is down; then x and y in eighths of a pixel, 16 bits each.</summary>
@@ -49,7 +49,16 @@ internal static class WebEvents
     public static void Apply(ReadOnlySpan<int> words, InputState input)
     {
         var count = words[0];
-        var (pad, connected) = (default(GamepadReading), (bool?)null);
+        GamepadReading?[]? pads = null;
+        var place = 0;
+        void Pad(Func<GamepadReading, GamepadReading> change)
+        {
+            if (pads?[place] is { } pad)
+            {
+                pads[place] = change(pad);
+            }
+        }
+
         for (var i = 0; i < count; i++)
         {
             var e = words.Slice(HeaderWords + (i * 3), 3);
@@ -89,23 +98,28 @@ internal static class WebEvents
                     input.ReleaseAll();
                     break;
                 case PadButtons:
-                    (pad, connected) = (pad with { Buttons = (uint)e[1] }, e[2] != 0);
+                    pads ??= new GamepadReading?[InputState.MaxGamepads];
+                    place = Math.Clamp(e[2] >> 1, 0, InputState.MaxGamepads - 1);
+                    pads[place] = (e[2] & 1) != 0 ? new GamepadReading(default, default, 0f, 0f, (uint)e[1]) : null;
                     break;
                 case PadLeft:
-                    pad = pad with { LeftStick = new Vector2(e[1] / 32767f, e[2] / 32767f) };
+                    var left = new Vector2(e[1] / 32767f, e[2] / 32767f);
+                    Pad(p => p with { LeftStick = left });
                     break;
                 case PadRight:
-                    pad = pad with { RightStick = new Vector2(e[1] / 32767f, e[2] / 32767f) };
+                    var right = new Vector2(e[1] / 32767f, e[2] / 32767f);
+                    Pad(p => p with { RightStick = right });
                     break;
                 case PadTriggers:
-                    pad = pad with { LeftTrigger = e[1] / 32767f, RightTrigger = e[2] / 32767f };
+                    var (lower, upper) = (e[1] / 32767f, e[2] / 32767f);
+                    Pad(p => p with { LeftTrigger = lower, RightTrigger = upper });
                     break;
             }
         }
 
-        if (connected is { } there)
+        if (pads is not null)
         {
-            input.SetGamepad(there ? pad : null);
+            input.SetGamepads(pads);
         }
     }
 }

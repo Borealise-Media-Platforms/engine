@@ -116,7 +116,7 @@ public sealed class UndoTests : IDisposable
     {
         var map = Create("Map");
         var tiles = map.AddComponent<Tilemap>();
-        TilePainter.Stroke(tiles, new Vector2(0.5f, 0.5f), new Vector2(4.5f, 0.5f), 2);
+        tiles.SetTiles([.. Enumerable.Range(0, 5).Select(x => new TileCell(x, 0, 2))]);
         _session.Edited("Paint Tiles");
         History.Commit();
 

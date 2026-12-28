@@ -39,11 +39,20 @@ public static class AssetTypes
     /// <summary>A saved UI tree (<c>.brlsui</c>).</summary>
     public const string UILayout = "UILayout";
 
-    /// <summary>A state machine of model clips (<c>.brlsanimator</c>), played by <c>ModelAnimatorController</c>.</summary>
+    /// <summary>A state machine of clips (<c>.brlsanimator</c>), played by <c>SpriteAnimatorController</c> and <c>ModelAnimatorController</c>.</summary>
     public const string AnimatorController = "AnimatorController";
 
     /// <summary>A terrain world (<c>.brlsterrain</c>: TerrainHeaven project JSON), drawn by <c>WorldTerrain</c>.</summary>
     public const string Terrain = "Terrain";
+
+    /// <summary>A sheet of tiles with their shapes and tags (<c>.brlstiles</c>).</summary>
+    public const string TileSet = "TileSet";
+
+    /// <summary>A picture a camera draws into (<c>.brlsview</c>); it goes wherever a <see cref="Texture"/> does.</summary>
+    public const string CameraPicture = "CameraPicture";
+
+    /// <summary>Whether an asset of this type may be put where <paramref name="wanted"/> is asked for.</summary>
+    public static bool Fits(string? type, string wanted) => type == wanted || (type == CameraPicture && wanted == Texture);
 
     /// <summary>A particle system (<c>.brlsparticle</c>).</summary>
     public const string ParticleSystem = "ParticleSystem";

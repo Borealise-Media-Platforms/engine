@@ -11,6 +11,7 @@ using Xunit;
 namespace Borealise.Engine.UI.Tests;
 
 /// <summary>Talking on the screen, and the screen in another language.</summary>
+[Collection(UICounters.Name)] // changes the language of the whole process, which lays out every UI anew
 public sealed class ConversationBoxTests : IDisposable
 {
     private readonly Scene _scene = new() { RethrowScriptExceptions = true };

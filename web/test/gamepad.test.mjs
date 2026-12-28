@@ -16,8 +16,10 @@ test('a gamepad is told in the engine\'s order, up as plus, and once', () => {
     show([]);
     assert.deepEqual(gamepadWords(), []);
     show([null, { ...pad([0], [0, 0, 0, 0]), mapping: '' }, pad([9, 15, 7], [1, 1, 0, -0.5])]); // Start, D-pad right, right trigger
-    assert.deepEqual(gamepadWords(), [9, (1 << 7) | (1 << 11), 1, 10, 32767, -32767, 11, 0, 16384, 12, 0, 32767]);
+    assert.deepEqual(gamepadWords(), [9, (1 << 7) | (1 << 11), 1 + 2 * 2, 10, 32767, -32767, 11, 0, 16384, 12, 0, 32767]);
     assert.deepEqual(gamepadWords(), []);
+    show([pad([0], [0, 0, 0, 0]), null, pad([], [0, 0, 0, 0])]); // both, each at its place
+    assert.deepEqual(gamepadWords().filter((_, i, all) => all[i - i % 3] === 9), [9, 1, 1, 9, 0, 5]);
     show([]);
     assert.deepEqual(gamepadWords(), [9, 0, 0]);
 });

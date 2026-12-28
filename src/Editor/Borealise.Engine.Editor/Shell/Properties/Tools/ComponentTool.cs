@@ -35,6 +35,7 @@ internal abstract class ComponentTool : StackPanel
     private static ComponentTool? BuiltIn(EditorApp editor, Component component) => component switch
     {
         SpriteRenderer sprite => new SpriteSheetTool(editor, sprite),
+        SpriteAnimator or AnimatorStates => new AnimationTool(editor, component),
         Tilemap tilemap => new TilePaletteTool(editor, tilemap),
         MeshRenderer renderer => new BlendShapesTool(editor, renderer),
         Browser.BrowserSurface surface => new BrowserSurfaceTool(editor, surface),

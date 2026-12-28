@@ -367,7 +367,7 @@ internal sealed class AnimatorEditorPanel(EditorContext context)
         foreach (var state in document.States)
         {
             var border = playing.TryGetValue(state.Name, out var progress) ? PlayingColor : state.Name == document.DefaultState ? DefaultColor : NodeColor;
-            DrawNode(draw, Screen(state.Position), state.Name, state.Clip.Length == 0 ? "(no clip)" : state.Clip, border, ReferenceEquals(state, _selectedState), playing.ContainsKey(state.Name) ? progress : null);
+            DrawNode(draw, Screen(state.Position), state.Name, state.Clip.Length == 0 ? "(no clip)" : ClipName(state.Clip), border, ReferenceEquals(state, _selectedState), playing.ContainsKey(state.Name) ? progress : null);
         }
 
         if (_connecting.Active)
@@ -687,13 +687,16 @@ internal sealed class AnimatorEditorPanel(EditorContext context)
         _ => "false",
     };
 
+    private string ClipName(string clip) =>
+        AnimatorControllerDefinition.SpriteClip(clip) is not { } guid ? clip : context.Session.Assets.TryGetPath(guid, out var path) ? Path.GetFileNameWithoutExtension(path) : "(missing)";
+
     /// <summary>During Play Mode: the states controllers of this asset are in, with how far they played (clip lengths).</summary>
     private Dictionary<string, float> PlayingStates()
     {
         var states = new Dictionary<string, float>(StringComparer.Ordinal);
         if (_asset is { } asset && context.PlayMode.PlayScene is { } scene)
         {
-            foreach (var controller in scene.FindObjectsOfType<ModelAnimatorController>().Where(c => c.Controller.Guid == asset && c.CurrentState is not null))
+            foreach (var controller in scene.FindObjectsOfType<SpriteAnimatorController>().Concat<AnimatorStates>(scene.FindObjectsOfType<ModelAnimatorController>()).Where(c => c.Controller.Guid == asset && c.CurrentState is not null))
             {
                 states[controller.CurrentState!] = controller.NormalizedTime;
             }

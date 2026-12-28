@@ -7,7 +7,7 @@ using Silk.NET.GLFW;
 namespace Borealise.Engine.Platform;
 
 /// <summary>
-/// The gamepad for a view in somebody else's window (the editor's): no window of GLFW's hands it on there, so GLFW is
+/// The gamepads for a view in somebody else's window (the editor's): no window of GLFW's hands it on there, so GLFW is
 /// started for its gamepads alone. Without GLFW, as on a system with no display for it, there simply is none.
 /// </summary>
 internal sealed class HostedGamepad
@@ -20,7 +20,7 @@ internal sealed class HostedGamepad
     private int _look;
 
     /// <summary>Once a frame, on the thread that runs the window's messages.</summary>
-    public GamepadReading? Read()
+    public IReadOnlyList<GamepadReading?> Read()
     {
         if (!_started)
         {
@@ -32,7 +32,7 @@ internal sealed class HostedGamepad
             }
             catch (Exception ex) when (ex is GlfwException or DllNotFoundException or FileNotFoundException)
             {
-                return null;
+                return [];
             }
         }
 
@@ -44,6 +44,6 @@ internal sealed class HostedGamepad
             _glfw.PollEvents();
         }
 
-        return _pad?.Read();
+        return _pad?.Read() ?? [];
     }
 }

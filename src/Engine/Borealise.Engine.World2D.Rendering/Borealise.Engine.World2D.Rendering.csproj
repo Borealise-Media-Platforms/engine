@@ -4,4 +4,7 @@
     <ProjectReference Include="..\Borealise.Engine.World2D\Borealise.Engine.World2D.csproj" />
     <ProjectReference Include="..\Borealise.Engine.Runtime\Borealise.Engine.Runtime.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Borealise.Engine.Runtime.Tests" />
+  </ItemGroup>
 </Project>

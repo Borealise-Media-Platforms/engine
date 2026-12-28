@@ -71,4 +71,96 @@ public class TilemapTests
         Assert.Equal((-3, 1, 2), (copy.SortingOrder, copy.Margin, copy.Spacing));
         Assert.Equal(json, serializer.Serialize(serializer.Deserialize(json).Scene));
     }
+
+    public static TheoryData<TileTurn> Turns => [.. Enumerable.Range(0, 8).Select(t => (TileTurn)t)];
+
+    [Theory]
+    [MemberData(nameof(Turns))]
+    public void ATurn_IsDrawnAsItIsMeant_AndMixesWithOthers(TileTurn turn)
+    {
+        var at = new Vector2(0.25f, 0.125f);
+        var (flipX, flipY, quarter) = turn.Look();
+        var flipped = new Vector2(flipX ? 1f - at.X : at.X, flipY ? 1f - at.Y : at.Y);
+        Assert.Equal(turn.Apply(at), quarter ? new Vector2(1f - flipped.Y, flipped.X) : flipped);
+        foreach (var next in Enumerable.Range(0, 8).Select(t => (TileTurn)t))
+        {
+            Assert.Equal(next.Apply(turn.Apply(at)), turn.Then(next).Apply(at));
+        }
+
+        Assert.Equal(turn, turn.Then(TileTurn.Clockwise).Then(TileTurn.CounterClockwise));
+        Assert.Equal(new Vector2(0f, 1f), TileTurn.Clockwise.Apply(Vector2.Zero)); // the bottom left goes to the top
+    }
+
+    [Fact]
+    public void TurnedCells_ComeBackFromTheFile_WhereOthersSayNothingOfIt()
+    {
+        var go = new Scene().CreateGameObject("Map");
+        var map = go.AddComponent<Tilemap>();
+        map.SetTile(0, 0, 3);
+        Assert.True(map.SetTile(1, 0, 3, TileTurn.Clockwise));
+        Assert.True(map.SetTile(1, 0, 3, TileTurn.FlipY));
+        Assert.False(map.SetTile(1, 0, 3, TileTurn.FlipY));
+        var serializer = new SceneSerializer(World2DComponents.Register(ComponentRegistry.CreateDefault()));
+        var json = serializer.Serialize(go.Scene);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(json, "\"turn\""));
+        var copy = serializer.Deserialize(json).Scene.Find("Map")!.GetComponent<Tilemap>()!;
+        Assert.Equal(map.Cells, copy.Cells);
+        Assert.Equal(new TileCell(1, 0, 3) { Turn = TileTurn.FlipY }, copy.CellAt(new Vector2(1.5f, 0.5f)));
+        var (x, y, tile) = copy.GetCell(0, 0);
+        Assert.Equal((0, 0, 3), (x, y, tile));
+    }
+
+    private sealed class Files : ITextAssetReader
+    {
+        public string Text { get; set; } = "";
+
+        public int Revision { get; set; }
+
+        public string ReadText(AssetRef asset, string assetType) => Text;
+    }
+
+    [Fact]
+    public void ATileSet_SaysWhatTheMapsWithItLookLike_AndIsReadAgainAfterAChange()
+    {
+        var set = new TileSet
+        {
+            Texture = new AssetRef(Guid.NewGuid()), TileWidth = 8, TileHeight = 8, Columns = 4, Spacing = 1,
+            AutoTiles = [new AutoTile { Name = "Grass" }], Animations = [new TileAnimation { Tile = 1, Frames = [1, 2], FramesPerSecond = 1f }],
+        };
+        set.Set(new TileInfo { Tile = 2, Shape = TileShape.Polygon, Points = [new(0, 0), new(1, 0), new(0.5f, 1)], Tags = ["spikes"] });
+        set.Set(new TileInfo { Tile = 3 }); // nothing to say about it
+        var files = new Files { Text = set.Serialize() };
+        var again = TileSet.Parse(files.Text, "set");
+        Assert.Equal(files.Text, again.Serialize());
+        Assert.Equal(TileShape.Polygon, Assert.Single(again.Tiles).Shape);
+
+        var map = new Scene { TextAssets = files }.CreateGameObject("Map").AddComponent<Tilemap>();
+        map.Columns = 9;
+        Assert.Equal(9, map.Tiles.Columns);
+        var changes = 0;
+        map.Changed += _ => changes++;
+        map.TileSet = new AssetRef(Guid.NewGuid());
+        Assert.Equal((1, 4, 9f, 2), (changes, map.Tiles.Columns, map.SourceRect(5).Y, map.Shown(1, 1.5)));
+        map.PaintAuto(0, 0, "Grass");
+        map.SetTile(5, 5, 2);
+        Assert.True(map.HasTag(new Vector2(5.5f, 5.5f), "spikes"));
+
+        set.Columns = 6;
+        files.Text = set.Serialize();
+        Assert.Equal(4, map.Tiles.Columns);
+        files.Revision++;
+        Assert.Equal(6, map.Tiles.Columns);
+        (files.Text, files.Revision) = ("{", 7);
+        Assert.Equal(9, map.Tiles.Columns); // broken: its own settings
+    }
+
+    [Theory]
+    [InlineData("{}", "schemaVersion")]
+    [InlineData("{ \"schemaVersion\": 1, \"columns\": 0 }", "columns")]
+    [InlineData("{ \"schemaVersion\": 1, \"colums\": 3 }", "colums")]
+    [InlineData("{ \"schemaVersion\": 1, \"tiles\": [{ \"tile\": -1, \"tags\": [\"a\"] }] }", "sheet index")]
+    [InlineData("{ \"schemaVersion\": 1, \"tiles\": [{ \"tile\": 1, \"shape\": \"polygon\" }] }", "3 points")]
+    [InlineData("{ \"schemaVersion\": 1, \"tiles\": [{ \"tile\": 1, \"shape\": \"polygon\", \"points\": [{\"x\":0,\"y\":0},{\"x\":1,\"y\":1},{\"x\":1,\"y\":0},{\"x\":0,\"y\":0.9}] }] }", "cross")]
+    public void ATileSetThatCannotWork_SaysWhy(string json, string why) =>
+        Assert.Contains(why, Assert.Throws<Borealise.Engine.Serialization.SerializationException>(() => TileSet.Parse(json, "set")).Message, StringComparison.Ordinal);
 }

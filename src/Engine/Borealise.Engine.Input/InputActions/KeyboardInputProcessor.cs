@@ -19,6 +19,8 @@ public sealed class KeyboardInputProcessor : InputProcessor
 
     public override string DisplayName => "Keyboard";
 
+    public override IReadOnlyList<string> Controls { get; } = [.. AllKeys.Select(k => k.ToString())];
+
     public override bool Required => true; // menus and chat need it
 
     public override bool Accepts(string control) => KeyOf(control) != Key.Unknown;
@@ -32,11 +34,44 @@ public sealed class KeyboardInputProcessor : InputProcessor
             frame.Feed(this, binding, state.IsKeyDown(KeyOf(binding.Control)) ? 1f : 0f);
         }
 
-        if (KeyPressed is { } listeners && Array.Find(AllKeys, state.WasKeyPressed) is var pressed and not Key.Unknown)
+        if (frame.Player is null && KeyPressed is { } listeners && Array.Find(AllKeys, state.WasKeyPressed) is var pressed and not Key.Unknown)
         {
             ReceivedInput = true;
             listeners(pressed);
         }
+    }
+
+    public override string NameOf(string control) => control switch
+    {
+        "ShiftLeft" => "Left Shift",
+        "ShiftRight" => "Right Shift",
+        "ControlLeft" => "Left Ctrl",
+        "ControlRight" => "Right Ctrl",
+        "AltLeft" => "Left Alt",
+        "AltRight" => "Right Alt",
+        "PageUp" => "Page Up",
+        "PageDown" => "Page Down",
+        "Left" or "Right" or "Up" or "Down" => control + " arrow",
+        "Escape" => "Esc",
+        "Minus" => "-",
+        "Equal" => "=",
+        "Comma" => ",",
+        "Period" => ".",
+        "Slash" => "/",
+        "Semicolon" => ";",
+        "Apostrophe" => "'",
+        "LeftBracket" => "[",
+        "RightBracket" => "]",
+        "BackSlash" => "\\",
+        "GraveAccent" => "`",
+        _ when control.StartsWith("Number", StringComparison.Ordinal) => control["Number".Length..],
+        _ => control,
+    };
+
+    protected internal override PressedControl? Pressed(InputState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return Array.Find(AllKeys, state.RawKeyPressed) is var key and not Key.Unknown ? new PressedControl(key.ToString()) : null;
     }
 
     private Key KeyOf(string control)

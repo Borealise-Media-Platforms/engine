@@ -25,7 +25,8 @@ public static class BuiltinModules
             "Borealise.Engine.IO", "Borealise.Engine.Bundles", "ZstdSharp", "K4os.Compression.LZ4", // scenes load content bundles; bundles are packages
             "Borealise.Engine.Security", "System.Security.Cryptography.ProtectedData", // games keep sign-in tokens protected
         ],
-        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.HierarchyStyle", "Borealise.Engine.TweenMotion", "Borealise.Engine.ShownWhen", "Borealise.Engine.Cutscene"],
+        AssetTypes = ["AnimatorController"], // of sprites and of models
+        Components = ["Borealise.Engine.Transform", "Borealise.Engine.Camera", "Borealise.Engine.ViewLayer", "Borealise.Engine.HierarchyStyle", "Borealise.Engine.TweenMotion", "Borealise.Engine.ShownWhen", "Borealise.Engine.Cutscene"],
     };
 
     public static ModuleDefinition Platform { get; } = new("platform", "Platform", "Window, Vulkan surface and input devices (GLFW).")
@@ -113,8 +114,8 @@ public static class BuiltinModules
         Profiles = TwoD,
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.World2D", "Borealise.Engine.World2D.Rendering"],
-        AssetTypes = ["Animation"],
-        Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.PostProcess2D",
+        AssetTypes = ["Animation", "TileSet"],
+        Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.SpriteAnimatorController", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.ShadowCaster2D", "Borealise.Engine.Minimap2D", "Borealise.Engine.MinimapMarker2D", "Borealise.Engine.PostProcess2D",
             "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D", "Borealise.Engine.SpriteEffect", "Borealise.Engine.MapObject"],
     };
 
@@ -123,7 +124,7 @@ public static class BuiltinModules
         Profiles = ThreeD,
         Requires = ["core", "graphics", "assets", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.World3D", "Borealise.Engine.World3D.Rendering"],
-        AssetTypes = ["Model", "AnimatorController"],
+        AssetTypes = ["Model"],
         BuildAssets =
         [
             "shader:standard", "shader:standard-skinned", "shader:standard-instanced", "shader:unlit", "shader:unlit-skinned",

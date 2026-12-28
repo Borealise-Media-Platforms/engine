@@ -182,6 +182,8 @@ internal sealed class ProjectPanel(EditorContext context)
         AssetTypes.Json => Icons.FileJson,
         AssetTypes.Animation => Icons.Clapperboard,
         AssetTypes.Material => Icons.Palette,
+        AssetTypes.TileSet => Icons.Grid3x3,
+        AssetTypes.CameraPicture => Icons.Video,
         AssetTypes.Text => Icons.FileText,
         AssetTypes.Model => Icons.FileBox,
         AssetTypes.UILayout => Icons.LayoutTemplate,
@@ -284,8 +286,12 @@ internal sealed class ProjectPanel(EditorContext context)
                     {
                         context.OpenAnimatorRequest = context.Session.Assets.FullPath(guid);
                     }
+                    else if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && record.Type == AssetTypes.Animation)
+                    {
+                        context.OpenSpriteAnimationRequest = context.Session.Assets.FullPath(guid);
+                    }
                     else if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && record.Type is AssetTypes.Script or AssetTypes.Text or AssetTypes.Json
-                        or AssetTypes.Shader or AssetTypes.Animation or AssetTypes.Material)
+                        or AssetTypes.Shader or AssetTypes.Material or AssetTypes.TileSet)
                     {
                         context.OpenScriptRequest = context.Session.Assets.FullPath(guid); // text assets open in the Script Editor
                     }

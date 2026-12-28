@@ -38,6 +38,7 @@ internal sealed class ProjectView : ShellPanel
     private bool _syncing;
     private ProjectEntry? _plain; // a folder or a script picked in the list: no asset, so the editor's selection does not hold it
     private Guid? _plainOver;
+    private (int Assets, int Problems) _counts;
 
     public ProjectView(EditorApp editor, EngineView view)
     {
@@ -91,6 +92,13 @@ internal sealed class ProjectView : ShellPanel
 
         _tree.Show(context.Session.Assets.AssetsDirectory, scripts, _folder);
         var entries = _folder.InScripts ? ScriptEntries(scripts!) : AssetEntries();
+        var counts = (context.Session.Assets.Assets.Count, context.Session.Assets.Diagnostics.Count);
+        if (counts != _counts)
+        {
+            _counts = counts;
+            ShowPath(scripts);
+        }
+
         if (!entries.SequenceEqual(_entries))
         {
             _entries = entries;

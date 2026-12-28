@@ -73,9 +73,79 @@ internal sealed class ProjectActions(EditorContext context)
         Try($"Create material {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, Services.MaterialDocument.NewStandardMaterialJson())));
     }
 
+    /// <summary>A new picture for a camera to draw into; its settings are in Properties.</summary>
+    public void CreateCameraPicture(string folder)
+    {
+        var path = FreePath(folder, "New Camera Picture", Serialization.CameraPicture.Extension);
+        Try($"Create camera picture {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, new Serialization.CameraPicture().ToJson())));
+    }
+
     /// <summary>A new animator controller with one state, opened in the Animator.</summary>
     public void CreateAnimatorController(string folder) =>
         CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);
+
+    /// <summary>A new sprite animation, opened in its editor; with a texture it is cut as it seems to be meant.</summary>
+    public void CreateSpriteAnimation(string folder, Guid texture = default)
+    {
+        var name = Assets.TryGetPath(texture, out var picture) ? Path.GetFileNameWithoutExtension(picture) : "New Animation";
+        if (CreateAnimation(folder, name, Services.SpriteAnimationDocument.NewJson(Cut(texture))) is { } guid)
+        {
+            context.OpenSpriteAnimationRequest = Assets.FullPath(guid);
+        }
+    }
+
+    /// <summary>How a texture seems to be cut into frames; the usual size when it cannot be read.</summary>
+    public Services.SheetGrid Cut(Guid texture)
+    {
+        try
+        {
+            if (Assets.TryGetPath(texture, out var path))
+            {
+                var image = Graphics.Image.Load(Path.Combine(Assets.AssetsDirectory, path));
+                return Services.SheetGrid.Guess(texture, image.Width, image.Height);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            EditorLog.ActionFailed(context.Logger, ex, "Read the sheet");
+        }
+
+        return new Services.SheetGrid(texture, 16, 16, 1);
+    }
+
+    /// <summary>Writes an animator controller with one state under a free name; null when that failed (logged).</summary>
+    public Guid? CreateController(string folder, string name, AssetRef clip)
+    {
+        Guid? guid = null;
+        var path = FreePath(folder, string.Concat(name.Split(Path.GetInvalidFileNameChars())), Serialization.AnimatorControllerDefinition.Extension);
+        Try($"Create animator controller {path}", () => guid = Assets.WriteText(path, Services.AnimatorControllerDocument.NewJson(clip.IsNone ? "" : clip.ToString())));
+        return guid;
+    }
+
+    /// <summary>A new tile set, opened in the Tile Set editor.</summary>
+    public void CreateTileSet(string folder) =>
+        CreateDocument(FreePath(folder, "New Tile Set", TileSet.Extension), "tile set", Services.TileSetDocument.CreateNew, full => context.OpenTileSetRequest = full);
+
+    /// <summary>Makes a tile set of a tilemap's own settings, next to its sheet, and gives it to the map. Its collider takes the shapes from there.</summary>
+    public void MakeTileSet(Tilemap tilemap)
+    {
+        ArgumentNullException.ThrowIfNull(tilemap);
+        var sheet = Assets.TryGetPath(tilemap.Texture.Guid, out var picture) ? picture.Replace('\\', '/') : tilemap.GameObject.Name;
+        var path = FreePath(Path.GetDirectoryName(sheet)?.Replace('\\', '/') ?? "", string.Concat(Path.GetFileNameWithoutExtension(sheet).Split(Path.GetInvalidFileNameChars())), TileSet.Extension);
+        Try($"Create tile set {path}", () =>
+        {
+            var collider = tilemap.GetComponent<TilemapCollider2D>();
+            var guid = Assets.WriteText(path, Services.TileSetDocument.From(tilemap, collider?.IgnoredTiles ?? []).Serialize());
+            tilemap.TileSet = new AssetRef(guid);
+            if (collider is not null)
+            {
+                collider.IgnoredTiles = [];
+            }
+
+            context.Changed("Make a Tile Set");
+            context.OpenTileSetRequest = Assets.FullPath(guid);
+        });
+    }
 
     /// <summary>A new conversation, opened in the Conversations window.</summary>
     public void CreateConversation(string folder)

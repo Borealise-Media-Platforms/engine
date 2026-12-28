@@ -105,7 +105,7 @@ From there it follows every reference the importers recorded: scene to prefab (n
 | Evidence | Example |
 |---|---|
 | A module's component in a shipped scene or prefab | `Rigidbody2D in Scenes/Main.brls` enables `physics.2d` |
-| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models and animator controllers `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.brlss` scripts and `.cilasm` assemblies `scripting` |
+| A shipped asset of a type the module owns (`AssetTypes` in the catalog) | `Audio asset Sounds/jump.wav` enables `audio`; models `world.3d`; terrains `terrain`; UI layouts `ui`; sprite animations `world.2d`; `.brlss` scripts and `.cilasm` assemblies `scripting` |
 | `audio.*` calls in a shipped mission script | enables `audio` |
 | A type the C# scripts reference from a module's assembly | `C# scripts use AudioSource (Borealise.Engine.Audio)` |
 

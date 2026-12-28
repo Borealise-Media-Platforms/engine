@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, centre | Open with a double-click on such a file. Each is described below |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
@@ -40,6 +40,7 @@ a second click brings the rest back.
 | F, F2, Delete, Ctrl+A | Show the selection, rename, delete, select all |
 | Ctrl+G, Ctrl+Shift+G | Group, ungroup |
 | B, I | Paint tiles, take the tile under the mouse |
+| X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
 
 **Properties, in short.** Drag a number's name to change it, or type it. Rest the mouse on a name to read what its author wrote about
@@ -66,13 +67,15 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, and a group's parts keep their order.
 - **Align and Distribute** (menu, or the Scene bar) go by outlines. Align works from two objects, Distribute from three.
 - **Collider shapes:** the button in the Scene bar, or "Edit collider shape" in the menu, puts the handles on the selected objects' Box and Circle Collider 2D. A tilemap's collider comes from its tiles.
+- **Lights:** a selected Light 2D has handles for its radius, core and the sides of a spot's cone. A Shadow Caster 2D shows its outline; with the shape Own its corners can be dragged, a small square between two makes a new corner, Alt and a click takes one away. The sun in the Scene bar shows the scene without its lights.
+- **Cameras:** the selected camera shows what it sees in the corner of the view; the Scene bar switches that off.
 - **More keys:** V is Move too, F2 renames, Ctrl+A selects everything that shows and is not locked.
 
-`ObjectGroups`, `DrawOrder`, `Arrange`, `NeighbourSnap`, `RectTool`, `BoxResize` and `ColliderShapes` in `Editor.Services` hold the logic; `RectTool`, `NeighbourSnap` and `Arrange` know only rectangles, so another view can use them.
+`ObjectGroups`, `DrawOrder`, `Arrange`, `NeighbourSnap`, `RectTool`, `BoxResize`, `ColliderShapes` and `LightShapes` in `Editor.Services` hold the logic; `RectTool`, `NeighbourSnap` and `Arrange` know only rectangles, so another view can use them.
 
 ## Tiles, sprite sheets, prefabs and lists
 
-- **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
+- **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
 - **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one.
@@ -179,6 +182,70 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
 
+## Preferences
+
+**Edit > Preferences** holds what belongs to you and not to a project. It is saved in `editor-preferences.json` (see above). A change works at
+once, and **Back to defaults** puts back one page.
+
+| Page | What it sets |
+|---|---|
+| General | Pictures a second in front and in the background, undo steps, how often unsaved work is copied |
+| Scene view | Zoom speed and wheel direction, fly speed, grid steps, snapping, gizmos and grid. The bar over the scene sets the same; the editor remembers it |
+| Play Mode | Clear the Console at the start, pause on an error, pause while another program is in front |
+| Scripts | Compile C# as soon as a file is saved or only at Play, and the [external script editor](#external-script-editor) |
+| Script Editor | Letter size, tabs, line numbers, long lines, the cursor's line |
+| Tool windows | A tab or [its own window](#a-tool-in-its-own-window) for each tool |
+
+While another program is in front and no game plays, the editor draws 15 pictures a second, to save power. Set **In the background**
+to **As in front** to turn that off.
+
+## A tool in its own window
+
+Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
+Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
+Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
+only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
+
+## Sprite Animation editor
+
+Makes a [sprite animation](../engine/animation.md) (`.brlsanim`). Double-click one, right-click a folder in the Project panel and choose
+**Create > Sprite Animation**, select a texture and press **Make a sprite animation**, or press the button under a `SpriteAnimator`.
+
+- **Pictures.** Click the sheet: each click adds a frame after the chosen one, a drag adds several. The numbers on the sheet say where a picture is used.
+- **Order.** Drag frames in the strip under the sheet. Shift and Ctrl choose several, Ctrl+A all, Ctrl+D doubles them, Delete takes them out.
+- **Time.** **Frames / s** is for the whole clip; **Seconds** gives the chosen frames their own time, 0 takes it away.
+- **At the end:** loop, once, ping-pong, or ping-pong once.
+- **Preview.** Space plays and stops, the arrows go from frame to frame, and the list next to them sets the speed. The layers button shows the frame before through this one.
+- **Pivot.** Drag the cross in the preview, for the chosen frames. **Pivot for all frames** takes it for the whole clip.
+- **Events.** A name, and a value if you like, that [scripts hear](../engine/game-2d.md#frames-that-do-something) when the frame shows.
+- **Clips of the rows** makes a clip of each row of the sheet at once: name them, clear the names you do not want. Empty cells are left out. Tags of an Aseprite file [become clips by themselves](../engine/importing-art.md).
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo, one step for each thing done.
+
+## Tile Set editor
+
+Opens tile sets (`.brlstiles`, see [tilemaps](../engine/tilemaps.md#tile-sets-brlstiles)): double-click one, or press **Edit** in a map's palette. The sheet is on the left (Ctrl + wheel zooms), its texture and grid on the right. A new texture brings a guess of the grid. Below are four pages:
+
+- **Shapes:** choose tiles on the sheet (drag, Ctrl + click, Ctrl+A) and click what is solid of them. For a shape of your own drag the corners of the large picture; a double-click on a side adds a corner, a right click takes one out.
+- **Tags:** tick the words the chosen tiles have, or add a new one. The last one used is marked on the sheet.
+- **Auto tiles:** add one and click its block on the sheet; the inside corners and other middles are clicked the same way.
+- **Animations:** add one by dragging over its frames, set the speed, and it plays beside the list.
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here. The open scene shows a change once it is saved.
+
+## Input
+
+The project's [input actions](../engine/input.md#the-projects-actions): what the game calls "jump", and the keys, mouse and gamepad buttons and touches that do it.
+
+- **Actions** are on the left. **+** adds one, Del deletes the chosen one. An empty list offers move, jump, interact and pause for a start.
+- **A control:** click it, then press the key, or the mouse button on it, or the gamepad's button or stick. Escape leaves it as it was. The arrow beside it has the list of everything, touches too.
+- **Several controls** for one action are added below. A direction takes four keys, or a stick, or the mouse's movement; an axis takes two keys.
+- **Sensitivity and dead zone** are shown for sticks, triggers and movements.
+- **A yellow sign** marks an action without controls, or one whose key another action has as well.
+- **In Play Mode** a lit dot shows what is pressed, with its value, and a change here counts in the game at once. Put the tool in its own window to see it beside the game.
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here.
+
 ## Conversations and Timeline
 
 Both are described where they are used, in [telling a story](../engine/story.md). The **Conversations** tab beside the Animator opens
@@ -193,13 +260,14 @@ The Animator window edits animator controllers (`.brlsanimator`, see [animator c
 - **Open:** double-click a `.brlsanimator` asset in the Project panel, or press **Edit in Animator** in its inspector. **Create > Animator Controller** in the Project panel makes a new one with an Idle state. `--edit <file.brlsanimator>` opens one at startup.
 - **Parameters** (left): add a float, int, bool or trigger, rename it (conditions follow), set its default, delete it (its conditions go too).
 - **Graph** (middle):
-  - States are nodes: the default state has an orange border. During Play Mode, a state a running `ModelAnimatorController` of this asset is in is green, with a bar showing how far it has played.
+  - States are nodes: the default state has an orange border. During Play Mode, a state a running `ModelAnimatorController` or `SpriteAnimatorController` of this asset is in is green, with a bar showing how far it has played.
   - **Any State** is the teal node.
   - Drag nodes to move them. Middle-drag or Alt+drag pans, and **Frame** brings the nodes back into view.
-  - Right-click the graph for **Add State**. Right-click a state for **Make Transition** (then click the target state), **Set as Default State** and **Delete**.
+  - Right-click the graph for **Add State**, or **Add State for Clip**, which is named after the clip. Right-click a state for **Make Transition** (then click the target state), **Set as Default State** and **Delete**.
   - Click an arrow to select its transition; Delete removes it.
 - **Inspector** (right): a state's name (transitions follow renames), clip, speed and looping. A transition's fade, exit time and conditions; each condition offers the comparisons its parameter's type allows.
-- **Clip names:** pick a model in the toolbar to choose clips from its animations; otherwise type them.
+- **Where the clips are:** the list in the toolbar has **Sprite animations**, all those of the project, and the models. With sprites the states play `.brlsanim` files, see [states for sprites](../engine/animation.md#states), and there is no fade. Without a choice, clip names are typed.
+- Under a `SpriteAnimatorController` in Properties is a button that opens its controller, or makes one.
 - The toolbar shows whether the controller is valid; hover the problem count for the runtime's messages. **Ctrl+S** saves, **Ctrl+Z/Y** undo and redo while the window has focus.
 - Node positions are saved under `"editor"` in the file; the runtime ignores them.
 

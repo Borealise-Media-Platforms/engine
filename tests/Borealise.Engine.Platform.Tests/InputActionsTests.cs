@@ -39,7 +39,7 @@ public sealed class InputActionsTests : IDisposable
     [Fact]
     public void Discovery_FindsSourcesByPriority_AndReportsTheBrokenOnes()
     {
-        Assert.Equal(["keyboard", "mouse", "gamepad", "pad"], _input.Processors.Select(p => p.Id));
+        Assert.Equal(["keyboard", "touch", "mouse", "gamepad", "pad"], _input.Processors.Select(p => p.Id));
         var problems = string.Join("\n", _input.Problems.Select(p => $"{p.Source}: {p.Message}"));
         Assert.Contains("NotAProcessor: Not a concrete InputProcessor", problems, StringComparison.Ordinal);
         Assert.Contains("AbstractSource: Not a concrete InputProcessor", problems, StringComparison.Ordinal);

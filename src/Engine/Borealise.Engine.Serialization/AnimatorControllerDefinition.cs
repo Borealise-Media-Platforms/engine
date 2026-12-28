@@ -33,7 +33,8 @@ public enum AnimatorConditionMode
 
 public sealed record AnimatorParameter(string Name, AnimatorParameterType Type, float Default);
 
-/// <summary>A state plays one clip of the model.</summary>
+/// <summary>A state plays one clip.</summary>
+/// <param name="Clip">The name of a clip of the model, or for sprites the animation: <c>asset:&lt;guid&gt;</c> of a <c>.brlsanim</c>.</param>
 /// <param name="Speed">Playback speed (negative plays backwards).</param>
 public sealed record AnimatorState(string Name, string Clip, float Speed, bool Loop);
 
@@ -45,8 +46,8 @@ public sealed record AnimatorCondition(string Parameter, AnimatorConditionMode M
 public sealed record AnimatorTransition(string? From, string To, IReadOnlyList<AnimatorCondition> Conditions, float Duration, float? ExitTime);
 
 /// <summary>
-/// An animator controller (<c>.brlsanimator</c>): a state machine of model clips driven by parameters, like Unity's
-/// Animator Controller. Shared by the asset importer (validation) and <c>ModelAnimatorController</c> (playback).
+/// An animator controller (<c>.brlsanimator</c>): a state machine of clips driven by parameters, for models and for sprites, like Unity's
+/// Animator Controller. Shared by the asset importer (validation) and <c>AnimatorStates</c> (playback).
 /// <code>
 /// { "schemaVersion": 1,
 ///   "parameters": { "speed": { "type": "float" }, "grounded": { "type": "bool", "default": true }, "jump": { "type": "trigger" } },
@@ -90,6 +91,16 @@ public sealed class AnimatorControllerDefinition
     public IReadOnlyList<AnimatorTransition> Transitions { get; }
 
     public string DefaultState { get; }
+
+    /// <summary>The sprite animations its states play; empty for a model's controller.</summary>
+    public IEnumerable<Guid> SpriteClips => States.Select(s => SpriteClip(s.Clip)).OfType<Guid>().Distinct();
+
+    /// <summary>The asset a state's clip names; null for the name of a model's clip.</summary>
+    public static Guid? SpriteClip(string clip)
+    {
+        ArgumentNullException.ThrowIfNull(clip);
+        return clip.StartsWith("asset:", StringComparison.Ordinal) && Guid.TryParse(clip.AsSpan("asset:".Length), out var guid) ? guid : null;
+    }
 
     public AnimatorState? FindState(string name) => States.FirstOrDefault(s => s.Name == name);
 
@@ -156,7 +167,7 @@ public sealed class AnimatorControllerDefinition
                 var path = $"states[{i}]";
                 if (stateList[i] is not JObject state || state.Value<string>("name") is not { Length: > 0 } name || name == AnyState || state.Value<string>("clip") is not { } clip)
                 {
-                    Error(path, "A state needs a \"name\" (not \"*\") and a \"clip\" (the model clip it plays).");
+                    Error(path, "A state needs a \"name\" (not \"*\") and a \"clip\" (what it plays).");
                     continue;
                 }
 

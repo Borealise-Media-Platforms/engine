@@ -171,11 +171,7 @@ public sealed class SpriteBatch : IDisposable
         }
 
         Sort();
-        for (var chunkStart = 0; chunkStart < _count; chunkStart += MaxSpritesPerChunk)
-        {
-            FlushChunk(chunkStart, Math.Min(MaxSpritesPerChunk, _count - chunkStart));
-        }
-
+        Flush(_items, _order, 0, _count, in _viewProjection);
         SpriteCount += _count;
         var used = _count;
         _count = 0;
@@ -183,6 +179,47 @@ public sealed class SpriteBatch : IDisposable
 
         // Drop texture references so the batch never keeps disposed resources reachable.
         Array.Clear(_items, 0, used);
+    }
+
+    /// <summary>
+    /// Ends a <see cref="SpriteSortMode.BackToFront"/> batch in slices: every value of <paramref name="cuts"/> (ascending) starts a new
+    /// one with the sprites whose sorting order (their negative depth) reaches it. Between slices the caller can draw something else,
+    /// with this very batch too.
+    /// </summary>
+    /// <param name="begin">Called before a slice with its number and how many sprites it has: sets where it is drawn.</param>
+    /// <param name="end">Called after it.</param>
+    public void End(IReadOnlyList<int> cuts, Action<int, int> begin, Action<int> end)
+    {
+        ArgumentNullException.ThrowIfNull(cuts);
+        ArgumentNullException.ThrowIfNull(begin);
+        ArgumentNullException.ThrowIfNull(end);
+        if (!_active || _sortMode != SpriteSortMode.BackToFront)
+        {
+            throw new InvalidOperationException("Only a batch that sorts back to front can end in slices, once.");
+        }
+
+        Sort();
+        _active = false;
+        var (items, order, count, view) = (_items, _order, _count, _viewProjection);
+        (_items, _order, _count) = (new SpriteItem[256], new int[256], 0); // what is drawn between the slices goes there
+        SpriteCount += count;
+        var from = 0;
+        for (var slice = 0; slice <= cuts.Count; slice++)
+        {
+            var to = from;
+            while (to < count && (slice == cuts.Count || -items[order[to]].Depth < cuts[slice]))
+            {
+                to++;
+            }
+
+            begin(slice, to - from);
+            Flush(items, order, from, to - from, in view);
+            end(slice);
+            from = to;
+        }
+
+        Array.Clear(items, 0, count);
+        (_items, _order) = (items, order);
     }
 
     public void Dispose()
@@ -231,11 +268,19 @@ public sealed class SpriteBatch : IDisposable
         }
     }
 
-    private void FlushChunk(int start, int count)
+    private void Flush(SpriteItem[] items, int[] order, int start, int count, in Matrix4x4 viewProjection)
+    {
+        for (var chunk = 0; chunk < count; chunk += MaxSpritesPerChunk)
+        {
+            FlushChunk(items, order, start + chunk, Math.Min(MaxSpritesPerChunk, count - chunk), in viewProjection);
+        }
+    }
+
+    private void FlushChunk(SpriteItem[] items, int[] order, int start, int count, in Matrix4x4 viewProjection)
     {
         for (var i = 0; i < count; i++)
         {
-            ref readonly var item = ref _items[_order[start + i]];
+            ref readonly var item = ref items[order[start + i]];
             var v = i * 4;
             _chunkVertices[v] = item.V0;
             _chunkVertices[v + 1] = item.V1;
@@ -248,13 +293,13 @@ public sealed class SpriteBatch : IDisposable
         var runStart = 0;
         for (var i = 1; i <= count; i++)
         {
-            ref readonly var first = ref _items[_order[start + runStart]];
-            if (i < count && ReferenceEquals(_items[_order[start + i]].Texture, first.Texture) && ReferenceEquals(_items[_order[start + i]].Material, first.Material))
+            ref readonly var first = ref items[order[start + runStart]];
+            if (i < count && ReferenceEquals(items[order[start + i]].Texture, first.Texture) && ReferenceEquals(items[order[start + i]].Material, first.Material))
             {
                 continue;
             }
 
-            var command = new DrawCommand(first.Material, first.Texture, _vertexBuffer, _indexBuffer, runStart * 6, (i - runStart) * 6, _viewProjection);
+            var command = new DrawCommand(first.Material, first.Texture, _vertexBuffer, _indexBuffer, runStart * 6, (i - runStart) * 6, viewProjection);
             _device.Draw(in command);
             DrawCallCount++;
             runStart = i;

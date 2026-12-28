@@ -25,9 +25,7 @@ internal sealed class CodeDocumentView : DockPanel
 {
     private readonly TextEditor _editor = new()
     {
-        ShowLineNumbers = true,
         FontFamily = ShellTheme.CodeFont,
-        FontSize = 13,
         Background = ShellTheme.ChromeDark,
         Foreground = ShellTheme.Text,
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
@@ -45,7 +43,6 @@ internal sealed class CodeDocumentView : DockPanel
         _buildProblems = buildProblems;
         _editor.Text = document.Text;
         _editor.SyntaxHighlighting = DarkHighlighting.For(Highlighting(document.FullPath));
-        _editor.Options.ConvertTabsToSpaces = true;
         _editor.TextArea.TextView.LinkTextForegroundBrush = ShellTheme.Accent;
         _problems.IsVisible = false;
         if (document.Kind == ScriptKind.CSharp)
@@ -83,6 +80,14 @@ internal sealed class CodeDocumentView : DockPanel
     }
 
     public ScriptDocument Document { get; }
+
+    /// <summary>Looks and writes as the preferences say.</summary>
+    public void Take(CodePreferences preferences)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        (_editor.FontSize, _editor.ShowLineNumbers, _editor.WordWrap) = (preferences.FontSize, preferences.LineNumbers, preferences.WrapLines);
+        (_editor.Options.IndentationSize, _editor.Options.ConvertTabsToSpaces, _editor.Options.HighlightCurrentLine) = (preferences.TabSize, !preferences.KeepTabs, preferences.HighlightLine);
+    }
 
     /// <summary>The text changed (the tab's unsaved mark follows).</summary>
     public event Action? Changed;

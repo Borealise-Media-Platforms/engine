@@ -17,6 +17,9 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
     private string _baseline = "";
     private string? _pendingLabel;
 
+    /// <summary>Most steps kept; older ones go with the next step.</summary>
+    public int Capacity { get; set; } = capacity;
+
     public bool CanUndo => _undo.Count > 0 || _pendingLabel is not null;
 
     public bool CanRedo => _redo.Count > 0 && _pendingLabel is null;
@@ -64,7 +67,7 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
         }
 
         _undo.AddLast(new Step(_baseline, label));
-        if (_undo.Count > capacity)
+        while (_undo.Count > Capacity)
         {
             _undo.RemoveFirst();
         }
@@ -99,7 +102,7 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
     {
         _pendingLabel = null;
         _undo.AddLast(new Step(_baseline, label, undo, redo, tag));
-        if (_undo.Count > capacity)
+        while (_undo.Count > Capacity)
         {
             _undo.RemoveFirst();
         }

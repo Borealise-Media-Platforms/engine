@@ -8,8 +8,8 @@ using Silk.NET.GLFW;
 namespace Borealise.Engine.Platform;
 
 /// <summary>
-/// Reads the first gamepad GLFW knows the layout of (its built-in database holds the common ones). Asked once a frame on the
-/// window's thread, after its events; without one, the other slots are looked at once a second only.
+/// Reads the gamepads GLFW knows the layout of (its built-in database holds the common ones), up to four. Asked once a frame on the
+/// window's thread, after its events; new ones are looked for once a second only. Each keeps its place while it is connected.
 /// </summary>
 internal sealed class GlfwGamepad(Glfw glfw)
 {
@@ -22,33 +22,38 @@ internal sealed class GlfwGamepad(Glfw glfw)
         GamepadButton.LeftStick, GamepadButton.RightStick, GamepadButton.DpadUp, GamepadButton.DpadRight, GamepadButton.DpadDown, GamepadButton.DpadLeft,
     ];
 
-    private int _slot = -1;
+    private readonly int[] _slots = [.. Enumerable.Repeat(-1, InputState.MaxGamepads)];
+    private readonly GamepadReading?[] _readings = new GamepadReading?[InputState.MaxGamepads];
     private int _look;
 
-    public GamepadReading? Read()
+    /// <summary>The readings by place; the same list every frame.</summary>
+    public IReadOnlyList<GamepadReading?> Read()
     {
-        if (_slot >= 0 && Read(_slot) is { } reading)
+        for (var place = 0; place < _slots.Length; place++)
         {
-            return reading;
+            _readings[place] = _slots[place] >= 0 ? Read(_slots[place]) : null;
+            if (_readings[place] is null)
+            {
+                _slots[place] = -1;
+            }
         }
 
-        _slot = -1;
         if (_look-- > 0)
         {
-            return null;
+            return _readings;
         }
 
         _look = LookEvery;
         for (var slot = 0; slot < Slots; slot++)
         {
-            if (Read(slot) is { } found)
+            var place = Array.IndexOf(_slots, -1);
+            if (place >= 0 && !_slots.Contains(slot) && Read(slot) is { } found)
             {
-                _slot = slot;
-                return found;
+                (_slots[place], _readings[place]) = (slot, found);
             }
         }
 
-        return null;
+        return _readings;
     }
 
     /// <summary>GLFW's values as the engine has them: its sticks point down for +Y and its triggers rest at -1.</summary>

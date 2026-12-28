@@ -33,6 +33,8 @@ public sealed partial class ResourceCache : IDisposable
 
     private readonly Dictionary<Type, IResourceExtension> _extensions = [];
     private Texture2D? _missing;
+    private Texture2D? _nothing;
+    private readonly HashSet<Guid> _unreadPictures = [];
 
     public ResourceCache(IGraphicsDevice device, AssetDatabase assets, ILogger logger)
     {
@@ -68,6 +70,40 @@ public sealed partial class ResourceCache : IDisposable
         {
             _runtimeTextures[id] = texture;
         }
+
+        DropMaterialsWith(id); // they hold the texture they were made with
+    }
+
+    /// <summary>Another number after assets changed.</summary>
+    internal int Revision { get; private set; }
+
+    /// <summary>The size of a camera picture (<c>.brlsview</c>); null, logged once, when it cannot be read.</summary>
+    internal CameraPicture? ReadPicture(AssetRef asset)
+    {
+        try
+        {
+            return _assets.GetAssetType(asset.Guid) == AssetTypes.CameraPicture
+                ? CameraPicture.Parse(System.Text.Encoding.UTF8.GetString(_assets.ReadAllBytes(asset.Guid)), _assets.Get(asset.Guid)!.Path)
+                : throw new InvalidDataException($"{asset} is not a camera picture in this project.");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or SerializationException or UnauthorizedAccessException or KeyNotFoundException)
+        {
+            if (_unreadPictures.Add(asset.Guid))
+            {
+                LogPictureFailed(_logger, ex, asset.ToString());
+            }
+
+            return null;
+        }
+    }
+
+    private void DropMaterialsWith(Guid texture)
+    {
+        foreach (var (id, loaded) in _materials.Where(m => m.Value?.Dependencies.Contains(texture) == true).ToList())
+        {
+            loaded!.OwnedShader?.Dispose();
+            _materials.Remove(id);
+        }
     }
 
     public Texture2D GetTexture(AssetRef asset)
@@ -80,6 +116,11 @@ public sealed partial class ResourceCache : IDisposable
         if (_textures.TryGetValue(asset.Guid, out var cached))
         {
             return cached;
+        }
+
+        if (_assets.GetAssetType(asset.Guid) == AssetTypes.CameraPicture)
+        {
+            return _nothing ??= _device.CreateTexture(1, 1, [0, 0, 0, 0], SamplerState.PointClamp, "No picture yet"); // no camera drew it so far
         }
 
         Texture2D texture;
@@ -356,6 +397,7 @@ public sealed partial class ResourceCache : IDisposable
         }
 
         _missing?.Dispose();
+        _nothing?.Dispose();
         _textures.Clear();
         foreach (var loaded in _materials.Values)
         {
@@ -379,6 +421,8 @@ public sealed partial class ResourceCache : IDisposable
 
     private void Evict(IReadOnlyCollection<Guid> changed)
     {
+        Revision++;
+        _unreadPictures.Clear();
         var evicted = new List<Guid>();
         foreach (var guid in changed)
         {
@@ -413,6 +457,9 @@ public sealed partial class ResourceCache : IDisposable
 
     private sealed record LoadedMaterial(Material Material, Shader? OwnedShader, IReadOnlyCollection<Guid> Dependencies);
 
+    [LoggerMessage(EventId = 3005, Level = LogLevel.Error, Message = "Camera picture {Asset} could not be read; the camera draws nothing")]
+    private static partial void LogPictureFailed(ILogger logger, Exception exception, string asset);
+
     [LoggerMessage(EventId = 3003, Level = LogLevel.Error, Message = "Material '{Asset}' could not be loaded; using the default material")]
     private static partial void LogMaterialFailed(ILogger logger, Exception exception, string asset);
 
@@ -438,12 +485,15 @@ public sealed partial class PrefabProvider : IPrefabProvider, ITextAssetReader
         _logger = logger;
         assets.AssetsChanged += changed =>
         {
+            Revision++;
             foreach (var guid in changed)
             {
                 _json.Remove(guid);
             }
         };
     }
+
+    public int Revision { get; private set; }
 
     public GameObject Instantiate(Scene scene, AssetRef prefab, Transform? parent)
     {
@@ -540,153 +590,4 @@ public sealed record SceneViewOptions
 
     /// <summary>Off: full-screen effects (<see cref="IScenePass.PostProcess"/>) are skipped.</summary>
     public bool PostProcessing { get; init; } = true;
-}
-
-/// <summary>
-/// Draws a scene through a view: clears, then runs the passes of the project's modules (<see cref="IScenePass"/>: 2D
-/// sprites, 3D meshes, terrain, ...) in order. With no passes, a view is just cleared to its background.
-/// </summary>
-public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache resources, ILogger logger, IEnumerable<IScenePass>? passes = null) : IDisposable
-{
-    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
-    private readonly IReadOnlyList<IScenePass> _passes = [.. (passes ?? []).OrderBy(p => p.Order)];
-    private readonly Dictionary<string, int> _statistics = new(StringComparer.Ordinal);
-    private readonly Dictionary<(int Slot, int Width, int Height), RenderTarget2D> _postBuffers = [];
-    private readonly List<IScenePass> _effects = [];
-    private bool _warnedNoCamera;
-    private SceneViewOptions _options = SceneViewOptions.Default;
-
-    /// <summary>The passes, in drawing order.</summary>
-    public IReadOnlyList<IScenePass> Passes => _passes;
-
-    /// <summary>Statistics of the last <see cref="RenderView"/> (<see cref="RenderStatistics"/>); a pass that is not there reports nothing.</summary>
-    public IReadOnlyDictionary<string, int> Statistics => _statistics;
-
-    /// <summary>Sprite batch flushes (draw calls) of the last <see cref="RenderView"/>.</summary>
-    public int BatchesDrawn { get; private set; }
-
-    /// <summary>Renders through the scene's main camera into <paramref name="target"/> (or the back buffer).</summary>
-    public void Render(Scene scene, int width, int height, RenderTarget2D? target = null)
-    {
-        ArgumentNullException.ThrowIfNull(scene);
-        _statistics.Clear();
-
-        if (scene.MainCamera is not { } camera)
-        {
-            renderer.Device.SetRenderTarget(target);
-            renderer.Device.Clear(Color.Black);
-            if (!_warnedNoCamera)
-            {
-                LogNoCamera(logger, scene.Name);
-                _warnedNoCamera = true;
-            }
-
-            return;
-        }
-
-        camera.ViewportSize = new Vector2(width, height);
-        RenderView(scene, CreateView(camera, width, height), camera.BackgroundColor, target, camera);
-    }
-
-    public static Camera2D CreateView(Camera camera, int width, int height)
-    {
-        ArgumentNullException.ThrowIfNull(camera);
-        return new Camera2D(width, height)
-        {
-            Position = (Vector2)camera.Transform.Position,
-            Rotation = camera.Transform.Rotation2D,
-            OrthographicSize = camera.OrthographicSize,
-        };
-    }
-
-    /// <summary>
-    /// Renders the scene through an arbitrary 2D view (e.g. the editor's scene camera) and, for 3D passes,
-    /// <paramref name="camera3D"/>: the passes draw in their order (3D meshes first, sprites on top).
-    /// </summary>
-    /// <param name="options">Scene view toggles; null renders as games do.</param>
-    public void RenderView(Scene scene, Camera2D view, Color background, RenderTarget2D? target = null, Camera? camera3D = null, SceneViewOptions? options = null)
-    {
-        ArgumentNullException.ThrowIfNull(scene);
-        ArgumentNullException.ThrowIfNull(view);
-        _options = options ?? SceneViewOptions.Default;
-        _statistics.Clear();
-
-        resources.SetTime(_options.AnimatedMaterials ? (float)_clock.Elapsed.TotalSeconds : 0f);
-        var drawCalls = renderer.Batch.DrawCallCount;
-        _effects.Clear();
-        if (_options.PostProcessing)
-        {
-            _effects.AddRange(_passes.Where(p => p.WantsPostProcess(scene)));
-        }
-
-        var (width, height) = (target?.Width ?? renderer.Device.BackBufferWidth, target?.Height ?? renderer.Device.BackBufferHeight);
-        var drawTarget = _effects.Count == 0 ? target : PostBuffer(0, width, height);
-        var batch = renderer.Begin(view, SpriteSortMode.BackToFront, target: drawTarget);
-        renderer.Device.Clear(background);
-        var context = new ScenePassContext(scene, view, camera3D, drawTarget, batch, _options, _statistics);
-        foreach (var pass in _passes)
-        {
-            pass.Draw(context);
-        }
-
-        renderer.End();
-        foreach (var pass in _passes)
-        {
-            pass.Composite(context);
-        }
-
-        for (var i = 0; i < _effects.Count; i++)
-        {
-            var source = PostBuffer(i % 2, width, height);
-            _effects[i].PostProcess(context, source, i == _effects.Count - 1 ? target : PostBuffer((i + 1) % 2, width, height));
-        }
-
-        foreach (var (name, value) in _statistics)
-        {
-            Core.Diagnostics.Profiler.Count(name, value);
-        }
-
-        BatchesDrawn = renderer.Batch.DrawCallCount - drawCalls;
-        Core.Diagnostics.Profiler.Count("Draw calls", BatchesDrawn);
-    }
-
-    /// <summary>One of the two offscreen buffers post-processing draws into and reads from, at the view's size.</summary>
-    private RenderTarget2D PostBuffer(int slot, int width, int height)
-    {
-        if (!_postBuffers.TryGetValue((slot, width, height), out var buffer))
-        {
-            if (_postBuffers.Count >= 8)
-            {
-                DisposePostBuffers(); // views were resized: start over rather than keep stale sizes
-            }
-
-            buffer = renderer.Device.CreateRenderTarget(width, height, SamplerState.PointClamp, $"PostProcess.Buffer{slot}");
-            _postBuffers[(slot, width, height)] = buffer;
-        }
-
-        return buffer;
-    }
-
-    private void DisposePostBuffers()
-    {
-        foreach (var buffer in _postBuffers.Values)
-        {
-            buffer.Dispose();
-        }
-
-        _postBuffers.Clear();
-    }
-
-    public void Dispose()
-    {
-        DisposePostBuffers();
-        foreach (var pass in _passes)
-        {
-            pass.Dispose();
-        }
-
-    }
-
-    [LoggerMessage(EventId = 3001, Level = LogLevel.Warning, Message = "Scene '{Scene}' has no active Camera; nothing is rendered")]
-    private static partial void LogNoCamera(ILogger logger, string scene);
 }

@@ -160,7 +160,7 @@ return GameApplication.Run(args,
     a singleton that destroys the newcomer.
   - The flag is runtime state: it is not saved in scene files. Play Mode keeps it across a C# code reload.
 - **Finding components:** `FindObjectsOfType<T>()` walks every object of the scene: for `Start`, not for every frame.
-  `Scene.FindActive<T>()` (and `Scene.MainCamera`, which uses it) gives the first active one, in creation order; for a
+  `Scene.FindActive<T>()` gives the first active one, in creation order; for a
   sealed component type with a single active instance it does not walk the scene, so it is fine to ask every frame.
 - **Missing textures:** each missing or corrupt texture is logged once and drawn as a magenta checkerboard.
-- **Rendering:** `SceneRenderer` draws every active `SpriteRenderer` through `Scene.MainCamera` (the first active camera). Sprites are sorted by `SortingOrder`, higher on top. Off-screen sprites are culled with a conservative bounding circle.
+- **Rendering:** `SceneRenderer` draws every active `SpriteRenderer` through every camera, the lowest `Order` first ([several cameras](game-2d.md#several-cameras-split-screen-and-a-map)). `Scene.MainCamera` is the one that fills the screen, the first in creation order when several do. Sprites are sorted by `SortingOrder`, higher on top. Off-screen sprites are culled with a conservative bounding circle.

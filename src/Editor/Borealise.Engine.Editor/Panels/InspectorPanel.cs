@@ -590,16 +590,16 @@ internal sealed partial class InspectorPanel(EditorContext context) : IDisposabl
         }
 
         Gui.Muted($"{tilemap.Count} tiles. Left drag paints, Ctrl + left drag erases.");
-        if (tilemap.Texture.IsNone)
+        if (tilemap.Tiles.Texture.IsNone)
         {
             Gui.Muted("Assign a sheet texture to show the palette.");
             return;
         }
 
-        var texture = context.Resources.GetTexture(tilemap.Texture);
+        var texture = context.Resources.GetTexture(tilemap.Tiles.Texture);
         var id = context.ImGui.Register(texture);
         var rows = tilemap.RowsIn(texture.Height);
-        var count = Math.Min(rows * tilemap.Columns, 1024);
+        var count = Math.Min(rows * tilemap.Tiles.Columns, 1024);
         var perLine = Math.Max(1, (int)(ImGui.GetContentRegionAvail().X / 40f));
         for (var tile = 0; tile < count; tile++)
         {

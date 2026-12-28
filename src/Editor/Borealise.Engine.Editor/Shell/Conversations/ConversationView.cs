@@ -207,7 +207,7 @@ internal sealed class ConversationView : ShellPanel
 
     private bool Save()
     {
-        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
+        (TopLevel.GetTopLevel(this) as ICommitsTyped)?.CommitTyped();
         if (_document is not { } document)
         {
             return true;

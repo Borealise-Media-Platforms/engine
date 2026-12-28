@@ -20,7 +20,7 @@ namespace Borealise.Engine.Editor.Shell;
 /// from the dispatcher below input (<see cref="NextFrame"/>), so the UI thread draws both.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The surface lives from the view's native window to its destruction (Start, Stop).")]
-internal sealed partial class ShellWindow : Window
+internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
 {
     private const double ChromeSeconds = 0.1;
 
@@ -44,6 +44,7 @@ internal sealed partial class ShellWindow : Window
     private NativeWindowSurface? _surface;
     private HostedWindow? _engine;
     private bool _closing;
+    private IDisposable? _wait; // for the next frame, with fewer of them than the screen shows (EditorPreferences.FramesNow)
 
     public ShellWindow(EditorApp game, GameWindowOptions options)
     {
@@ -54,12 +55,20 @@ internal sealed partial class ShellWindow : Window
             _view,
             [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game)],
             surface => game.ShellSurfaceView = surface,
-            _sceneBar = new Docking.SceneBar(game));
+            _sceneBar = new Docking.SceneBar(game))
+        {
+            Preferences = () => game.ShellContext?.Preferences,
+            Shortcut = RunShortcut,
+        };
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
         _center.Add(new Animator.AnimatorView(game));
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
+        _center.Add(new Tiles.TileSetView(game));
+        _center.Add(new Sprites.SpriteAnimationView(game));
+        _center.Add(new InputMaps.InputActionsView(game));
+        game.ShellFocusScene = () => _view.Focus();
         game.ShellOpenScript = scripts.Open;
         game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
@@ -98,11 +107,7 @@ internal sealed partial class ShellWindow : Window
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
         SizeChanged += (_, e) => FitPanels(e.NewSize.Width);
-        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && ShellMenu.RunShortcut(game.ShellMenus, e, action =>
-        {
-            CommitTyped();
-            game.Shell(action);
-        }));
+        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
         _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
         _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
@@ -123,6 +128,12 @@ internal sealed partial class ShellWindow : Window
             field.Focus();
         }
     }
+
+    private bool RunShortcut(KeyEventArgs e) => ShellMenu.RunShortcut(_game.ShellMenus, e, action =>
+    {
+        CommitTyped();
+        _game.Shell(action);
+    });
 
     /// <summary>Runs in the next frame when the engine's surface shows the scene (the game keeps its clicks).</summary>
     private void OnScene(Action run)
@@ -193,7 +204,12 @@ internal sealed partial class ShellWindow : Window
     /// which with the engine's present in the same tick came only every other vblank (30 fps). A frame is queued below
     /// input, so the shell's input, layout and drawing go first, and the engine's vsync'd present paces the loop.
     /// </summary>
-    private void NextFrame() => Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+    private void NextFrame()
+    {
+        _wait?.Dispose(); // the view was made anew during a wait: one loop, not two
+        _wait = null;
+        Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+    }
 
     private void Frame()
     {
@@ -203,6 +219,8 @@ internal sealed partial class ShellWindow : Window
         }
 
         var now = _clock.Elapsed.TotalSeconds;
+        var inFront = Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop || desktop.Windows.Any(w => w.IsActive);
+        _game.ShellPauseInBackground(inFront);
         _game.ShellEngineFocused = _view.IsKeyboardFocusWithin;
         _game.TakeGraphics();
         engine.Frame(now);
@@ -234,7 +252,16 @@ internal sealed partial class ShellWindow : Window
             }
         }
 
-        NextFrame();
+        var rate = _game.ShellFrameRate(inFront);
+        var rest = rate == 0 ? 0 : (1d / rate) - (_clock.Elapsed.TotalSeconds - now);
+        if (rest < 0.001)
+        {
+            NextFrame();
+        }
+        else
+        {
+            _wait = Avalonia.Threading.DispatcherTimer.RunOnce(Frame, TimeSpan.FromSeconds(rest), Avalonia.Threading.DispatcherPriority.Background);
+        }
     }
 
     /// <summary>The shell's own windows, one of each: a second request brings the open one forward.</summary>
@@ -249,7 +276,7 @@ internal sealed partial class ShellWindow : Window
         Window? dialog = name switch
         {
             "About" => new Dialogs.AboutDialog(),
-            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext),
+            "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),

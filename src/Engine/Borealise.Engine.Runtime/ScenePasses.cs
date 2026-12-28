@@ -130,8 +130,17 @@ public interface IScenePass : IDisposable
     {
     }
 
+    /// <summary>
+    /// Sorting orders at which the view's sprites are cut into slices, for a <see cref="Composite"/> that is not the same for all of
+    /// them: it then runs for every slice alone (<see cref="ScenePassContext.LowestOrder"/>). Asked after <see cref="Draw"/>.
+    /// </summary>
+    IReadOnlyList<int> SliceAt(ScenePassContext context) => [];
+
     /// <summary>Whether this pass has full-screen effects for the scene's view this frame (checked before drawing).</summary>
     bool WantsPostProcess(Scene scene) => false;
+
+    /// <summary>The same for the view of one of several cameras; null for a view that is no camera of the scene.</summary>
+    bool WantsPostProcess(Scene scene, Camera? camera) => WantsPostProcess(scene);
 
     /// <summary>
     /// Draws <paramref name="source"/>, everything the view drew, into <paramref name="destination"/> (null: the back
@@ -157,6 +166,10 @@ public static class RenderStatistics
     public const string SpritesDrawn = "sprites.drawn";
     public const string SpritesCulled = "sprites.culled";
     public const string Lights2D = "lights2d.drawn";
+
+    /// <summary>Lights with something in their way.</summary>
+    public const string Shadows2D = "lights2d.shadows";
+
     public const string MeshesDrawn = "meshes.drawn";
     public const string MeshesCulled = "meshes.culled";
     public const string MeshTriangles = "meshes.triangles";
@@ -183,7 +196,13 @@ public sealed class ScenePassContext
     /// <summary>The 3D camera, when the view has one.</summary>
     public Camera? Camera3D { get; }
 
-    public RenderTarget2D? Target { get; }
+    /// <summary>Where the view, or the slice of it that is composited, is drawn.</summary>
+    public RenderTarget2D? Target { get; internal set; }
+
+    /// <summary>The sorting orders that <see cref="IScenePass.Composite"/> is about: all of them, unless a pass cut the view into slices.</summary>
+    public int LowestOrder { get; internal set; } = int.MinValue;
+
+    public int HighestOrder { get; internal set; } = int.MaxValue;
 
     /// <summary>The view's sprite batch; open during <see cref="IScenePass.Draw"/>, ended during <see cref="IScenePass.Composite"/>.</summary>
     public SpriteBatch Batch { get; }

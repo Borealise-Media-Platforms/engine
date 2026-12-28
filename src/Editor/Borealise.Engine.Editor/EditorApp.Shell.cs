@@ -54,6 +54,9 @@ internal sealed partial class EditorApp
     /// <summary>The shell's Script Editor: scripts open there instead of in the ImGui one.</summary>
     internal Action<string>? ShellOpenScript { get; set; }
 
+    /// <summary>Gives the keyboard to the engine's view: after a click in a palette its keys are for the scene.</summary>
+    internal Action? ShellFocusScene { get; set; }
+
     internal ScriptReloadController ShellScripts => _scripts;
 
     private void OpenScriptInEditor(string path)

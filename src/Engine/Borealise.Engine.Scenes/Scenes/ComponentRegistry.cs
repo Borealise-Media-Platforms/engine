@@ -24,6 +24,7 @@ public sealed class ComponentRegistry
         var registry = new ComponentRegistry();
         registry.Register<Transform>();
         registry.Register<Camera>();
+        registry.Register<ViewLayer>();
         registry.Register<TweenMotion>();
         registry.Register<ShownWhen>();
         registry.Register<Cutscene>();

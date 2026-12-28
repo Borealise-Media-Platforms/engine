@@ -69,5 +69,8 @@ internal sealed record ArtSet(string Name, int Columns, List<ArtTile> Tiles)
 {
     public HashSet<ArtTile> Walls { get; } = [];
 
+    /// <summary>What is solid of the walls that are not solid all over; the number of the tile is not theirs yet.</summary>
+    public Dictionary<ArtTile, TileInfo> Shapes { get; } = [];
+
     public Dictionary<ArtTile, (List<ArtTile> Frames, float FramesPerSecond)> Animations { get; } = [];
 }

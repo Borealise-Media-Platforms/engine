@@ -26,6 +26,8 @@ internal sealed class ScriptTab : TabItem
         ShowName();
     }
 
+    public CodeDocumentView View => _view;
+
     protected override Type StyleKeyOverride => typeof(TabItem);
 
     public void ShowName() => _name.Text = _view.Document.Name + (_view.Document.IsDirty ? " ●" : "");

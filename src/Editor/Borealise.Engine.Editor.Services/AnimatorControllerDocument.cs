@@ -109,16 +109,19 @@ public sealed class AnimatorControllerDocument
     public bool CanRedo => _redo.Count > 0;
 
     /// <summary>Writes a new controller with one state.</summary>
-    public static void CreateNew(string fullPath) => File.WriteAllText(fullPath, """
+    public static void CreateNew(string fullPath) => File.WriteAllText(fullPath, NewJson(""));
+
+    /// <summary>A controller whose one state plays <paramref name="clip"/>.</summary>
+    public static string NewJson(string clip) => $$"""
         {
           "schemaVersion": 1,
           "parameters": {},
           "defaultState": "Idle",
-          "states": [ { "name": "Idle", "clip": "" } ],
+          "states": [ { "name": "Idle", "clip": "{{clip}}" } ],
           "transitions": [],
           "editor": { "positions": { "Idle": [ 260, 60 ], "*": [ 40, 60 ] } }
         }
-        """);
+        """;
 
     /// <summary>The mistakes the runtime would report (empty: the controller is valid).</summary>
     public IReadOnlyList<string> Problems
@@ -136,6 +139,9 @@ public sealed class AnimatorControllerDocument
             }
         }
     }
+
+    /// <summary>Its states play sprite animations.</summary>
+    public bool IsForSprites => States.Exists(s => AnimatorControllerDefinition.SpriteClip(s.Clip) is not null);
 
     public AnimatorGraphState? FindState(string name) => States.Find(s => s.Name == name);
 

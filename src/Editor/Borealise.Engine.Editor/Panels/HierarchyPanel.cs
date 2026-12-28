@@ -162,6 +162,8 @@ internal sealed class HierarchyPanel(EditorContext context)
     {
         ["Create Sprite"] = [typeof(SpriteRenderer)],
         ["3D Object"] = [typeof(MeshRenderer), typeof(BoxCollider), typeof(SphereCollider), typeof(CapsuleCollider), typeof(CylinderCollider)],
+        ["2D Light"] = [typeof(Light2D), typeof(GlobalLight2D), typeof(ShadowCaster2D)],
+        ["Create Minimap Camera"] = [typeof(Minimap2D)],
         ["Light"] = [typeof(Light), typeof(AmbientLight)],
     };
 
@@ -171,6 +173,19 @@ internal sealed class HierarchyPanel(EditorContext context)
         (new("Create Header", Action: () => context.CreateGameObject("Header", parent).AddComponent<HierarchyStyle>().Kind = HierarchyStyleKind.Header), [typeof(HierarchyStyle)]),
         (new("Create Sprite", Action: () => context.CreateGameObject("Sprite", parent).AddComponent<SpriteRenderer>()), CreateRequirements["Create Sprite"]),
         (new("Create Camera", Action: () => context.CreateGameObject("Camera", parent).AddComponent<Camera>()), [typeof(Camera)]),
+        (new("Create Minimap Camera", Action: () =>
+        {
+            var camera = context.CreateGameObject("Minimap Camera", parent).AddComponent<Camera>();
+            (camera.Viewport, camera.Order, camera.OrthographicSize) = (new Rect(0.76f, 0.7f, 0.22f, 0.28f), 1, 20f);
+            camera.GameObject.AddComponent<Minimap2D>();
+        }), CreateRequirements["Create Minimap Camera"]),
+        (MenuEntry.Submenu("2D Light",
+        [
+            new("Point Light", Action: () => context.CreateGameObject("Point Light", parent).AddComponent<Light2D>()),
+            new("Spot Light", Action: () => context.CreateGameObject("Spot Light", parent).AddComponent<Light2D>().Kind = LightKind2D.Spot),
+            new("Global Light", Action: () => context.CreateGameObject("Global Light", parent).AddComponent<GlobalLight2D>()),
+            new("Shadow Caster", Action: () => context.CreateGameObject("Shadow Caster", parent).AddComponent<ShadowCaster2D>().Shape = ShadowShape2D.Own),
+        ]), CreateRequirements["2D Light"]),
         (MenuEntry.Submenu("3D Object",
         [
             .. Enum.GetValues<PrimitiveMesh>().Where(p => p != PrimitiveMesh.None).Select(primitive => new MenuEntry(primitive.ToString(), Action: () =>

@@ -19,6 +19,9 @@ public sealed class InputFrame
     internal InputFrame(Dictionary<string, InputAction> actions, Dictionary<string, List<InputBinding>> bindings) =>
         (_actions, _bindings) = (actions, bindings);
 
+    /// <summary>The player whose actions are collected; null for the game's own, which any device drives.</summary>
+    public InputPlayer? Player { get; internal init; }
+
     /// <summary>The bindings that name this processor.</summary>
     public IReadOnlyList<InputBinding> BindingsOf(InputProcessor processor)
     {

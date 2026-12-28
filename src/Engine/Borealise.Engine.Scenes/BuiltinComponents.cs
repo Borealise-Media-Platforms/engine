@@ -27,7 +27,8 @@ public enum CameraProjection
 
 /// <summary>
 /// A camera looking down its local -Z (<see cref="Transform.Forward"/>). The scene renders through its
-/// <see cref="Scene.MainCamera"/>. 2D rendering uses the orthographic size and the XY position and angle; the matrices
+/// <see cref="Scene.MainCamera"/>; more of them share the screen (<see cref="Viewport"/>, <see cref="Order"/>) or draw into a
+/// <see cref="Picture"/>. 2D rendering uses the orthographic size and the XY position and angle; the matrices
 /// below (Vulkan depth range 0..1) are for 3D rendering, culling and picking.
 /// </summary>
 [ComponentId("Borealise.Engine.Camera")]
@@ -93,6 +94,56 @@ public sealed class Camera : Component
     [SerializeField]
     public Color BackgroundColor { get; set; } = new(0.1f, 0.1f, 0.14f);
 
+    /// <summary>With several cameras: higher ones draw over lower ones.</summary>
+    [SerializeField]
+    public int Order { get; set; }
+
+    /// <summary>
+    /// The part of the screen it draws on, from 0 to 1: (0, 0) is the bottom-left corner, a width of 0.5 is half of the screen. Two
+    /// halves make a split screen, a small one a map in the corner.
+    /// </summary>
+    [SerializeField]
+    public Rect Viewport
+    {
+        get => _viewport;
+        set
+        {
+            var min = new Vector2(Math.Clamp(value.X, 0f, 1f), Math.Clamp(value.Y, 0f, 1f));
+            _viewport = new Rect(min, new Vector2(Math.Clamp(value.Width, 0f, 1f - min.X), Math.Clamp(value.Height, 0f, 1f - min.Y)));
+        }
+    }
+
+    /// <summary>Draws over what lower cameras drew, without a background of its own.</summary>
+    [SerializeField]
+    public bool SeeThrough { get; set; }
+
+    /// <summary>Shows only things on these layers (<see cref="ViewLayer"/>); empty shows all.</summary>
+    [SerializeField]
+    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<string> OnlyLayers { get => _onlyLayers; set => _onlyLayers = value ?? []; }
+
+    /// <summary>Leaves out things on these layers (<see cref="ViewLayer"/>).</summary>
+    [SerializeField]
+    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<string> HiddenLayers { get => _hiddenLayers; set => _hiddenLayers = value ?? []; }
+
+    /// <summary>Draws into this camera picture (<c>.brlsview</c>) and not on the screen. Sprites, images and materials show it.</summary>
+    [SerializeField]
+    [AssetType(AssetTypes.CameraPicture)]
+    public AssetRef Picture { get; set; }
+
+    /// <summary>How often a <see cref="Picture"/> is drawn anew each second; 0 is every frame. A map does with 10 and costs that much less.</summary>
+    [SerializeField]
+    public float PicturesPerSecond { get => _picturesPerSecond; set => _picturesPerSecond = Math.Max(0f, value); }
+
+    private Rect _viewport = new(0f, 0f, 1f, 1f);
+    private List<string> _onlyLayers = [];
+    private List<string> _hiddenLayers = [];
+    private float _picturesPerSecond;
+
+    /// <summary>It fills the screen, and nothing shows through.</summary>
+    public bool Covers => !SeeThrough && _viewport is { X: 0f, Y: 0f, Width: 1f, Height: 1f };
+
     /// <summary>3D: how lit colors map to the screen (lit scenes); ACES rolls bright highlights off instead of clipping.</summary>
     [SerializeField]
     public ToneMappingMode ToneMapping { get; set; }
@@ -105,6 +156,18 @@ public sealed class Camera : Component
 
     /// <summary>Output size in pixels; maintained by the renderer, not persisted.</summary>
     public Vector2 ViewportSize { get; set; } = new(1280f, 720f);
+
+    /// <summary>Where its part of the screen begins, in output pixels from the top-left corner; maintained by the renderer.</summary>
+    public Vector2 ViewportOrigin { get; set; }
+
+    /// <summary>Whether a place of the window (<c>Input.MousePosition</c>) is on this camera's part of the screen.</summary>
+    public bool Sees(Vector2 screen)
+    {
+        var at = OnViewport(screen);
+        return Picture.IsNone && at.X >= 0f && at.Y >= 0f && at.X < ViewportSize.X && at.Y < ViewportSize.Y;
+    }
+
+    private Vector2 OnViewport(Vector2 screen) => (screen * PixelsPerPoint) - ViewportOrigin;
 
     /// <summary>Output pixels per window pixel (2.6 on a phone): what the cursor's position is multiplied by. Maintained by the renderer.</summary>
     public float PixelsPerPoint { get; set; } = 1f;
@@ -146,7 +209,7 @@ public sealed class Camera : Component
     /// <summary>The ray from the camera through a window pixel (origin top-left), starting on the near plane; for picking.</summary>
     public Ray ScreenPointToRay(Vector2 screen)
     {
-        screen *= PixelsPerPoint;
+        screen = OnViewport(screen);
         var inverse = ViewProjectionMatrix.Inverse;
         var ndc = new Vector2(((screen.X / ViewportSize.X) * 2f) - 1f, 1f - ((screen.Y / ViewportSize.Y) * 2f));
         var near = inverse.MultiplyPoint(new Vector3(ndc.X, ndc.Y, 0f));
@@ -160,13 +223,13 @@ public sealed class Camera : Component
         var clip = ViewProjectionMatrix * new Vector4(world.X, world.Y, world.Z, 1f);
         var depth = -ViewMatrix.MultiplyPoint3x4(world).Z;
         var w = MathF.Abs(clip.W) > Mathf.Epsilon ? clip.W : Mathf.Epsilon;
-        return new Vector3(((clip.X / w) + 1f) * 0.5f * ViewportSize.X, (1f - (clip.Y / w)) * 0.5f * ViewportSize.Y, depth);
+        return new Vector3((((clip.X / w) + 1f) * 0.5f * ViewportSize.X) + ViewportOrigin.X, ((1f - (clip.Y / w)) * 0.5f * ViewportSize.Y) + ViewportOrigin.Y, depth);
     }
 
     /// <summary>2D: converts window pixels (origin top-left) to world units on the XY plane (orthographic cameras).</summary>
     public Vector2 ScreenToWorld(Vector2 screen)
     {
-        screen *= PixelsPerPoint;
+        screen = OnViewport(screen);
         var half = HalfExtents;
         var offset = new Vector2(((screen.X / ViewportSize.X) - 0.5f) * 2f * half.X, (0.5f - (screen.Y / ViewportSize.Y)) * 2f * half.Y);
         return (Vector2)Transform.Position + Vector2.Rotate(offset, Transform.Rotation2D);

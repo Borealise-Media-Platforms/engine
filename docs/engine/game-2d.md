@@ -21,6 +21,30 @@ its own: a boss room the camera does not leave, with **View Size** nearer or fur
 **`Parallax2D`** makes a layer move less than the level: **Distance** 1 is the sky, 0 the level itself, below 0 in front of it. **Drift** lets
 clouds go by themselves. With **Repeats After** (the width of one picture) three pictures side by side never end.
 
+## Several cameras, split screen and a map
+
+Every enabled `Camera` draws, the lower **Order** first. `Scene.MainCamera` is the one that fills the screen.
+
+| | |
+|---|---|
+| **Viewport** | its part of the screen, 0 to 1 from the bottom-left corner: `0, 0, 0.5, 1` is the left half |
+| **See Through** | draws over the cameras under it, without a background |
+| **Only Layers**, **Hidden Layers** | what it shows or leaves out, by the names in **`ViewLayer`** components, which count for everything under their object |
+| **Picture** | draws into a **camera picture** and not on the screen |
+| **Pictures Per Second** | how often that is; 0 is every frame. 10 is enough for a map |
+
+Of cameras that fill the screen only the highest is drawn; with the same Order the first one. `camera.Sees(Input.MousePosition)` says whose part the mouse is on, and
+`ScreenToWorld` counts from there.
+
+A **camera picture** (`.brlsview`, **Create > Camera Picture** in the Project panel) has a size and goes wherever a texture does: on a sprite, an image of the interface, a
+material. A monitor, a mirror, a map in a frame.
+
+**`Minimap2D`** on a camera makes it the camera of a map (**Create Minimap Camera** in the Hierarchy puts one in the corner): it goes with **Target**, turns with it if you like, and shows the level
+without its lights. The camera's Orthographic Size is how much is on the map. **`MinimapMarker2D`** on an object is its sign there, equally large however much the map shows: a picture or a square, a
+color, **Turns** with the object, **Keep On Map** stays at the edge when the object is far away. Other cameras do not show markers.
+
+Each camera costs another drawing of what it sees.
+
 ## Movement: tweens
 
 ```csharp
@@ -107,7 +131,7 @@ GetComponent<Inventory2D>()!.Changed += (item, count) => label.Text = $"{item}: 
 An animation clip may name its frames, counted from 0:
 
 ```json
-{ "frames": [0, 1, 2, 3], "frameRate": 10, "events": { "1": "step", "3": "step" } }
+{ "frames": [0, 1, 2, 3], "frameRate": 10, "events": { "1": "step", "3": { "name": "hit", "value": "2" } } }
 ```
 
 A component on the same object hears them:
@@ -119,7 +143,16 @@ public sealed class Feet : Component, IAnimationEvents
 }
 ```
 
-In code, `SpriteAnimator.FrameEvent` says the same. No event is lost when a frame of the game takes long.
+An event with a value comes with it when the component asks for the whole event:
+
+```csharp
+public void OnAnimationEvent(AnimationEvent said)
+{
+    if (said.Name == "hit") Strike(said.Number);   // Value is the text, Number the same as a number
+}
+```
+
+In code, `SpriteAnimator.FrameEvent` and `FrameEventWithValue` say the same. No event is lost when a frame of the game takes long.
 
 ## Effects
 

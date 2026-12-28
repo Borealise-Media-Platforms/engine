@@ -149,8 +149,11 @@ public sealed partial class Scene
     /// <summary>Top-level GameObjects in sibling order.</summary>
     public IReadOnlyList<GameObject> RootObjects => _roots;
 
-    /// <summary>First enabled <see cref="Camera"/> on an active object, in creation order.</summary>
-    public Camera? MainCamera => FindActive<Camera>();
+    /// <summary>
+    /// The enabled <see cref="Camera"/> that fills the screen; of several with the same <see cref="Camera.Order"/> the first, in
+    /// creation order. With only cameras that share the screen (<see cref="Camera.Viewport"/>) it is the lowest of them.
+    /// </summary>
+    public Camera? MainCamera => SceneCameras.Main(this);
 
     internal FrameTime FrameTime { get; private set; }
 
@@ -297,6 +300,7 @@ public sealed partial class Scene
         {
             IsRunning = true;
             Input?.ForgetForSteps();
+            Actions?.ForgetForSteps();
             _atStart = [.. _gameObjects.Select(o => o.Id)];
             foreach (var component in _allComponents.ToArray())
             {
@@ -328,6 +332,7 @@ public sealed partial class Scene
             RunPendingStarts();
             InFixedUpdate = true;
             Input?.BeginStep();
+            Actions?.BeginStep();
             using (Core.Diagnostics.Profiler.Sample("Scripts.FixedUpdate"))
             {
                 Run(_fixedUpdateList, static c => c.FixedUpdate(), nameof(Component.FixedUpdate));
@@ -338,6 +343,7 @@ public sealed partial class Scene
         finally
         {
             Input?.EndStep();
+            Actions?.EndStep();
             InFixedUpdate = false;
             SceneContext.Exit(previous);
         }
@@ -353,12 +359,12 @@ public sealed partial class Scene
             FrameTime = time;
             if (Input is { } input)
             {
+                Actions?.Update(input); // one snapshot per frame: every script reads the same action state
                 if (_timeScale <= 0f)
                 {
                     input.ForgetForSteps(); // what was pressed in a menu is not a jump once the game goes on
+                    Actions?.ForgetForSteps();
                 }
-
-                Actions?.Update(input); // one snapshot per frame: every script reads the same action state
             }
 
             using (Core.Diagnostics.Profiler.Sample("Scripts.Posted"))

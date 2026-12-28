@@ -188,7 +188,7 @@ public sealed class Rigidbody2D : Component, IGivesWay
 }
 
 /// <summary>Shape of a GameObject for collisions. Without a <see cref="Rigidbody2D"/> on the same GameObject it is static.</summary>
-public abstract class Collider2D : Component
+public abstract class Collider2D : Component, IOutlined2D
 {
     private bool _isTrigger;
     private Vector2 _offset;
@@ -223,6 +223,12 @@ public abstract class Collider2D : Component
     public override void OnDestroy() => PhysicsWorld2D.Refresh(this);
 
     protected override void OnMovedToScene(Scene previous) => PhysicsWorld2D.Moved(this, previous);
+
+    /// <summary>The shape a <see cref="ShadowCaster2D"/> takes; a trigger has none.</summary>
+    public IEnumerable<IReadOnlyList<Vector2>> Outlines2D() => _isTrigger ? [] : Shape2D();
+
+    /// <summary>Closed lines in local units, counter-clockwise.</summary>
+    private protected virtual IEnumerable<IReadOnlyList<Vector2>> Shape2D() => [];
 
     /// <param name="scale">Of the object, negative where it is mirrored: that moves the offset to the other side.</param>
     internal abstract IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale);
@@ -260,6 +266,12 @@ public sealed class BoxCollider2D : Collider2D
     [SerializeField]
     public Vector2 Size { get => _size; set => Set(ref _size, new Vector2(Math.Max(0.001f, value.X), Math.Max(0.001f, value.Y))); }
 
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        var half = _size * 0.5f;
+        return [[Offset - half, Offset + new Vector2(half.X, -half.Y), Offset + half, Offset + new Vector2(-half.X, half.Y)]];
+    }
+
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
         var box = b2MakeOffsetBox(_size.X * MathF.Abs(scale.X) * 0.5f, _size.Y * MathF.Abs(scale.Y) * 0.5f, new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), B2MathFunction.b2MakeRot(0f));
@@ -276,6 +288,16 @@ public sealed class CircleCollider2D : Collider2D
     [SerializeField]
     public float Radius { get => _radius; set => Set(ref _radius, Math.Max(0.001f, value)); }
 
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        // Round in the world however the object is stretched, as the physics has it.
+        var scale = Vector2.Abs((Vector2)Transform.LossyScale);
+        var larger = MathF.Max(scale.X, scale.Y);
+        var radius = new Vector2(scale.X > 0f ? _radius * larger / scale.X : 0f, scale.Y > 0f ? _radius * larger / scale.Y : 0f);
+        const int Corners = 24;
+        return [[.. Enumerable.Range(0, Corners).Select(i => MathF.Tau * i / Corners).Select(a => Offset + new Vector2(MathF.Cos(a) * radius.X, MathF.Sin(a) * radius.Y))]];
+    }
+
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
         var circle = new B2Circle { center = new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), radius = _radius * Math.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y)) };
@@ -285,13 +307,14 @@ public sealed class CircleCollider2D : Collider2D
 
 /// <summary>
 /// Collides with the painted cells of the <see cref="Tilemap"/> on the same GameObject. Each row's contiguous run of
-/// solid cells becomes one box, so characters slide along floors without catching on tile seams. Rebuilt whenever the
-/// tilemap changes.
+/// solid cells becomes one box, so characters slide along floors without catching on tile seams. A tile set gives tiles other
+/// shapes (<see cref="TileShape"/>), turned as the tile is painted. Rebuilt whenever the tilemap changes.
 /// </summary>
 [ComponentId("Borealise.Engine.TilemapCollider2D")]
-public sealed class TilemapCollider2D : Collider2D
+public sealed class TilemapCollider2D : Collider2D, IOutlined2D
 {
     private Tilemap? _tilemap;
+    private TileSet? _shapesFrom; // the tile set the shapes were made of
     private IReadOnlyList<int> _ignoredTiles = [];
 
     /// <summary>Sheet indices that do not collide (decoration, background).</summary>
@@ -307,6 +330,14 @@ public sealed class TilemapCollider2D : Collider2D
                 Set(ref _ignoredTiles, [.. value ?? []]);
             }
         }
+    }
+
+    IReadOnlyList<int> IOutlined2D.LeftOutTiles => _ignoredTiles;
+
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
+        return Outlines().Select(loop => (IReadOnlyList<Vector2>)[.. loop.Select(p => Vector2.Scale(p, cell) + Offset)]);
     }
 
     public override void OnEnable()
@@ -330,7 +361,41 @@ public sealed class TilemapCollider2D : Collider2D
         base.OnDisable();
     }
 
-    /// <summary>Boxes in cells: (x, y, width) per run of solid tiles in a row.</summary>
+    /// <summary>The solid part of a cell, counter-clockwise, in cells from its bottom-left corner; empty when nothing of it is solid.</summary>
+    public IReadOnlyList<Vector2> ShapeAt(int x, int y) =>
+        GameObject.GetComponent<Tilemap>() is { } map && map.GetCell(x, y) is { Tile: >= 0 } cell && !_ignoredTiles.Contains(cell.Tile) ? map.Tiles.Info(cell.Tile).Outline(cell.Turn) : [];
+
+    /// <summary>The tile somebody touches: of a contact or a ray that ends on this collider, a little behind the point.</summary>
+    public TileCell? TileAt(Vector2 point, Vector2 normal)
+    {
+        if (GameObject.GetComponent<Tilemap>() is not { } map)
+        {
+            return null;
+        }
+
+        var size = Vector2.Scale(map.CellSize, Vector2.Abs((Vector2)Transform.LossyScale));
+        return map.CellAt(point - (normal.Normalized * (0.1f * MathF.Min(size.X, size.Y)))) ?? map.CellAt(point);
+    }
+
+    /// <summary>Solid cells with a shape of their own.</summary>
+    internal IEnumerable<(int X, int Y, IReadOnlyList<Vector2> Shape)> Shaped()
+    {
+        if (GameObject.GetComponent<Tilemap>() is not { Tiles: { IsAllFull: false } tiles } map)
+        {
+            yield break;
+        }
+
+        var ignored = _ignoredTiles.ToHashSet();
+        foreach (var cell in map.EnumerateTiles())
+        {
+            if (!ignored.Contains(cell.Tile) && tiles.Info(cell.Tile) is { Shape: not (TileShape.Full or TileShape.None) } info)
+            {
+                yield return (cell.X, cell.Y, info.Outline(cell.Turn));
+            }
+        }
+    }
+
+    /// <summary>Boxes in cells: (x, y, width) per run of solid tiles in a row, those with a shape of their own not counted.</summary>
     public IReadOnlyList<(int X, int Y, int Width)> SolidRuns()
     {
         var tilemap = GameObject.GetComponent<Tilemap>();
@@ -340,6 +405,7 @@ public sealed class TilemapCollider2D : Collider2D
         }
 
         var ignored = _ignoredTiles.ToHashSet();
+        ignored.UnionWith(tilemap.Tiles.Tiles.Where(t => t.Shape != TileShape.Full).Select(t => t.Tile));
         var runs = new List<(int X, int Y, int Width)>();
         foreach (var row in tilemap.EnumerateTiles().Where(c => !ignored.Contains(c.Tile)).GroupBy(c => c.Y).OrderBy(g => g.Key))
         {
@@ -362,82 +428,13 @@ public sealed class TilemapCollider2D : Collider2D
     }
 
     /// <summary>
-    /// The edges of the solid tiles as closed loops of cell corners, the solid side on the left: counter-clockwise around
+    /// The edges of the solid tiles as closed loops, in cells, the solid side on the left: counter-clockwise around
     /// tiles, clockwise around holes, without corners in straight lines.
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<(int X, int Y)>> Outlines()
+    public IReadOnlyList<IReadOnlyList<Vector2>> Outlines()
     {
-        var solid = SolidRuns().SelectMany(r => Enumerable.Range(r.X, r.Width).Select(x => (X: x, r.Y))).ToHashSet();
-        var edges = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
-        void Edge((int X, int Y) from, (int X, int Y) to)
-        {
-            if (!edges.TryGetValue(from, out var ways))
-            {
-                edges[from] = ways = [];
-            }
-
-            ways.Add(to);
-        }
-
-        foreach (var (x, y) in solid.OrderBy(c => c.Y).ThenBy(c => c.X))
-        {
-            if (!solid.Contains((x, y - 1)))
-            {
-                Edge((x, y), (x + 1, y));
-            }
-
-            if (!solid.Contains((x + 1, y)))
-            {
-                Edge((x + 1, y), (x + 1, y + 1));
-            }
-
-            if (!solid.Contains((x, y + 1)))
-            {
-                Edge((x + 1, y + 1), (x, y + 1));
-            }
-
-            if (!solid.Contains((x - 1, y)))
-            {
-                Edge((x, y + 1), (x, y));
-            }
-        }
-
-        var loops = new List<IReadOnlyList<(int X, int Y)>>();
-        while (edges.Count > 0)
-        {
-            var start = edges.Keys.First();
-            var (at, way) = (start, (X: 0, Y: 0));
-            var loop = new List<(int X, int Y)>();
-            do
-            {
-                // Where two tiles touch by a corner two edges leave it: the left turn stays with the tile the loop goes around.
-                var ways = edges[at];
-                var left = (X: at.X - way.Y, Y: at.Y + way.X);
-                var next = ways.Count > 1 && ways.Contains(left) ? left : ways[0];
-                ways.Remove(next);
-                if (ways.Count == 0)
-                {
-                    edges.Remove(at);
-                }
-
-                var turned = (X: next.X - at.X, Y: next.Y - at.Y);
-                if (turned != way)
-                {
-                    loop.Add(at);
-                }
-
-                (at, way) = (next, turned);
-            }
-            while (at != start);
-            if (loop.Count > 1 && (loop[1].X - loop[0].X, loop[1].Y - loop[0].Y) is var first && (Math.Sign(first.Item1), Math.Sign(first.Item2)) == way)
-            {
-                loop.RemoveAt(0); // it began in the middle of a straight line
-            }
-
-            loops.Add(loop);
-        }
-
-        return loops;
+        var full = new TileInfo().Outline();
+        return TileOutlines.Around(SolidRuns().SelectMany(r => Enumerable.Range(r.X, r.Width).Select(x => (x, r.Y, full))).Concat(Shaped()));
     }
 
     /// <summary>
@@ -449,6 +446,7 @@ public sealed class TilemapCollider2D : Collider2D
     {
         const float Inset = 0.2f;
         var outlined = !IsTrigger && AttachedRigidbody is not { BodyType: RigidbodyType2D.Dynamic };
+        _shapesFrom = GameObject.GetComponent<Tilemap>()?.Tiles;
         var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
         var shapes = new List<B2ShapeId>();
         foreach (var (x, y, width) in SolidRuns())
@@ -458,10 +456,32 @@ public sealed class TilemapCollider2D : Collider2D
             shapes.Add(b2CreatePolygonShape(body, in definition, in box));
         }
 
-        foreach (var loop in outlined ? Outlines() : [])
+        B2Vec2 At(Vector2 point) => new(((point.X * cell.X) + Offset.X) * scale.X, ((point.Y * cell.Y) + Offset.Y) * scale.Y);
+        foreach (var (x, y, shape) in Shaped())
         {
+            foreach (var part in TileOutlines.Convex(shape))
+            {
+                // The core is the part drawn in towards its middle.
+                var middle = part.Aggregate(Vector2.Zero, (sum, p) => sum + p) / part.Count;
+                var hull = B2Hulls.b2ComputeHull([.. part.Select(p => At(new Vector2(x, y) + (outlined ? middle + ((p - middle) * (1f - (2f * Inset))) : p)))], part.Count);
+                if (hull.count > 2)
+                {
+                    var polygon = b2MakePolygon(in hull, 0f);
+                    shapes.Add(b2CreatePolygonShape(body, in definition, in polygon));
+                }
+            }
+        }
+
+        foreach (var corners in outlined ? Outlines() : [])
+        {
+            var loop = corners.ToList();
+            if (loop.Count == 3)
+            {
+                loop.Add((loop[2] + loop[0]) * 0.5f); // a chain has 4 points at least
+            }
+
             var chain = B2Types.b2DefaultChainDef();
-            chain.points = [.. loop.Select(p => new B2Vec2(((p.X * cell.X) + Offset.X) * scale.X, ((p.Y * cell.Y) + Offset.Y) * scale.Y))];
+            chain.points = [.. loop.Select(At)];
             if (scale.X * scale.Y < 0f)
             {
                 Array.Reverse(chain.points); // mirrored: the solid side stays on the left
@@ -478,6 +498,15 @@ public sealed class TilemapCollider2D : Collider2D
         return shapes;
     }
 
+    /// <summary>The tile set's file was read again: its shapes may be others now.</summary>
+    internal void FollowTileSet()
+    {
+        if (_shapesFrom is { } from && _tilemap is { } map && !ReferenceEquals(map.Tiles, from))
+        {
+            PhysicsWorld2D.Refresh(this);
+        }
+    }
+
     private void OnTilesChanged(Tilemap tilemap) => PhysicsWorld2D.Refresh(this);
 }
 
@@ -491,6 +520,12 @@ public sealed record Collision2D(Collider2D Collider, Collider2D Other, Vector2 
     public GameObject GameObject => Other.GameObject;
 
     public Rigidbody2D? Rigidbody => Other.AttachedRigidbody;
+
+    /// <summary>The tile it touches, when <see cref="Other"/> is a tilemap; null on exit.</summary>
+    public TileCell? Tile => Normal == Vector2.Zero ? null : (Other as TilemapCollider2D)?.TileAt(Point, -Normal);
+
+    /// <summary>Whether it touches a tile that has a tag in its tile set.</summary>
+    public bool HasTag(string tag) => Tile is { } tile && Other.GetComponent<Tilemap>()!.Tiles.HasTag(tile.Tile, tag);
 }
 
 /// <summary>Implement on a component to receive collisions of colliders on its GameObject. Called after the physics step.</summary>
@@ -518,7 +553,14 @@ public interface ITriggerHandler2D
 }
 
 /// <summary>Closest hit of a ray cast.</summary>
-public sealed record RaycastHit2D(Collider2D Collider, Vector2 Point, Vector2 Normal, float Distance);
+public sealed record RaycastHit2D(Collider2D Collider, Vector2 Point, Vector2 Normal, float Distance)
+{
+    /// <summary>The tile it hit, when that is a tilemap.</summary>
+    public TileCell? Tile => (Collider as TilemapCollider2D)?.TileAt(Point, Normal);
+
+    /// <summary>Whether it hit a tile that has a tag in its tile set.</summary>
+    public bool HasTag(string tag) => Tile is { } tile && Collider.GetComponent<Tilemap>()!.Tiles.HasTag(tile.Tile, tag);
+}
 
 /// <summary>Physics queries and settings for the scene whose callbacks are running.</summary>
 public static class Physics2D

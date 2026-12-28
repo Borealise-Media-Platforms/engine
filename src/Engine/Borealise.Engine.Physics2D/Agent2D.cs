@@ -278,8 +278,60 @@ public sealed class Agent2D : Component, IGivesWay
         return taken;
     }
 
-    private static bool IsSolid((Tilemap Map, TilemapCollider2D Collider) wall, int x, int y) =>
-        wall.Map.GetTile(x, y) is >= 0 and var tile && !wall.Collider.IgnoredTiles.Contains(tile);
+    private static bool IsFull((Tilemap Map, TilemapCollider2D Collider) wall, int x, int y) =>
+        wall.Map.GetTile(x, y) is >= 0 and var tile && !wall.Collider.IgnoredTiles.Contains(tile) && wall.Map.Tiles.Info(tile).Shape == TileShape.Full;
+
+    /// <summary>Whether it cannot stand in the middle of a cell. Round a tile with a shape of its own there may be room enough.</summary>
+    private bool IsSolid((Tilemap Map, TilemapCollider2D Collider) wall, int x, int y)
+    {
+        if (wall.Map.GetTile(x, y) < 0 || IsFull(wall, x, y))
+        {
+            return wall.Map.GetTile(x, y) >= 0;
+        }
+
+        var middle = new Vector2(0.5f, 0.5f);
+        return Touches(wall.Collider.ShapeAt(x, y), middle, middle, Radius / MathF.Max(0.001f, MathF.Abs(wall.Map.CellToWorld(1, 0).X - wall.Map.CellToWorld(0, 0).X)));
+    }
+
+    /// <summary>Whether something that thick touches a shape on its straight way between two points.</summary>
+    private static bool Touches(IReadOnlyList<Vector2> shape, Vector2 from, Vector2 to, float radius)
+    {
+        var (inside, near) = (shape.Count > 0, false);
+        for (var i = 0; i < shape.Count && !near; i++)
+        {
+            var (a, b) = (shape[i], shape[(i + 1) % shape.Count]);
+            near = MathF.Min(MathF.Min(Off(a, from, to), Off(b, from, to)), MathF.Min(Off(from, a, b), Off(to, a, b))) < radius
+                || (Side(a, b, from) * Side(a, b, to) < 0f && Side(from, to, a) * Side(from, to, b) < 0f);
+        }
+
+        if (near || !inside)
+        {
+            return near;
+        }
+
+        // It crosses no side: all of the way is inside, or none.
+        inside = false;
+        for (var i = 0; i < shape.Count; i++)
+        {
+            var (a, b) = (shape[i], shape[(i + 1) % shape.Count]);
+            if (a.Y > from.Y != b.Y > from.Y && from.X < a.X + ((from.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X)))
+            {
+                inside = !inside;
+            }
+        }
+
+        return inside;
+    }
+
+    private static float Side(Vector2 a, Vector2 b, Vector2 c) => ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
+
+    /// <summary>How far a point is from a line between two others.</summary>
+    private static float Off(Vector2 point, Vector2 a, Vector2 b)
+    {
+        var way = b - a;
+        var along = way == Vector2.Zero ? 0f : Math.Clamp((((point.X - a.X) * way.X) + ((point.Y - a.Y) * way.Y)) / way.SqrMagnitude, 0f, 1f);
+        return Vector2.Distance(point, a + (way * along));
+    }
 
     private bool Wall(Tilemap grid, int x, int y)
     {
@@ -310,9 +362,28 @@ public sealed class Agent2D : Component, IGivesWay
         {
             var corner = wall.Map.CellToWorld(0, 0);
             var size = wall.Map.CellToWorld(1, 1) - corner; // with the object's scale
-            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => IsSolid(wall, x, y), radius / MathF.Max(size.X, 0.001f)))
+            var (a, b, thick) = ((from - corner) / size, (to - corner) / size, radius / MathF.Max(size.X, 0.001f));
+            if (!TilePath.IsClear(a, b, (x, y) => IsFull(wall, x, y), thick))
             {
                 return false;
+            }
+
+            if (wall.Map.Tiles.IsAllFull)
+            {
+                continue;
+            }
+
+            var (low, high) = (Vector2.Min(a, b), Vector2.Max(a, b));
+            for (var y = (int)MathF.Floor(low.Y - thick); y <= (int)MathF.Floor(high.Y + thick); y++)
+            {
+                for (var x = (int)MathF.Floor(low.X - thick); x <= (int)MathF.Floor(high.X + thick); x++)
+                {
+                    var cell = new Vector2(x, y);
+                    if (wall.Map.GetTile(x, y) >= 0 && !IsFull(wall, x, y) && Touches(wall.Collider.ShapeAt(x, y), a - cell, b - cell, thick))
+                    {
+                        return false;
+                    }
+                }
             }
         }
 

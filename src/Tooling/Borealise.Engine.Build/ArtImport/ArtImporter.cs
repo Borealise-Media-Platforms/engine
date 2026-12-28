@@ -22,8 +22,6 @@ public sealed record ArtImportResult(IReadOnlyList<string> Files, IReadOnlyList<
 /// </summary>
 public static class ArtImporter
 {
-    private const int MaxClipFrames = 2000;
-
     /// <summary>The files it knows, by extension.</summary>
     public static IReadOnlyList<string> Extensions { get; } = [".aseprite", ".ase", ".tmx", ".ldtk"];
 
@@ -101,6 +99,7 @@ public static class ArtImporter
         foreach (var tag in tags)
         {
             var frames = Enumerable.Range(tag.From, Math.Max(0, Math.Min(tag.To, art.Frames.Count - 1) - tag.From + 1)).ToList();
+            var pingPong = tag.Direction is 2 or 3 && tag.Repeat == 0 && frames.Count > 2;
             if (frames.Count == 0)
             {
                 continue;
@@ -111,47 +110,93 @@ public static class ArtImporter
                 frames.Reverse();
             }
 
-            if (tag.Direction is 2 or 3)
+            if (tag.Direction is 2 or 3 && !pingPong)
             {
                 frames.AddRange(frames.Skip(1).Take(frames.Count - 2).Reverse().ToList());
             }
 
             frames = [.. Enumerable.Repeat(frames, tag.Repeat is > 0 and <= 20 ? tag.Repeat : 1).SelectMany(f => f)];
-            var (rate, shown) = Timed(frames, art.Durations);
-            clips[tag.Name.Length == 0 ? stem + SpriteAnimationClip.Extension : $"{stem}-{FileName(tag.Name)}{SpriteAnimationClip.Extension}"] = Utf8(new JObject
+            var path = tag.Name.Length == 0 ? stem + SpriteAnimationClip.Extension : $"{stem}-{FileName(tag.Name)}{SpriteAnimationClip.Extension}";
+            var (rate, durations) = Timed([.. frames.Select(f => art.Durations[f])]);
+            var clip = new JObject
             {
                 ["schemaVersion"] = SpriteAnimationClip.CurrentSchemaVersion,
                 ["texture"] = new AssetRef(texture).ToString(),
                 ["frameWidth"] = art.Width,
                 ["frameHeight"] = art.Height,
                 ["columns"] = columns,
-                ["frames"] = new JArray(shown),
+                ["frames"] = new JArray(frames),
                 ["frameRate"] = rate,
                 ["loop"] = tag.Repeat == 0,
-            }.ToString());
+            };
+            if (pingPong)
+            {
+                clip["pingPong"] = true;
+            }
+
+            if (durations.Count > 0)
+            {
+                clip["durations"] = new JObject(durations.Select(d => new JProperty(d.Key.ToString(CultureInfo.InvariantCulture), d.Value)));
+            }
+
+            Keep(Path.Combine(assets.AssetsDirectory, path), clip, frames);
+            clips[path] = Utf8(clip.ToString());
         }
 
         Write(assets, clips);
         return new ArtImportResult([stem + ".png", .. clips.Keys], [.. art.Notes]);
     }
 
-    /// <summary>Clips have one speed: frames that stay longer are written more often.</summary>
-    internal static (float Rate, IReadOnlyList<int> Frames) Timed(IReadOnlyList<int> frames, IReadOnlyList<int> durations)
+    /// <summary>The speed most of the frames have, and the seconds of the others.</summary>
+    internal static (float Rate, IReadOnlyDictionary<int, float> Durations) Timed(IReadOnlyList<int> milliseconds)
     {
-        var times = frames.Select(f => durations[f]).ToList();
-        if (times.TrueForAll(t => t == times[0]))
+        var usual = milliseconds.GroupBy(m => m).MaxBy(g => g.Count())!.Key;
+        return (Math.Min(1000f / usual, 240f), milliseconds.Index().Where(m => m.Item != usual).ToDictionary(m => m.Index, m => m.Item / 1000f));
+    }
+
+    /// <summary>Events and pivots are not drawn in Aseprite: those somebody gave the clip here go with their pictures into the new one.</summary>
+    private static void Keep(string file, JObject clip, List<int> frames)
+    {
+        if (!File.Exists(file))
         {
-            return (Math.Min(1000f / times[0], 240f), frames);
+            return;
         }
 
-        var tens = times.Select(t => Math.Max(1, (int)Math.Round(t / 10.0))).ToList();
-        var step = tens.Aggregate((a, b) => (int)System.Numerics.BigInteger.GreatestCommonDivisor(a, b));
-        while (tens.Sum(t => (long)Math.Max(1, t / step)) > MaxClipFrames)
+        JObject before;
+        SpriteAnimationClip old;
+        try
         {
-            step *= 2;
+            var text = File.ReadAllText(file);
+            (before, old) = (JObject.Parse(text), SpriteAnimationClip.Parse(text, file));
+        }
+        catch (Exception ex) when (ex is Newtonsoft.Json.JsonException or SerializationException)
+        {
+            return;
         }
 
-        return (100f / step, [.. frames.SelectMany((f, i) => Enumerable.Repeat(f, Math.Max(1, tens[i] / step)))]);
+        foreach (var name in new[] { "events", "pivots" })
+        {
+            var kept = new JObject();
+            foreach (var property in (before[name] as JObject ?? []).Properties())
+            {
+                var at = int.Parse(property.Name, CultureInfo.InvariantCulture);
+                at = at < frames.Count && frames[at] == old.Frames[at] ? at : frames.IndexOf(old.Frames[at]);
+                if (at >= 0)
+                {
+                    kept[at.ToString(CultureInfo.InvariantCulture)] = property.Value;
+                }
+            }
+
+            if (kept.Count > 0)
+            {
+                clip[name] = kept;
+            }
+        }
+
+        if (before["pivot"] is { } pivot)
+        {
+            clip["pivot"] = pivot;
+        }
     }
 
     private static ArtImportResult Maps(AssetDatabase assets, ComponentRegistry registry, string source, string file, Action<Guid, string>? replacePrefab)
@@ -182,6 +227,18 @@ public static class ArtImporter
                 written.Add(name);
             }
 
+            var tileSets = new Dictionary<(int Width, int Height), AssetRef>();
+            foreach (var (size, sheet) in sheets)
+            {
+                var name = Path.ChangeExtension(assets.TryGetPath(sheet.Guid, out var picture) ? picture.Replace('\\', '/') : stem, TileSet.Extension);
+                if (writer.Tiles(size, sheet, Existing(assets, name)) is { } set)
+                {
+                    Write(assets, new Dictionary<string, byte[]> { [name] = Utf8(set.Serialize()) });
+                    tileSets[size] = assets.TryGetGuid(name, out var made) ? new AssetRef(made) : throw new ArtImportException($"{name} was not taken into the project.");
+                    written.Add(name);
+                }
+            }
+
             var parts = AssetRef.None;
             if (writer.Parts is { } others)
             {
@@ -189,7 +246,7 @@ public static class ArtImporter
                 written.Add($"{stem}-pictures.png");
             }
 
-            var json = writer.Prefab(sheets, parts);
+            var json = writer.Prefab(sheets, tileSets, parts);
             var prefab = stem + ".brlsprefab";
             if (replacePrefab is not null && assets.TryGetGuid(prefab, out var there))
             {
@@ -205,6 +262,20 @@ public static class ArtImporter
         }
 
         return new ArtImportResult(written, [.. notes]);
+    }
+
+    /// <summary>The tile set that is there from before; null without one, or when it cannot be read.</summary>
+    private static TileSet? Existing(AssetDatabase assets, string path)
+    {
+        try
+        {
+            var file = Path.Combine(assets.AssetsDirectory, path);
+            return File.Exists(file) ? TileSet.Parse(File.ReadAllText(file), path) : null;
+        }
+        catch (SerializationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A map's picture, which may be an Aseprite file: its first frame.</summary>

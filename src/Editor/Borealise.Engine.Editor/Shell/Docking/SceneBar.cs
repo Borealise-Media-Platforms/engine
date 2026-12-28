@@ -12,7 +12,7 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 
 /// <summary>
 /// The Scene view's own bar, over the engine's surface while the Scene tab shows (the surface is a native window: the
-/// shell cannot draw on it). 2D: gizmos, snapping to objects, collider shapes, arranging, the grid steps and the zoom. 3D: lighting, audio, effects, hidden objects, grid, gizmos, the
+/// shell cannot draw on it). 2D: gizmos, lighting, the camera preview, snapping to objects, collider shapes, arranging, the grid steps and the zoom. 3D: lighting, audio, effects, hidden objects, grid, gizmos, the
 /// snap increments and camera settings, and buttons for the axis views and the main camera in place of the navigation
 /// gizmo. The tools, pivot, space and snapping switch are on the main toolbar.
 /// </summary>
@@ -56,6 +56,8 @@ internal sealed class SceneBar : Border
         if (!is3D)
         {
             Toggle(Icons.Eye, "Gizmos: what the project's editor code draws over the scene", () => View.ShowGizmos, () => View.ShowGizmos = !View.ShowGizmos);
+            Toggle(Icons.Sun, "Scene lighting (off: everything as it is without lights)", () => View.SceneLighting, () => View.SceneLighting = !View.SceneLighting);
+            Toggle(Icons.Video, "Preview of the selected camera", () => View.CameraPreview, () => View.CameraPreview = !View.CameraPreview);
             Toggle(Icons.AlignCenterVertical, "Snap to the edges and middles of other objects (hold Alt to move freely)", () => View.SnapToObjects, () => View.SnapToObjects = !View.SnapToObjects);
             Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
             Button arrange = null!;
@@ -71,6 +73,7 @@ internal sealed class SceneBar : Border
         var view = View.View3D;
         var context = _editor.ShellContext;
         Toggle(Icons.Sun, "Scene lighting (off: a light from the camera)", () => view.SceneLighting, () => view.SceneLighting = !view.SceneLighting);
+        Toggle(Icons.Video, "Preview of the selected camera", () => View.CameraPreview, () => View.CameraPreview = !View.CameraPreview);
         Toggle(Icons.Volume2, "Scene audio: play looping, play-on-start sources here, heard from this camera", () => context.AudioPreview.Enabled, () => context.AudioPreview.Enabled = !context.AudioPreview.Enabled);
         Toggle(Icons.CloudSun, "Skybox", () => view.Skybox, () => view.Skybox = !view.Skybox);
         Toggle(Icons.Sparkles, "Animated materials", () => view.AnimatedMaterials, () => view.AnimatedMaterials = !view.AnimatedMaterials);

@@ -14,7 +14,7 @@ namespace Borealise.Engine.Build;
 /// </summary>
 public static class EngineImporters
 {
-    public static IReadOnlyList<IAssetImporter> All() => [.. Assets.Models.ModelImporters.WithDefaults(), new ScriptImporter(), new TerrainImporter(), new ParticleSystemImporter()];
+    public static IReadOnlyList<IAssetImporter> All() => [.. Assets.Models.ModelImporters.WithDefaults(), new ScriptImporter(), new TerrainImporter(), new ParticleSystemImporter(), new TileSetImporter()];
 }
 
 /// <summary>
@@ -78,6 +78,34 @@ public sealed class ParticleSystemImporter() : SimpleImporter("ParticleSystem", 
 
             context.Properties["maxParticles"] = settings.Main.MaxParticles.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Properties["modules"] = string.Join(", ", settings.EnabledModules().DefaultIfEmpty("none"));
+        }
+        catch (SerializationException ex)
+        {
+            context.Errors.AddRange(ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => $"{d.Path}: {d.Message}").DefaultIfEmpty(ex.Message));
+        }
+        catch (DecoderFallbackException ex)
+        {
+            context.Errors.Add($"Not valid UTF-8 text: {ex.Message}");
+        }
+    }
+}
+
+/// <summary>Tile sets: validated with the runtime's parser; the sheet is a dependency.</summary>
+public sealed class TileSetImporter() : SimpleImporter("TileSet", AssetTypes.TileSet, TileSet.Extension)
+{
+    public override void Import(AssetImportContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        try
+        {
+            var set = TileSet.Parse(new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(context.Data), context.RelativePath);
+            if (!set.Texture.IsNone)
+            {
+                context.Dependencies.Add(set.Texture.Guid);
+            }
+
+            context.Properties["tileSize"] = $"{set.TileWidth} x {set.TileHeight}";
+            context.Properties["shapes"] = set.Tiles.Count(t => t.Shape != TileShape.Full).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         catch (SerializationException ex)
         {

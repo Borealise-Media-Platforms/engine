@@ -62,6 +62,8 @@ do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model
 | Script | .brlss | Script | Compiles; the errors of the [language](../scripting/language.md#diagnostics) with file, line and column |
 | Material | .brlsmat | Material | Valid [material](../graphics/materials-and-lighting.md); shaders and textures are dependencies |
 | Animation | .brlsanim | Animation | A valid [sprite animation](animation.md) |
+| TileSet | .brlstiles | TileSet | A valid [tile set](tilemaps.md#tile-sets-brlstiles); its sheet is a dependency |
+| CameraPicture | .brlsview | CameraPicture | The size of a [picture a camera draws into](game-2d.md#several-cameras-split-screen-and-a-map), 1 to 4096 |
 | UILayout | .brlsui | UILayout | A valid [UI layout](../ui/ui-system.md); fonts and images are dependencies |
 | ParticleSystem | .brlsparticle | ParticleSystem | Valid [particle settings](particles.md#brlsparticle-assets) |
 | Terrain | .brlsterrain | Terrain | A valid [terrain world](terrain.md) |

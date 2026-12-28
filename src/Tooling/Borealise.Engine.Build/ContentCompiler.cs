@@ -13,6 +13,7 @@ using Borealise.Engine.Scenes;
 using Borealise.Engine.Scripting.Bytecode;
 using Borealise.Engine.Scripting.Missions;
 using Borealise.Engine.Serialization;
+using Borealise.Engine.World2D.Rendering;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Brlss = Borealise.Engine.Scripting;
@@ -247,7 +248,14 @@ public static class ContentCompiler
         if (output is not null)
         {
             output.Globals.Add(AssetDatabase.IndexEntry, Encoding.UTF8.GetBytes(assets.ExportIndex(layout.PackageOf, usage.Includes).ToString(Formatting.None)));
-            output.Globals.Add(GameProject.RuntimeConfigEntry, RuntimeConfig(project, resolution));
+            try
+            {
+                output.Globals.Add(GameProject.RuntimeConfigEntry, RuntimeConfig(project, resolution));
+            }
+            catch (SerializationException ex)
+            {
+                diagnostics.Add(BuildDiagnostic.Error("BRLB134", ex.Message, InputActions.InputMap.File));
+            }
         }
 
         return new ContentResult(diagnostics, usage.Included.Count, scripts, shaders) { Usage = usage, Modules = resolution, ShaderSources = shaderSources, Layout = layout };
@@ -263,7 +271,7 @@ public static class ContentCompiler
     {
         using var precompiler = new VulkanShaderPrecompiler(new ShadercCompiler());
         var modules = resolution.Modules.Select(m => EngineModuleSet.Create(m.Id)).OfType<IEngineModule>();
-        ShaderSource[] builtins = [BuiltinShaders.Sprite, BuiltinShaders.PostProcess2D, SpriteEffectShader.Source, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
+        ShaderSource[] builtins = [BuiltinShaders.Sprite, BuiltinShaders.PostProcess2D, SpriteEffectShader.Source, Light2DShaders.Light, Light2DShaders.BumpLight, Light2DShaders.Normals, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
         foreach (var builtin in builtins)
         {
             try
@@ -477,6 +485,12 @@ public static class ContentCompiler
         document.Remove("scripts");
         document.Remove("buildProfiles");
         document.Remove("android");
+        document.Remove("input");
+        if (project.LoadInput() is { } input)
+        {
+            document["input"] = input.ToJson();
+        }
+
         return Encoding.UTF8.GetBytes(document.ToString(Formatting.Indented));
     }
 }

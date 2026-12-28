@@ -136,7 +136,7 @@ internal sealed class GameViewPanel : IDisposable
             game.SetMouseButton(button, window.IsMouseButtonDown(button));
         }
 
-        game.SetGamepad(window.Gamepad);
+        game.SetGamepads(window.GamepadReadings);
         game.SetMousePosition(window.MousePosition - _origin);
         if (_hovered)
         {

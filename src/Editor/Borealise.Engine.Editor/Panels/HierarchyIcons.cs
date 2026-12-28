@@ -20,6 +20,7 @@ internal static class HierarchyIcons
     private static readonly (string Type, string Icon, SysVector4 Color)[] Looks =
     [
         ("MissingComponent", Icons.TriangleAlert, new(1f, 0.45f, 0.45f, 1f)),
+        ("Minimap2D", Icons.Map, new(0.45f, 0.72f, 1f, 1f)),
         ("Camera", Icons.Video, new(0.45f, 0.72f, 1f, 1f)),
         ("Light", Icons.Lightbulb, new(1f, 0.83f, 0.35f, 1f)),
         ("Light2D", Icons.Lightbulb, new(1f, 0.83f, 0.35f, 1f)),
@@ -42,6 +43,7 @@ internal static class HierarchyIcons
         ("Rigidbody2D", Icons.Dumbbell, new(0.55f, 0.86f, 0.45f, 1f)),
         ("Collider", Icons.Shapes, new(0.55f, 0.86f, 0.45f, 1f)),
         ("Collider2D", Icons.Shapes, new(0.55f, 0.86f, 0.45f, 1f)),
+        ("SpriteAnimatorController", Icons.Workflow, new(0.55f, 0.72f, 1f, 1f)),
         ("ModelAnimatorController", Icons.Workflow, new(0.55f, 0.72f, 1f, 1f)),
     ];
 

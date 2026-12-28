@@ -260,9 +260,12 @@ public sealed partial class GameRuntime(
         {
             using var sample = Core.Diagnostics.Profiler.Sample("Render");
             using var gpuScope = new GpuScope(gpu, "Scene");
-            if (CurrentScene.MainCamera is { } camera && _window.WindowWidth > 0)
+            if (_window.WindowWidth > 0)
             {
-                camera.PixelsPerPoint = (float)_window.FramebufferWidth / _window.WindowWidth;
+                foreach (var camera in CurrentScene.World.Pool<Camera>().Components)
+                {
+                    camera.PixelsPerPoint = (float)_window.FramebufferWidth / _window.WindowWidth;
+                }
             }
 
             _sceneRenderer.Render(CurrentScene, _window.FramebufferWidth, _window.FramebufferHeight);
@@ -456,7 +459,7 @@ public sealed partial class GameRuntime(
     {
         next.Logger = loggerFactory.CreateLogger($"Scene.{next.Name}");
         next.Input = _window.Input;
-        next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"));
+        next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"), project.LoadInput);
         next.Loader = this;
         next.Prefabs = _prefabs;
         next.TextAssets = _prefabs;

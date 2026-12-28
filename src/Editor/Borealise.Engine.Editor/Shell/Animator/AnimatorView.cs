@@ -23,6 +23,7 @@ namespace Borealise.Engine.Editor.Shell.Animator;
 internal sealed class AnimatorView : ShellPanel
 {
     private readonly EditorApp _editor;
+    private readonly EditSteps _steps;
     private readonly AnimatorSelection _selection = new();
     private readonly AnimatorGraph _graph;
     private readonly AnimatorParameters _parameters;
@@ -31,24 +32,31 @@ internal sealed class AnimatorView : ShellPanel
     private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0) };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,320") };
-    private readonly ComboBox _model = new() { PlaceholderText = "Model for clip names...", Width = 220, FontSize = 12 };
+    private readonly ComboBox _model = new() { PlaceholderText = "Where the clips are...", Width = 220, FontSize = 12 };
+    private const string SpriteAnimations = "Sprite animations";
     private AnimatorControllerDocument? _document;
     private Guid? _asset;
-    private IReadOnlyList<string> _clips = [];
+    private IReadOnlyList<AnimatorClip> _clips = [];
+    private Guid? _source; // the model the clips are of; null: the project's sprite animations
     private bool _front;
 
     public AnimatorView(EditorApp editor)
     {
         _editor = editor;
+        _steps = new EditSteps(this, () => _document?.Commit());
         _graph = new AnimatorGraph(_selection, () => _clips) { Edited = Edited };
         _parameters = new AnimatorParameters(Edited);
-        _inspector = new AnimatorInspector(_selection, () => _clips, Edited);
-        _model.DropDownOpened += (_, _) => _model.ItemsSource = Models().Select(m => m.Path).ToList();
+        _inspector = new AnimatorInspector(_selection, () => _clips, () => _source is null, Edited);
+        _model.DropDownOpened += (_, _) => _model.ItemsSource = Models().Select(m => m.Path).Prepend(SpriteAnimations).ToList();
         _model.SelectionChanged += (_, _) =>
         {
-            if (_model.SelectedIndex >= 0 && Models().ElementAtOrDefault(_model.SelectedIndex) is { } model)
+            if (_model.SelectedIndex == 0)
             {
-                _clips = LoadClips(model.Guid);
+                (_source, _clips) = (null, SpriteClips());
+            }
+            else if (_model.SelectedIndex > 0 && Models().ElementAtOrDefault(_model.SelectedIndex - 1) is { } model)
+            {
+                (_source, _clips) = (model.Guid, LoadClips(model.Guid));
             }
         };
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
@@ -123,6 +131,11 @@ internal sealed class AnimatorView : ShellPanel
         _problems.Text = problems.Count == 0 ? "Valid" : $"{problems.Count} problem(s)";
         _problems.Foreground = problems.Count == 0 ? ShellTheme.Muted : ShellTheme.Error;
         ToolTip.SetTip(_problems, problems.Count == 0 ? null : string.Join("\n", problems));
+        if (_source is null)
+        {
+            _clips = SpriteClips(); // one may be new
+        }
+
         _graph.Playing = PlayingStates();
         _graph.InvalidateVisual();
         _parameters.Show(document);
@@ -144,6 +157,17 @@ internal sealed class AnimatorView : ShellPanel
             _asset = assets.TryGetGuid(Path.GetRelativePath(assets.AssetsDirectory, fullPath).Replace('\\', '/'), out var guid) ? guid : null;
             _selection.Select(null, false, null);
             _graph.Document = _document;
+            var models = Models();
+            _model.ItemsSource = models.Select(m => m.Path).Prepend(SpriteAnimations).ToList();
+            if (_document.IsForSprites || (models.Count == 0 && _document.States.TrueForAll(s => s.Clip.Length == 0)))
+            {
+                (_source, _model.SelectedIndex) = (null, 0);
+            }
+            else if (_source is null)
+            {
+                (_source, _clips, _model.SelectedIndex) = (Guid.Empty, [], -1); // a model's: the names can be typed
+            }
+
             _graph.Frame();
             (_body.IsVisible, _message.IsVisible) = (true, false);
         }
@@ -155,13 +179,13 @@ internal sealed class AnimatorView : ShellPanel
 
     private void Edited()
     {
-        _document?.Commit();
+        _steps.Edited();
         _graph.InvalidateVisual();
     }
 
     private bool Save()
     {
-        (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
+        (TopLevel.GetTopLevel(this) as ICommitsTyped)?.CommitTyped();
         try
         {
             if (_document is { } document)
@@ -224,11 +248,14 @@ internal sealed class AnimatorView : ShellPanel
     private List<Borealise.Engine.Assets.AssetRecord> Models() =>
         [.. Context.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Model).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase)];
 
-    private IReadOnlyList<string> LoadClips(Guid model)
+    private List<AnimatorClip> SpriteClips() => [.. Context.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Animation).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase)
+        .Select(a => new AnimatorClip(Path.ChangeExtension(a.Path, null).Replace('\\', '/'), new AssetRef(a.Guid).ToString()))];
+
+    private IReadOnlyList<AnimatorClip> LoadClips(Guid model)
     {
         try
         {
-            return [.. new ModelWorkflow(Context.Session.Assets, model).Load()?.Animations.Select(a => a.Name) ?? []];
+            return [.. new ModelWorkflow(Context.Session.Assets, model).Load()?.Animations.Select(a => new AnimatorClip(a.Name, a.Name)) ?? []];
         }
         catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or ArgumentException)
         {
@@ -243,7 +270,7 @@ internal sealed class AnimatorView : ShellPanel
         var states = new Dictionary<string, float>(StringComparer.Ordinal);
         if (_asset is { } asset && Context.PlayMode.PlayScene is { } scene)
         {
-            foreach (var controller in scene.FindObjectsOfType<ModelAnimatorController>().Where(c => c.Controller.Guid == asset && c.CurrentState is not null))
+            foreach (var controller in scene.FindObjectsOfType<SpriteAnimatorController>().Concat<AnimatorStates>(scene.FindObjectsOfType<ModelAnimatorController>()).Where(c => c.Controller.Guid == asset && c.CurrentState is not null))
             {
                 states[controller.CurrentState!] = controller.NormalizedTime;
             }
