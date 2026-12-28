@@ -13,6 +13,7 @@ using Borealise.Engine.Scenes;
 using Borealise.Engine.Scripting.Bytecode;
 using Borealise.Engine.Scripting.Missions;
 using Borealise.Engine.Serialization;
+using Borealise.Engine.World2D.Rendering;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Brlss = Borealise.Engine.Scripting;
@@ -263,7 +264,7 @@ public static class ContentCompiler
     {
         using var precompiler = new VulkanShaderPrecompiler(new ShadercCompiler());
         var modules = resolution.Modules.Select(m => EngineModuleSet.Create(m.Id)).OfType<IEngineModule>();
-        ShaderSource[] builtins = [BuiltinShaders.Sprite, BuiltinShaders.PostProcess2D, SpriteEffectShader.Source, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
+        ShaderSource[] builtins = [BuiltinShaders.Sprite, BuiltinShaders.PostProcess2D, SpriteEffectShader.Source, Light2DShaders.Light, Light2DShaders.BumpLight, Light2DShaders.Normals, .. modules.OfType<IResourceIntegration>().SelectMany(m => m.BuiltinShaders)];
         foreach (var builtin in builtins)
         {
             try

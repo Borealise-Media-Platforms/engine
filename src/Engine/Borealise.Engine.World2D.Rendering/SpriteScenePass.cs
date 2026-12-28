@@ -9,19 +9,13 @@ using Borealise.Engine.Runtime;
 namespace Borealise.Engine.World2D.Rendering;
 
 /// <summary>
-/// Draws a scene's sprites and tilemaps with their materials. Scenes with an enabled <see cref="Light2D"/> are lit: a
-/// light buffer is cleared to the ambient color (<see cref="GlobalLight2D"/>), each light adds a soft disc, and the
-/// buffer is multiplied over the rendered view.
+/// Draws a scene's sprites and tilemaps with their materials. Scenes with an enabled <see cref="Light2D"/> are lit
+/// (<see cref="Lights2D"/>), and the camera of a <see cref="Minimap2D"/> gets its markers.
 /// </summary>
 public sealed class SpriteScenePass(RenderServices services) : IScenePass
 {
-    private static readonly Color DefaultAmbient = new(0.15f, 0.15f, 0.2f);
-    private readonly Dictionary<(int Width, int Height), RenderTarget2D> _lightBuffers = []; // one per view size (editor: scene + game view)
-    private readonly List<Light2D> _lights = [];
+    private readonly Lights2D _lights = new(services);
     private readonly SpriteEffectMaterials _spriteEffects = new();
-    private Texture2D? _lightDisc;
-    private Material? _additive;
-    private Material? _multiply;
     private Shader? _postShader;
     private Material? _post;
 
@@ -36,6 +30,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var visible = context.View.VisibleWorldBounds;
         int drawn = 0, culled = 0;
         _spriteEffects.Begin(context.Scene);
+        _lights.Begin(context);
         foreach (var sprite in context.Scene.World.Pool<SpriteRenderer>().InOrder())
         {
             if (sprite.Texture.IsNone || !sprite.IsActiveAndEnabled || context.IsHidden(sprite.GameObject))
@@ -86,6 +81,11 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             }
 
             batch.Draw(texture, position, size, sprite.Color, transform.Rotation2D, pivot, source, flip, -sprite.SortingOrder, material);
+            if (_lights.WantsBumps)
+            {
+                _lights.Add(texture, sprite.NormalMap, position, size, transform.Rotation2D, pivot, source, flip, -sprite.SortingOrder, sprite.Color.A);
+            }
+
             drawn++;
         }
 
@@ -106,64 +106,52 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     {
         ArgumentNullException.ThrowIfNull(context);
         using var sample = Core.Diagnostics.Profiler.Sample("Render.Lighting");
-        _lights.Clear();
-        foreach (var light in context.Scene.World.Pool<Light2D>().Components)
+        _lights.Composite(context);
+        if (context.HighestOrder == int.MaxValue && context.Camera3D?.GetComponent<Minimap2D>() is { IsActiveAndEnabled: true } map)
         {
-            if (light.IsActiveAndEnabled)
-            {
-                _lights.Add(light);
-            }
+            DrawMarkers(context, map);
         }
-
-        context.Count(RenderStatistics.Lights2D, _lights.Count);
-        if (_lights.Count == 0)
-        {
-            return;
-        }
-
-        var renderer = services.Renderer;
-        var device = renderer.Device;
-        var target = context.Target;
-        var width = target?.Width ?? device.BackBufferWidth;
-        var height = target?.Height ?? device.BackBufferHeight;
-        if (!_lightBuffers.TryGetValue((width, height), out var lightBuffer))
-        {
-            if (_lightBuffers.Count >= 4)
-            {
-                DisposeBuffers(); // views were resized: start over rather than keep stale sizes
-            }
-
-            lightBuffer = device.CreateRenderTarget(width, height, SamplerState.LinearClamp, "Lighting.Buffer");
-            _lightBuffers[(width, height)] = lightBuffer;
-        }
-
-        _lightDisc ??= CreateLightDisc(device);
-        _additive ??= new Material(renderer.DefaultMaterial.Shader, BlendMode.Additive, "Lighting/Additive");
-        _multiply ??= new Material(renderer.DefaultMaterial.Shader, BlendMode.Multiply, "Lighting/Multiply");
-
-        var global = context.Scene.FindActive<GlobalLight2D>();
-        var ambient = global is null ? DefaultAmbient : global.Color * global.Intensity;
-        var lightsBatch = renderer.Begin(context.View, SpriteSortMode.Deferred, _additive, lightBuffer);
-        device.Clear(new Color(ambient.R, ambient.G, ambient.B, 1f));
-        foreach (var light in _lights)
-        {
-            var scale = light.Transform.LossyScale;
-            var diameter = 2f * light.Radius * MathF.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y));
-            var color = light.Color * light.Intensity;
-            lightsBatch.Draw(_lightDisc, (Vector2)light.Transform.Position, new Vector2(diameter, diameter), new Color(color.R, color.G, color.B, 1f));
-        }
-
-        renderer.End();
-
-        var screen = new Camera2D(width, height) { Position = new Vector2(width * 0.5f, height * 0.5f) };
-        screen.UsePixelUnits();
-        var composite = renderer.Begin(screen, SpriteSortMode.Deferred, _multiply, target);
-        composite.Draw(lightBuffer, new Vector2(width * 0.5f, height * 0.5f), new Vector2(width, height), Color.White);
-        renderer.End();
     }
 
-    /// <summary>The main camera's <see cref="PostProcess2D"/>, when it changes anything.</summary>
-    public bool WantsPostProcess(Scene scene) => Effects(scene) is not null;
+    public IReadOnlyList<int> SliceAt(ScenePassContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        using var sample = Core.Diagnostics.Profiler.Sample("Render.Lighting");
+        return _lights.Slice(context);
+    }
+
+    /// <summary>The signs of a map, over everything on it and never in the dark.</summary>
+    private void DrawMarkers(ScenePassContext context, Minimap2D map)
+    {
+        var view = context.View;
+        var batch = services.Renderer.Begin(view, SpriteSortMode.BackToFront, target: context.Target);
+        foreach (var marker in context.Scene.World.Pool<MinimapMarker2D>().InOrder())
+        {
+            if (!marker.IsActiveAndEnabled || context.IsHidden(marker.GameObject))
+            {
+                continue;
+            }
+
+            var size = marker.Size * map.MarkerSize * 2f * view.HalfExtents.Y;
+            var place = Vector2.Rotate((Vector2)marker.Transform.Position - view.Position, -view.Rotation);
+            if (marker.KeepOnMap)
+            {
+                var room = Vector2.Max(view.HalfExtents - (Vector2.One * (size * 0.5f)), Vector2.Zero);
+                place = new Vector2(Math.Clamp(place.X, -room.X, room.X), Math.Clamp(place.Y, -room.Y, room.Y));
+            }
+
+            var texture = marker.Texture.IsNone ? batch.WhitePixel : services.Resources.GetTexture(marker.Texture);
+            var wide = texture.Height > 0 ? (float)texture.Width / texture.Height : 1f;
+            batch.Draw(texture, view.Position + Vector2.Rotate(place, view.Rotation), new Vector2(size * wide, size), marker.Color, marker.Turns ? marker.Transform.Rotation2D : view.Rotation, depth: -marker.Order);
+        }
+
+        services.Renderer.End();
+    }
+
+    /// <summary>The camera's <see cref="PostProcess2D"/>, or the main one's for a view without a camera, when it changes anything.</summary>
+    public bool WantsPostProcess(Scene scene) => WantsPostProcess(scene, null);
+
+    public bool WantsPostProcess(Scene scene, Camera? camera) => Effects(scene, camera) is not null;
 
     /// <summary>Grades the frame (<see cref="BuiltinShaders.PostProcess2D"/>) as the main camera's <see cref="PostProcess2D"/> says.</summary>
     public void PostProcess(ScenePassContext context, RenderTarget2D source, RenderTarget2D? destination)
@@ -171,7 +159,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(source);
         using var sample = Core.Diagnostics.Profiler.Sample("Render.PostProcess");
-        var effects = Effects(context.Scene);
+        var effects = Effects(context.Scene, context.Camera3D);
         var renderer = services.Renderer;
         _postShader ??= renderer.Device.CreateShader(BuiltinShaders.PostProcess2D);
         _post ??= new Material(_postShader, BlendMode.Opaque, "PostProcess2D");
@@ -187,49 +175,16 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         renderer.End();
     }
 
-    private static PostProcess2D? Effects(Scene scene) =>
-        scene.MainCamera?.GameObject.GetComponent<PostProcess2D>() is { IsActiveAndEnabled: true, IsNeutral: false } effects ? effects : null;
+    private static PostProcess2D? Effects(Scene scene, Camera? camera) =>
+        (camera ?? scene.MainCamera)?.GameObject.GetComponent<PostProcess2D>() is { IsActiveAndEnabled: true, IsNeutral: false } effects ? effects : null;
 
     public void Dispose()
     {
-        DisposeBuffers();
+        _lights.Dispose();
         _spriteEffects.Dispose();
         _postShader?.Dispose();
         _postShader = null;
         _post = null;
-        _lightDisc?.Dispose();
-        _lightDisc = null;
-    }
-
-    private void DisposeBuffers()
-    {
-        foreach (var buffer in _lightBuffers.Values)
-        {
-            buffer.Dispose();
-        }
-
-        _lightBuffers.Clear();
-    }
-
-    /// <summary>White disc fading to black at the edge with a smooth (squared) falloff.</summary>
-    private static Texture2D CreateLightDisc(IGraphicsDevice device)
-    {
-        const int Size = 128;
-        var pixels = new byte[Size * Size * 4];
-        for (var y = 0; y < Size; y++)
-        {
-            for (var x = 0; x < Size; x++)
-            {
-                var dx = ((x + 0.5f) / Size * 2f) - 1f;
-                var dy = ((y + 0.5f) / Size * 2f) - 1f;
-                var falloff = MathF.Max(0f, 1f - MathF.Sqrt((dx * dx) + (dy * dy)));
-                var value = (byte)(falloff * falloff * 255f);
-                var i = ((y * Size) + x) * 4;
-                (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = (value, value, value, 255);
-            }
-        }
-
-        return device.CreateTexture(Size, Size, pixels, SamplerState.LinearClamp, "Lighting.Disc");
     }
 
     /// <summary>The painted cells in view: a big map costs what is seen of it, a small one is gone through whole.</summary>
@@ -277,6 +232,12 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             var tile = tiles.SourceRect(tiles.Shown(cell.Tile, services.Resources.Time));
             var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
             place.Draw(batch, texture, cell, tile, tilemap.Color, -tilemap.SortingOrder, look);
+            if (_lights.WantsBumps)
+            {
+                var (position, extent, rotation, source, flip) = place.At(cell, tile);
+                _lights.Add(texture, tilemap.NormalMap, position, extent, rotation, Vector2.Zero, source, flip, -tilemap.SortingOrder, tilemap.Color.A);
+            }
+
             drawn++;
         }
     }
