@@ -100,6 +100,8 @@ internal sealed class ConversationView : ShellPanel
 
     public override string Title => "Conversations";
 
+    public override bool HasOwnObjects => true;
+
     public override string Icon => Icons.MessageSquare;
 
     private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } ? [new Draft(FileName, Save)] : [];

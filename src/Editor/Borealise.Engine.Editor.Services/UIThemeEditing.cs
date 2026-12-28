@@ -133,7 +133,7 @@ public sealed class UIThemeEditing(AssetDatabase assets, string assetsDirectory)
         var file = FilePath;
         var isNew = !File.Exists(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, UIThemeSet.Write(_themes)); // an empty list is the same as no file
+        EditorFiles.WriteText(file, UIThemeSet.Write(_themes)); // an empty list is the same as no file
         _written = [.. _themes];
         if (isNew)
         {

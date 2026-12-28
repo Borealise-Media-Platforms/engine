@@ -128,6 +128,8 @@ internal sealed class UIEditorView : ShellPanel
 
     public override string Title => "UI Editor";
 
+    public override bool HasOwnObjects => true;
+
     public override bool HasOwnProperties => _document is not null;
 
     public override string Icon => Icons.PanelTop;

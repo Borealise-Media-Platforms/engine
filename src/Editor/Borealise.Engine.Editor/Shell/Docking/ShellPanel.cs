@@ -32,4 +32,7 @@ internal abstract class ShellPanel : DockPanel
 
     /// <summary>It shows the settings of what is selected in it itself: the Properties of the scene's objects make room.</summary>
     public virtual bool HasOwnProperties => false;
+
+    /// <summary>It edits things of its own: while the keyboard is in it, Ctrl+X, C, V, D, A, G and Z are never about the scene's objects.</summary>
+    public virtual bool HasOwnObjects => false;
 }

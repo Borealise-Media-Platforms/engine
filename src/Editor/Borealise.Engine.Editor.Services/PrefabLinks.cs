@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-28.
 
+using System.Text;
+using Borealise.Engine.Assets;
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json.Linq;
 
@@ -48,6 +50,7 @@ public static class PrefabLinks
         var after = JObject.Parse(session.Serializer.SerializePrefab(copy));
         var root = (JObject)after["gameObjects"]![0]!;
         root.Remove("prefab");
+        root["name"] = before["gameObjects"]![0]!["name"]!.DeepClone(); // "Enemy 3" is what this copy is called
         foreach (var place in new[] { "localPosition", "localRotation" })
         {
             root["transform"]![place] = before["gameObjects"]![0]!["transform"]![place]!.DeepClone(); // where one copy stands is its own matter
@@ -81,20 +84,36 @@ public static class PrefabLinks
             }
         }
 
+        session.History.Commit();
         var scene = JObject.Parse(session.Capture());
         var here = Update(scene, prefab, before, after, but);
-        session.Assets.WriteText(path, after.ToString());
-        foreach (var (file, json) in changed)
-        {
-            session.Assets.WriteText(file, json);
-        }
-
+        changed[path] = after.ToString();
+        var old = changed.Keys.ToDictionary(p => p, p => File.ReadAllText(AssetPaths.Resolve(session.Assets.AssetsDirectory, p)));
+        session.Assets.WriteFiles(changed.ToDictionary(c => c.Key, c => Encoding.UTF8.GetBytes(c.Value)));
         if (here > 0)
         {
             session.Rewrite(scene.ToString(), "Apply Prefab");
         }
 
-        return (copies + here, changed.Count);
+        session.History.CommitWith("Apply Prefab", () => PutBack(session, changed, old), () => PutBack(session, old, changed));
+
+        return (copies + here, changed.Count - 1); // the prefab itself is no other file
+    }
+
+    /// <summary>Undo and redo: the files get their other text, except those something else has changed or taken away since.</summary>
+    private static void PutBack(EditorSession session, Dictionary<string, string> from, Dictionary<string, string> to)
+    {
+        var files = new Dictionary<string, byte[]>();
+        foreach (var (path, text) in to)
+        {
+            var full = AssetPaths.Resolve(session.Assets.AssetsDirectory, path);
+            if (File.Exists(full) && File.ReadAllText(full) == from[path])
+            {
+                files[path] = Encoding.UTF8.GetBytes(text);
+            }
+        }
+
+        session.Assets.WriteFiles(files);
     }
 
     /// <summary>Makes <paramref name="copy"/> like its prefab again; its name and place stay. One undo step.</summary>

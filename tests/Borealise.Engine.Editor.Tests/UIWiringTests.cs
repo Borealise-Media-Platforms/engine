@@ -92,4 +92,27 @@ public sealed class UIWiringTests
         context.FitDesign(new Vector2(1280f, 720f));
         Assert.Empty(On(915f, 412f)); // made smaller, it fits
     }
+
+    [Fact]
+    public void ACopiedButton_GetsAnActionOfItsOwn_BeforeItDoesSomethingElse()
+    {
+        var root = new UI.Widgets.Panel();
+        var (play, copy) = (new UI.Widgets.Button { Action = "play" }, new UI.Widgets.Button { Action = "play" });
+        root.AddChild(play);
+        root.AddChild(copy);
+        play.DataBindings["Text"] = copy.DataBindings["Text"] = "coins";
+        var screen = new Scene("Menu").CreateGameObject("Menu").AddComponent<UIDocument>();
+        UIWiring.NeedAction(screen, "play").Does = UIDeed.LoadScene;
+
+        Assert.True(UIWiring.OwnAction(screen, root, copy));
+        Assert.Equal(("play", "play2"), (play.Action, copy.Action));
+        Assert.Equal(UIDeed.LoadScene, UIWiring.ActionOf(screen, copy.Action)!.Does); // as before, until it is told otherwise
+        UIWiring.NeedAction(screen, copy.Action!).Does = UIDeed.Quit;
+        Assert.Equal(UIDeed.LoadScene, UIWiring.ActionOf(screen, "play")!.Does);
+        Assert.False(UIWiring.OwnAction(screen, root, copy));
+
+        Assert.True(UIWiring.OwnValue(root, copy, "Text"));
+        Assert.Equal(("coins", "coins2"), (play.DataBindings["Text"], copy.DataBindings["Text"]));
+        Assert.False(UIWiring.OwnValue(root, play, "Text"));
+    }
 }

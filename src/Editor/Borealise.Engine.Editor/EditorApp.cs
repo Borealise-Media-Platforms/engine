@@ -199,6 +199,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _scripts.Reloaded += () => _extensions.Load(_scripts.Extensions, _scripts.Extensions.Name);
         _scriptEditor = new ScriptEditorPanel(_context, _scripts);
         _uiEditor = new UIEditorPanel(_context, gameUIServices);
+        _context.FileMoved += (from, to) => ShellMoved.ForEach(m => m(from, to));
         _animator = new AnimatorEditorPanel(_context);
         if (options.EditFile is { } file)
         {
@@ -1003,11 +1004,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
         else if (!_context.PlayMode.IsPlaying && (ImGui.IsKeyPressed(ImGuiKey.Y, false) || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Z, false))))
         {
-            _context.Session.History.Redo();
+            _context.Redo();
         }
         else if (!_context.PlayMode.IsPlaying && ImGui.IsKeyPressed(ImGuiKey.Z, false))
         {
-            _context.Session.History.Undo();
+            _context.Undo();
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.C, false) || ImGui.IsKeyPressed(ImGuiKey.X, false))
         {

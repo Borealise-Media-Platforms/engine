@@ -90,8 +90,8 @@ both stdout and stderr go to pipes or files (a test runner or a script). Then th
 
 ## Limits
 
-- The window and the dumps are Windows-only. On other systems the handler still writes `report.txt` with the
-  exception and the log, and the runtime's createdump variables still apply.
+- The handler runs on Windows only. On other systems there is no report folder: an unhandled exception goes to the
+  console and the log, and the runtime's createdump variables still apply.
 - The handler adds a second, idle process (a few megabytes) for the game's lifetime. `Ctrl+C` goes to the game;
   the handler ignores it and returns the game's exit code.
 - Reports stay on the machine unless the game has a Sentry project (below); otherwise a game that sends them reads them

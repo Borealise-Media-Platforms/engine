@@ -16,6 +16,9 @@ internal sealed partial class EditorApp
     /// <summary>The tabs that hold files, each asked for the ones with unsaved changes.</summary>
     internal List<Func<IEnumerable<Draft>>> ShellDrafts { get; } = [];
 
+    /// <summary>The same tabs, told when a file was renamed or moved (full paths, old and new; also of a folder above it).</summary>
+    internal List<Action<string, string>> ShellMoved { get; } = [];
+
     internal IReadOnlyList<Draft> ShellOpenDrafts => [.. ShellDrafts.SelectMany(d => d())];
 
     /// <summary>What the open question is about, for its window.</summary>

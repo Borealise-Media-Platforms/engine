@@ -34,7 +34,10 @@ public sealed class UILayoutDocument
         _committed = _saved = Serialize();
     }
 
-    public string FullPath { get; }
+    public string FullPath { get; private set; }
+
+    /// <summary>The file was renamed or moved: it is saved there from now on.</summary>
+    public void MovedTo(string fullPath) => FullPath = fullPath;
 
     public UIElement Root { get; private set; }
 
@@ -150,7 +153,7 @@ public sealed class UILayoutDocument
     public void Save()
     {
         Commit();
-        File.WriteAllText(FullPath, _committed);
+        EditorFiles.WriteText(FullPath, _committed);
         _saved = _committed;
     }
 

@@ -116,6 +116,43 @@ public static class UIWiring
         return link;
     }
 
+    /// <summary>
+    /// An element that was copied has the action of the first one. Before one of them gets something else to do it takes a name of its
+    /// own, with all the link said until now. True when it did.
+    /// </summary>
+    public static bool OwnAction(UIDocument? document, UIElement root, UIElement element)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(element);
+        if (string.IsNullOrEmpty(element.Action) || !root.Descendants().Any(e => e != element && e.Action == element.Action))
+        {
+            return false;
+        }
+
+        var link = document is null ? null : ActionOf(document, element.Action);
+        element.Action = FreeName(root, element.Action);
+        if (link is not null)
+        {
+            document!.Actions.Add(new UIActionLink { Action = element.Action, Does = link.Does, Target = link.Target, Method = link.Method, Scene = link.Scene, Theme = link.Theme });
+        }
+
+        return true;
+    }
+
+    /// <summary>The same for what an element shows: true when its data name is its own now. The caller links it.</summary>
+    public static bool OwnValue(UIElement root, UIElement element, string property)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(element);
+        if (!element.HasDataBindings || !element.DataBindings.TryGetValue(property, out var name) || !root.Descendants().Any(e => e != element && e.HasDataBindings && e.DataBindings.Values.Contains(name)))
+        {
+            return false;
+        }
+
+        element.DataBindings[property] = FreeName(root, name);
+        return true;
+    }
+
     /// <summary>A name for a layout's entry that no other element has: "Player.Health" gives health, then health2.</summary>
     public static string FreeName(UIElement root, string from)
     {

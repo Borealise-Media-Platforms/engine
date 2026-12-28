@@ -26,7 +26,6 @@ public enum ScriptKind
 /// <summary>A file open in the script editor (UI-free): text, unsaved changes, and checks.</summary>
 public sealed class ScriptDocument
 {
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private DateTime _diskTime;
 
     private ScriptDocument(string path, string text)
@@ -42,7 +41,10 @@ public sealed class ScriptDocument
         };
     }
 
-    public string FullPath { get; }
+    public string FullPath { get; private set; }
+
+    /// <summary>The file was renamed or moved: it is saved there from now on.</summary>
+    public void MovedTo(string fullPath) => FullPath = fullPath;
 
     public string Name => Path.GetFileName(FullPath);
 
@@ -63,7 +65,7 @@ public sealed class ScriptDocument
     public void Save()
     {
         var text = OperatingSystem.IsWindows() ? Text.Replace("\n", "\r\n", StringComparison.Ordinal) : Text;
-        File.WriteAllText(FullPath, text, Utf8);
+        EditorFiles.WriteText(FullPath, text);
         SavedText = Text;
         _diskTime = File.GetLastWriteTimeUtc(FullPath);
     }

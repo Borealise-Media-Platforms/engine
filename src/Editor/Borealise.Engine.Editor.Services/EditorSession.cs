@@ -150,6 +150,24 @@ public sealed class EditorSession
         _savedSnapshot = json;
     }
 
+    /// <summary>
+    /// A file or folder of Assets was renamed or moved (paths relative to Assets): the open scene is saved to its new place from
+    /// now on, and the project starts with the same scene as before.
+    /// </summary>
+    /// <exception cref="IOException">The project file cannot be written.</exception>
+    public void FileMoved(string from, string to)
+    {
+        if (ScenePath is { } open && EditorFiles.After(open, from, to) is { } now)
+        {
+            ScenePath = now;
+        }
+
+        if (Project.StartupScene.Length > 0 && EditorFiles.After(Project.StartupScene, from, to) is { } startup)
+        {
+            Project.SaveStartupScene(startup);
+        }
+    }
+
     /// <summary>Swaps in the scene rebuilt after a script reload; file, unsaved-changes state and selection are kept.</summary>
     public void ReplaceAfterScriptReload(Scene scene)
     {
