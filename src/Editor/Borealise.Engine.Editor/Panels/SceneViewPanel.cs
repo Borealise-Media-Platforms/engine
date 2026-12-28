@@ -200,6 +200,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     {
         _view.EnsureSize();
         var scene = _context.ActiveScene;
+        _context.SceneRenderer.RenderPictures(scene, PicturesPerSecond);
         if (Is3D)
         {
             _view3D.Render(scene, _view.Target, Background);
@@ -213,18 +214,20 @@ internal sealed partial class SceneViewPanel : IDisposable
                 _view3D.DrawOverlay(new SpriteOverlayCanvas(batch, _view.Target.Height), Vector2.Zero);
                 _context.Renderer.End();
             }
-
-            return;
+        }
+        else
+        {
+            Render2D(scene);
         }
 
-        Render2D(scene);
+        DrawCameraPreview(scene);
     }
 
     // A method of its own: the 2D view's sprite and tilemap code (world.2d's types) is compiled only in 2D projects.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private void Render2D(Scene scene)
     {
-        _context.SceneRenderer.RenderView(scene, _camera, Background, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible });
+        _context.SceneRenderer.RenderView(scene, _camera, Background, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible, SceneLighting = SceneLighting });
 
         var batch = _context.Renderer.Begin(_camera, SpriteSortMode.BackToFront, target: _view.Target);
         var upp = _camera.UnitsPerPixel;
@@ -248,6 +251,7 @@ internal sealed partial class SceneViewPanel : IDisposable
         else if (_context.SelectedAll is { Count: > 0 } selected)
         {
             DrawSelection(batch, selected, upp);
+            DrawLights(batch, selected, upp);
             if (!_hand && !EditsColliders && HandleTarget(selected) is { } target)
             {
                 _gizmo.Draw(batch, target.Transform, upp, _hovered);
@@ -271,6 +275,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             _view3D.Dispose(); // only a 3D project's view created GPU meshes (and loads world.3d)
         }
 
+        _preview?.Dispose();
         _view.Dispose();
     }
 
@@ -624,6 +629,12 @@ internal sealed partial class SceneViewPanel : IDisposable
             return;
         }
 
+        if (!_gizmo.IsDragging && _pressed is null && _box is null && DragLight(input, mouseWorld, upp, all))
+        {
+            _hovered = GizmoHandle.None;
+            return;
+        }
+
         if (!_gizmo.IsDragging && _pressed is null && DragBox(input, mouseWorld, upp, all))
         {
             _hovered = GizmoHandle.None;
@@ -923,7 +934,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             {
                 _context.InstantiateModel(asset.Guid, null, world3D);
             }
-            else if (asset.Type == Serialization.AssetTypes.Texture)
+            else if (Serialization.AssetTypes.Fits(asset.Type, Serialization.AssetTypes.Texture))
             {
                 CreateSprite(path, asset.Guid, world);
             }

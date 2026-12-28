@@ -101,6 +101,7 @@ public static class AssetImporters
         new ModelPlaceholderImporter(),
         new JsonImporter(),
         new AnimationImporter(),
+        new CameraPictureImporter(),
         new AnimatorControllerImporter(),
         new MaterialImporter(),
         new TextImporter("Shader", AssetTypes.Shader, ".glsl", ".vert", ".frag"),
@@ -307,6 +308,24 @@ public sealed class AnimationImporter() : SimpleImporter("Animation", AssetTypes
         catch (DecoderFallbackException ex)
         {
             context.Errors.Add($"Not valid UTF-8 text: {ex.Message}");
+        }
+    }
+}
+
+/// <summary>Pictures cameras draw into: their size.</summary>
+public sealed class CameraPictureImporter() : SimpleImporter("CameraPicture", AssetTypes.CameraPicture, CameraPicture.Extension)
+{
+    public override void Import(AssetImportContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        try
+        {
+            var picture = CameraPicture.Parse(new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(context.Data), context.RelativePath);
+            context.Properties["size"] = $"{picture.Width} x {picture.Height}";
+        }
+        catch (Exception ex) when (ex is SerializationException or DecoderFallbackException)
+        {
+            context.Errors.Add(ex.Message);
         }
     }
 }

@@ -176,6 +176,27 @@ public sealed class BuildPipelineTests : IDisposable
     }
 
     [Fact]
+    public void InputActions_GoWithTheGame_AndABrokenFileStopsTheBuild()
+    {
+        var project = NewProject();
+        var file = Path.Combine(project.RootDirectory, InputActions.InputMap.File);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, """{ "schemaVersion": 1, "actions": [ { "name": "jump", "kind": "button", "bindings": [ "keyboard/Space", "gamepad/A" ] } ] }""");
+        var (result, archives, open) = CompileInto(project);
+        Assert.False(result.Diagnostics.HasErrors(), string.Join("\n", result.Diagnostics));
+        using (var archive = GameContent.Open(_root, archives.Select(a => a.File), open))
+        {
+            Assert.Equal("jump", Assert.Single(GameProject.LoadPackaged(archive).LoadInput()!.Actions).Name);
+        }
+
+        var broken = NewProject(name: "Broken");
+        file = Path.Combine(broken.RootDirectory, InputActions.InputMap.File);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "{ \"actions\": 5 }");
+        Assert.Contains(CompileInto(broken).Result.Diagnostics, d => d.Code == "BRLB134" && d.File == InputActions.InputMap.File);
+    }
+
+    [Fact]
     public async Task Dlc_PackagesOneFolder_WithItsIndex_SignedAndWithItsOwnKey()
     {
         var project = NewProject();
@@ -318,10 +339,10 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal("globals.brlspack", content.PackageOf(GameProject.RuntimeConfigEntry));
 
         // A 2D project: sprite vertex + fragment, the 2D post-process fragment (it shares the sprite vertex stage), the
-        // sprite effects (2) and the custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
+        // sprite effects (2), the 2D lights (3) and the custom fragment. world.3d's mesh, shadow and sky shaders are not part of its modules, so they are neither
         // compiled nor shipped.
-        Assert.Equal(6, result.Shaders);
-        Assert.Equal(6, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
+        Assert.Equal(9, result.Shaders);
+        Assert.Equal(9, content.Packages[1].Entries.Count(e => e.Path.StartsWith("Shaders/", StringComparison.Ordinal)));
         Assert.Equal(archives.Sum(a => a.Entries), content.Entries.Count());
 
         var index = Newtonsoft.Json.Linq.JObject.Parse(System.Text.Encoding.UTF8.GetString(content.Read(Assets.AssetDatabase.IndexEntry)));
@@ -379,12 +400,12 @@ public sealed class BuildPipelineTests : IDisposable
         // its splat fragment comes only once the project enables it.
         var deep = NewProject("empty-3d", "Deep");
         var built = ContentCompiler.Compile(deep, Registry, output: null);
-        Assert.Equal(14, built.Shaders);
+        Assert.Equal(17, built.Shaders);
         Assert.False(built.Modules!.IsEnabled("terrain"));
         Assert.Equal("not used: no components, assets or API of it in the project", built.Modules.Excluded.Single(e => e.Module.Id == "terrain").Reason);
         deep.Modules["terrain"] = true;
-        Assert.Equal(15, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
-        Assert.Equal(5, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader, its effects and the 2D post-process
+        Assert.Equal(18, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
+        Assert.Equal(8, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader, its effects, the 2D post-process and lights
     }
 
     [Fact]

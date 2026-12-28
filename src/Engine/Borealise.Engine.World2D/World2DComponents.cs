@@ -13,6 +13,7 @@ public static class World2DComponents
     {
         ArgumentNullException.ThrowIfNull(registry);
         return registry.Register<SpriteRenderer>().Register<SpriteAnimator>().Register<SpriteAnimatorController>().Register<Tilemap>().Register<Light2D>().Register<GlobalLight2D>().Register<PostProcess2D>()
-            .Register<CameraFollow2D>().Register<CameraZone2D>().Register<Parallax2D>().Register<SpriteEffect>().Register<MapObject>();
+            .Register<CameraFollow2D>().Register<CameraZone2D>().Register<Parallax2D>().Register<SpriteEffect>().Register<MapObject>()
+            .Register<ShadowCaster2D>().Register<Minimap2D>().Register<MinimapMarker2D>();
     }
 }

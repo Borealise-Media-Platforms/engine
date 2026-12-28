@@ -40,6 +40,14 @@ public sealed class SpriteRenderer : Component, IFades
     [AssetType(AssetTypes.Material)]
     public AssetRef Material { get; set; }
 
+    /// <summary>
+    /// A picture of the same layout whose colors say which way each pixel faces (red right, green up, blue out): <see cref="Light2D"/>s then
+    /// show its bumps.
+    /// </summary>
+    [SerializeField]
+    [AssetType(AssetTypes.Texture)]
+    public AssetRef NormalMap { get; set; }
+
     /// <summary>Part of the texture to draw, in texels from the image's top-left; empty (zero size) draws the whole texture. Set by <see cref="SpriteAnimator"/>.</summary>
     [SerializeField]
     public Rect SourceRect { get; set; }

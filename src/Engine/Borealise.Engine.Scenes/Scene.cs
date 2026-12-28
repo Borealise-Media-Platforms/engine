@@ -149,8 +149,11 @@ public sealed partial class Scene
     /// <summary>Top-level GameObjects in sibling order.</summary>
     public IReadOnlyList<GameObject> RootObjects => _roots;
 
-    /// <summary>First enabled <see cref="Camera"/> on an active object, in creation order.</summary>
-    public Camera? MainCamera => FindActive<Camera>();
+    /// <summary>
+    /// The enabled <see cref="Camera"/> that fills the screen; of several with the same <see cref="Camera.Order"/> the first, in
+    /// creation order. With only cameras that share the screen (<see cref="Camera.Viewport"/>) it is the lowest of them.
+    /// </summary>
+    public Camera? MainCamera => SceneCameras.Main(this);
 
     internal FrameTime FrameTime { get; private set; }
 

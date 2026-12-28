@@ -7,7 +7,7 @@ using Borealise.Engine.Mathematics;
 namespace Borealise.Engine;
 
 /// <summary>Makes one outline of tiles of any shape that lie side by side. Corners are counted in fine steps, so that they meet exactly.</summary>
-internal static class TileOutlines
+public static class TileOutlines
 {
     private const int Fine = 1024;
 

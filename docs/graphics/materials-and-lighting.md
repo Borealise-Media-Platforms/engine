@@ -143,26 +143,56 @@ renderer.ClearMaterialOverride("_Roughness");                 // back to the mat
 
 | Component | Settings |
 |---|---|
-| `Light2D` | `Color`, `Intensity`, `Radius` (world units, scaled by the transform) |
-| `GlobalLight2D` | Ambient `Color` and `Intensity` (default when absent: dark blue-grey 0.15) |
+| `Light2D` | `Kind` (Point, Spot), `Color`, `Intensity`, `Radius` (world units, scaled by the transform), `Core` (how much of the radius is fully bright), `Falloff`, a spot's `Angle` and `SoftCone`, `Shadows`, `ShadowStrength`, `ShadowSoftness`, `Height` (normal maps), and which sorting orders it lights |
+| `GlobalLight2D` | Ambient `Color` and `Intensity` (default when absent: dark blue-grey 0.15), and for which sorting orders |
+| `ShadowCaster2D` | `Shape` (Auto, Collider, Tiles, Sprite, Own), `Points` of its own shape, `LightInside` |
 
-A scene without an enabled `Light2D` is unlit, so existing scenes look unchanged. With lights, `SceneRenderer`:
+**Hierarchy > Create > 2D Light** makes them, and the [Scene view](../editor/editor.md#the-2d-scene) has handles for radius, cone and shape.
+
+A scene without an enabled `Light2D` is unlit: none of what follows runs. With lights, `SceneRenderer`:
 
 1. Draws the scene normally.
 2. Clears a light buffer (a render target of the view's size) to the ambient color.
-3. Adds a soft disc for every light (additive, squared falloff to `Radius`).
+3. Adds every light to it. Plain point lights are soft discs, all in one draw; a light with a cone, a core, another falloff or something in its way is a quad with a shader.
 4. Multiplies the light buffer over the scene.
 
 **Characteristics:**
 
-- **Coverage.** Every sprite and tile is lit the same way, with no per-sprite shader work. The number of lights is unlimited, and each costs one quad.
+- **Coverage.** Sprites and tiles are lit with any material, because their own shaders have no part in it. The number of lights is unlimited.
+- **Spots** shine along the object's own X (the red arrow), so a mirrored character's torch turns round with it.
+- **Sorting orders.** With **All Orders** off a light reaches only the orders from **From Order** to **To Order**. The same for a global light; orders that no global light covers, when there is one, are not lit at all and keep their own colors: signs that glow, things in front. The view is then drawn in slices, one more picture of the view's size for each, at most 8.
 - **Saturation.** Light adds up and saturates at the sprite's own color: 8-bit buffer, no HDR.
-- **Light buffers.** One buffer is kept per view size (the editor's Scene and Game views), and they are released with the renderer.
-- **Tests.** A GPU test checks the pixels under a light against ambient, a custom-shader material, the fallback for a broken shader, and that nothing leaks.
+- **Buffers** are kept per view size (the editor's Scene and Game views), and are released with the renderer.
+
+### Shadows
+
+Put a `ShadowCaster2D` on what stands in the way of light. **Auto** takes the solid parts of a tilemap's tiles (from its [tile set](../engine/tilemaps.md#tile-sets-brlstiles)), else the colliders on the object, else the sprite's rectangle; **Own** is a shape drawn in the Scene view.
+
+- **Light Inside** is how deep light gets into a thing before its shadow begins: a crate is lit itself, a wall at its edge. At 0 all of it is in its own shadow.
+- A light does not see the caster on its own object, nor one it is inside of.
+- **How it works.** For each light the processor works out how far light gets in every direction, and puts it in a row of a texture. The light's quad compares with that row, with more samples for softer edges. There is no shadow map to draw, and it is the same on Vulkan, OpenGL 3.3, OpenGL ES 3.0 and WebGL 2.
+- **Cost.** Lights and casters that did not change are not worked out again: next to nothing for a level that stands still. When all of a tilemap with 8400 outline edges moves, 32 lights take about 2.4 ms of the processor on Medium.
+- **Quality** is a choice for a game's options, for all scenes: `Lighting2D.Quality`.
+
+| `LightQuality2D` | Light buffer | Shadows | Normal maps |
+|---|---|---|---|
+| `Off` | half the resolution | none | no |
+| `Low` | half the resolution | 8 lights, 512 directions | no |
+| `Medium` | full | 32 lights, 1024 directions | yes |
+| `High` | full | 64 lights, 2048 directions, softest edges | yes |
+| `Auto` (default) | `Low` where the processor draws the picture, else `Medium` | | |
+
+When more lights have shadows than that, those nearest to the middle of the view have them, and the others shine through.
+
+### Normal maps
+
+**Normal Map** on a `SpriteRenderer` or a `Tilemap` is a picture of the same layout whose colors say which way each pixel faces: red right, green up, blue out. Lights then show the bumps, the more the lower the light's **Height**. Flips and turns of the sprite are followed, and things without a normal map look as before. Only when something in the scene has one, the view's sprites are drawn a second time, into a buffer with the directions.
+
+**Statistics:** `lights2d.drawn`, `lights2d.shadows`. **Profiler:** `Render.Lighting`. The pixels are checked on Vulkan and OpenGL by `Lighting2DTests`.
 
 ## 2D post-processing
 
-`PostProcess2D` on the scene's main camera grades the whole frame after 2D lighting:
+`PostProcess2D` on a camera grades what it draws, after 2D lighting:
 
 | Setting | Range | Neutral | Effect |
 |---|---|---|---|
@@ -186,7 +216,6 @@ fading `Saturation` to 0 when the player is disconnected.
 
 ## Limitations of 2D
 
-- There are no shadows, normal maps, spot or cone lights, or light layers. Everything in a lit scene is lit, so emissive sprites cannot opt out yet.
+- Particles draw no normals, and cast no shadows. A sprite casts the shadow of a shape, not of its transparent pixels.
 - There is no HDR or bloom; post-processing is color grading only (no blur, no bloom).
 - Sprites and tiles keep the built-in vertex stage; `vertexShader` is for meshes.
-- The editor has no gizmo for a light's radius.

@@ -73,6 +73,13 @@ internal sealed class ProjectActions(EditorContext context)
         Try($"Create material {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, Services.MaterialDocument.NewStandardMaterialJson())));
     }
 
+    /// <summary>A new picture for a camera to draw into; its settings are in Properties.</summary>
+    public void CreateCameraPicture(string folder)
+    {
+        var path = FreePath(folder, "New Camera Picture", Serialization.CameraPicture.Extension);
+        Try($"Create camera picture {path}", () => context.Session.Selection.SelectAsset(Assets.WriteText(path, new Serialization.CameraPicture().ToJson())));
+    }
+
     /// <summary>A new animator controller with one state, opened in the Animator.</summary>
     public void CreateAnimatorController(string folder) =>
         CreateDocument(FreePath(folder, "New Animator", ".brlsanimator"), "animator controller", Services.AnimatorControllerDocument.CreateNew, full => context.OpenAnimatorRequest = full);

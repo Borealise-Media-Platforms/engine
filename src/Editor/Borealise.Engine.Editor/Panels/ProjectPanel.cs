@@ -183,6 +183,7 @@ internal sealed class ProjectPanel(EditorContext context)
         AssetTypes.Animation => Icons.Clapperboard,
         AssetTypes.Material => Icons.Palette,
         AssetTypes.TileSet => Icons.Grid3x3,
+        AssetTypes.CameraPicture => Icons.Video,
         AssetTypes.Text => Icons.FileText,
         AssetTypes.Model => Icons.FileBox,
         AssetTypes.UILayout => Icons.LayoutTemplate,

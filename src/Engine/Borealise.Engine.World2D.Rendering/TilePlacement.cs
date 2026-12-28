@@ -34,12 +34,19 @@ public readonly struct TilePlacement
     public void Draw(SpriteBatch batch, Texture2D texture, TileCell cell, Rect source, Color color, float depth, Material? material = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
+        var (position, size, rotation, part, flip) = At(cell, source);
+        batch.Draw(texture, position, size, color, rotation, Vector2.Zero, part, flip, depth, material);
+    }
+
+    /// <summary>What <see cref="Draw"/> draws, about its bottom-left corner.</summary>
+    internal (Vector2 Position, Vector2 Size, float Rotation, Rect Source, SpriteFlip Flip) At(TileCell cell, Rect source)
+    {
         // From the cell's corner, so that neighbours share it to the last digit. One with a quarter turn to the left turns about
         // the corner to the right of it.
         var (flipX, flipY, quarter) = (cell.Turn ^ _mirrored).Look();
         var corner = _tilemap.CellToWorld(cell.X + (quarter != ((_mirrored & TileTurn.FlipX) != 0) ? 1 : 0), cell.Y + ((_mirrored & TileTurn.FlipY) != 0 ? 1 : 0));
         var flip = (flipX ? SpriteFlip.Horizontal : SpriteFlip.None) | (flipY ? SpriteFlip.Vertical : SpriteFlip.None);
-        batch.Draw(texture, corner, quarter ? new Vector2(CellSize.Y, CellSize.X) : CellSize, color, quarter ? _rotation + 90f : _rotation, Vector2.Zero, Within(source), flip, depth, material);
+        return (corner, quarter ? new Vector2(CellSize.Y, CellSize.X) : CellSize, quarter ? _rotation + 90f : _rotation, Within(source), flip);
     }
 
     /// <summary>

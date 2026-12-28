@@ -260,9 +260,12 @@ public sealed partial class GameRuntime(
         {
             using var sample = Core.Diagnostics.Profiler.Sample("Render");
             using var gpuScope = new GpuScope(gpu, "Scene");
-            if (CurrentScene.MainCamera is { } camera && _window.WindowWidth > 0)
+            if (_window.WindowWidth > 0)
             {
-                camera.PixelsPerPoint = (float)_window.FramebufferWidth / _window.WindowWidth;
+                foreach (var camera in CurrentScene.World.Pool<Camera>().Components)
+                {
+                    camera.PixelsPerPoint = (float)_window.FramebufferWidth / _window.WindowWidth;
+                }
             }
 
             _sceneRenderer.Render(CurrentScene, _window.FramebufferWidth, _window.FramebufferHeight);

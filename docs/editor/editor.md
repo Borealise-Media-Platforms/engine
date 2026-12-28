@@ -67,9 +67,11 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, and a group's parts keep their order.
 - **Align and Distribute** (menu, or the Scene bar) go by outlines. Align works from two objects, Distribute from three.
 - **Collider shapes:** the button in the Scene bar, or "Edit collider shape" in the menu, puts the handles on the selected objects' Box and Circle Collider 2D. A tilemap's collider comes from its tiles.
+- **Lights:** a selected Light 2D has handles for its radius, core and the sides of a spot's cone. A Shadow Caster 2D shows its outline; with the shape Own its corners can be dragged, a small square between two makes a new corner, Alt and a click takes one away. The sun in the Scene bar shows the scene without its lights.
+- **Cameras:** the selected camera shows what it sees in the corner of the view; the Scene bar switches that off.
 - **More keys:** V is Move too, F2 renames, Ctrl+A selects everything that shows and is not locked.
 
-`ObjectGroups`, `DrawOrder`, `Arrange`, `NeighbourSnap`, `RectTool`, `BoxResize` and `ColliderShapes` in `Editor.Services` hold the logic; `RectTool`, `NeighbourSnap` and `Arrange` know only rectangles, so another view can use them.
+`ObjectGroups`, `DrawOrder`, `Arrange`, `NeighbourSnap`, `RectTool`, `BoxResize`, `ColliderShapes` and `LightShapes` in `Editor.Services` hold the logic; `RectTool`, `NeighbourSnap` and `Arrange` know only rectangles, so another view can use them.
 
 ## Tiles, sprite sheets, prefabs and lists
 

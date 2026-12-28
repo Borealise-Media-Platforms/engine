@@ -107,6 +107,14 @@ public sealed partial class Tilemap : Component, IFades
     [AssetType(AssetTypes.Material)]
     public AssetRef Material { get; set; }
 
+    /// <summary>
+    /// A sheet of the same layout whose colors say which way each pixel faces (red right, green up, blue out): <see cref="Light2D"/>s then
+    /// show its bumps.
+    /// </summary>
+    [SerializeField]
+    [AssetType(AssetTypes.Texture)]
+    public AssetRef NormalMap { get; set; }
+
     /// <summary>Higher values draw on top (same scale as <see cref="SpriteRenderer.SortingOrder"/>).</summary>
     [SerializeField]
     public int SortingOrder { get; set; }

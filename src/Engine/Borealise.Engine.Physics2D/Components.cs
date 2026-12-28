@@ -188,7 +188,7 @@ public sealed class Rigidbody2D : Component, IGivesWay
 }
 
 /// <summary>Shape of a GameObject for collisions. Without a <see cref="Rigidbody2D"/> on the same GameObject it is static.</summary>
-public abstract class Collider2D : Component
+public abstract class Collider2D : Component, IOutlined2D
 {
     private bool _isTrigger;
     private Vector2 _offset;
@@ -223,6 +223,12 @@ public abstract class Collider2D : Component
     public override void OnDestroy() => PhysicsWorld2D.Refresh(this);
 
     protected override void OnMovedToScene(Scene previous) => PhysicsWorld2D.Moved(this, previous);
+
+    /// <summary>The shape a <see cref="ShadowCaster2D"/> takes; a trigger has none.</summary>
+    public IEnumerable<IReadOnlyList<Vector2>> Outlines2D() => _isTrigger ? [] : Shape2D();
+
+    /// <summary>Closed lines in local units, counter-clockwise.</summary>
+    private protected virtual IEnumerable<IReadOnlyList<Vector2>> Shape2D() => [];
 
     /// <param name="scale">Of the object, negative where it is mirrored: that moves the offset to the other side.</param>
     internal abstract IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale);
@@ -260,6 +266,12 @@ public sealed class BoxCollider2D : Collider2D
     [SerializeField]
     public Vector2 Size { get => _size; set => Set(ref _size, new Vector2(Math.Max(0.001f, value.X), Math.Max(0.001f, value.Y))); }
 
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        var half = _size * 0.5f;
+        return [[Offset - half, Offset + new Vector2(half.X, -half.Y), Offset + half, Offset + new Vector2(-half.X, half.Y)]];
+    }
+
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
         var box = b2MakeOffsetBox(_size.X * MathF.Abs(scale.X) * 0.5f, _size.Y * MathF.Abs(scale.Y) * 0.5f, new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), B2MathFunction.b2MakeRot(0f));
@@ -276,6 +288,16 @@ public sealed class CircleCollider2D : Collider2D
     [SerializeField]
     public float Radius { get => _radius; set => Set(ref _radius, Math.Max(0.001f, value)); }
 
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        // Round in the world however the object is stretched, as the physics has it.
+        var scale = Vector2.Abs((Vector2)Transform.LossyScale);
+        var larger = MathF.Max(scale.X, scale.Y);
+        var radius = new Vector2(scale.X > 0f ? _radius * larger / scale.X : 0f, scale.Y > 0f ? _radius * larger / scale.Y : 0f);
+        const int Corners = 24;
+        return [[.. Enumerable.Range(0, Corners).Select(i => MathF.Tau * i / Corners).Select(a => Offset + new Vector2(MathF.Cos(a) * radius.X, MathF.Sin(a) * radius.Y))]];
+    }
+
     internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
     {
         var circle = new B2Circle { center = new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), radius = _radius * Math.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y)) };
@@ -289,7 +311,7 @@ public sealed class CircleCollider2D : Collider2D
 /// shapes (<see cref="TileShape"/>), turned as the tile is painted. Rebuilt whenever the tilemap changes.
 /// </summary>
 [ComponentId("Borealise.Engine.TilemapCollider2D")]
-public sealed class TilemapCollider2D : Collider2D
+public sealed class TilemapCollider2D : Collider2D, IOutlined2D
 {
     private Tilemap? _tilemap;
     private TileSet? _shapesFrom; // the tile set the shapes were made of
@@ -308,6 +330,14 @@ public sealed class TilemapCollider2D : Collider2D
                 Set(ref _ignoredTiles, [.. value ?? []]);
             }
         }
+    }
+
+    IReadOnlyList<int> IOutlined2D.LeftOutTiles => _ignoredTiles;
+
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D()
+    {
+        var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
+        return Outlines().Select(loop => (IReadOnlyList<Vector2>)[.. loop.Select(p => Vector2.Scale(p, cell) + Offset)]);
     }
 
     public override void OnEnable()
