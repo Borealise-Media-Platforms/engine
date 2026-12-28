@@ -177,6 +177,11 @@ public sealed class Rigidbody2D : Component, IGivesWay
 
     private void Set<T>(ref T field, T value)
     {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return; // a script that says it every frame must not cost the body its contacts
+        }
+
         field = value;
         PhysicsWorld2D.Refresh(this);
     }
@@ -235,6 +240,11 @@ public abstract class Collider2D : Component
 
     protected void Set<T>(ref T field, T value)
     {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return; // a script that says it every frame must not cost the body its contacts
+        }
+
         field = value;
         PhysicsWorld2D.Refresh(this);
     }
@@ -286,7 +296,17 @@ public sealed class TilemapCollider2D : Collider2D
     /// <summary>Sheet indices that do not collide (decoration, background).</summary>
     [SerializeField]
     [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
-    public IReadOnlyList<int> IgnoredTiles { get => _ignoredTiles; set => Set(ref _ignoredTiles, value ?? []); }
+    public IReadOnlyList<int> IgnoredTiles
+    {
+        get => _ignoredTiles;
+        set
+        {
+            if (value is null || !value.SequenceEqual(_ignoredTiles))
+            {
+                Set(ref _ignoredTiles, [.. value ?? []]);
+            }
+        }
+    }
 
     public override void OnEnable()
     {

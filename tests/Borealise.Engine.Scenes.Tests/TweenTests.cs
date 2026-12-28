@@ -158,4 +158,50 @@ public sealed class TweenTests
         Run(1f);
         Assert.InRange(Vector3.Distance(at, camera.Transform.Position), 0f, 0.05f);
     }
+
+    [Fact]
+    public void Shakes_ComeBackToWhereItStood_AlsoOneAfterTheOther_AndWhileItMoves()
+    {
+        var thing = _scene.CreateGameObject("Thing");
+        thing.Transform.Position = new Vector3(3f, 1f, 0f);
+        _scene.Start();
+        thing.Transform.Shake(2f, 0.5f);
+        Run(0.2f);
+        thing.Transform.Shake(2f, 0.5f); // hit again while it still shakes
+        Run(0.2f);
+        thing.Transform.Position += new Vector3(1f, 0f, 0f); // and it walks on
+        Run(0.5f);
+        Assert.Equal(4f, thing.Transform.Position.X, 3);
+        Assert.Equal(1f, thing.Transform.Position.Y, 3);
+
+        var move = thing.Transform.MoveTo(new Vector2(10f, 1f), 0.5f, Ease.Linear);
+        thing.Transform.Shake(2f, 0.2f);
+        Run(0.1f);
+        thing.StopTweens();
+        Assert.False(move.IsRunning);
+        Assert.Equal(1f, thing.Transform.Position.Y, 3); // a stopped shake leaves nothing behind
+    }
+
+    [Fact]
+    public void AMotionWithoutCode_RidesWithItsParent_AndStopsWhenSwitchedOff()
+    {
+        var ferry = _scene.CreateGameObject("Ferry");
+        var coin = _scene.CreateGameObject("Coin", ferry.Transform);
+        ferry.Transform.LocalScale = new Vector3(2f, 2f, 1f);
+        var motion = coin.AddComponent<TweenMotion>();
+        (motion.Move, motion.Seconds, motion.Ease, motion.Repeat) = (new Vector3(0f, 4f, 0f), 1f, Ease.Linear, false);
+        _scene.Start();
+        Run(0.5f);
+        ferry.Transform.Position = new Vector3(100f, 0f, 0f);
+        Run(0.01f);
+        Assert.Equal(100f, coin.Transform.Position.X, 3);
+        motion.Enabled = false;
+        var y = coin.Transform.Position.Y;
+        Assert.InRange(y, 1.9f, 2.2f);
+        Run(1f);
+        Assert.Equal(y, coin.Transform.Position.Y, 3);
+        motion.Enabled = true;
+        Run(1f);
+        Assert.Equal(4f, coin.Transform.Position.Y, 3);
+    }
 }

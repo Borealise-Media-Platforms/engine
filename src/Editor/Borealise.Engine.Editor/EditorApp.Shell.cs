@@ -312,9 +312,9 @@ internal sealed partial class EditorApp
 
     public void ShellSave() => Shell(() => Save());
 
-    public void ShellUndo() => Shell(() => _context.Session.History.Undo());
+    public void ShellUndo() => Shell(() => _context.Undo());
 
-    public void ShellRedo() => Shell(() => _context.Session.History.Redo());
+    public void ShellRedo() => Shell(() => _context.Redo());
 
     public void ShellRecompile() => Shell(() => _scripts.Rebuild());
 

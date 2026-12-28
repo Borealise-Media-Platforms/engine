@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-28.
 
+using Borealise.Engine.Assets;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -102,6 +103,23 @@ internal sealed partial class EditorContext
         }
     }
 
+    public void Undo() => Step("Undo", () => Session.History.Undo());
+
+    public void Redo() => Step("Redo", () => Session.History.Redo());
+
+    /// <summary>A step may write files too (a prefab): one that cannot be written stops it, and the step is still there.</summary>
+    private void Step(string action, Action step)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            EditorLog.ActionFailed(Logger, ex, action);
+        }
+    }
+
     /// <summary>File to open in the Script Editor (full path); set by panels, handled by <see cref="EditorApp"/>.</summary>
     public string? OpenScriptRequest { get; set; }
 
@@ -134,6 +152,20 @@ internal sealed partial class EditorContext
 
     /// <summary>An animator controller (<c>.brlsanimator</c>) to open in the Animator window next frame.</summary>
     public string? OpenAnimatorRequest { get; set; }
+
+    /// <summary>A file or folder was renamed or moved in the Project panel (full paths, old and new); open tabs follow it.</summary>
+    public event Action<string, string>? FileMoved;
+
+    /// <summary>Tells the open scene, the project and the tabs that something in Assets is elsewhere now (paths relative to it).</summary>
+    public void AssetMoved(string from, string to)
+    {
+        Session.FileMoved(from, to);
+        var assets = Session.Assets.AssetsDirectory;
+        ScriptMoved(AssetPaths.Resolve(assets, from), AssetPaths.Resolve(assets, to));
+    }
+
+    /// <summary>The same for a file outside Assets, which only tabs can have open.</summary>
+    public void ScriptMoved(string from, string to) => FileMoved?.Invoke(from, to);
 
     public GameObject CreateGameObject(string name, Transform? parent = null)
     {

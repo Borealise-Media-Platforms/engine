@@ -101,7 +101,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             }
 
             Row(PropertyEditors.Pick("", () => Link(element, property)?.From is { IsDestroyed: false } from ? [.. UIWiring.Values(from, property).Select(v => (v, (object?)v))] : [], () => Link(element, property)?.Value is { Length: > 0 } value ? value : "-",
-                v => SetPath(element, property, (string)v!)));
+                v => SetPath(document, element, property, (string)v!)));
         }
 
         if (element is not UI.Widgets.Button)
@@ -119,8 +119,15 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
                 edited();
             }
 
-            var action = element.Action;
-            OnScreen(s => change(UIWiring.NeedAction(s, action)));
+            OnScreen(s =>
+            {
+                if (UIWiring.OwnAction(s, document.Root, element))
+                {
+                    edited();
+                }
+
+                change(UIWiring.NeedAction(s, element.Action));
+            });
         }
 
         Row(PropertyEditors.Choice("Does", [.. Deeds.Select(d => d.Text)], () => Deeds.First(d => d.Deed == (Deed()?.Does ?? UIDeed.Nothing)).Text, v => Do(link =>
@@ -189,14 +196,25 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             element.DataBindings[property] = name = UIWiring.FreeName(document.Root, value);
             edited();
         }
+        else if (UIWiring.OwnValue(document.Root, element, property))
+        {
+            name = NameOf(element, property)!;
+            edited();
+        }
 
         OnScreen(s => UIWiring.SetValue(s, name, from, value));
     }
 
-    private void SetPath(UIElement element, string property, string value)
+    private void SetPath(UILayoutDocument document, UIElement element, string property, string value)
     {
-        if (NameOf(element, property) is { } name && Link(element, property)?.From is { } from)
+        if (Link(element, property)?.From is { } from)
         {
+            if (UIWiring.OwnValue(document.Root, element, property))
+            {
+                edited();
+            }
+
+            var name = NameOf(element, property)!;
             OnScreen(s => UIWiring.SetValue(s, name, from, value));
         }
     }

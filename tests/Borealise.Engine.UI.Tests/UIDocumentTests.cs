@@ -56,6 +56,24 @@ public sealed class UIDocumentTests
         Assert.Empty(system.Contexts);
     }
 
+    [Fact]
+    public void AHiddenScreen_ShownWhileItsObjectIsOff_KnowsThatItShows()
+    {
+        var scene = new Scene();
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, asset => asset == Layout ? System.Text.Encoding.UTF8.GetBytes(Menu()) : throw new KeyNotFoundException(), null));
+        var holder = scene.CreateGameObject("Shop");
+        var document = holder.AddComponent<UIDocument>();
+        (document.Layout, document.StartsHidden) = (Layout, true);
+        holder.SetActive(false);
+        scene.Start();
+        document.Show();
+        scene.Update(new Core.Timing.FrameTime(0.016f, 0.016f, 0.016f, 0.016f, 1));
+        Assert.True(document.IsShown);
+        Assert.True(document.Context!.Visible);
+        document.Toggle();
+        Assert.False(document.Context.Visible);
+    }
+
     private static string Hud()
     {
         var hud = new Panel { Name = "Hud" };

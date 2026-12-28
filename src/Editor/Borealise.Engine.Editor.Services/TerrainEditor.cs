@@ -234,7 +234,7 @@ public sealed partial class TerrainEditor(ILogger logger)
 
         try
         {
-            File.WriteAllText(FilePath, Project.Save());
+            EditorFiles.WriteText(FilePath, Project.Save());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

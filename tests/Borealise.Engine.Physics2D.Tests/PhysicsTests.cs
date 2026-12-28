@@ -54,6 +54,25 @@ public class PhysicsTests
     }
 
     [Fact]
+    public void SayingTheSameValueAgain_CostsTheBodyNoContact()
+    {
+        var scene = NewScene();
+        Box(scene, "Floor", Vector2.Zero, new Vector2(10f, 1f), null);
+        var crate = Box(scene, "Crate", new Vector2(0f, 1.2f), Vector2.One, RigidbodyType2D.Dynamic);
+        var recorder = crate.AddComponent<Recorder>();
+        scene.Start();
+        Simulate(scene, 1f);
+        for (var i = 0; i < 10; i++)
+        {
+            crate.GetComponent<Rigidbody2D>()!.GravityScale = 1f; // as platformers do every frame
+            crate.GetComponent<BoxCollider2D>()!.IsTrigger = false;
+            Simulate(scene, Step);
+        }
+
+        Assert.Equal(["enter Floor"], recorder.Events);
+    }
+
+    [Fact]
     public void DontDestroyOnLoad_BodyMovesToTheNewScene_KeepingItsVelocity()
     {
         var first = NewScene();

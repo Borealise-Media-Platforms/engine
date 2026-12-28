@@ -68,10 +68,24 @@ internal sealed class ScriptEditorView : ShellPanel
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Tell(null);
         ShowTabs();
+        game.ShellMoved.Add((from, to) =>
+        {
+            foreach (var tab in _tabs.Items.OfType<ScriptTab>())
+            {
+                if (tab.Content is CodeDocumentView view && EditorFiles.After(view.Document.FullPath, Path.GetFullPath(from), Path.GetFullPath(to)) is { } now)
+                {
+                    view.Document.MovedTo(now);
+                    ToolTip.SetTip(tab, now);
+                    tab.ShowName();
+                }
+            }
+        });
         game.ShellDrafts.Add(() => Views.Where(v => v.Document.IsDirty).Select(v => new Draft(v.Document.Name, () => Save(v))));
     }
 
     public override string Title => "Script Editor";
+
+    public override bool HasOwnObjects => true;
 
     public override string Icon => Icons.FileCode;
 

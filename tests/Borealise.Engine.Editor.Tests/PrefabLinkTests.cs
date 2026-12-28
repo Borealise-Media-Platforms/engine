@@ -99,8 +99,41 @@ public sealed class PrefabLinkTests : IDisposable
         Assert.Equal(kept, Named("Plain").Id);
         _session.History.Undo();
         Assert.Equal(1, Named("Plain").GetComponent<SpriteRenderer>()!.SortingOrder);
+        _session.History.Redo(); // the undo took it back in the other scene's file as well
         _session.OpenScene("Scenes/Other.brls");
         Check();
+    }
+
+    [Fact]
+    public void UndoingAnApply_PutsThePrefabAndOtherScenesBackToo()
+    {
+        var slime = Slime();
+        var name = PrefabLinks.RootOf(slime)!.Name;
+        Copy(slime, "Plain", 5f);
+        _session.SaveScene("Scenes/Other.brls");
+        _session.SaveScene("Scenes/Main.brls");
+        var prefab = _session.Assets.FullPath(slime.Prefab.Guid);
+        var other = Path.Combine(_session.Assets.AssetsDirectory, "Scenes", "Other.brls");
+        var before = (File.ReadAllText(prefab), File.ReadAllText(other));
+
+        slime.Name = "Slime 3";
+        slime.GetComponent<SpriteRenderer>()!.SortingOrder = 5;
+        _session.Edited("Edit");
+        PrefabLinks.Apply(_session, slime);
+        var after = (File.ReadAllText(prefab), File.ReadAllText(other));
+        Assert.NotEqual(before.Item1, after.Item1);
+        Assert.NotEqual(before.Item2, after.Item2);
+        Assert.Equal(name, _session.Serializer.Deserialize(after.Item1, "prefab").Scene.RootObjects[0].Name); // not "Slime 3"
+
+        _session.History.Undo();
+        Assert.Equal(before, (File.ReadAllText(prefab), File.ReadAllText(other)));
+        Assert.Equal(5, Named("Slime 3").GetComponent<SpriteRenderer>()!.SortingOrder); // the edit before it is a step of its own
+        _session.History.Redo();
+        Assert.Equal(after, (File.ReadAllText(prefab), File.ReadAllText(other)));
+
+        File.WriteAllText(other, before.Item2); // somebody else was here
+        _session.History.Undo();
+        Assert.Equal(before, (File.ReadAllText(prefab), File.ReadAllText(other)));
     }
 
     [Fact]

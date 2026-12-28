@@ -494,6 +494,20 @@ public sealed class GameProject
         Diagnostics = settings.Clone();
     }
 
+    /// <summary>Writes the scene the game starts with (relative to Assets), leaving the rest of the project file as it is.</summary>
+    /// <exception cref="IOException">The project file cannot be read or written.</exception>
+    /// <exception cref="JsonException">The project file is no longer valid JSON.</exception>
+    public void SaveStartupScene(string scene)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(scene);
+        var document = JObject.Parse(File.ReadAllText(ProjectFile));
+        document["startupScene"] = scene;
+        var temp = ProjectFile + ".tmp";
+        File.WriteAllText(temp, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.Move(temp, ProjectFile, overwrite: true);
+        StartupScene = scene;
+    }
+
     /// <summary>
     /// Writes <paramref name="profile"/> into the project file (and raises a version 1 file to the current schema),
     /// leaving every other setting as it is. A version 1 file is first copied to <c>&lt;file&gt;.v1.bak</c> (an existing

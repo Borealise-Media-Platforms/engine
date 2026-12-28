@@ -10,6 +10,35 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class ShellShortcutTests
 {
+    [Fact]
+    public void InATabWithObjectsOfItsOwn_CutIsNotAboutTheScene_ButSaveAllIs()
+    {
+        var button = new Border();
+        var tab = new Tab { Children = { new StackPanel { Children = { button } } } };
+        var ran = new List<string>();
+        TopMenu[] menus = [new("Edit", () => [new("Cut", "Ctrl+X", () => ran.Add("cut")), new("Build", "Ctrl+B", () => ran.Add("build"))])];
+        foreach (var key in new[] { Avalonia.Input.Key.X, Avalonia.Input.Key.B })
+        {
+            ShellMenu.RunShortcut(menus, new KeyEventArgs { Key = key, KeyModifiers = KeyModifiers.Control, Source = button }, action => action());
+        }
+
+        Assert.Equal(["build"], ran);
+        Assert.Single(tab.Children);
+    }
+
+    private sealed class Tab : Shell.Docking.ShellPanel
+    {
+        public override string Title => "Tab";
+
+        public override string Icon => "";
+
+        public override bool HasOwnObjects => true;
+
+        public override void Show()
+        {
+        }
+    }
+
     [Theory]
     [InlineData(Avalonia.Input.Key.D, KeyModifiers.Control, false, "duplicate")]
     [InlineData(Avalonia.Input.Key.D, KeyModifiers.Control, true, null)] // typing: never the selected object

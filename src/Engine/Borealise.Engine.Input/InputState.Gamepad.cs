@@ -36,9 +36,9 @@ public sealed partial class InputState
 
     public bool IsGamepadButtonDown(GamepadButton button) => !_keyboardCaptured && _padDown[(int)button];
 
-    public bool WasGamepadButtonPressed(GamepadButton button) => !_keyboardCaptured && _padPressed[(int)button];
+    public bool WasGamepadButtonPressed(GamepadButton button) => !_keyboardCaptured && Edges(_padPressed, _padPressedForStep)[(int)button];
 
-    public bool WasGamepadButtonReleased(GamepadButton button) => !_keyboardCaptured && _padReleased[(int)button];
+    public bool WasGamepadButtonReleased(GamepadButton button) => !_keyboardCaptured && Edges(_padReleased, _padReleasedForStep)[(int)button];
 
     /// <summary>The host's reading for this frame, after <see cref="BeginFrame"/>; null without a gamepad, which releases all of it.</summary>
     public void SetGamepad(GamepadReading? reading)

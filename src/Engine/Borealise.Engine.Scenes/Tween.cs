@@ -94,7 +94,17 @@ public sealed class Tween
     }
 
     /// <summary>Stops it where it is. <see cref="Then"/> does not run.</summary>
-    public void Stop() => IsRunning = false;
+    public void Stop()
+    {
+        IsRunning = false;
+        TakeBack?.Invoke();
+    }
+
+    /// <summary>For what is added on top of where the object is (a shake): takes it off again. Such tweens run after all others.</summary>
+    internal Action? TakeBack { get; init; }
+
+    /// <summary>It goes on only while this says so.</summary>
+    internal Func<bool>? While { get; set; }
 
     public TaskAwaiter GetAwaiter() => _done.Task.GetAwaiter();
 
@@ -121,7 +131,7 @@ public sealed class Tween
 
     internal void Update(FrameTime time)
     {
-        if (!IsRunning || !Owner.ActiveInHierarchy)
+        if (!IsRunning || !Owner.ActiveInHierarchy || While?.Invoke() == false)
         {
             return;
         }
@@ -209,7 +219,12 @@ internal sealed class TweenSystem(Scene scene) : GameSystem
     {
         _tweens.AddRange(_new);
         _new.Clear();
-        foreach (var tween in _tweens)
+        foreach (var shake in _tweens.Where(t => t.TakeBack is not null && !t.Owner.IsDestroyed))
+        {
+            shake.TakeBack!();
+        }
+
+        foreach (var tween in _tweens.OrderBy(t => t.TakeBack is null ? 0 : 1))
         {
             if (tween.Owner.IsDestroyed || tween.Owner.Scene != scene)
             {
@@ -261,11 +276,21 @@ public static class Tweens
         return Change(transform.GameObject, "turn", seconds, t => transform.Rotation2D = from + (degrees * t), ease);
     }
 
-    /// <summary>Shakes it around where it stands, less and less: something was hit.</summary>
+    /// <summary>Shakes it around where it stands, less and less: something was hit. It can move at the same time.</summary>
     public static Tween Shake(this Transform transform, float cells, float seconds)
     {
-        var (at, dice) = (Of(transform).LocalPosition, new Random());
-        return Change(transform.GameObject, "move", seconds, t => transform.LocalPosition = at + (new Vector3(dice.NextSingle() - 0.5f, dice.NextSingle() - 0.5f, 0f) * (2f * cells * (1f - t))), Ease.Linear);
+        var (dice, added) = (new Random(), Vector3.Zero);
+        void Add(Vector3 much)
+        {
+            if (much != added && !transform.IsDestroyed)
+            {
+                (transform.LocalPosition, added) = (transform.LocalPosition - added + much, much);
+            }
+        }
+
+        var tween = new Tween(Of(transform).GameObject, "shake", seconds, Ease.Linear, t => Add(new Vector3(dice.NextSingle() - 0.5f, dice.NextSingle() - 0.5f, 0f) * (2f * cells * (1f - t)))) { TakeBack = () => Add(Vector3.Zero) };
+        TweenSystem.For(transform.GameObject.Scene).Add(tween);
+        return tween;
     }
 
     /// <summary>Any change of your own: <paramref name="apply"/> gets 0 to 1. One of the same <paramref name="what"/> on the object takes over from the last.</summary>
@@ -328,7 +353,11 @@ public sealed class TweenMotion : Component
     {
         if (Move != Vector3.Zero)
         {
-            Run(Transform.MoveBy(Move, Seconds, Ease));
+            var from = Transform.LocalPosition;
+            Transform.Position += Move;
+            var to = Transform.LocalPosition; // beside its parent, which may move as well
+            Transform.LocalPosition = from;
+            Run(GameObject.Change("move", Seconds, t => Transform.LocalPosition = from + ((to - from) * t), Ease));
         }
 
         if (Turn != 0f)
@@ -345,6 +374,7 @@ public sealed class TweenMotion : Component
     private void Run(Tween tween)
     {
         tween.After(StartAfter);
+        tween.While = () => IsActiveAndEnabled;
         if (Repeat)
         {
             tween.Loop(0, AndBack);

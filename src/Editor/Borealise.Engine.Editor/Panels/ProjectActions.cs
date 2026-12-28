@@ -121,8 +121,11 @@ internal sealed class ProjectActions(EditorContext context)
             return false;
         }
 
-        Try($"Move {assetPath}", () => Assets.Move(guid, target));
-        return true;
+        return Try($"Move {assetPath}", () =>
+        {
+            Assets.Move(guid, target);
+            context.AssetMoved(assetPath, target);
+        });
     }
 
     /// <summary>
@@ -145,7 +148,12 @@ internal sealed class ProjectActions(EditorContext context)
 
     /// <summary>Gives the asset a new file name in its folder; false when that failed.</summary>
     public bool Rename(Guid guid, string name) =>
-        Assets.Get(guid) is { } record && Try($"Rename {record.Path}", () => Assets.Move(guid, Combine(Folder(record.Path), name)));
+        Assets.Get(guid) is { } record && Try($"Rename {record.Path}", () =>
+        {
+            var (from, to) = (record.Path, Combine(Folder(record.Path), name));
+            Assets.Move(guid, to);
+            context.AssetMoved(from, to);
+        });
 
     /// <summary>A new folder under a free name; its path, or null when that failed.</summary>
     public string? CreateFolder(string folder)
@@ -168,6 +176,7 @@ internal sealed class ProjectActions(EditorContext context)
         {
             Directory.Move(AssetPaths.Resolve(Assets.AssetsDirectory, folder), AssetPaths.Resolve(Assets.AssetsDirectory, target));
             Assets.Refresh();
+            context.AssetMoved(folder, target);
         });
     }
 
@@ -184,7 +193,12 @@ internal sealed class ProjectActions(EditorContext context)
     }
 
     /// <summary>Renames a file of the C# scripts project (its full path).</summary>
-    public bool RenameScript(string file, string name) => Try($"Rename {file}", () => File.Move(file, Path.Combine(Path.GetDirectoryName(file)!, name)));
+    public bool RenameScript(string file, string name) => Try($"Rename {file}", () =>
+    {
+        var to = Path.Combine(Path.GetDirectoryName(file)!, name);
+        File.Move(file, to);
+        context.ScriptMoved(file, to);
+    });
 
     /// <summary>Deletes a file of the C# scripts project (its full path).</summary>
     public bool DeleteScript(string file) => Try($"Delete {file}", () => File.Delete(file));

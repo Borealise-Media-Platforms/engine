@@ -57,6 +57,13 @@ internal sealed partial class UIEditorPanel : IDisposable
     {
         _context = context;
         _view = new ViewTarget(context, "UIEditor");
+        context.FileMoved += (from, to) =>
+        {
+            if (_document is { } document && EditorFiles.After(document.FullPath, from, to) is { } now)
+            {
+                document.MovedTo(now);
+            }
+        };
         _previewUI = UISystem.Attach(_previewScene, services);
         _preview = _previewUI.CreateContext();
     }
@@ -67,6 +74,12 @@ internal sealed partial class UIEditorPanel : IDisposable
 
     public void Open(string fullPath)
     {
+        if (_document is { IsDirty: true } open && open.FullPath == fullPath)
+        {
+            _focusFrames = 3;
+            return; // it is open already: back to it, with what was changed
+        }
+
         try
         {
             _document = new UILayoutDocument(fullPath, TryLoadFont);

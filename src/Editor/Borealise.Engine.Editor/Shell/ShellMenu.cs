@@ -4,6 +4,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 
 namespace Borealise.Engine.Editor.Shell;
 
@@ -15,7 +16,7 @@ namespace Borealise.Engine.Editor.Shell;
 /// </summary>
 internal static class ShellMenu
 {
-    /// <summary>In a text field these are about its text, also when the field itself has no use for them: never the selected object.</summary>
+    /// <summary>In a tab with objects of its own these are about those. In a text field they are about its text, also when the field itself has no use for them: never the selected object.</summary>
     private static readonly HashSet<string> ForObjects = ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+D", "Ctrl+A", "Ctrl+G", "Ctrl+Shift+G"];
 
     public static Menu Build(IReadOnlyList<TopMenu> menus, Action<Action> run)
@@ -93,7 +94,8 @@ internal static class ShellMenu
     {
         ArgumentNullException.ThrowIfNull(menus);
         ArgumentNullException.ThrowIfNull(pressed);
-        var typing = pressed.Source is TextBox or AvaloniaEdit.Editing.TextArea;
+        var typing = pressed.Source is TextBox or AvaloniaEdit.Editing.TextArea
+            || (pressed.Source is ILogical inside && inside.GetSelfAndLogicalAncestors().OfType<Docking.ShellPanel>().Any(p => p.HasOwnObjects));
         var redo = pressed is { Key: Avalonia.Input.Key.Z, KeyModifiers: KeyModifiers.Control | KeyModifiers.Shift };
         foreach (var entry in menus.SelectMany(m => m.Items()).SelectMany(All))
         {

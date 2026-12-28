@@ -73,9 +73,18 @@ internal sealed class AnimatorView : ShellPanel
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         _selection.Changed += _graph.InvalidateVisual;
         editor.ShellDrafts.Add(() => Drafts);
+        editor.ShellMoved.Add((from, to) =>
+        {
+            if (_document is { } document && EditorFiles.After(document.FullPath, from, to) is { } now)
+            {
+                document.MovedTo(now);
+            }
+        });
     }
 
     public override string Title => "Animator";
+
+    public override bool HasOwnObjects => true;
 
     public override string Icon => Icons.Workflow;
 
@@ -117,6 +126,11 @@ internal sealed class AnimatorView : ShellPanel
     private void Open(string fullPath)
     {
         _front = true;
+        if (_document is { IsDirty: true } open && open.FullPath == fullPath)
+        {
+            return; // it is open already: back to it, with what was changed
+        }
+
         try
         {
             _document = new AnimatorControllerDocument(fullPath);

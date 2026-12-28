@@ -83,6 +83,23 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
         return true;
     }
 
+    /// <summary>
+    /// Makes a step of everything since the last one that also did something outside the scene: <paramref name="undo"/> and
+    /// <paramref name="redo"/> run before the scene is put back. The step is made also when the scene itself did not change.
+    /// </summary>
+    public void CommitWith(string label, Action undo, Action redo)
+    {
+        _pendingLabel = null;
+        _undo.AddLast(new Step(_baseline, label, undo, redo));
+        if (_undo.Count > capacity)
+        {
+            _undo.RemoveFirst();
+        }
+
+        _redo.Clear();
+        _baseline = capture();
+    }
+
     public bool Undo()
     {
         Commit();
@@ -91,8 +108,9 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
             return false;
         }
 
+        last.Value.Undo?.Invoke();
         _undo.RemoveLast();
-        _redo.Push(new Step(_baseline, last.Value.Label));
+        _redo.Push(last.Value with { Snapshot = _baseline });
         _baseline = last.Value.Snapshot;
         restore(_baseline);
         return true;
@@ -101,16 +119,18 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
     public bool Redo()
     {
         Commit();
-        if (!_redo.TryPop(out var step))
+        if (!_redo.TryPeek(out var step))
         {
             return false;
         }
 
-        _undo.AddLast(new Step(_baseline, step.Label));
+        step.Redo?.Invoke();
+        _redo.Pop();
+        _undo.AddLast(step with { Snapshot = _baseline });
         _baseline = step.Snapshot;
         restore(_baseline);
         return true;
     }
 
-    private sealed record Step(string Snapshot, string Label);
+    private sealed record Step(string Snapshot, string Label, Action? Undo = null, Action? Redo = null);
 }

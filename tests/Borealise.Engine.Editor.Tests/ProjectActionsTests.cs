@@ -61,6 +61,39 @@ public sealed class ProjectActionsTests : IDisposable
     }
 
     [Fact]
+    public void TheOpenScene_IsSavedWhereItWasMovedTo_AndTheGameStillStartsWithIt()
+    {
+        Assert.True(_session.Assets.TryGetGuid("Scenes/Main.brls", out var scene));
+        Assert.True(_actions.Rename(scene, "Start.brls"));
+        Assert.Equal(("Scenes/Start.brls", "Scenes/Start.brls"), (_session.ScenePath, GameProject.Load(_root).StartupScene));
+        Assert.True(_actions.RenameFolder("Scenes", "Poziomy"));
+        Assert.Equal(("Poziomy/Start.brls", "Poziomy/Start.brls"), (_session.ScenePath, GameProject.Load(_root).StartupScene));
+        _actions.CreateFolder("");
+        Assert.True(_actions.MoveInto("Poziomy/Start.brls", "New Folder"));
+        _session.Scene.CreateGameObject("Door");
+        _session.SaveScene();
+        Assert.Equal(["Start.brls"], Directory.GetFiles(Path.Combine(_root, "Assets"), "*.brls", SearchOption.AllDirectories).Select(Path.GetFileName));
+        Assert.Contains("Door", File.ReadAllText(Path.Combine(_root, "Assets", "New Folder", "Start.brls")), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Scenes/Main.brls", "Scenes", "Levels", "Levels/Main.brls")]
+    [InlineData("Scenes/Main.brls", "scenes/main.brls", "A.brls", "A.brls")]
+    [InlineData("Scenes2/Main.brls", "Scenes", "Levels", null)]
+    [InlineData("C:\\g\\UI\\a.brlsui", "C:/g/UI", "C:/g/New", "C:/g/New\\a.brlsui")]
+    public void AnOpenFileFollowsTheFolderItIsIn(string open, string from, string to, string? expected) => Assert.Equal(expected, EditorFiles.After(open, from, to));
+
+    [Fact]
+    public void AFileThatCannotBeWritten_StaysAsItWas()
+    {
+        var file = Path.Combine(_root, "a.txt");
+        EditorFiles.WriteText(file, "old");
+        Directory.CreateDirectory(file + ".tmp"); // where the new text would go first
+        Assert.ThrowsAny<Exception>(() => EditorFiles.WriteText(file, "new"));
+        Assert.Equal("old", File.ReadAllText(file));
+    }
+
+    [Fact]
     public void ScriptsAreRenamedAndDeleted_ButNotTheirProject()
     {
         var file = Path.Combine(_actions.ScriptsRoot!, "Player.cs");

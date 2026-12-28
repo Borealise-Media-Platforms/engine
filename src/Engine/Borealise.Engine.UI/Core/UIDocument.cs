@@ -21,7 +21,8 @@ namespace Borealise.Engine.UI;
 public sealed class UIDocument : Component, ISwitched
 {
     private UIValueFeed? _feed;
-    private float? _speedBefore; // while this screen holds the game
+    private Scene? _held; // the scene whose time it holds
+    private bool? _asked;
 
     [SerializeField]
     [AssetType(AssetTypes.UILayout)]
@@ -79,7 +80,7 @@ public sealed class UIDocument : Component, ISwitched
             return;
         }
 
-        IsShown = !StartsHidden;
+        IsShown = _asked ?? !StartsHidden; // Show() may be what wakes it
         Context = system.CreateContext();
         Context.Visible = IsShown;
         Context.ActionInvoked += (_, action) => Do(action);
@@ -155,6 +156,7 @@ public sealed class UIDocument : Component, ISwitched
     public void Switch(bool isOn)
     {
         IsShown = isOn;
+        _asked = isOn;
         if (isOn && !GameObject.ActiveInHierarchy)
         {
             GameObject.SetActive(true);
@@ -170,21 +172,15 @@ public sealed class UIDocument : Component, ISwitched
     private void Apply(bool visible)
     {
         Context?.Visible = visible;
-        if (visible && PausesGame && _speedBefore is null)
+        if (visible && PausesGame)
         {
-            (_speedBefore, GameObject.Scene.TimeScale) = (GameObject.Scene.TimeScale, 0f);
+            _held ??= GameObject.Scene;
+            _held.HoldTime(this);
         }
-        else if (!visible && _speedBefore is { } before)
+        else if (!visible)
         {
-            _speedBefore = null;
-            if (GameObject.Scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => d._speedBefore is not null) is { } other)
-            {
-                other._speedBefore = MathF.Max(before, other._speedBefore!.Value); // another screen still holds the game
-            }
-            else
-            {
-                GameObject.Scene.TimeScale = before;
-            }
+            _held?.ReleaseTime(this);
+            _held = null;
         }
     }
 

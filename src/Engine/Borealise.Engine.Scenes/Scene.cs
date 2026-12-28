@@ -116,6 +116,32 @@ public sealed partial class Scene
         }
     }
 
+    private readonly HashSet<object> _timeHolders = [];
+    private float _speedBefore;
+
+    /// <summary>
+    /// Stands the game still (<see cref="TimeScale"/> 0) until <paramref name="who"/> lets it go with <see cref="ReleaseTime"/>. Several can
+    /// hold it at once, a conversation and a pause menu: it goes on, as fast as before, when the last one lets go, in any order.
+    /// </summary>
+    public void HoldTime(object who)
+    {
+        ArgumentNullException.ThrowIfNull(who);
+        if (_timeHolders.Add(who) && _timeHolders.Count == 1)
+        {
+            (_speedBefore, TimeScale) = (TimeScale, 0f);
+        }
+    }
+
+    /// <summary>Ends the hold of <paramref name="who"/>; nothing happens when it has none.</summary>
+    public void ReleaseTime(object who)
+    {
+        ArgumentNullException.ThrowIfNull(who);
+        if (_timeHolders.Remove(who) && _timeHolders.Count == 0)
+        {
+            TimeScale = _speedBefore;
+        }
+    }
+
 
     /// <summary>All live GameObjects in creation order.</summary>
     public IReadOnlyList<GameObject> GameObjects => _gameObjects;
@@ -270,6 +296,7 @@ public sealed partial class Scene
         try
         {
             IsRunning = true;
+            Input?.ForgetForSteps();
             _atStart = [.. _gameObjects.Select(o => o.Id)];
             foreach (var component in _allComponents.ToArray())
             {
@@ -300,6 +327,7 @@ public sealed partial class Scene
             FixedDeltaTime = fixedDeltaTime;
             RunPendingStarts();
             InFixedUpdate = true;
+            Input?.BeginStep();
             using (Core.Diagnostics.Profiler.Sample("Scripts.FixedUpdate"))
             {
                 Run(_fixedUpdateList, static c => c.FixedUpdate(), nameof(Component.FixedUpdate));
@@ -309,6 +337,7 @@ public sealed partial class Scene
         }
         finally
         {
+            Input?.EndStep();
             InFixedUpdate = false;
             SceneContext.Exit(previous);
         }
@@ -324,6 +353,11 @@ public sealed partial class Scene
             FrameTime = time;
             if (Input is { } input)
             {
+                if (_timeScale <= 0f)
+                {
+                    input.ForgetForSteps(); // what was pressed in a menu is not a jump once the game goes on
+                }
+
                 Actions?.Update(input); // one snapshot per frame: every script reads the same action state
             }
 
