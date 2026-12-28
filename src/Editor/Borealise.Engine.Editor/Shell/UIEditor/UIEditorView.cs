@@ -35,8 +35,9 @@ internal sealed class UIEditorView : ShellPanel
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
     private readonly ComboBox _type = new() { Width = 130, FontSize = 12 };
-    private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("170,*,300"), IsVisible = false };
+    private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("174,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
+    private readonly StackPanel _toolbar;
     private List<UIElement> _rows = [];
     private string? _treeShown;
     private UILayoutDocument? _document;
@@ -50,13 +51,14 @@ internal sealed class UIEditorView : ShellPanel
         _inspector = new UIInspector(values, Edited, Fail);
         _type.ItemsSource = UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal).ToList();
         _type.SelectedItem = "Button";
+        _tree.Styles.Add(ShellTheme.CompactItems());
         var resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 170, FontSize = 12 };
         resolution.SelectionChanged += (_, _) =>
         {
             Panel.Resolution = resolution.SelectedIndex;
             Panel.CaptureSoon();
         };
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
+        var toolbar = _toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
         toolbar.Children.AddRange([
             _file,
             ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
@@ -81,7 +83,21 @@ internal sealed class UIEditorView : ShellPanel
         var inspector = new ScrollViewer { Content = _inspector };
         Grid.SetColumn(_preview, 1);
         Grid.SetColumn(inspector, 2);
-        _body.Children.AddRange([_tree, _preview, inspector]);
+        var palette = new UIPalette(_preview, piece => Act(d => d.Add(piece)), (piece, at) => Act(d => d.AddAt(piece, _preview.ToLayout(at))));
+        var left = new Grid { RowDefinitions = new RowDefinitions("2*,4,*") };
+        var splitter = new GridSplitter { Background = ShellTheme.Line };
+        var tree = new UITreeDrag(_tree, MoveRow);
+        Grid.SetRow(splitter, 1);
+        Grid.SetRow(tree, 2);
+        left.Children.AddRange([new ScrollViewer { Content = palette }, splitter, tree]);
+        _tree.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Right && _document?.Selected is { } selected)
+            {
+                Menu(new Mathematics.Vector2(selected.Bounds.X + (selected.Bounds.Width / 2f), selected.Bounds.Y + (selected.Bounds.Height / 2f))).Open(_tree);
+            }
+        });
+        _body.Children.AddRange([left, _preview, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
         _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
@@ -137,7 +153,7 @@ internal sealed class UIEditorView : ShellPanel
             _message.IsVisible = _document is null;
         }
 
-        _body.IsVisible = _document is not null;
+        _body.IsVisible = _toolbar.IsVisible = _document is not null;
         if (_document is not { } document)
         {
             return;
@@ -174,6 +190,32 @@ internal sealed class UIEditorView : ShellPanel
 
         _tree.SelectedIndex = document.Selected is { } selected ? _rows.IndexOf(selected) : -1;
         _selecting = false;
+    }
+
+    /// <summary>Puts one row of the tree before, into or after another; or only says whether that can be done.</summary>
+    private bool MoveRow(int moved, int target, int where, bool now)
+    {
+        if (_document is not { } document || moved <= 0 || moved >= _rows.Count || target < 0 || target >= _rows.Count)
+        {
+            return false;
+        }
+
+        var (element, other) = (_rows[moved], _rows[target]);
+        var holder = where == 0 ? other : other == document.Root ? null : UILayoutDocument.HolderOfChild(other);
+        if (holder is null || !UILayoutDocument.CanMoveInto(element, holder))
+        {
+            return false;
+        }
+
+        if (now)
+        {
+            var children = UILayoutDocument.EditableChildren(holder);
+            var index = where == 0 ? children.Count : children.ToList().IndexOf(other) + (where > 0 ? 1 : 0);
+            Act(d => d.MoveInto(element, holder, index));
+            _preview.Focus(); // the row that had the keyboard is gone
+        }
+
+        return true;
     }
 
     private void Edited()
@@ -283,6 +325,12 @@ internal sealed class UIEditorView : ShellPanel
 
         var child = _document!.Selected != _document.Root;
         var add = new MenuItem { Header = "Add here" };
+        foreach (var piece in UIPieces.All)
+        {
+            add.Items.Add(Item(piece.Name, d => d.AddAt(piece, at)));
+        }
+
+        add.Items.Add(new Separator());
         foreach (var type in UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal))
         {
             add.Items.Add(Item(type, d => d.AddAt(type, at)));

@@ -116,7 +116,9 @@ public sealed class ScriptDocumentTests : IDisposable
         var path = session.Assets.FullPath(script);
         File.WriteAllText(path, "var level = 2; var seen = 0; var added = 5; on start { seen = level }");
         File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(30));
-        Assert.Equal(1, play.ReloadMissionScripts(session.Assets.Refresh().Reimported));
+        var refreshed = session.Assets.Refresh();
+        Assert.True(refreshed.Reimported.Contains(script), $"not reimported: read only {session.Assets.IsReadOnly}, {string.Join("; ", session.Assets.Diagnostics)}");
+        Assert.Equal(1, play.ReloadMissionScripts(refreshed.Reimported));
         Assert.Equal(1, runner.Vm!.GetGlobal("seen").AsNumber()); // variables keep their values
         Assert.Equal(5, runner.Vm.GetGlobal("added").AsNumber()); // new variables start at their initializer
         play.Stop();

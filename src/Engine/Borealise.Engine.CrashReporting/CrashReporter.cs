@@ -90,6 +90,11 @@ public static partial class CrashReporter
         var handler = Path.Combine(AppContext.BaseDirectory, CrashProtocol.HandlerFileName);
         if (!File.Exists(handler))
         {
+            handler = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Engine", "CrashHandler", "aot", CrashProtocol.HandlerFileName)); // the editor of an installed engine: the one its games get
+        }
+
+        if (!File.Exists(handler))
+        {
             Console.Error.WriteLine($"Crash reporting is off: {CrashProtocol.HandlerFileName} is not next to the executable.");
             return null;
         }

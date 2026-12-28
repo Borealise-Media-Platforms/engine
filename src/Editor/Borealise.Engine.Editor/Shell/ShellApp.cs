@@ -41,17 +41,11 @@ internal sealed class ShellApp : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Runs the editor in the shell until its window closes; false when graphics could not start (the reason is written to stderr).</summary>
+    /// <summary>Runs the editor in the shell until its window closes; false when graphics could not start (the window and stderr said why).</summary>
     public static bool Run(EditorApp game, GameWindowOptions options)
     {
         Start("Editor UI", _ => { }, () => _main = new ShellWindow(game, options));
-        if (_main?.StartFailure is { } failure)
-        {
-            Console.Error.WriteLine($"Graphics could not start: {failure.Message}");
-            return false;
-        }
-
-        return true;
+        return _main?.StartFailure is null;
     }
 
     /// <summary>Runs the application on a thread of its own until its main window closes. Once a process: Avalonia starts no second time.</summary>

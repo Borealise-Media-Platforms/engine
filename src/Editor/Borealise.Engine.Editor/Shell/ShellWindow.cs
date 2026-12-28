@@ -165,8 +165,27 @@ internal sealed partial class ShellWindow : Window
         {
             StartFailure = ex;
             _closing = true;
-            Close();
+            Console.Error.WriteLine($"Graphics could not start: {ex.Message}");
+            Avalonia.Threading.Dispatcher.UIThread.Post(ShowStartFailure); // not now: the window is still being put together
         }
+    }
+
+    /// <summary>Says why there is no editor: started from a menu it has no console, and a window that only vanishes tells nobody anything.</summary>
+    private void ShowStartFailure()
+    {
+        var close = new Button { Content = "Close", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        close.Click += (_, _) => Close();
+        Content = new StackPanel
+        {
+            Spacing = 14, MaxWidth = 560, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = "The editor cannot draw on this computer", FontSize = 20 },
+                new TextBlock { Text = "It needs a graphics card and driver with Vulkan 1.3 or OpenGL 3.3. Nearly every card made since 2010 has the second: install the newest driver from the maker of the card (Intel, AMD or NVIDIA), not the one Windows brings, and start the editor again. In a virtual machine or over remote desktop there may be none at all.", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new SelectableTextBlock { Text = StartFailure?.Message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted },
+                close,
+            },
+        };
     }
 
     /// <summary>
