@@ -355,7 +355,18 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
     /// Silk.NET goes on with the null window GLFW returns when the driver has no OpenGL 3.3, and the process dies in
     /// native code. A window that nobody sees asks first.
     /// </summary>
-    private static unsafe void ProbeOpenGL()
+    private static void ProbeOpenGL()
+    {
+        if (OpenGLError() is { } error)
+        {
+            throw new WindowCreationException($"The graphics driver has no OpenGL 3.3: {error}. Install or update the graphics driver.");
+        }
+    }
+
+    /// <summary>Whether a window can have the OpenGL 3.3 context of <see cref="GameWindowOptions.OpenGL"/> here.</summary>
+    public static bool SupportsOpenGL() => OpenGLError() is null;
+
+    private static unsafe string? OpenGLError()
     {
         var glfw = GlfwProvider.GLFW.Value;
         glfw.DefaultWindowHints();
@@ -368,11 +379,13 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
         if (probe is null)
         {
             glfw.GetError(out var description);
-            throw new WindowCreationException($"The graphics driver has no OpenGL 3.3: {SilkMarshal.PtrToString((nint)description)}. Install or update the graphics driver.");
+            glfw.DefaultWindowHints();
+            return SilkMarshal.PtrToString((nint)description) ?? "no reason given";
         }
 
         glfw.DestroyWindow(probe);
         glfw.DefaultWindowHints();
+        return null;
     }
 
     /// <summary>Runs <see cref="Run"/>; the task is complete when it returns.</summary>

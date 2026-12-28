@@ -45,6 +45,7 @@
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Audio.OpenAL\Borealise.Engine.Audio.OpenAL.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.CrashReporting\Borealise.Engine.CrashReporting.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.DebugUI\Borealise.Engine.DebugUI.csproj" />
+    <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.OpenGL\Borealise.Engine.Graphics.OpenGL.csproj" />
     <ProjectReference Include="..\..\Engine\Borealise.Engine.Graphics.Vulkan\Borealise.Engine.Graphics.Vulkan.csproj" />
     <ProjectReference Include="..\Borealise.Engine.Editor.Services\Borealise.Engine.Editor.Services.csproj" />
     <ProjectReference Include="..\Borealise.Engine.Editor.Extensions\Borealise.Engine.Editor.Extensions.csproj" />

@@ -258,7 +258,7 @@ public sealed class DiagnosticsSettings
         Add("textureMemory", b.TextureMemoryMb, Metrics.TextureMemory, "Memory", "Asset panel: largest textures; reduce sizes or unload.", Mb);
         Add("assetMemory", b.AssetMemoryMb, Metrics.AssetMemory, "Memory", "Asset panel: what the scene keeps loaded.", Mb);
         Add("audioMemory", b.AudioMemoryMb, Metrics.AudioMemory, "Memory", "Long clips are fully decoded; shorten or compress music.", Mb);
-        Add("allocationPerFrame", b.AllocationKbPerFrame, Metrics.AllocatedPerFrame, "Memory", "Allocations in Update (LINQ, strings, new lists) cause GC pauses.", 1024);
+        Add("allocationPerFrame", b.AllocationKbPerFrame, Metrics.AllocatedPerFrame, "Memory", "Counts the whole program: in the editor its own windows too, so check with brls run --profile. In a game: allocations in Update (LINQ, strings, new lists).", 1024);
         Add("gcFrequency", b.GcPerMinute, Metrics.CollectionsPerMinute, "Memory", "Reduce per-frame allocations (see 'Allocated / frame').");
         return list;
     }

@@ -69,6 +69,11 @@ public interface IGraphicsDevice : IDisposable
     /// <summary>Human-readable adapter/driver description.</summary>
     string Description { get; }
 
+    /// <summary>Whether the processor draws instead of a graphics card: Mesa's and Google's stand-ins, and Windows' own. Everything is slow then.</summary>
+    bool IsSoftware => SoftwareNames.Any(name => Description.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] SoftwareNames = ["llvmpipe", "softpipe", "swrast", "SwiftShader", "Microsoft Basic Render", "GDI Generic"];
+
     int BackBufferWidth { get; }
 
     int BackBufferHeight { get; }

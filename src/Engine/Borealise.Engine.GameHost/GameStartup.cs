@@ -101,11 +101,11 @@ internal static class GameStartup
         using (content)
         {
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.ScriptingBackend, package.Target);
-            if (createWindow is null && UseOpenGL(package, logger))
+            if (createWindow is null && VulkanSupport.PrefersOpenGL(logger) && GameWindow.SupportsOpenGL())
             {
                 createWindow = options => new GameWindow(options with { OpenGL = true });
             }
-            else if (createWindow is not null && openGL is not null && !UseOpenGL(package, logger))
+            else if (createWindow is not null && openGL is not null && !VulkanSupport.PrefersOpenGL(logger))
             {
                 openGL = null; // the host's window draws with Vulkan
             }
@@ -135,29 +135,6 @@ internal static class GameStartup
                 tools,
                 createWindow: createWindow).ConfigureAwait(true); // a desktop window runs its loop inside, so this completes synchronously
         }
-    }
-
-    /// <summary>
-    /// A desktop renders with Vulkan on a real GPU; without one (old GPUs, Vulkan below 1.3, only a CPU implementation)
-    /// it falls back to OpenGL 3.3 rather than draw on the processor; a phone to OpenGL ES 3.0 rather than not start.
-    /// BRLS_GRAPHICS=opengl or vulkan overrides the choice.
-    /// </summary>
-    private static bool UseOpenGL(GamePackage package, ILogger logger)
-    {
-        var forced = Environment.GetEnvironmentVariable("BRLS_GRAPHICS")?.ToUpperInvariant();
-        if (forced is "OPENGL" or "VULKAN")
-        {
-            HostLog.GraphicsForced(logger, forced);
-            return forced == "OPENGL";
-        }
-
-        if (VulkanSupport.HardwareGpu(logger) is not null)
-        {
-            return false;
-        }
-
-        HostLog.OpenGLFallback(logger);
-        return true;
     }
 
     private static string? Metadata(Assembly host, string key) =>
@@ -269,12 +246,6 @@ internal static partial class HostLog
 
     [LoggerMessage(EventId = 7006, Level = LogLevel.Error, Message = "{Dlc} names '{File}' as its code, which is not an assembly file name; its code is not loaded")]
     public static partial void DlcCodeRejected(ILogger logger, string dlc, string file);
-
-    [LoggerMessage(EventId = 7007, Level = LogLevel.Information, Message = "Graphics backend set by BRLS_GRAPHICS: {Backend}")]
-    public static partial void GraphicsForced(ILogger logger, string backend);
-
-    [LoggerMessage(EventId = 7008, Level = LogLevel.Warning, Message = "No GPU meets the Vulkan 1.3 requirements (or only a CPU implementation does); rendering with OpenGL (3.3, or ES 3.0 on a phone)")]
-    public static partial void OpenGLFallback(ILogger logger);
 
     [LoggerMessage(EventId = 7009, Level = LogLevel.Warning, Message = "Native library not loaded, what needs it stays off: {Library}")]
     public static partial void LibraryNotLoaded(ILogger logger, string library);
