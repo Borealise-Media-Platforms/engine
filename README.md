@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong>A modular 2D and 3D game engine in C#, built on Vulkan and .NET 10.</strong><br>
-  Write gameplay in C# or in its own scripting language, edit it live, and ship games whose content is sealed in signed packages.
+  Build games with the mouse, with blocks or in C#, edit them live, and ship games whose content is sealed in signed packages.
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/.NET-10-512BD4.svg" alt=".NET 10">
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-AC162C.svg" alt="Vulkan 1.3+">
-  <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-0078D4.svg" alt="Windows x64 and Linux x64">
+  <img src="https://img.shields.io/badge/games%20for-Windows%20%7C%20Linux%20%7C%20Android%20%7C%20Web-0078D4.svg" alt="Games for Windows, Linux, Android and the web">
 </p>
 
 ---
@@ -24,6 +24,8 @@
 
 - **One engine, two worlds.** A project picks a 2D or 3D profile. The engine loads only the modules the game actually
   uses, and the export contains only those modules.
+- **As much code as you like.** Screens, doors, pickups, patrols and effects come ready and are set up in the editor; blocks and
+  C# are there for the rest.
 - **C# all the way down.** Engine, editor, tooling and gameplay share one language. Game code hot-reloads into a
   collectible `AssemblyLoadContext` while the editor keeps running.
 - **A scripting language of its own.** `.brlss` compiles to bytecode for the engine's VM. It comes with missions and
@@ -40,20 +42,24 @@
 
 | Area | What you get |
 |---|---|
-| Rendering | Vulkan 1.3+ backend (Silk.NET, VMA, shaderc): sprites, meshes, instancing, skinning and blend shapes, PBR materials, directional, point and spot shadows, tone mapping, texture streaming, 2D lighting |
+| Rendering | Vulkan 1.3+ backend (Silk.NET, VMA, shaderc): sprites, meshes, instancing, skinning and blend shapes, PBR materials, directional, point and spot shadows, tone mapping, texture streaming, 2D lighting. OpenGL 3.3 and WebGL 2 where Vulkan 1.3 is missing |
 | World | Hybrid ECS with a GameObject API, scenes and prefabs, tilemaps, sprite animation, particle systems in 2D and 3D, terrain with roads, rivers and foliage |
 | Physics | Box2D for 2D, BepuPhysics v2 for 3D: rigidbodies, colliders, callbacks, ray casts, character collision |
 | Audio | OpenAL output with spatial audio, a mixer with buses and effects, streamed decoding |
-| Assets | Stable GUIDs and `.meta` sidecars; importers for images, fonts, audio, FBX, glTF and GLB models with LODs |
-| UI | Game UI, text and fonts, splash and loading screens, and an embedded Chromium browser that renders pages onto sprites and meshes |
-| Editor | ImGui editor with Play Mode, gizmos, inspectors, undo and redo, hot reload, script debugging |
+| Ready parts | A camera that follows, tweens, enemies that find their way, triggers, doors, pickups and an inventory, 16 sprite effects, conversations and cutscenes, saving, touch controls, rooms to play together |
+| Assets | Stable GUIDs and `.meta` sidecars; importers for images, fonts, audio, Aseprite, Tiled and LDtk files, FBX, glTF and GLB models with LODs |
+| UI | Screens laid out with the mouse, joined to the game without code, checked on phones and tablets and coloured by themes; the same in C#; splash and loading screens; and an embedded Chromium browser that renders pages onto sprites and meshes |
+| Editor | For Windows and Linux: Play Mode, gizmos, undo and redo, groups and snapping, UI editor, animator, timeline, conversations, C# editor with completion, hot reload, script debugging |
 | Diagnostics | In-game HUD, profiler with GPU timings, console, budgets, debug drawing, crash handler with dumps and reports |
-| Shipping | `brls` CLI, build profiles, build validator, signed packages, DLC packages (including DLC code), content bundles for user-made content, build reports |
+| Shipping | Windows, Linux, Android and the browser; `brls` CLI, build profiles, build validator, signed packages, DLC packages (including DLC code), content bundles for user-made content, build reports |
 
 ## Quick start
 
-You need the .NET 10 SDK (pinned in `global.json`) with the `wasm-tools` workload (`dotnet workload install
-wasm-tools`: the browser host relinks its runtime), Windows x64 or Linux x64, and a GPU and driver with Vulkan 1.3. The
+**Only making a game?** You need no sources: [install the editor](https://borealise.app/engine/docs/start/) with one command, or take a
+[release](https://github.com/Borealise-Media-Platforms/engine/releases).
+
+To build the engine itself, you need the .NET 10 SDK (pinned in `global.json`) with the `wasm-tools` workload (`dotnet workload install
+wasm-tools`: the browser host relinks its runtime), Windows x64 or Linux x64, and a GPU with Vulkan 1.3 or, for older ones, OpenGL 3.3. The
 [LunarG Vulkan SDK](https://vulkan.lunarg.com/) is optional: it adds the validation layer that development builds use.
 
 ```bash
@@ -64,8 +70,7 @@ scripts\brls.cmd editor MyGame                     # edit; change Scripts/*.cs a
 scripts\brls.cmd build MyGame --configuration release --run
 ```
 
-On Linux it is `scripts/brls` instead of `scripts\brls.cmd`. To make games without building the engine, take a
-[release](https://github.com/Borealise-Media-Platforms/engine/releases): the editor and `brls` for Windows and Linux.
+On Linux it is `scripts/brls` instead of `scripts\brls.cmd`.
 
 The exported game lands in `MyGame\Builds\release\`. Next steps: [getting started](docs/getting-started.md) and
 [building and exporting games](docs/build-system/building.md).
@@ -86,6 +91,7 @@ scripts\brls.cmd editor samples/Showcase3D
 | `Particles2D`, `Particles3D` | Particle systems in both worlds |
 | `UIShowcase` | Game UI and text |
 | `Browser2D`, `Browser3D` | Web pages on sprites and meshes |
+| `GalaxyServer` | A dedicated server without a window |
 | `HelloWorld` | The renderer alone, with automation flags (`--frames 120 --screenshot shot.png --gpu-validation`) |
 
 ## Building the engine
@@ -95,20 +101,20 @@ dotnet build Borealise.Engine.sln            # development build
 dotnet test --solution Borealise.Engine.sln  # the whole test suite
 scripts\build.cmd Release              # pipeline build with a build number
 scripts\Publish-Editor.ps1             # editor in a clean layout: the exe on top, libraries in Dependencies/Managed
-scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux (run with dotnet Borealise.Engine.Editor.dll)
+scripts\Publish-Editor.ps1 -Runtime linux-x64   # the same for Linux
 scripts\Package-Release.ps1 -Zip       # release without sources (after build.cmd Release): editor, brls, engine packages
 ```
 
-GPU tests need a Vulkan 1.3 device and skip without one. Every push builds and tests on GitHub Actions. Releases are
-published from a manual run of the same workflow ([versioning](docs/architecture/versioning.md)).
+GPU tests need a Vulkan 1.3 device and skip without one. Every pull request is built and tested on GitHub Actions, and a
+merge to `main` that changes more than documents becomes a release ([versioning](docs/architecture/versioning.md)).
 
 ## Repository
 
 | Path | Contents |
 |---|---|
 | `src/Engine` | Runtime modules and `GameHost`, the executable of exported games |
-| `src/Editor` | UI-free editor services and the ImGui editor |
-| `src/Tooling` | `brls` CLI, build and packaging pipeline, development player, version generator |
+| `src/Editor` | UI-free editor services, the editor (Avalonia) and the API for editor extensions |
+| `src/Tooling` | `brls` CLI, build and packaging pipeline, build server, obfuscator, development player, version generator |
 | `samples`, `templates` | Sample games and `brls new` templates |
 | `tests` | One xUnit v3 project per module, plus architecture rules |
 | `docs` | Architecture and subsystem documentation |
@@ -152,15 +158,15 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 <summary><strong>Graphics and UI</strong></summary>
 
 - [Rendering, frame loop, resource ownership](docs/graphics/rendering.md)
-- [Vulkan 1.4 backend: decisions and synchronization](docs/graphics/vulkan-migration.md)
-- [WebGL2 backend for browser builds (2D)](docs/graphics/webgl.md)
+- [WebGL 2 and OpenGL 3.3 backend](docs/graphics/webgl.md)
 - [Web platform: canvas window, DOM input, browser frame loop](docs/engine/web-platform.md)
-- [Web export: 2D games as a static site (`--target web`)](docs/build-system/web-export.md)
+- [Web export: games as a static site (`--target web`)](docs/build-system/web-export.md)
 - [Android export: an APK for phones and emulators (`--target android`)](docs/build-system/android-export.md)
 - [Build server: a game built on its own machine when its repository changes](docs/build-system/build-server.md)
-- [Meshes, 3D cameras and 3D rendering](docs/graphics/meshes.md) ([3D plan](docs/graphics/3d-plan.md), [acceptance](docs/graphics/3d-acceptance.md))
+- [Meshes, 3D cameras and 3D rendering](docs/graphics/meshes.md) 
 - [Materials, lighting and shadows](docs/graphics/materials-and-lighting.md)
-- [Game UI, text, fonts, splash and loading screens](docs/ui/ui-system.md) [reactivity](docs/ui/reactivity.md) and [components and the design system](docs/ui/components.md), [screens and navigation](docs/ui/screens.md)
+- [Game UI, text, fonts, splash and loading screens](docs/ui/ui-system.md): [without code](docs/ui/ui-system.md#a-ui-without-code), [themes](docs/ui/ui-system.md#themes-of-a-game)
+- For UI in code: [reactivity](docs/ui/reactivity.md), [components and the design system](docs/ui/components.md), [screens and navigation](docs/ui/screens.md)
 
 </details>
 
@@ -180,10 +186,20 @@ published from a manual run of the same workflow ([versioning](docs/architecture
 - [Content bundles (`.brlsbundle`): untrusted content loaded at run time](docs/architecture/content-bundles.md)
 - [Code obfuscation (`brls build --obfuscate`)](docs/architecture/obfuscation.md)
 - [Ahead-of-time compilation (NativeAOT backend)](docs/architecture/il2cpp-aot-pipeline.md)
-- [Engine composition audit](docs/architecture/engine-composition-audit.md)
 - [Engine versioning and CI](docs/architecture/versioning.md)
 - [Logging](docs/engine/logging.md), [runtime diagnostics](docs/engine/diagnostics.md), [profiling](docs/engine/profiling.md)
 - [Crash reporting](docs/engine/crash-reporting.md)
+
+</details>
+
+<details>
+<summary><strong>Working on the engine</strong></summary>
+
+- [How the editor is built](docs/editor/internals.md)
+- [Networking: the transport and replication](docs/architecture/networking.md)
+- From the time things were built, kept for their reasons: [the move to Vulkan](docs/graphics/vulkan-migration.md),
+  [the 3D plan](docs/graphics/3d-plan.md) and [its evidence](docs/graphics/3d-acceptance.md), [the modules audit](docs/architecture/engine-composition-audit.md),
+  [UI design notes](docs/ui/design-notes.md)
 
 </details>
 

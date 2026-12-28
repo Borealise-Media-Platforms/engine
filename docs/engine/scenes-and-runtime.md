@@ -153,7 +153,7 @@ return GameApplication.Run(args,
       `OnMovedToScene`: the same elements, animations and focus, without a frame of rebuilding (a loading screen stays
       up through the load). False when either scene has no UI.
   - Unlike Unity there is no separate "DontDestroyOnLoad" scene: the objects are part of the new scene (`Find`,
-    `FindObjectsOfType`, the editor's Hierarchy in Play Mode).
+    `FindObjectsOfType`, the editor's Structure in Play Mode).
   - Only roots persist: for a child it logs a warning and does nothing.
   - Loading a scene that contains the same object again gives the carried one a new id. Avoid duplicates as in Unity:
     a singleton that destroys the newcomer.

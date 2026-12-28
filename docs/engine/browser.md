@@ -42,7 +42,7 @@ scripts; a click on the page gives it the keyboard until a click elsewhere or Es
 origin at the bottom left and models (glTF) at the top left: `BrowserSurface3D` uploads the page the right way up for
 either, and maps the pointer through the mesh's UVs, so curved screens and model displays work.
 
-The Inspector warns when the profile does not allow the URL or the `brls://` file does not exist, and in Play mode shows
+Properties warn when the profile does not allow the URL or the `brls://` file does not exist, and in Play mode show
 the page's state, texture, paints and uploads, with **Reload** and **Crash renderer** (recovery test) buttons.
 
 ## C# API

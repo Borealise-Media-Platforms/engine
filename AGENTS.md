@@ -2,9 +2,9 @@
 
 Instructions for AI coding agents working on Borealise.Engine. Human-facing docs start at [README.md](README.md).
 
-Borealise.Engine is a modular 2D game engine in C# / .NET 10: Vulkan 1.4 renderer (Silk.NET, VMA, shaderc), ImGui.NET editor, hybrid ECS,
-Box2D physics, OpenAL audio, asset pipeline with stable GUIDs, C# components with hot reload, the `.brlss` scripting
-language (own bytecode VM, missions, debugger), runtime diagnostics overlay and standalone Windows export.
+Borealise.Engine is a modular 2D and 3D game engine in C# / .NET 10: Vulkan 1.3 renderer (Silk.NET, VMA, shaderc) with an OpenGL 3.3 / WebGL 2 fallback, Avalonia editor, hybrid ECS,
+Box2D and BepuPhysics, OpenAL audio, asset pipeline with stable GUIDs, C# components with hot reload, the `.brlss` scripting
+language (own bytecode VM, missions, debugger), runtime diagnostics overlay and export to Windows, Linux, Android and the browser.
 
 ## Build and test
 
@@ -16,7 +16,7 @@ dotnet test --project tests/Borealise.Engine.Scenes.Tests -- --filter-class "*Sc
 dotnet test --project tests/Borealise.Engine.Scenes.Tests -- --filter-method "*Prefab*"
 ```
 
-- SDK is pinned in `global.json` (`11.0.100-rc.3`, rolls forward). Tests use xUnit v3 on Microsoft.Testing.Platform.
+- SDK is pinned in `global.json` (`10.0.301`, rolls forward). Tests use xUnit v3 on Microsoft.Testing.Platform.
 - `TreatWarningsAsErrors`, `AnalysisMode=Recommended` and `EnforceCodeStyleInBuild` are on (`Directory.Build.props`).
   Fix analyzer warnings; do not suppress them without a reason in a comment.
 - Package versions live in `Directory.Packages.props` (central package management). Add new packages there, not in csproj files.
@@ -25,7 +25,7 @@ dotnet test --project tests/Borealise.Engine.Scenes.Tests -- --filter-method "*P
   Git and the build counter (`Directory.Build.targets`, [versioning](docs/architecture/versioning.md)). `dotnet build`
   gives BUILD 0; `scripts/build.cmd` and `brls build` allocate build numbers in `artifacts/build-state`.
 - MSBuild treats `*.brlsproj` as a project file: build the `.csproj` explicitly when one sits next to it.
-- GPU tests (`Graphics.Vulkan.Tests`, `DebugUI.Tests`, and `Build.Tests` that run an exported game) need a Vulkan 1.4 GPU and skip without one (as on GitHub's runners). They request the
+- GPU tests (`Graphics.Vulkan.Tests`, `DebugUI.Tests`, and `Build.Tests` that run an exported game) need a Vulkan 1.3 GPU and skip without one (as on GitHub's runners). They request the
   validation layer and fail on validation errors. Install the LunarG Vulkan SDK, or point `VK_ADD_LAYER_PATH` at a
   Khronos validation layer build, or validation is silently off. GPU test classes share one `[Collection]` with
   `DisableParallelization = true`.
@@ -46,7 +46,7 @@ dotnet run --project samples/HelloWorld -- --frames 120 --screenshot shot.png --
 | Path | Contents |
 |---|---|
 | `src/Engine` | Runtime modules (`Core`, `Mathematics`, `ECS`, `Scenes`, `Graphics`, `Graphics.Vulkan`, `Platform`, `Input`, `Audio`, `Physics2D`, `Assets`, `Scripting*`, `Diagnostics`, `DebugUI`, `CrashReporting`, `Runtime`, ...) and `GameHost`, the executable of exported games |
-| `src/Editor` | `Editor.Services` (UI-free, testable) and `Editor` (ImGui application) |
+| `src/Editor` | `Editor.Services` (UI-free, testable) `Editor` (Avalonia shell, [internals](docs/editor/internals.md)) and `Editor.Extensions` (the API for projects) |
 | `src/Tooling` | `CLI` (`brls`), `Build` (export pipeline, packaging, validator), `Player` (development runner), `Obfuscation` (Cecil assembly obfuscator, `--obfuscate`) |
 | `samples`, `templates` | Sample games and `brls new` templates |
 | `tests` | One xUnit project per module, plus `Architecture.Tests` |

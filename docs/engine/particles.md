@@ -123,7 +123,7 @@ The module comes with `particles` in 3D projects, as `particles.2d` does in 2D p
 
 ## Editor
 
-- **Inspector:** a `ParticleSystem` shows, from top to bottom:
+- **Properties:** a `ParticleSystem` shows, from top to bottom:
   - preview controls (play/pause, restart, stop, speed);
   - live statistics (particles and maximum, emitted, cycle time, seed, buffer memory, oldest particle, average lifetime, enabled modules);
   - presets, and asset tools: *Save as Asset* writes `Particles/<name>.brlsparticle` and assigns it; *Apply to Asset* and *Revert to Asset* follow once one is assigned;

@@ -1,6 +1,6 @@
 # Web export
 
-`brls build <project> --target web` (or `browser-wasm`) exports a 2D game as a static site. It runs in any browser
+`brls build <project> --target web` (or `browser-wasm`) exports a 2D or 3D game as a static site. It runs in any browser
 with WebGL 2 and WebAssembly, and any static web server can host it.
 
 ```bash

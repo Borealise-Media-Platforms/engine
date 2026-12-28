@@ -1,6 +1,6 @@
 # Getting Started
 
-This walkthrough creates a game, runs it, edits it in the editor, and exports a standalone Windows build. You need the .NET 10 SDK and a graphics card with Vulkan 1.3 or, for older ones, OpenGL 3.3. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
+This walkthrough creates a game, runs it, edits it in the editor, and exports a build that runs on its own. You need the .NET 10 SDK and a graphics card with Vulkan 1.3 or, for older ones, OpenGL 3.3. Install the [LunarG Vulkan SDK](https://vulkan.lunarg.com/) as well if you want validation-layer checks in development builds.
 
 ## A finished game in the first minute
 
@@ -62,14 +62,12 @@ The first run compiles `Scripts/`. Later runs reuse the build until a `.cs` file
 scripts\brls.cmd editor C:\Games\MyGame
 ```
 
-- **Hierarchy, Scene and Inspector:** select an object, move it with the gizmos (W/E/R), and edit components. **GameObject → Add Component** adds the built-ins:
-  - Sprite, SpriteAnimator and Camera;
-  - Rigidbody2D and the colliders, Tilemap and TilemapCollider2D;
-  - AudioSource and AudioListener, Light2D and GlobalLight2D;
-  - MissionRunner.
-- **Project panel:** drop a texture into the Scene view to create a sprite, and select an asset to see its import settings.
-- **Play (Ctrl+P):** plays a copy of the scene. Edits made while playing are discarded on Stop.
+- **Structure, Scene and Properties:** click an object in the scene or in Structure on the left, drag it where you want it, and change its components on the right. **Add Component** at the bottom of Properties lists the built-ins by group, each with a sentence about it.
+- **Project**, below: drag a picture onto the scene to make a sprite of it, or click a file to see its import settings.
+- **Play (Ctrl+P):** plays a copy of the scene. Changes made while playing are gone after Stop.
 - **Undo (Ctrl+Z) and redo (Ctrl+Y):** cover every scene edit.
+- **Screens:** right-click in Project, **Create > UI Layout**, and lay out a menu or a counter with the mouse. What it shows and what its buttons do is chosen from lists ([a UI without code](ui/ui-system.md#a-ui-without-code)).
+- **Ready parts:** a camera that follows, doors, pickups, enemies that find their way ([2D](engine/game-2d.md), [3D](engine/game-3d.md)).
 - **C# hot reload:** save a `.cs` file in `Scripts/` and the editor recompiles and swaps the components while keeping scene data.
 - **Script debugging:** select a `.brlss` asset, click a line number to set a breakpoint, then play. See the [script debugger](scripting/language.md#debugging).
 - **Profiling:** the **Profiler** panel shows where frame time goes. See [profiling](engine/profiling.md).
@@ -84,7 +82,7 @@ using Borealise.Engine.Mathematics;
 
 public sealed class Spinner : Component
 {
-    public float DegreesPerSecond = 90f;   // public fields and [SerializeField] properties are saved and shown in the Inspector
+    public float DegreesPerSecond = 90f;   // public fields and [SerializeField] properties are saved and shown in Properties
 
     public override void Update() => Transform.Rotation2D += DegreesPerSecond * Time.DeltaTime;
 }
@@ -118,6 +116,7 @@ In the editor, use the **Build** menu:
 
 - **Build Settings** chooses the profile (debug or release) and shows the output folder.
 - **Build** (Ctrl+B) and **Build and Run** (Ctrl+Shift+B) export the game. **Validate Project** checks it without exporting.
+- **Publish for the Browser** makes a ZIP for itch.io, **Publish for Android** an APK. Both fetch the tools they need after asking.
 - Builds run in the background; progress and problems appear in the Console. Unsaved scene changes are offered for saving first, because builds use the files on disk.
 
 Or from the command line:
@@ -135,6 +134,8 @@ The output folder contains `MyGame.exe`, the dependency folders (`Dependencies/M
 |---|---|
 | `samples/Platformer` | A complete small level. A physics player with run/jump animations and sounds, a tilemap level with collision, trigger coins, a mission (collect the coins, then reach the flag), lights and a follow camera. A test plays it with simulated input. |
 | `samples/SceneDemo` | Scenes and prefabs, C# hot reload, a multi-objective mission with a chime, animated coins, a physics crate pile on a tilemap, lights and a custom-shader material (Tab switches scenes) |
+| `samples/UIShowcase` | Game UI and text |
+| `samples/Showcase3D`, `samples/TerrainDemo` | 3D models, lights and shadows; terrain with roads and rivers |
 | `samples/HelloWorld` | The renderer used directly, without scenes |
 
 ```bash

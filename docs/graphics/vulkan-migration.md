@@ -1,5 +1,7 @@
 # Vulkan 1.4 migration
 
+> **Historical.** The audit, plan and decisions of the move from OpenGL to Vulkan. The synchronization model described here still holds; the requirement is now Vulkan 1.3, and OpenGL is back as a fallback. What the engine does today is in [rendering](rendering.md).
+
 Borealise.Engine moves its rendering backend from OpenGL 4.5 to Vulkan 1.4. This document is the Phase 0 audit and the plan.
 It records the decisions and is kept up to date as the phases land.
 

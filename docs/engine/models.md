@@ -156,7 +156,7 @@ Who imports:
 
 ## Using a model
 
-- **Editor:** drag the model from the Assets panel into the Hierarchy or the Scene view, or select it and press **Add to scene**. This creates one GameObject per node, with the node's transform. Nodes with a mesh get a `MeshRenderer` whose `Mesh` is `"asset:<guid>#mesh/<name>"`.
+- **Editor:** drag the model from Project onto the scene or Structure, or select it and press **Add to scene**. This creates one GameObject per node, with the node's transform. Nodes with a mesh get a `MeshRenderer` whose `Mesh` is `"asset:<guid>#mesh/<name>"`.
 - **Code:** `ModelInstantiation.Instantiate(scene, guid, modelData, name, parent)` does the same.
 - **`MeshRenderer.Mesh`.** It takes precedence over `Primitive`.
   - A reference to a whole model (no `#mesh/...`) draws the model's mesh if it has exactly one.
@@ -221,7 +221,7 @@ squash and stretch.
   - Weights are kept per renderer: `BlendShapeWeights` (saved with the scene), with 0 the base shape and 1 the full shape.
   - Game code: `SetBlendShapeWeight(index or name, weight)`, `GetBlendShapeWeight`, `BlendShapeNames` and `ResetBlendShapeWeights()`.
   - A shape never set shows the model's default weight. Adding a model to a scene records its defaults.
-- **Inspector.** A renderer of a mesh with blend shapes shows a slider per shape, with undo, and **Reset to model defaults**.
+- **Properties.** A renderer of a mesh with blend shapes shows a slider per shape, with undo, and **Reset to model defaults**.
 - **Animation.** `ModelAnimator` clips with weight channels set the weights of the node's renderer every frame.
 - **Rendering.**
   - Blend shapes are applied on the CPU, before skinning, into the renderer's dynamic mesh.

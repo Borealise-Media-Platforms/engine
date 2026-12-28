@@ -71,7 +71,7 @@ A collectible load context is only freed when nothing references its types. The 
 
 Newtonsoft.Json is the hard case. It keeps process-wide reflection caches (`ThreadSafeStore`) keyed by `Type` and `MemberInfo`, and has no API to clear them. Investigation showed these caches alone kept every serialized generation alive. `ReflectionCacheCleaner` clears them by reflection on unload; they repopulate on demand. A test fails if a Newtonsoft upgrade moves those internals, and the reload tests verify actual collection with a `WeakReference`.
 
-Editor code that inspects game types must drop its per-type caches on `Reloaded`; the Inspector does this. Tests must not keep old-generation objects in locals of an `async` method, because those live in the state machine.
+Editor code that inspects game types must drop its per-type caches on `Reloaded`; the editor's Properties do this. Tests must not keep old-generation objects in locals of an `async` method, because those live in the state machine.
 
 ## Running outside the editor
 

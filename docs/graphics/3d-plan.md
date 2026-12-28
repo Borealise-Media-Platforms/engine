@@ -1,5 +1,7 @@
 # 3D engine and model pipeline: audit and plan (Phase 0)
 
+> **Historical.** The plan the 3D engine was built from; every phase is done. What the engine does today is in [meshes](meshes.md), [materials and lighting](materials-and-lighting.md) and [models](../engine/models.md).
+
 Audit date: 2026-11-04. This is the plan for the "Complete 3D Engine, FBX/GLB Import Pipeline & Unity-Style Asset
 Workflow" specification. It records what exists, what is missing, the library choices with their evidence, and the
 order of work. Sections are updated as phases land.
