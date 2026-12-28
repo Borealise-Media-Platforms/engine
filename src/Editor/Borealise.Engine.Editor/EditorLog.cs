@@ -9,6 +9,15 @@ namespace Borealise.Engine.Editor;
 /// <summary>Structured log messages shared by editor panels.</summary>
 internal static partial class EditorLog
 {
+    [LoggerMessage(EventId = 5230, Level = LogLevel.Information, Message = "The editor draws with {Device}")]
+    public static partial void GraphicsChosen(ILogger logger, string device);
+
+    [LoggerMessage(EventId = 5231, Level = LogLevel.Warning, Message = "Graphics did not start, trying another way: {Reason}")]
+    public static partial void GraphicsRetried(ILogger logger, string reason);
+
+    [LoggerMessage(EventId = 5232, Level = LogLevel.Warning, Message = "No graphics card is used: the processor draws, so the editor and Play Mode are slow. Install or update the graphics driver. ({Device})")]
+    public static partial void SoftwareGraphics(ILogger logger, string device);
+
     [LoggerMessage(EventId = 5200, Level = LogLevel.Error, Message = "{Action} failed")]
     public static partial void ActionFailed(ILogger logger, Exception exception, string action);
 
