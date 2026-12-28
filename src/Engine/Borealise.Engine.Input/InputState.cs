@@ -102,17 +102,17 @@ public sealed partial class InputState
     /// </summary>
     public InputView ForUI => new(this);
 
-    internal bool DebugKeyboardCaptured => _keyboardCaptured;
+    internal bool DebugKeyboardCaptured => _keyboardCaptured || Rebinding;
 
-    internal bool DebugMouseCaptured => _mouseCaptured;
+    internal bool DebugMouseCaptured => _mouseCaptured || Rebinding;
 
     internal Vector2 RawScroll => _scroll;
 
     internal string RawText => _text.ToString();
 
-    private bool KeyboardHidden => _keyboardCaptured || _uiKeyboard;
+    private bool KeyboardHidden => _keyboardCaptured || _uiKeyboard || Rebinding;
 
-    private bool MouseHidden => _mouseCaptured || _uiMouse;
+    private bool MouseHidden => _mouseCaptured || _uiMouse || Rebinding;
 
     private Vector2 _scroll;
 
@@ -212,6 +212,7 @@ public sealed partial class InputState
         Array.Clear(_buttonPressed);
         Array.Clear(_buttonReleased);
         BeginGamepadFrame();
+        BeginDeviceFrame();
         BeginTouchFrame();
         _scroll = Vector2.Zero;
         _text.Clear();
@@ -235,16 +236,28 @@ public sealed partial class InputState
             return;
         }
 
+        _keysUsed |= down;
         Set(_keyDown, _keyPressed, _keyReleased, (int)key, down);
     }
 
-    public void SetMouseButton(MouseButton button, bool down) =>
+    public void SetMouseButton(MouseButton button, bool down)
+    {
+        _keysUsed |= down;
         Set(_buttonDown, _buttonPressed, _buttonReleased, (int)button, down);
+    }
 
-    public void SetMousePosition(Vector2 position) => MousePosition = position;
+    public void SetMousePosition(Vector2 position)
+    {
+        _keysUsed |= position != MousePosition;
+        MousePosition = position;
+    }
 
     /// <summary>The mouse moved while its cursor is held: the host reports how far, the position stays.</summary>
-    public void AddMouseMove(Vector2 delta) => _moved += delta;
+    public void AddMouseMove(Vector2 delta)
+    {
+        _keysUsed |= delta != Vector2.Zero;
+        _moved += delta;
+    }
 
     /// <summary>Something on the screen asks the player now, or did in the last frame (<see cref="NeedPointer"/>): characters and cameras wait.</summary>
     public bool PointerNeeded => _pointerNeeded || _pointerWasNeeded;
@@ -269,12 +282,12 @@ public sealed partial class InputState
             Set(_buttonDown, _buttonPressed, _buttonReleased, i, false);
         }
 
-        SetGamepad(GamepadConnected ? default(GamepadReading) : null);
+        SetGamepads([.. _readings.Select(r => r is null ? r : default(GamepadReading))]);
         SetScreenGamepad(default);
         ReleaseTouches();
     }
 
-    private static void Set(bool[] down, bool[] pressed, bool[] released, int index, bool isDown)
+    internal static void Set(bool[] down, bool[] pressed, bool[] released, int index, bool isDown)
     {
         if (down[index] == isDown)
         {

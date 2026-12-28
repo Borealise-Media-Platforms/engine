@@ -36,6 +36,7 @@ public sealed partial class InputState
     /// <summary>A finger's news from the host, after <see cref="BeginFrame"/>: it came down, moved, or (not <paramref name="down"/>) was lifted.</summary>
     public void SetTouch(int id, Vector2 position, bool down)
     {
+        _touchUsed |= down;
         var index = _touches.FindIndex(t => t.Id == id && t.Phase != TouchPhase.Ended && !_lifted.Contains(id));
         if (index < 0)
         {

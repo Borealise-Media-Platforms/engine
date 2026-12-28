@@ -4,6 +4,8 @@
 
 using Xunit;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace Borealise.Engine.Scenes.Tests;
 
 [Collection("Save")]
@@ -76,5 +78,34 @@ public sealed class SaveTests : IDisposable
         Save.Set("best", 5);
         Restart();
         Assert.Equal(5, Save.Get("best", 0));
+    }
+
+    [Fact]
+    public void TheControlsThePlayerChose_AreThereAtTheNextStart_AndAreNoSavedGame()
+    {
+        var folder = Directory.CreateTempSubdirectory("brls-controls-").FullName;
+        try
+        {
+            static InputActions.InputManager Start() => SceneInputActions.Create(NullLogger.Instance, () => InputActions.InputMap.Parse("""{ "actions": [ { "name": "jump", "bindings": [ "keyboard/Space" ] } ] }""", "test"));
+            Save.SetFolder(folder);
+            var input = Start();
+            var jump = input.BindingsOf("jump")[0];
+            input.Rebind(jump, jump with { Control = "J" });
+            Assert.Empty(Save.Slots);
+            Save.SetFolder(null);
+
+            Save.SetFolder(folder);
+            input = Start();
+            Assert.Equal("J", input.Hint("jump"));
+            input.ResetToDefaults();
+            Save.SetFolder(null);
+            Save.SetFolder(folder);
+            Assert.Equal("Space", Start().Hint("jump"));
+        }
+        finally
+        {
+            Save.SetFolder(null);
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

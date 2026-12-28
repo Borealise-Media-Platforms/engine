@@ -87,6 +87,25 @@ public static class Input
     /// <summary>Axis in [-1, 1]: "Horizontal" (A/D, arrows, the gamepad's left stick and D-pad), "Vertical" (S/W, the same), or custom axes.</summary>
     public static float GetAxis(string name) => State.GetAxis(name);
 
+    /// <summary>
+    /// An input action of the project or of code: <c>Input.Action("jump").WasPressed</c>. In a scene without a host's input it is never
+    /// pressed.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">There is no such action.</exception>
+    public static InputActions.InputAction Action(string name) => Actions is { } actions ? actions[name] : InputActions.InputAction.Idle(name);
+
+    /// <summary>The same for one of several players at one computer, 0 for the first (<see cref="InputActions.InputManager.Player"/>).</summary>
+    public static InputActions.InputAction Action(string name, int player) => Actions is { } actions ? actions.Player(player)[name] : InputActions.InputAction.Idle(name);
+
+    /// <summary>What to press for an action on the device the player uses now: "Space", "A". For hints on the screen.</summary>
+    public static string Hint(string action) => Actions?.Hint(action) ?? "";
+
+    /// <summary>What the player used last: keyboard and mouse, a gamepad or a finger.</summary>
+    public static InputDevice LastDevice => State.LastDevice;
+
+    /// <summary>Every gamepad by its place, up to four; <see cref="GetGamepadButton"/> and the sticks here read the first connected one.</summary>
+    public static IReadOnlyList<GamepadState> Gamepads => State.Gamepads;
+
     /// <summary>The game's input actions (sources discovered by the host); null in a scene with no host input.</summary>
     public static InputActions.InputManager? Actions => SceneContext.Current.Actions;
 

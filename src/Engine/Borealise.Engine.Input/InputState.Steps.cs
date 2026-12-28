@@ -14,22 +14,21 @@ public sealed partial class InputState
     private readonly bool[] _keyReleasedForStep = new bool[KeyCount];
     private readonly bool[] _buttonPressedForStep = new bool[ButtonCount];
     private readonly bool[] _buttonReleasedForStep = new bool[ButtonCount];
-    private readonly bool[] _padPressedForStep = new bool[PadButtonCount];
-    private readonly bool[] _padReleasedForStep = new bool[PadButtonCount];
-    private bool _inStep;
     private bool _stepped; // this frame's edges were seen by a step already
+
+    internal bool InStep { get; private set; }
 
     /// <summary>The scene calls it before a physics step's scripts.</summary>
     public void BeginStep()
     {
         KeepForStep();
-        (_inStep, _stepped) = (true, true);
+        (InStep, _stepped) = (true, true);
     }
 
     /// <summary>After them: the next step sees only what is pressed from now on.</summary>
     public void EndStep()
     {
-        _inStep = false;
+        InStep = false;
         ForgetForSteps();
     }
 
@@ -41,11 +40,10 @@ public sealed partial class InputState
         Array.Clear(_keyReleasedForStep);
         Array.Clear(_buttonPressedForStep);
         Array.Clear(_buttonReleasedForStep);
-        Array.Clear(_padPressedForStep);
-        Array.Clear(_padReleasedForStep);
+        ForgetGamepadsForSteps();
     }
 
-    private bool[] Edges(bool[] frame, bool[] step) => _inStep ? step : frame;
+    private bool[] Edges(bool[] frame, bool[] step) => InStep ? step : frame;
 
     /// <summary>Adds this frame's edges, without those the UI had: they were never the game's.</summary>
     private void KeepForStep()
@@ -70,10 +68,6 @@ public sealed partial class InputState
             _buttonReleasedForStep[i] |= _buttonReleased[i];
         }
 
-        for (var i = 0; i < PadButtonCount && !_keyboardCaptured; i++)
-        {
-            _padPressedForStep[i] |= _padPressed[i];
-            _padReleasedForStep[i] |= _padReleased[i];
-        }
+        KeepGamepadsForStep();
     }
 }

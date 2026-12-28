@@ -285,7 +285,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 }
 
                 _window.DoEvents();
-                Input.SetGamepad(_gamepad?.Read());
+                Input.SetGamepads(_gamepad?.Read() ?? []);
                 WindowsMoveLoop.ThrowIfFailed();
                 ReadDisplayRate();
                 if (_terminated)

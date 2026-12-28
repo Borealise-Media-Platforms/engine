@@ -133,7 +133,7 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
         _events.Clear();
         if (ReadsGamepad)
         {
-            Input.SetGamepad((_gamepad ??= new HostedGamepad()).Read());
+            Input.SetGamepads((_gamepad ??= new HostedGamepad()).Read());
         }
 
         return _frames.Run(nowSeconds);

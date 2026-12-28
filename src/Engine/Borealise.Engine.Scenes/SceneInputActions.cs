@@ -29,8 +29,9 @@ public static partial class SceneInputActions
         }
     }
 
+    /// <param name="map">Reads the project's actions; a broken file is logged and leaves the game without them.</param>
     [RequiresUnreferencedCode("Discovers input processors by reflection.")]
-    public static InputManager Create(ILogger logger)
+    public static InputManager Create(ILogger logger, Func<InputMap?>? map = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
         var input = typeof(InputManager).Assembly;
@@ -38,6 +39,16 @@ public static partial class SceneInputActions
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a == input || (!a.IsDynamic && References(a, name)));
         var manager = new InputManager(InputProcessorRegistry.Discover(assemblies));
+        try
+        {
+            manager.Declare(map?.Invoke()?.Actions ?? []);
+        }
+        catch (Serialization.SerializationException ex)
+        {
+            LogMap(logger, ex.Message);
+        }
+
+        Remember(manager);
         if (logger.IsEnabled(LogLevel.Information))
         {
             var sources = string.Join(", ", manager.Processors.Select(p => $"{p.Id} ({p.Priority})"));
@@ -68,8 +79,27 @@ public static partial class SceneInputActions
         return manager;
     }
 
+    /// <summary>The player's own controls: read as the game starts, and kept when they change.</summary>
+    private static void Remember(InputManager manager)
+    {
+        const string Key = "controls";
+        if (Save.Engine.Get<InputConfiguration?>(Key, null) is { } kept)
+        {
+            manager.Apply(kept);
+        }
+
+        manager.Changed += () =>
+        {
+            var chosen = manager.ToSave;
+            Save.Engine.Set(Key, chosen.Bindings.Count + chosen.Processors.Count == 0 ? null : chosen);
+        };
+    }
+
     [LoggerMessage(EventId = 1300, Level = LogLevel.Information, Message = "Input sources: {Sources}")]
     private static partial void LogSources(ILogger logger, string sources);
+
+    [LoggerMessage(EventId = 1305, Level = LogLevel.Error, Message = "The project's input actions cannot be used: {Message}")]
+    private static partial void LogMap(ILogger logger, string message);
 
     [LoggerMessage(EventId = 1301, Level = LogLevel.Warning, Message = "Input source {Source}: {Message}")]
     private static partial void LogProblem(ILogger logger, string source, string message);

@@ -26,6 +26,16 @@ public static class Save
 
     internal static string? Folder { get; private set; }
 
+    /// <summary>Kept by the engine beside the game's: the controls the player chose. No game can have a slot of this name.</summary>
+    internal static SaveSlot Engine
+    {
+        get
+        {
+            const string Name = "~engine";
+            return Loaded.TryGetValue(Name, out var slot) ? slot : Loaded[Name] = new SaveSlot(Name);
+        }
+    }
+
     /// <summary>Keeps a number, a text, a list or an object of your own class with public fields or properties; null removes it.</summary>
     public static void Set<T>(string key, T value) => Main.Set(key, value);
 
