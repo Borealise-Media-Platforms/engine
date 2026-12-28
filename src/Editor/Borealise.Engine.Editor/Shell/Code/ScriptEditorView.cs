@@ -80,7 +80,7 @@ internal sealed class ScriptEditorView : ShellPanel
                 }
             }
         });
-        game.ShellDrafts.Add(() => Views.Where(v => v.Document.IsDirty).Select(v => new Draft(v.Document.Name, () => Save(v))));
+        game.ShellDrafts.Add(() => Views.Where(v => v.Document.IsDirty).Select(v => new Draft(v.Document.Name, () => Save(v), v.Document.FullPath, () => v.Document.TextForDisk)));
     }
 
     public override string Title => "Script Editor";
@@ -234,7 +234,7 @@ internal sealed class ScriptEditorView : ShellPanel
             ShowTabs();
         }
 
-        _game.GuardDrafts(view.Document.IsDirty ? [new Draft(view.Document.Name, () => Save(view))] : [], Remove);
+        _game.GuardDrafts(view.Document.IsDirty ? [new Draft(view.Document.Name, () => Save(view), view.Document.FullPath, () => view.Document.TextForDisk)] : [], Remove);
     }
 
     private void ShowTabs()

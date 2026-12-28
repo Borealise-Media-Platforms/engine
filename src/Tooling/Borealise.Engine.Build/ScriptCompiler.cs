@@ -67,6 +67,7 @@ public sealed class ScriptProject
         }
 
         var file = project.ResolveProjectFile(relative);
+        EngineReferences.Follow(project.RootDirectory, file);
         return File.Exists(file)
             ? new ScriptProject(file, Path.Combine(project.RootDirectory, "Library", "ScriptAssemblies"))
             : throw new FileNotFoundException($"Scripts project '{relative}' not found.", file);
@@ -87,6 +88,7 @@ public sealed class ScriptProject
         }
 
         var file = project.ResolveProjectFile(relative);
+        EngineReferences.Follow(project.RootDirectory, file);
         return File.Exists(file)
             ? new ScriptProject(file, Path.Combine(project.RootDirectory, "Library", "EditorAssemblies"), game.ProjectFile)
             : throw new FileNotFoundException($"Editor project '{relative}' not found.", file);
@@ -103,6 +105,7 @@ public sealed class ScriptProject
         }
 
         var file = project.ResolveProjectFile(relative);
+        EngineReferences.Follow(project.RootDirectory, file);
         return File.Exists(file)
             ? new ScriptProject(file, Path.Combine(project.RootDirectory, "Library", "DlcAssemblies", dlc))
             : throw new FileNotFoundException($"Code project '{relative}' of DLC '{dlc}' not found.", file);
@@ -121,7 +124,7 @@ public sealed class ScriptProject
             builder.Append(CultureInfo.InvariantCulture, $"engine:{engine}\n");
         }
 
-        foreach (var directory in SourceDirectories)
+        foreach (var directory in SourceDirectories.Where(Directory.Exists))
         {
             var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
                 .Where(f => Path.GetExtension(f).ToUpperInvariant() is ".CS" or ".CSPROJ" or ".PROPS" or ".TARGETS")
@@ -130,6 +133,11 @@ public sealed class ScriptProject
             foreach (var file in files)
             {
                 var info = new FileInfo(file);
+                if (!info.Exists)
+                {
+                    continue; // gone since it was listed: git, or an editor that saves through another file
+                }
+
                 builder.Append(CultureInfo.InvariantCulture, $"{Path.GetRelativePath(SourceDirectory, file)}|{info.Length}|{info.LastWriteTimeUtc.Ticks}\n");
             }
         }
@@ -167,9 +175,18 @@ public sealed class ScriptProject
         Path.GetRelativePath(directory, file).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .Contains(folder, StringComparer.OrdinalIgnoreCase);
 
-    private static string ReadAssemblyName(string projectFile) =>
-        XDocument.Load(projectFile).Descendants("AssemblyName").Select(e => e.Value.Trim()).FirstOrDefault(v => v.Length > 0)
-        ?? Path.GetFileNameWithoutExtension(projectFile);
+    private static string ReadAssemblyName(string projectFile)
+    {
+        try
+        {
+            return XDocument.Load(projectFile).Descendants("AssemblyName").Select(e => e.Value.Trim()).FirstOrDefault(v => v.Length > 0)
+                ?? Path.GetFileNameWithoutExtension(projectFile);
+        }
+        catch (System.Xml.XmlException)
+        {
+            return Path.GetFileNameWithoutExtension(projectFile); // a merge conflict in it, say: the build names the line
+        }
+    }
 }
 
 /// <summary>

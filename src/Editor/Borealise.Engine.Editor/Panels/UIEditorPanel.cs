@@ -96,7 +96,10 @@ internal sealed partial class UIEditorPanel : IDisposable
     }
 
     /// <summary>The open layout, when it has unsaved changes.</summary>
-    public IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
+    public IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
+
+    /// <summary>Called with the file about to be written.</summary>
+    public Action<DiskFile, string>? BeforeSave { get; init; }
 
     public bool Save()
     {
@@ -107,6 +110,7 @@ internal sealed partial class UIEditorPanel : IDisposable
 
         try
         {
+            BeforeSave?.Invoke(_document.Disk, _document.FullPath);
             _document.Save();
             return true;
         }

@@ -74,6 +74,9 @@ public sealed class EditorSession
 
     public bool IsDirty { get; private set; }
 
+    /// <summary>The open scene's file as the editor last saw it.</summary>
+    public DiskFile Disk { get; } = new();
+
     private string? _savedSnapshot;
 
     public Selection Selection { get; } = new();
@@ -130,6 +133,7 @@ public sealed class EditorSession
         var result = Serializer.Deserialize(json, relativePath);
         LastLoadDiagnostics = result.Diagnostics;
         Replace(result.Scene, relativePath);
+        Disk.Took(Project.ResolveAsset(relativePath), json);
         return result;
     }
 
@@ -145,6 +149,7 @@ public sealed class EditorSession
         var json = Capture();
         Assets.WriteText(relativePath, json);
 
+        Disk.Took(Project.ResolveAsset(relativePath), json);
         ScenePath = relativePath;
         IsDirty = false;
         _savedSnapshot = json;

@@ -14,7 +14,11 @@ namespace Borealise.Engine.GameHost;
 /// <see cref="Borealise.Engine.Application.RunInBackground"/>: without one Android freezes the process of an app nobody sees, which
 /// would stop its music and drop it from the network. Its notification brings the game back.
 /// </summary>
+#if BRLS_MICROPHONE
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback | ForegroundService.TypeMicrophone)]
+#else
+[Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback)]
+#endif
 public sealed class BackgroundService : Service
 {
     private const string Channel = "background";

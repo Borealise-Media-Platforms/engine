@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Editor.Services;
+
 namespace Borealise.Engine.Editor;
 
 /// <summary>A file open in one of the editor's tabs (script, animator, UI layout) with changes that are not on the disk.</summary>
 /// <param name="Save">Writes it; false when that failed, which its tab then says.</param>
-internal sealed record Draft(string Name, Func<bool> Save);
+/// <param name="File">Its full path.</param>
+/// <param name="Text">What saving would write.</param>
+internal sealed record Draft(string Name, Func<bool> Save, string File, Func<string> Text);
 
 /// <summary>Files edited in the shell's tabs are not part of the scene: they are asked about too before they would be lost.</summary>
 internal sealed partial class EditorApp
@@ -18,6 +22,9 @@ internal sealed partial class EditorApp
 
     /// <summary>The same tabs, told when a file was renamed or moved (full paths, old and new; also of a folder above it).</summary>
     internal List<Action<string, string>> ShellMoved { get; } = [];
+
+    /// <summary>The tabs with a file something else may change: each looks at it when asked.</summary>
+    internal List<Func<(string File, OutsideChange What)>> ShellDiskChecks { get; } = [];
 
     internal IReadOnlyList<Draft> ShellOpenDrafts => [.. ShellDrafts.SelectMany(d => d())];
 
@@ -52,5 +59,9 @@ internal sealed partial class EditorApp
         }
     }
 
-    private void CloseAsked() => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(_context.Window.Close));
+    private void CloseAsked() => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
+    {
+        ForgetUnsavedWork();
+        _context.Window.Close();
+    }));
 }

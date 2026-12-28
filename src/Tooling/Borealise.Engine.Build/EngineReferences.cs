@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-28.
+
+using System.Security;
+using System.Text.RegularExpressions;
+
+namespace Borealise.Engine.Build;
+
+/// <summary>
+/// Where a game's C# projects find the engine: <c>Library/Engine.props</c>, written on each computer by whatever engine opens or builds the
+/// project. The projects themselves say only <c>$(BrlsEngineRoot)</c> and <c>$(BrlsEngineVersion)</c>, so they are the same for everybody
+/// and stay right after an engine update. Projects of older engines have the path of one computer in them: they are changed once.
+/// </summary>
+public static partial class EngineReferences
+{
+    public const string PropsFile = "Library/Engine.props";
+
+    /// <summary>
+    /// Writes the props and, for projects made by an older engine, puts them in place of the path and version (the old file goes to
+    /// <c>Library/Recovery/Before</c>). Does nothing without an engine around, or where files cannot be written: the build then says what is wrong.
+    /// </summary>
+    public static void Follow(string projectDirectory, params ReadOnlySpan<string> projectFiles)
+    {
+        try
+        {
+            var engine = EngineLocation.FindRoot();
+            Write(projectDirectory, engine);
+            foreach (var file in projectFiles)
+            {
+                if (File.Exists(file))
+                {
+                    Change(projectDirectory, file);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Includes DirectoryNotFoundException: no engine here.
+        }
+    }
+
+    /// <exception cref="IOException">The file cannot be written.</exception>
+    public static void Write(string projectDirectory, string engineRoot)
+    {
+        var root = Path.GetFullPath(engineRoot).Replace('\\', '/').TrimEnd('/');
+        var text = $"""
+            <Project>
+              <!-- Written by the engine that last opened or built this project on this computer. Not for version control. -->
+              <PropertyGroup>
+                <BrlsEngineRoot>{SecurityElement.Escape(root)}</BrlsEngineRoot>
+                <BrlsEngineVersion>{EngineLocation.InstalledVersion(engineRoot)?.PackageVersion}</BrlsEngineVersion>
+                <!-- NuGet packages the scripts use go beside them, where the engine loads them from. -->
+                <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+              </PropertyGroup>
+            </Project>
+
+            """;
+        var file = Path.Combine(projectDirectory, PropsFile);
+        if (!File.Exists(file) || File.ReadAllText(file) != text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            Swap(file, text);
+        }
+    }
+
+    private static void Change(string projectDirectory, string file)
+    {
+        var old = File.ReadAllText(file);
+        var roots = EngineRoot().Matches(old).Select(m => m.Groups["root"].Value).Where(IsOfOneComputer).Distinct(StringComparer.Ordinal).ToList();
+        if (roots.Count == 0)
+        {
+            return; // it finds the engine in a way of its own: its version is its own matter too
+        }
+
+        var text = SdkVersion().Replace(old, "$1$(BrlsEngineVersion)$2");
+        foreach (var root in roots)
+        {
+            text = text.Replace(root, "$(BrlsEngineRoot)", StringComparison.Ordinal);
+        }
+
+        if (text.Contains("Engine.props", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var props = Path.GetRelativePath(Path.GetDirectoryName(file)!, Path.Combine(projectDirectory, PropsFile)).Replace('\\', '/');
+        text = ProjectTag().Replace(text, $"$0\n  <Import Project=\"{props}\" Condition=\"Exists('{props}')\" />", 1);
+        var copy = Path.Combine(projectDirectory, "Library", "Recovery", "Before", Path.GetRelativePath(projectDirectory, file));
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(file, copy, overwrite: true);
+        Swap(file, text);
+    }
+
+    private static bool IsOfOneComputer(string root) => root.StartsWith('/') || (root.Length > 1 && root[1] == ':') || root.StartsWith("\\\\", StringComparison.Ordinal);
+
+    private static void Swap(string file, string text)
+    {
+        File.WriteAllText(file + ".tmp", text);
+        File.Move(file + ".tmp", file, overwrite: true);
+    }
+
+    [GeneratedRegex("""(?:(?<=>)|(?<=["']))(?<root>[^"'<>$]+?)[/\\](?:Engine/Packages(?=<)|src[/\\]Sdk[/\\]GameplayReferences\.props(?=["'])|(?:src[/\\])?Editor[/\\]Borealise\.Engine\.Editor\.Extensions[^"']*(?=["']))""")]
+    private static partial Regex EngineRoot();
+
+    [GeneratedRegex("""(<PackageReference\s+Include="Borealise\.Engine\.Sdk"\s+Version=")[^"$]*(")""")]
+    private static partial Regex SdkVersion();
+
+    [GeneratedRegex("""<Project\b[^>]*>""")]
+    private static partial Regex ProjectTag();
+}

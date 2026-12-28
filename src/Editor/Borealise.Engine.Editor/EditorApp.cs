@@ -190,6 +190,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         // Opened once the first script load settles, so components resolve to real types instead of MissingComponent.
         _startupScene = project.StartupScene;
+        _recovery = new RecoveryStore(project.RootDirectory);
         _scripts.Reloaded += _inspector.ClearCaches;
         _extensions = new ExtensionHost(_context);
         _packageImport = new PackageImportDialog(_context, _scripts);
@@ -198,7 +199,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _context.ExtensionGizmos = _extensions.DrawGizmos;
         _scripts.Reloaded += () => _extensions.Load(_scripts.Extensions, _scripts.Extensions.Name);
         _scriptEditor = new ScriptEditorPanel(_context, _scripts);
-        _uiEditor = new UIEditorPanel(_context, gameUIServices);
+        _uiEditor = new UIEditorPanel(_context, gameUIServices) { BeforeSave = KeepOutsideVersion };
+        ShellDiskChecks.Add(() => _uiEditor.Document is { } layout ? (layout.FullPath, layout.CheckDisk()) : ("", OutsideChange.None));
         _context.FileMoved += (from, to) => ShellMoved.ForEach(m => m(from, to));
         _animator = new AnimatorEditorPanel(_context);
         if (options.EditFile is { } file)
@@ -244,8 +246,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _profiler.BeginFrame();
         RefreshAssetsPeriodically(time);
         _scripts.Update(DateTime.UtcNow);
-        if (_startupScene is { } startup && !_scripts.IsBusy)
+        if (_startupScene is not null && !_scripts.IsBusy && !AsksAboutLostWork())
         {
+            var startup = _startupScene;
             _startupScene = null;
             TryOpenScene(startup);
             if (_selectOnStart is { } name)
@@ -297,6 +300,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _lastTick = time.UnscaledTotalTime;
 
+        KeepUnsavedWork(time.UnscaledTotalTime);
         _nativeMenu?.RunPending(); // items chosen in the native menu bar, inside this ImGui frame
         RunShellCommands(); // and in the shell's menus and toolbar
         DrawWorkspace();
@@ -557,6 +561,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ImportArt();
         _context.PlayMode.ReloadMissionScripts(result.Reimported); // live .brlss edits while playing
 
+        FollowOutsideChanges();
         LogAssetDiagnostics();
     }
 
@@ -681,8 +686,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             var editing = !_context.PlayMode.IsPlaying;
             return
             [
-                new(history.UndoLabel is { } undo ? $"Undo {undo}" : "Undo", "Ctrl+Z", () => history.Undo(), editing && history.CanUndo),
-                new(history.RedoLabel is { } redo ? $"Redo {redo}" : "Redo", "Ctrl+Y", () => history.Redo(), editing && history.CanRedo),
+                new(history.UndoLabel is { } undo ? $"Undo {undo}" : "Undo", "Ctrl+Z", _context.Undo, editing && history.CanUndo),
+                new(history.RedoLabel is { } redo ? $"Redo {redo}" : "Redo", "Ctrl+Y", _context.Redo, editing && history.CanRedo),
                 MenuEntry.Separator,
                 new("Cut", "Ctrl+X", () => CopySelected(cut: true), _context.Selected is not null),
                 new("Copy", "Ctrl+C", () => CopySelected(cut: false), _context.Selected is not null),
@@ -1085,6 +1090,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        KeepUnsavedWork(); // a script may hang or take the editor down
         _context.PlayMode.Play();
         _gameView.Focus();
     }
@@ -1132,6 +1138,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0)
         {
+            ForgetUnsavedWork();
             return true;
         }
 
@@ -1149,6 +1156,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         try
         {
+            if (_context.Session.ScenePath is { } open && (path is null || path == open))
+            {
+                KeepOutsideVersion(_context.Session.Disk, _context.Session.Project.ResolveAsset(open));
+            }
+
             _context.Session.SaveScene(path);
             LogSaved(_logger, _context.Session.ScenePath!);
             return true;

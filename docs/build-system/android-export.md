@@ -72,9 +72,11 @@ the desktop host, it references only the game's modules (`ModuleBootstrap`).
   host then runs `BackgroundService`, a media-playback foreground service with a "running in the background"
   notification, because Android freezes the process of an app with nothing on the screen. It starts as the activity
   pauses (still visible, or the microphone would be refused) and ends when it resumes. Where the player allowed the microphone, the service has its type too, or Android
-  11 and later would silence it. The APK asks for the microphone and, on Android 13 and later, for notifications
-  at start. The swapchain
+  11 and later would silence it. The swapchain
   uses the identity transform and the compositor rotates the image (`VulkanSwapchain.RotatedByCompositor`).
+- **Permissions** follow the game's code (`AndroidPermissions`): the microphone when it calls `IAudioDevice.Capture`, the background service
+  and, on Android 13 and later, notifications when it sets `Application.RunInBackground`. They are asked for at the first start. A game that
+  does neither has only `INTERNET` and asks for nothing. Code that reaches these members only through reflection is not seen.
 - Audio is OpenAL Soft 1.23.1 with OpenSL ES output. `Native/armeabi-v7a`, `Native/arm64-v8a` and `Native/x86_64` hold the libraries, built for Android 8 (API 26)
   with the NDK, because Silk.NET's native package has no Android build. Its Linux libraries do resolve for Android's
   runtime id, and a glibc `libopenal.so` cannot load on a phone, so the host project excludes the package's native

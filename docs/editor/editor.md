@@ -81,6 +81,11 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 
 - **Saving:** Ctrl+S saves; a scene that was never saved prompts for a path relative to Assets. Writes go to `*.tmp` and are then swapped in, so a crash cannot truncate the scene.
 - **Unsaved changes:** New, Open and Exit (including closing the window) ask Save / Don't Save / Cancel while the scene has unsaved changes.
+- **After a crash:** everything unsaved (the scene, layouts, animators, scripts) is also kept every minute in `Library/Recovery`. The next start
+  offers it: **Put it back** writes it into the files and keeps what was there in `Library/Recovery/Before`; **Leave it** goes on with the files
+  as they are.
+- **Changes from outside** (git, another program): a scene, layout or animator without unsaved changes is read again by itself. With unsaved changes
+  yours stay in the editor, the Console says so, and saving first puts the other version in `Library/Recovery/Outside`, so neither is lost.
 
 ## Undo and redo
 

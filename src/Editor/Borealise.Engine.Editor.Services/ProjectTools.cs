@@ -71,8 +71,8 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     /// </summary>
     public string? ScriptingBackend { get; set; }
 
-    /// <summary>Obfuscate the game's compiled code on build. On by default; the private rename map stays in the build folder.</summary>
-    public bool Obfuscate { get; set; } = true;
+    /// <summary>Obfuscate the game's compiled code on build. Off by default, as in brls: data types that go through code of your own may need <c>[Obfuscation]</c> first. The private rename map stays in the build folder.</summary>
+    public bool Obfuscate { get; set; }
 
     /// <summary>Naming scheme when <see cref="Obfuscate"/> is on: "letters" (short ASCII) or "unicode" (accented-I glyphs).</summary>
     public string ObfuscationScheme { get; set; } = "unicode";

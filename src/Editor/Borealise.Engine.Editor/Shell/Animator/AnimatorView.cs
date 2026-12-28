@@ -73,6 +73,12 @@ internal sealed class AnimatorView : ShellPanel
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         _selection.Changed += _graph.InvalidateVisual;
         editor.ShellDrafts.Add(() => Drafts);
+        editor.ShellDiskChecks.Add(() =>
+        {
+            var what = OutsideChange.None;
+            Reselect(d => what = d.CheckDisk());
+            return (_document?.FullPath ?? "", what);
+        });
         editor.ShellMoved.Add((from, to) =>
         {
             if (_document is { } document && EditorFiles.After(document.FullPath, from, to) is { } now)
@@ -88,7 +94,7 @@ internal sealed class AnimatorView : ShellPanel
 
     public override string Icon => Icons.Workflow;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save)] : [];
+    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
@@ -158,7 +164,12 @@ internal sealed class AnimatorView : ShellPanel
         (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
         try
         {
-            _document?.Save();
+            if (_document is { } document)
+            {
+                _editor.KeepOutsideVersion(document.Disk, document.FullPath);
+                document.Save();
+            }
+
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
