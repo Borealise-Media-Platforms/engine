@@ -96,7 +96,7 @@ internal sealed class ParticleFields(EditorApp editor, Action changed, bool plan
         var assets = editor.ShellContext.Session.Assets;
         return PropertyEditors.Pick(
             label,
-            () => [("None", AssetRef.None), .. assets.Assets.Where(a => a.Type == type).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
+            () => [("None", AssetRef.None), .. assets.Assets.Where(a => AssetTypes.Fits(a.Type, type)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
             () => get() is AssetRef { IsNone: false } r ? assets.Get(r.Guid)?.Path ?? "Missing" : $"None ({type})",
             set);
     }

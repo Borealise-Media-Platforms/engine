@@ -77,7 +77,7 @@ internal sealed class MaterialPropertyRows(MaterialInspector inspector, Material
         var assets = inspector.Assets;
         return PropertyEditors.Pick(
             label,
-            () => [("None", null), .. assets.Assets.Where(a => a.Type == AssetTypes.Texture).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
+            () => [("None", null), .. assets.Assets.Where(a => AssetTypes.Fits(a.Type, AssetTypes.Texture)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
             () => Definition.Properties.TryGetValue(name, out var value) && value.Texture is { } guid ? inspector.PathOf(guid) is { Length: > 0 } path ? path : "(missing)" : "None",
             value => edit(() =>
             {

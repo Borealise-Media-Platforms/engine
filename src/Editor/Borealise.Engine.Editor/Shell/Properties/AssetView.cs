@@ -97,6 +97,10 @@ internal sealed class AssetView : StackPanel
         {
             Children.Add(Button("Edit in Tile Set", () => Context.OpenTileSetRequest = assets.FullPath(guid)));
         }
+        else if (record.Type == AssetTypes.CameraPicture)
+        {
+            Children.Add(new CameraPictureEditor(Context, record));
+        }
         else if (record.Type == AssetTypes.Script)
         {
             Children.Add(Button("Edit in Script Editor", () => Context.OpenScriptInternallyRequest = assets.FullPath(guid)));

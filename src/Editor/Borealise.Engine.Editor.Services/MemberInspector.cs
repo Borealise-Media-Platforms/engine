@@ -118,7 +118,7 @@ public sealed class InspectableMember
     public string? AssetType { get; }
 
     public bool AcceptsAssetType(string? assetType) =>
-        Kind == MemberKind.AssetReference && assetType is not null && (AssetType is null || AssetType == assetType);
+        Kind == MemberKind.AssetReference && assetType is not null && (AssetType is null || Serialization.AssetTypes.Fits(assetType, AssetType));
 
     public object? GetValue(object component) =>
         _member is FieldInfo f ? f.GetValue(component) : ((PropertyInfo)_member).GetValue(component);
