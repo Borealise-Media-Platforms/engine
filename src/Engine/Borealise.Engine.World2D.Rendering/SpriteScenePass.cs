@@ -36,7 +36,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         var visible = context.View.VisibleWorldBounds;
         int drawn = 0, culled = 0;
         _spriteEffects.Begin(context.Scene);
-        foreach (var sprite in context.Scene.World.Pool<SpriteRenderer>().Components)
+        foreach (var sprite in context.Scene.World.Pool<SpriteRenderer>().InOrder())
         {
             if (sprite.Texture.IsNone || !sprite.IsActiveAndEnabled || context.IsHidden(sprite.GameObject))
             {
@@ -89,7 +89,7 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             drawn++;
         }
 
-        foreach (var tilemap in context.Scene.World.Pool<Tilemap>().Components)
+        foreach (var tilemap in context.Scene.World.Pool<Tilemap>().InOrder())
         {
             if (!tilemap.Texture.IsNone && tilemap.IsActiveAndEnabled && tilemap.Count > 0 && !context.IsHidden(tilemap.GameObject))
             {

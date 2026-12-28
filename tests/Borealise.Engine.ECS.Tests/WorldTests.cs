@@ -18,6 +18,22 @@ public class WorldTests
     private sealed class Tag;
 
     [Fact]
+    public void InOrder_IsTheOrderTheyWereAdded_AfterRemovalsToo()
+    {
+        var pool = new ComponentPool<string>();
+        for (var i = 0; i < 20; i++)
+        {
+            pool.Add(i, $"{i}");
+        }
+
+        pool.Remove(2);
+        pool.Remove(0);
+        pool.Add(2, "new");
+        Assert.Equal([.. Enumerable.Range(0, 20).Where(i => i is not 0 and not 2).Select(i => $"{i}"), "new"], pool.InOrder().ToArray());
+        Assert.Equal(("7", "new", false), (pool.Get(7), pool.Get(2), pool.Has(0)));
+    }
+
+    [Fact]
     public void Entities_HaveGenerationsAndStaleHandlesDie()
     {
         var world = new World();

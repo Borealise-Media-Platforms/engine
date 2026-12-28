@@ -33,8 +33,10 @@ public sealed class PhysicsWorld2D : GameSystem
     private readonly Dictionary<GameObject, Binding> _bindings = [];
     private readonly Dictionary<ShapeKey, Collider2D> _shapes = [];
     // How many of their shapes touch: a tilemap has many, and leaving one of them is not leaving the tilemap.
+    private List<Obstacle2D>? _obstacles;
     private readonly Dictionary<Pair, int> _touching = [];
     private readonly Dictionary<Pair, int> _overlapping = [];
+    private readonly Dictionary<(Pair Pair, bool Trigger), int> _rebuilt = []; // touched before a body was built again: do they still, in so many steps
     private readonly HashSet<GameObject> _dirty = [];
     private readonly Dictionary<GameObject, (Vector2 Velocity, float AngularVelocity)> _carried = [];
     private readonly Dictionary<Joint2D, B2JointId> _joints = [];
@@ -124,12 +126,43 @@ public sealed class PhysicsWorld2D : GameSystem
             return;
         }
 
+        _obstacles = null;
         SyncToPhysics();
         Join();
         Core.Diagnostics.Profiler.Count("Physics bodies", _bindings.Count);
         b2World_Step(_world, fixedDeltaTime, SubSteps);
         SyncFromPhysics();
         DispatchEvents();
+    }
+
+    /// <summary>The boxes and circles that are in the way now, looked up once a step for all who ask. Not who walks by itself, nor what is moving loose.</summary>
+    internal IReadOnlyList<Obstacle2D> Obstacles()
+    {
+        if (_obstacles is { } known && _dirty.Count == 0)
+        {
+            return known;
+        }
+
+        Flush();
+        var found = new List<Obstacle2D>();
+        foreach (var binding in _bindings.Values)
+        {
+            var loose = binding.Rigidbody is { BodyType: RigidbodyType2D.Dynamic };
+            if (binding.Owner.GetComponent<Agent2D>() is not null || (loose && b2Body_IsValid(binding.Body) && Rigidbody2D.Convert(b2Body_GetLinearVelocity(binding.Body)).Magnitude > 0.2f))
+            {
+                continue;
+            }
+
+            foreach (var collider in binding.Colliders)
+            {
+                if (!collider.IsTrigger && Obstacle2D.Of(collider, loose) is { } obstacle)
+                {
+                    found.Add(obstacle);
+                }
+            }
+        }
+
+        return _obstacles = found;
     }
 
     /// <summary>A joint came, or went.</summary>
@@ -182,7 +215,7 @@ public sealed class PhysicsWorld2D : GameSystem
             }
 
             var anchor = At(body.GameObject, joint.Anchor);
-            var end = other is not null ? At(other.GameObject, joint.ConnectedAnchor) : joint.ConnectedAnchor == Vector2.Zero ? anchor : joint.ConnectedAnchor;
+            var end = other is not null ? At(other.GameObject, joint.ConnectedAnchor) : joint.ConnectedAnchor == Vector2.Zero ? joint.Rest?.End ?? anchor : joint.ConnectedAnchor;
             var first = other is not null ? other.Body : Ground();
             _joints[joint] = Create(joint, first, body.Body, end, anchor);
             joint.Dirty = false;
@@ -205,28 +238,37 @@ public sealed class PhysicsWorld2D : GameSystem
 
     private B2JointId Create(Joint2D joint, B2BodyId first, B2BodyId second, Vector2 end, Vector2 anchor)
     {
-        // Both frames stand upright in the world now: the angle of a hinge is 0 as things are placed.
-        static B2Transform Frame(B2BodyId body, Vector2 at)
+        static float Turned(B2BodyId body)
+        {
+            var rotation = b2Body_GetRotation(body);
+            return b2Rot_GetAngle(in rotation);
+        }
+
+        // Both frames stand upright in the world when the joint is first made: the angle of a hinge is 0 as things were placed.
+        joint.Rest ??= (Turned(second) - Turned(first), Vector2.Distance(end, anchor), end);
+        var rest = joint.Rest.Value;
+        static B2Transform Frame(B2BodyId body, Vector2 at, float upright)
         {
             var (position, rotation) = (Rigidbody2D.Convert(b2Body_GetPosition(body)), b2Body_GetRotation(body));
             var angle = -b2Rot_GetAngle(in rotation);
             var off = at - position;
             var (sin, cos) = MathF.SinCos(angle);
-            return new B2Transform { p = Rigidbody2D.Convert(new Vector2((off.X * cos) - (off.Y * sin), (off.X * sin) + (off.Y * cos))), q = b2MakeRot(angle) };
+            return new B2Transform { p = Rigidbody2D.Convert(new Vector2((off.X * cos) - (off.Y * sin), (off.X * sin) + (off.Y * cos))), q = b2MakeRot(upright) };
         }
 
-        var apart = Vector2.Distance(end, anchor);
+        var (apart, now) = (rest.Apart, Vector2.Distance(end, anchor));
+        var (one, two) = (Frame(first, end, -Turned(first)), Frame(second, anchor, -Turned(first) - rest.Angle));
         if (joint is HingeJoint2D hinge)
         {
             var turn = b2DefaultRevoluteJointDef();
-            (turn.@base.bodyIdA, turn.@base.bodyIdB, turn.@base.localFrameA, turn.@base.localFrameB, turn.@base.collideConnected) = (first, second, Frame(first, end), Frame(second, anchor), joint.EnableCollision);
+            (turn.@base.bodyIdA, turn.@base.bodyIdB, turn.@base.localFrameA, turn.@base.localFrameB, turn.@base.collideConnected) = (first, second, one, two, joint.EnableCollision);
             (turn.enableLimit, turn.lowerAngle, turn.upperAngle) = (hinge.UseLimits, Math.Min(hinge.LowerAngle, hinge.UpperAngle) * Mathf.Deg2Rad, Math.Max(hinge.LowerAngle, hinge.UpperAngle) * Mathf.Deg2Rad);
             (turn.enableMotor, turn.maxMotorTorque, turn.motorSpeed) = (hinge.MotorTorque > 0f, hinge.MotorTorque, hinge.MotorSpeed * Mathf.Deg2Rad);
             return b2CreateRevoluteJoint(_world, in turn);
         }
 
         var line = b2DefaultDistanceJointDef();
-        (line.@base.bodyIdA, line.@base.bodyIdB, line.@base.localFrameA, line.@base.localFrameB, line.@base.collideConnected) = (first, second, Frame(first, end), Frame(second, anchor), joint.EnableCollision);
+        (line.@base.bodyIdA, line.@base.bodyIdB, line.@base.localFrameA, line.@base.localFrameB, line.@base.collideConnected) = (first, second, one, two, joint.EnableCollision);
         line.enableSpring = true;
         if (joint is SpringJoint2D spring)
         {
@@ -235,7 +277,7 @@ public sealed class PhysicsWorld2D : GameSystem
         else
         {
             var length = Math.Max(joint is RopeJoint2D { Length: > 0f } rope ? rope.Length : apart, 0.01f);
-            (line.length, line.hertz, line.enableLimit, line.minLength, line.maxLength) = (Math.Min(Math.Max(apart, 0.01f), length), 0f, true, 0f, length); // slack until it is tight
+            (line.length, line.hertz, line.enableLimit, line.minLength, line.maxLength) = (Math.Min(Math.Max(now, 0.01f), length), 0f, true, 0f, length); // slack until it is tight
         }
 
         return b2CreateDistanceJoint(_world, in line);
@@ -316,6 +358,9 @@ public sealed class PhysicsWorld2D : GameSystem
 
     private void Rebuild(GameObject owner)
     {
+        var colliders = owner.IsDestroyed || !owner.ActiveInHierarchy
+            ? []
+            : owner.GetComponents<Collider2D>().Where(c => c.IsActiveAndEnabled && !c.IsDestroyed).ToList();
         Vector2? velocity = null;
         float angularVelocity = 0f;
         if (_bindings.Remove(owner, out var old))
@@ -326,7 +371,7 @@ public sealed class PhysicsWorld2D : GameSystem
                 angularVelocity = b2Body_GetAngularVelocity(old.Body) * Mathf.Rad2Deg;
             }
 
-            DestroyBinding(old);
+            DestroyBinding(old, colliders);
         }
         else if (_carried.Remove(owner, out var carried))
         {
@@ -339,9 +384,6 @@ public sealed class PhysicsWorld2D : GameSystem
             rigidbody = null;
         }
 
-        var colliders = owner.IsDestroyed || !owner.ActiveInHierarchy
-            ? []
-            : owner.GetComponents<Collider2D>().Where(c => c.IsActiveAndEnabled && !c.IsDestroyed).ToList();
         if (rigidbody is null && colliders.Count == 0)
         {
             ReleaseWorldIfEmpty();
@@ -371,7 +413,7 @@ public sealed class PhysicsWorld2D : GameSystem
         }
 
         var body = b2CreateBody(_world, in definition);
-        var scale = Vector2.Abs((Vector2)transform.LossyScale);
+        var scale = (Vector2)transform.LossyScale;
         var binding = new Binding(owner, body, rigidbody, colliders, (Vector2)transform.Position, transform.Rotation2D, (Vector2)transform.LossyScale);
         foreach (var collider in colliders)
         {
@@ -391,7 +433,8 @@ public sealed class PhysicsWorld2D : GameSystem
         _bindings[owner] = binding;
     }
 
-    private void DestroyBinding(Binding binding)
+    /// <param name="kept">Colliders that are built again at once: what they touched is not left before it turns out that they do not touch it any more.</param>
+    private void DestroyBinding(Binding binding, List<Collider2D>? kept = null)
     {
         foreach (var shape in binding.Shapes)
         {
@@ -410,14 +453,37 @@ public sealed class PhysicsWorld2D : GameSystem
 
         // Box2D reports no end events for removed shapes; synthesise exits for the other side.
         var gone = binding.Colliders.ToHashSet();
+        bool Again(Pair pair, Dictionary<Pair, int> set)
+        {
+            var trigger = set == _overlapping;
+            if ((gone.Contains(pair.A) && kept?.Contains(pair.A) != true) || (gone.Contains(pair.B) && kept?.Contains(pair.B) != true) || (pair.A.IsTrigger || pair.B.IsTrigger) != trigger)
+            {
+                _rebuilt.Remove((pair, trigger));
+                return false;
+            }
+
+            (set[pair], _rebuilt[(pair, trigger)]) = (0, 2);
+            return true;
+        }
+
         foreach (var pair in _touching.Keys.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
         {
+            if (Again(pair, _touching))
+            {
+                continue;
+            }
+
             _touching.Remove(pair);
             CollisionExit(pair.A, pair.B);
         }
 
         foreach (var pair in _overlapping.Keys.Where(p => gone.Contains(p.A) || gone.Contains(p.B)).ToList())
         {
+            if (Again(pair, _overlapping))
+            {
+                continue;
+            }
+
             _overlapping.Remove(pair);
             TriggerExit(pair.A, pair.B);
         }
@@ -475,6 +541,8 @@ public sealed class PhysicsWorld2D : GameSystem
         _shapes.Clear();
         _touching.Clear();
         _overlapping.Clear();
+        _rebuilt.Clear();
+        _obstacles = null;
     }
 
     /// <summary>Applies transform changes made by game code: teleports move the body, scale changes rebuild it.</summary>
@@ -586,6 +654,11 @@ public sealed class PhysicsWorld2D : GameSystem
                 continue;
             }
 
+            if (begin && _rebuilt.Remove((pair, trigger)))
+            {
+                continue; // it never let go
+            }
+
             switch (begin, trigger)
             {
                 case (true, false):
@@ -602,6 +675,23 @@ public sealed class PhysicsWorld2D : GameSystem
                 default:
                     TriggerExit(a, b);
                     break;
+            }
+        }
+
+        foreach (var ((pair, trigger), steps) in _rebuilt.ToList())
+        {
+            if (steps > 1)
+            {
+                _rebuilt[(pair, trigger)] = steps - 1;
+                continue;
+            }
+
+            _rebuilt.Remove((pair, trigger));
+            var set = trigger ? _overlapping : _touching;
+            if (set.TryGetValue(pair, out var shapes) && shapes == 0)
+            {
+                set.Remove(pair);
+                (trigger ? TriggerExit : (Action<Collider2D, Collider2D>)CollisionExit)(pair.A, pair.B);
             }
         }
     }

@@ -51,11 +51,12 @@ Without code: **`TweenMotion`** moves, turns and scales its object for ever. A c
 
 ## Finding the way: `Agent2D`
 
-For levels seen from above. It walks around every tilemap that has a `TilemapCollider2D`, by its `Rigidbody2D` when it has one.
+For levels seen from above. It walks around every tilemap that has a `TilemapCollider2D` and around box and circle colliders: pillars, crates, shut
+doors. A door that opens is a way at its next look, twice a second. It moves by its `Rigidbody2D` when it has one. Other agents and triggers are not in its way.
 
 | Task | |
 |---|---|
-| **Chase** | after the target while it is within **Sight** (with **Needs To See**, only when no wall is between them) |
+| **Chase** | after the target while it is within **Sight** (with **Needs To See**, only when no wall and no shut door is between them; a crate that can be pushed hides nobody) |
 | **Flee** | away from it |
 | **Patrol** | from one of its **Points** (empty objects) to the next |
 | **Guard** | patrols, goes after the target when it notices it, and back when it has lost it |
@@ -74,6 +75,7 @@ It does not jump: for a level seen from the side, let enemies walk to and fro.
 - **`SpringJoint2D`**: pulls to a distance and swings.
 
 Each goes on an object with a `Rigidbody2D`, tied to **Connected Body** or, without one, to its place in the world.
+The angle 0 of a hinge and the length of a rope without one are as things stand at the start; turning the joint off and on, or a new anchor, measures them again.
 
 **`MovingPlatform2D`** takes a kinematic body to **Travel** and back.
 

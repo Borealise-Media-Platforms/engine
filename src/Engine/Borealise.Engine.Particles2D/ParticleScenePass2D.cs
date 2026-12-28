@@ -33,7 +33,7 @@ public sealed class ParticleScenePass2D(RenderServices services) : IScenePass
         using var sample = Core.Diagnostics.Profiler.Sample("Render.Particles2D");
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         int drawn = 0, culled = 0, systems = 0;
-        foreach (var system in context.Scene.World.Pool<ParticleSystem>().Components)
+        foreach (var system in context.Scene.World.Pool<ParticleSystem>().InOrder())
         {
             if (system.ParticleCount == 0 || !system.IsActiveAndEnabled || context.IsHidden(system.GameObject))
             {

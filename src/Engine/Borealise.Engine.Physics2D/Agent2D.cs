@@ -147,7 +147,7 @@ public sealed class Agent2D : Component, IGivesWay
     {
         var target = Target is { IsDestroyed: false, ActiveInHierarchy: true } ? (Vector2?)Target.Transform.Position : null;
         var before = Noticed;
-        Noticed = Task is AgentTask.Chase or AgentTask.Flee or AgentTask.Guard && target is { } seen && Vector2.Distance(here, seen) <= Sight && (!NeedsToSee || Clear(here, seen, 0.05f));
+        Noticed = Task is AgentTask.Chase or AgentTask.Flee or AgentTask.Guard && target is { } seen && Vector2.Distance(here, seen) <= Sight && (!NeedsToSee || Sees(here, seen));
         var task = Task;
         if (task == AgentTask.Guard)
         {
@@ -193,16 +193,17 @@ public sealed class Agent2D : Component, IGivesWay
         _lookAgain = 0.4f + (_dice.NextSingle() * 0.2f); // not everybody in the same frame
         _way.Clear();
         var here = (Vector2)Transform.Position;
-        if (_walls.Length == 0 || Clear(here, to))
+        if (Clear(here, to))
         {
             _way.Add(to);
             return true;
         }
 
-        var grid = _walls[0].Map;
-        var (from, goal) = (grid.WorldToCell(here), grid.WorldToCell(to));
+        var grid = _walls.Length > 0 ? _walls[0].Map : null;
+        var (from, goal) = (Cell(grid, here), Cell(grid, to));
         var (left, bottom, right, top) = (Math.Min(from.X, goal.X) - 40, Math.Min(from.Y, goal.Y) - 40, Math.Max(from.X, goal.X) + 40, Math.Max(from.Y, goal.Y) + 40);
-        var cells = TilePath.Find(from, goal, (x, y) => (x, y) != from && (x < left || y < bottom || x > right || y > top || Wall(grid, x, y)), near: near);
+        var taken = Taken(grid, here, (left, bottom, right, top));
+        var cells = TilePath.Find(from, goal, (x, y) => (x, y) != from && (x < left || y < bottom || x > right || y > top || taken.Contains((x, y)) || (grid is not null && Wall(grid, x, y))), near: near);
         if (cells.Count == 0)
         {
             return false;
@@ -217,7 +218,65 @@ public sealed class Agent2D : Component, IGivesWay
         return true;
     }
 
-    private static Vector2 Middle(Tilemap grid, int x, int y) => (grid.CellToWorld(x, y) + grid.CellToWorld(x + 1, y + 1)) * 0.5f;
+    // A level without tiles, of boxes only, is looked at in cells of 1.
+    private static Vector2 Middle(Tilemap? grid, int x, int y) => grid is null ? new Vector2(x + 0.5f, y + 0.5f) : (grid.CellToWorld(x, y) + grid.CellToWorld(x + 1, y + 1)) * 0.5f;
+
+    private static (int X, int Y) Cell(Tilemap? grid, Vector2 at) => grid?.WorldToCell(at) ?? ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
+
+    /// <summary>What stands around besides tiles: not itself, not its target, and not what it is in already, or it would never get out.</summary>
+    private IEnumerable<Obstacle2D> Obstacles(Vector2 here)
+    {
+        if (GameObject.Scene.Systems.Get<PhysicsWorld2D>() is not { } world)
+        {
+            yield break;
+        }
+
+        foreach (var obstacle in world.Obstacles())
+        {
+            if (!obstacle.Owner.IsDestroyed && !PartOf(obstacle.Owner, GameObject) && !(Target is { IsDestroyed: false } target && PartOf(obstacle.Owner, target)) && obstacle.Distance(here) > 0f)
+            {
+                yield return obstacle;
+            }
+        }
+    }
+
+    private static bool PartOf(GameObject part, GameObject whole)
+    {
+        for (var at = part.Transform; at is not null; at = at.Parent)
+        {
+            if (at == whole.Transform)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The cells where it would touch a door, a crate or a pillar.</summary>
+    private HashSet<(int X, int Y)> Taken(Tilemap? grid, Vector2 here, (int Left, int Bottom, int Right, int Top) area)
+    {
+        var taken = new HashSet<(int X, int Y)>();
+        var one = Vector2.Abs(Middle(grid, 1, 1) - Middle(grid, 0, 0));
+        var atLeast = MathF.Max(0f, (MathF.Max(one.X, one.Y) * 0.5f) - Radius + 0.01f);
+        foreach (var obstacle in Obstacles(here))
+        {
+            var reach = obstacle.Reach + atLeast + Radius;
+            var (a, b) = (Cell(grid, obstacle.Center - new Vector2(reach, reach)), Cell(grid, obstacle.Center + new Vector2(reach, reach)));
+            for (var x = Math.Max(area.Left, Math.Min(a.X, b.X)); x <= Math.Min(area.Right, Math.Max(a.X, b.X)); x++)
+            {
+                for (var y = Math.Max(area.Bottom, Math.Min(a.Y, b.Y)); y <= Math.Min(area.Top, Math.Max(a.Y, b.Y)); y++)
+                {
+                    if (obstacle.Distance(Middle(grid, x, y), atLeast) < Radius)
+                    {
+                        taken.Add((x, y));
+                    }
+                }
+            }
+        }
+
+        return taken;
+    }
 
     private static bool IsSolid((Tilemap Map, TilemapCollider2D Collider) wall, int x, int y) =>
         wall.Map.GetTile(x, y) is >= 0 and var tile && !wall.Collider.IgnoredTiles.Contains(tile);
@@ -241,13 +300,17 @@ public sealed class Agent2D : Component, IGivesWay
         return false;
     }
 
-    private bool Clear(Vector2 from, Vector2 to, float? radius = null)
+    private bool Clear(Vector2 from, Vector2 to) => PastTiles(from, to, Radius) && Obstacles(from).All(o => o.IsClear(from, to, Radius * 0.95f));
+
+    private bool Sees(Vector2 from, Vector2 to) => PastTiles(from, to, 0.05f) && Obstacles(from).All(o => o.Loose || o.IsClear(from, to, 0.05f));
+
+    private bool PastTiles(Vector2 from, Vector2 to, float radius)
     {
         foreach (var wall in _walls)
         {
             var corner = wall.Map.CellToWorld(0, 0);
             var size = wall.Map.CellToWorld(1, 1) - corner; // with the object's scale
-            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => IsSolid(wall, x, y), (radius ?? Radius) / MathF.Max(size.X, 0.001f)))
+            if (!TilePath.IsClear((from - corner) / size, (to - corner) / size, (x, y) => IsSolid(wall, x, y), radius / MathF.Max(size.X, 0.001f)))
             {
                 return false;
             }
