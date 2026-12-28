@@ -48,6 +48,12 @@ public static class AssetTypes
     /// <summary>A sheet of tiles with their shapes and tags (<c>.brlstiles</c>).</summary>
     public const string TileSet = "TileSet";
 
+    /// <summary>A picture a camera draws into (<c>.brlsview</c>); it goes wherever a <see cref="Texture"/> does.</summary>
+    public const string CameraPicture = "CameraPicture";
+
+    /// <summary>Whether an asset of this type may be put where <paramref name="wanted"/> is asked for.</summary>
+    public static bool Fits(string? type, string wanted) => type == wanted || (type == CameraPicture && wanted == Texture);
+
     /// <summary>A particle system (<c>.brlsparticle</c>).</summary>
     public const string ParticleSystem = "ParticleSystem";
 
