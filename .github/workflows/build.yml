@@ -10,7 +10,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "*.md"] # nothing of these is in a release
+    paths-ignore: ["docs/**", "tests/**", ".github/**", "*.md"] # nothing of these is in a release
   pull_request:
   workflow_dispatch:
     inputs:
@@ -172,6 +172,7 @@ jobs:
             tests: >-
               --filter-not-class *PackagingTests --filter-not-class *AotBuildTests --filter-not-class *DlcCodeTests
               --filter-not-class *LinuxExportTests --filter-not-class *EngineVersionExportTests --filter-not-class *ObfuscationExportTests
+            built: "true"
     env:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
@@ -190,9 +191,11 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           dotnet build src/Engine/Borealise.Engine.GameHost/Borealise.Engine.GameHost.csproj -c Debug
 
+      # "built": these compile scripts against the engine built above; without this each of them looks through all its projects again.
       - name: Test
         shell: bash
         run: |
+          if [ "${{ matrix.built }}" = true ]; then export BuildProjectReferences=false; fi
           set -f # the stars are the test runner's
           dotnet test --project tests/Borealise.Engine.Build.Tests -c Release --no-build --results-directory "$RUNNER_TEMP/tests" -- --report-xunit-trx --report-xunit-trx-filename tests.trx ${{ matrix.tests }}
 
