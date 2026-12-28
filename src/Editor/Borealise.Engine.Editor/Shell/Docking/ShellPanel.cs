@@ -29,4 +29,7 @@ internal abstract class ShellPanel : DockPanel
 
     /// <summary>Asked on each refresh, shown or not: true brings the tab to the front (a script stopping).</summary>
     public virtual bool WantsFront() => false;
+
+    /// <summary>It shows the settings of what is selected in it itself: the Properties of the scene's objects make room.</summary>
+    public virtual bool HasOwnProperties => false;
 }

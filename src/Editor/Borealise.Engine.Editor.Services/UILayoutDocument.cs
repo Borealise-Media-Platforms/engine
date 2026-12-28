@@ -38,7 +38,53 @@ public sealed class UILayoutDocument
 
     public UIElement Root { get; private set; }
 
-    public UIElement? Selected { get; set; }
+    /// <summary>The element the inspector shows. Setting it lets go of the others.</summary>
+    public UIElement? Selected
+    {
+        get;
+        set
+        {
+            field = value;
+            _also.Clear();
+        }
+    }
+
+    /// <summary>Everything selected, <see cref="Selected"/> first.</summary>
+    public IReadOnlyList<UIElement> Selection => Selected is { } first ? [first, .. _also] : [];
+
+    private readonly List<UIElement> _also = [];
+
+    /// <summary>Adds an element to the selection, or takes it out (Shift+click).</summary>
+    public void Toggle(UIElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (element == Root || Selected is null || Selected == Root)
+        {
+            Selected = element;
+        }
+        else if (element == Selected)
+        {
+            var rest = _also.ToList();
+            if (rest.Count > 0)
+            {
+                Selected = rest[0];
+                _also.AddRange(rest.Skip(1));
+            }
+        }
+        else if (!_also.Remove(element))
+        {
+            _also.Add(element);
+        }
+    }
+
+    /// <summary>Gives up an edit in progress: the layout is again as at the last <see cref="Commit"/>.</summary>
+    public void Revert()
+    {
+        if (Serialize() != _committed)
+        {
+            Restore(_committed);
+        }
+    }
 
     /// <summary>Changed since the last save (as of the last <see cref="Commit"/>).</summary>
     public bool IsDirty => _committed != _saved;
@@ -50,7 +96,7 @@ public sealed class UILayoutDocument
     /// <summary>Writes a new layout: a full-screen panel.</summary>
     public static void CreateNew(string fullPath)
     {
-        var root = new Panel { Name = "Root", Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), Layout = LayoutMode.Column, Justify = Justify.Center, AlignItems = Align.Center, Gap = 8 };
+        var root = new Panel { Name = "Root", Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), Layout = LayoutMode.Absolute, Justify = Justify.Center, AlignItems = Align.Center, Gap = 8 };
         File.WriteAllText(fullPath, UILayoutSerializer.Save(root));
     }
 
@@ -118,9 +164,53 @@ public sealed class UILayoutDocument
         }
 
         var parent = Selected ?? Root;
-        (parent is ScrollView scroll ? scroll.Content : parent).AddChild(element);
+        while (!UIPlacement.IsContainer(parent) && parent != Root && parent.Parent is { } above)
+        {
+            parent = Owner(above); // next to a selected button, not inside it
+        }
+
+        var into = parent is ScrollView scroll ? scroll.Content : parent;
+        into.AddChild(element);
+        if (into.Layout == LayoutMode.Absolute)
+        {
+            (element.Anchor, element.Pivot) = (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)); // in the middle, where it is seen
+        }
+
+        if (element is Panel && element.Width.IsAuto && element.Height.IsAuto)
+        {
+            (element.Width, element.Height) = (UIUnit.Pixels(320f), UIUnit.Pixels(200f)); // an empty one that fits its content has no size
+        }
+
         Selected = element;
         return element;
+    }
+
+    /// <summary>Adds a new widget with its middle at a point of the preview, into what is there to hold it.</summary>
+    public UIElement AddAt(string typeName, Vector2 point)
+    {
+        Selected = ElementAt(point) ?? Root;
+        var element = Add(typeName);
+        if (UIPlacement.IsFree(element))
+        {
+            var area = element.Parent!.ContentBounds;
+            element.Left = UIUnit.Pixels(MathF.Round(point.X - area.X - (area.Width / 2f)));
+            element.Top = UIUnit.Pixels(MathF.Round(point.Y - area.Y - (area.Height / 2f)));
+        }
+
+        return element;
+    }
+
+    /// <summary>Puts the selected element at a place among its siblings; false when it is there.</summary>
+    public bool MoveTo(int index)
+    {
+        if (Selected is not { Parent: { } parent } element || element == Root || IndexIn(parent, element) == index)
+        {
+            return false;
+        }
+
+        parent.RemoveChild(element);
+        parent.InsertChild(Math.Clamp(index, 0, parent.Children.Count), element);
+        return true;
     }
 
     /// <summary>Copies the selected element (with its children) next to it.</summary>
@@ -137,7 +227,7 @@ public sealed class UILayoutDocument
         return copy;
     }
 
-    /// <summary>Removes the selected element (never the root) and selects its parent.</summary>
+    /// <summary>Removes the selected elements (never the root) and selects the first one's parent.</summary>
     public bool Delete()
     {
         if (Selected is not { Parent: { } parent } element || element == Root)
@@ -145,7 +235,11 @@ public sealed class UILayoutDocument
             return false;
         }
 
-        parent.RemoveChild(element);
+        foreach (var one in Selection)
+        {
+            one.RemoveFromParent();
+        }
+
         Selected = Owner(parent);
         return true;
     }

@@ -132,4 +132,109 @@ public sealed class UILayoutDocumentTests : IDisposable
         var loaded = UILayoutSerializer.Load(UILayoutSerializer.Save(label), "test");
         Assert.Equal("showScore", loaded.DataBindings["Visible"]);
     }
+
+    private static void Arrange(UILayoutDocument document, float width = 1280f, float height = 720f) => LayoutEngine.Layout(document.Root, new Rect(0f, 0f, width, height));
+
+    private static Rect Rounded(UIElement element) => new(MathF.Round(element.Bounds.X), MathF.Round(element.Bounds.Y), MathF.Round(element.Bounds.Width), MathF.Round(element.Bounds.Height));
+
+    [Fact]
+    public void AnElementGoesWhereItIsDragged_WhateverItsAnchor()
+    {
+        var document = Create();
+        var panel = document.Add("Panel");
+        foreach (var anchor in new[] { Vector2.Zero, new Vector2(0.5f, 0.5f), Vector2.One, new Vector2(1f, 0f) })
+        {
+            Arrange(document);
+            UIPlacement.SetAnchor(panel, anchor, keepPlace: true);
+            var to = new Rect(100f, 40f, 260f, 90f);
+            UIPlacement.SetRect(panel, to);
+            Arrange(document);
+            Assert.Equal(to, Rounded(panel));
+        }
+
+        Arrange(document, 1920f, 1080f);
+        Assert.Equal(1920f - (1280f - 360f), Rounded(panel).X + 260f); // tied to the top right: as far from the right edge as before
+        Assert.Equal(40f, Rounded(panel).Y);
+    }
+
+    [Fact]
+    public void ACorner_IsOneClick_AndABarFillsTheTop()
+    {
+        var document = Create();
+        var panel = document.Add("Panel");
+        Arrange(document);
+        UIPlacement.SetAnchor(panel, new Vector2(1f, 0f), keepPlace: false);
+        Arrange(document);
+        Assert.Equal(new Rect(1280f - 320f - UIPlacement.EdgeGap, UIPlacement.EdgeGap, 320f, 200f), Rounded(panel));
+
+        UIPlacement.Stretch(panel, wide: true, tall: false, keepPlace: false);
+        Arrange(document, 800f, 600f);
+        Assert.Equal(new Rect(0f, UIPlacement.EdgeGap, 800f, 200f), Rounded(panel));
+
+        UIPlacement.SetAnchor(panel, new Vector2(0.5f, 0.5f), keepPlace: false); // no longer as wide as the screen
+        Arrange(document, 1280f, 720f);
+        Assert.Equal(new Rect(240f, 260f, 800f, 200f), Rounded(panel));
+    }
+
+    [Fact]
+    public void AColumnsChildren_ChangeOrder_OrBecomeFreeWhereTheyAre()
+    {
+        var document = Create();
+        var column = document.Add("Panel");
+        column.Layout = LayoutMode.Column;
+        var first = document.Add("Button");
+        var second = document.Add("Button"); // next to the first, not inside it
+        Assert.True(document.SetFont(first, FontAsset) && document.SetFont(second, FontAsset));
+        Assert.Same(column, second.Parent);
+        Arrange(document);
+        Assert.False(UIPlacement.IsFree(second));
+        Assert.Equal(0, UIPlacement.IndexAt(column, second, new Vector2(column.Bounds.X, column.Bounds.Y)));
+        Assert.True(document.MoveTo(0));
+        Assert.False(document.MoveTo(0));
+        Assert.Equal([second, first], column.Children);
+
+        Arrange(document);
+        var (one, other) = (Rounded(first), Rounded(second));
+        UIPlacement.FreeChildren(column);
+        Arrange(document);
+        Assert.Equal((one, other), (Rounded(first), Rounded(second)));
+        Assert.True(UIPlacement.IsFree(first));
+    }
+
+    [Fact]
+    public void Edges_MeetTheirNeighbours_AndOnlyThePulledOneMoves()
+    {
+        var other = new Rect(100f, 100f, 50f, 50f);
+        var (moved, x, y) = UIPlacement.Snap(new Rect(153f, 300f, 20f, 20f), [other], 5f);
+        Assert.Equal((new Rect(150f, 300f, 20f, 20f), 150f, null), (moved, x, y));
+        var (pulled, _, line) = UIPlacement.Snap(new Rect(100f, 0f, 50f, 97f), [other], 5f, UIEdges.Bottom);
+        Assert.Equal((new Rect(100f, 0f, 50f, 100f), 100f), (pulled, line));
+        Assert.Equal(1f, UIPlacement.Pull(other, 500f, 0f, UIEdges.Left).Width); // not inside out
+    }
+
+    [Fact]
+    public void SeveralAreSelected_AndDeletedInOneStep_AndADragCanBeGivenUp()
+    {
+        var document = Create();
+        Arrange(document);
+        var (a, b) = (document.AddAt("Button", new Vector2(200f, 200f)), document.AddAt("Button", new Vector2(600f, 200f)));
+        Assert.True(document.SetFont(a, FontAsset) && document.SetFont(b, FontAsset));
+        document.Commit();
+        document.Toggle(a);
+        Assert.Equal([b, a], document.Selection);
+        document.Toggle(b);
+        Assert.Equal([a], document.Selection);
+        document.Toggle(b);
+        Arrange(document);
+        UIPlacement.SetRect(a, new Rect(0f, 0f, 90f, 40f));
+        document.Revert();
+        Assert.Equal(-440f, document.Root.Children[0].Left.Value);
+        document.Selected = document.Root.Children[0];
+        document.Toggle(document.Root.Children[1]);
+        Assert.True(document.Delete());
+        Assert.Empty(document.Root.Children);
+        document.Commit();
+        document.Undo();
+        Assert.Equal(2, document.Root.Children.Count);
+    }
 }

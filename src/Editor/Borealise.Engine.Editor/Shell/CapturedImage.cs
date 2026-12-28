@@ -17,7 +17,7 @@ namespace Borealise.Engine.Editor.Shell;
 /// outlined (the selected UI element). A click reports the point in the image's pixels (<see cref="Clicked"/>).
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Avalonia controls are not disposed; the bitmap is released when the control leaves the tree.")]
-internal sealed class CapturedImage : Control
+internal class CapturedImage : Control
 {
     private static readonly IPen SelectionPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0xFF)), 2);
     private WriteableBitmap? _bitmap;
@@ -129,9 +129,14 @@ internal sealed class CapturedImage : Control
     }
 
     /// <summary>Where the image sits (centred, aspect kept) and its scale from layout pixels.</summary>
-    private (Rect Rect, double Scale) Fit()
+    protected (Rect Rect, double Scale) Fit()
     {
-        var size = _bitmap!.PixelSize;
+        if (_bitmap is null)
+        {
+            return (default, 1);
+        }
+
+        var size = _bitmap.PixelSize;
         var scale = Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height);
         var (w, h) = (size.Width * scale, size.Height * scale);
         return (new Rect((Bounds.Width - w) / 2, (Bounds.Height - h) / 2, w, h), scale);

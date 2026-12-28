@@ -30,12 +30,12 @@ internal sealed class UIEditorView : ShellPanel
 {
     private readonly EditorApp _editor;
     private readonly ListBox _tree = new() { FontSize = 12 };
-    private readonly CapturedImage _preview = new();
+    private readonly UIPreview _preview = new();
     private readonly UIInspector _inspector;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
     private readonly ComboBox _type = new() { Width = 130, FontSize = 12 };
-    private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("210,*,320"), IsVisible = false };
+    private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("170,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
     private List<UIElement> _rows = [];
     private string? _treeShown;
@@ -72,15 +72,12 @@ internal sealed class UIEditorView : ShellPanel
             if (!_selecting && _document is { } document && _tree.SelectedIndex >= 0 && _tree.SelectedIndex < _rows.Count)
             {
                 document.Selected = _rows[_tree.SelectedIndex];
+                _preview.InvalidateVisual();
             }
         };
-        _preview.Clicked += at =>
-        {
-            if (_document is { } document)
-            {
-                document.Selected = document.ElementAt(new Mathematics.Vector2((float)at.X, (float)at.Y)) ?? document.Root;
-            }
-        };
+        _preview.Changing += () => Panel.CaptureSoon();
+        _preview.Changed += Edited;
+        _preview.MenuAsked += at => Menu(at).Open(_preview);
         var inspector = new ScrollViewer { Content = _inspector };
         Grid.SetColumn(_preview, 1);
         Grid.SetColumn(inspector, 2);
@@ -94,6 +91,8 @@ internal sealed class UIEditorView : ShellPanel
     }
 
     public override string Title => "UI Editor";
+
+    public override bool HasOwnProperties => _document is not null;
 
     public override string Icon => Icons.PanelTop;
 
@@ -122,7 +121,7 @@ internal sealed class UIEditorView : ShellPanel
     {
         if (Panel.TakeCapture() is { } capture)
         {
-            _preview.Selection = _document?.Selected is { } selected ? new Rect(selected.Bounds.X, selected.Bounds.Y, selected.Bounds.Width, selected.Bounds.Height) : null;
+            _preview.Document = _document;
             _preview.Show(capture.Pixels, capture.Width, capture.Height);
         }
     }
@@ -206,6 +205,7 @@ internal sealed class UIEditorView : ShellPanel
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
+            e.Handled = _preview.IsFocused && OnPreviewKey(e);
             return;
         }
 
@@ -213,6 +213,7 @@ internal sealed class UIEditorView : ShellPanel
         {
             Avalonia.Input.Key.S => Save,
             _ when e.Source is TextBox => null, // the field undoes its own typing
+            Avalonia.Input.Key.D => () => Act(d => d.Duplicate()),
             Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => () => Act(d => d.Undo()),
             Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => () => Act(d => d.Redo()),
             _ => null,
@@ -222,6 +223,79 @@ internal sealed class UIEditorView : ShellPanel
             action();
             e.Handled = true;
         }
+    }
+
+    /// <summary>Arrows move by a pixel, with Shift by ten; Delete; Esc gives up a drag, else selects the parent.</summary>
+    private bool OnPreviewKey(KeyEventArgs e)
+    {
+        if (_document is not { } document)
+        {
+            return false;
+        }
+
+        var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 10f : 1f;
+        var by = e.Key switch
+        {
+            Avalonia.Input.Key.Left => new Mathematics.Vector2(-step, 0f),
+            Avalonia.Input.Key.Right => new Mathematics.Vector2(step, 0f),
+            Avalonia.Input.Key.Up => new Mathematics.Vector2(0f, -step),
+            Avalonia.Input.Key.Down => new Mathematics.Vector2(0f, step),
+            _ => Mathematics.Vector2.Zero,
+        };
+        if (by != Mathematics.Vector2.Zero)
+        {
+            foreach (var element in document.Selection.Where(UIPlacement.IsFree))
+            {
+                UIPlacement.SetRect(element, new Mathematics.Rect(element.Bounds.X + by.X, element.Bounds.Y + by.Y, element.Bounds.Width, element.Bounds.Height));
+            }
+
+            Edited();
+            return true;
+        }
+
+        switch (e.Key)
+        {
+            case Avalonia.Input.Key.Delete:
+                Act(d => d.Delete());
+                return true;
+            case Avalonia.Input.Key.Escape:
+                if (!_preview.Cancel() && document.Selected is { Parent: { } parent } selected && selected != document.Root)
+                {
+                    document.Selected = parent.Parent is UI.Widgets.ScrollView scroll && scroll.Content == parent ? scroll : parent;
+                    _preview.InvalidateVisual();
+                }
+
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>What can be done with what is selected, and what can be put at the point.</summary>
+    private ContextMenu Menu(Mathematics.Vector2 at)
+    {
+        MenuItem Item(string text, Action<UILayoutDocument> action, string? keys = null, bool enabled = true)
+        {
+            var item = new MenuItem { Header = text, IsEnabled = enabled, InputGesture = keys is null ? null : KeyGesture.Parse(keys) };
+            item.Click += (_, _) => Act(action);
+            return item;
+        }
+
+        var child = _document!.Selected != _document.Root;
+        var add = new MenuItem { Header = "Add here" };
+        foreach (var type in UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal))
+        {
+            add.Items.Add(Item(type, d => d.AddAt(type, at)));
+        }
+
+        return new ContextMenu
+        {
+            Items =
+            {
+                add, new Separator(), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
+                Item("Bring forward", d => d.Move(1), null, child), Item("Send back", d => d.Move(-1), null, child),
+            },
+        };
     }
 
     private Button Child(string text, Func<UILayoutDocument, object?> action)

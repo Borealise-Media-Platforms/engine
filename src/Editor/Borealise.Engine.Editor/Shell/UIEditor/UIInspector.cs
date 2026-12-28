@@ -24,6 +24,7 @@ namespace Borealise.Engine.Editor.Shell.UIEditor;
 internal sealed class UIInspector(UIValueRows values, Action edited, Action<string> fail) : StackPanel
 {
     private static readonly UIState[] States = [UIState.Hover, UIState.Pressed, UIState.Focused, UIState.Disabled, UIState.Checked];
+    private static readonly string[] InPlace = [nameof(UIElement.Left), nameof(UIElement.Top), nameof(UIElement.Width), nameof(UIElement.Height), nameof(UIElement.Margin), nameof(UIElement.Anchor), nameof(UIElement.Pivot)];
     private readonly List<Action> _refreshes = [];
     private UIState _state = UIState.Hover;
     private object? _shown;
@@ -32,7 +33,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     {
         ArgumentNullException.ThrowIfNull(document);
         var element = document.Selected;
-        object key = (element, _state, element?.StateStyles.ContainsKey(_state));
+        object key = (element, _state, element?.StateStyles.ContainsKey(_state), element?.Parent?.Layout, element?.Anchor, element?.Width.Kind, element?.Height.Kind);
         if (!Equals(key, _shown))
         {
             _shown = key;
@@ -79,7 +80,12 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
                 edited();
             }
         }));
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
+        if (element != document.Root && element.Parent is not null)
+        {
+            Children.Add(Section("Place", true, [new AnchorPicker(element, edited), .. UILayoutSerializer.EditableProperties(type).Where(p => InPlace.Contains(p.Name)).OrderBy(p => Array.IndexOf(InPlace, p.Name)).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
+        }
+
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => element == document.Root || !InPlace.Contains(p.Name)).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
         Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Game code sets the names with UIDocument.Data.Set.")]));
         Children.Add(Section("Style", true, Style(element, element.Style)));
         Children.Add(Section("State styles", false, StateStyles(element)));
