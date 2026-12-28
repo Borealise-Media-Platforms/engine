@@ -100,7 +100,7 @@ internal sealed class ScriptEditorView : ShellPanel
                 return;
             }
 
-            var view = new CodeDocumentView(document, Problems);
+            var view = new CodeDocumentView(document, Problems, () => [.. ScriptSources.Files(Context.Session.Project).Where(f => !string.Equals(Path.GetFullPath(f), path, StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllText)]);
             tab = new ScriptTab(view, () => Close(view));
             view.Changed += () => ((ScriptTab)tab).ShowName();
             _tabs.Items.Add(tab);
@@ -111,11 +111,13 @@ internal sealed class ScriptEditorView : ShellPanel
         ShowTabs();
     }
 
+    private int? _goTo;
+
     /// <summary>Opens a file with the cursor at a line.</summary>
     public void Open(string fullPath, int line)
     {
         Open(fullPath);
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => Active?.GoTo(line, 1), Avalonia.Threading.DispatcherPriority.Background); // once it is laid out
+        _goTo = line;
     }
 
     public override bool WantsFront()
@@ -127,6 +129,11 @@ internal sealed class ScriptEditorView : ShellPanel
 
     public override void Show()
     {
+        if (_goTo is { } line && Active is { IsEffectivelyVisible: true } shown && shown.GoTo(line, 1))
+        {
+            _goTo = null; // not before: a tab not shown yet, or a menu still closing over the window, keeps the keyboard from it
+        }
+
         foreach (var view in Views)
         {
             view.ShowProblems();

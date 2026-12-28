@@ -178,7 +178,7 @@ internal static class ComponentCatalog
         return stream is null
             ? []
             : XDocument.Load(stream).Descendants("member")
-                .Where(m => (string?)m.Attribute("name") is ['T' or 'F' or 'P', ':', ..])
+                .Where(m => (string?)m.Attribute("name") is ['T' or 'F' or 'P' or 'M', ':', ..])
                 .GroupBy(m => ((string)m.Attribute("name")!)[2..], StringComparer.Ordinal)
                 .ToDictionary(m => m.Key, m => Whole(m.First().Element("summary")), StringComparer.Ordinal);
     }
