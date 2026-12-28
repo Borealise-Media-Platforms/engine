@@ -23,6 +23,25 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
 
     private static readonly Lazy<Graphics.Text.Font> UIFont = new(Graphics.Text.Font.LoadDefault);
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task<string>>> Compiled = new(StringComparer.Ordinal);
+
+    private static readonly Lazy<string> CompiledFolder = new(() =>
+    {
+        var folder = Directory.CreateTempSubdirectory("brls-starter-compiled-").FullName;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A build server still holds a file: the system cleans its temporary folder.
+            }
+        };
+        return folder;
+    });
+
     private readonly AssetDatabase _assets;
     private readonly SceneSerializer _serializer;
     private readonly Type? _game; // null: a game of blocks has no rules in one place
@@ -53,19 +72,38 @@ internal sealed class StarterGame : ISceneLoader, IDisposable
 
     private object Current => _game!.GetProperty("Current")!.GetValue(null)!;
 
+    /// <summary>A copy of the template's project of its own, with the scripts compiled once for all tests of that template.</summary>
     public static async Task<StarterGame> CreateAsync(string template)
     {
-        var engine = EngineLocation.FindRoot();
+        var compiled = await Compiled.GetOrAdd(template, id => new(() => CompileAsync(id))).Value;
         var folder = Directory.CreateTempSubdirectory("brls-starter-project-").FullName;
-        var file = ProjectTemplates.Create(ProjectTemplates.List(EngineLocation.TemplatesDirectory(engine)).Single(t => t.Id == template), "Starter", folder, engine);
-        var project = GameProject.Load(file);
+        foreach (var file in Directory.EnumerateFiles(compiled, "*", SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(folder, Path.GetRelativePath(compiled, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy, overwrite: true); // keeps the time, so the scripts stay up to date
+        }
+
+        var project = GameProject.Load(Directory.EnumerateFiles(folder, "*.brlsproj").Single());
         var registry = EngineModuleSet.CreateRegistry();
-        var code = await DevelopmentScripts.LoadAsync(project, registry, cancellationToken: TestContext.Current.CancellationToken);
+        var compiles = 0;
+        var code = await DevelopmentScripts.LoadAsync(project, registry, _ => compiles++, TestContext.Current.CancellationToken);
         Assert.True(code.Succeeded, string.Join("\n", code.Diagnostics));
+        Assert.Equal(0, compiles);
+        return new StarterGame(project, registry, registry.Types.Values.First(t => t.Name is "Game" or "App" or "Hero").Assembly);
+    }
+
+    private static async Task<string> CompileAsync(string template)
+    {
+        var engine = EngineLocation.FindRoot();
+        var folder = Path.Combine(CompiledFolder.Value, template);
+        var project = GameProject.Load(ProjectTemplates.Create(ProjectTemplates.List(EngineLocation.TemplatesDirectory(engine)).Single(t => t.Id == template), "Starter", folder, engine));
+        var build = await ScriptCompiler.BuildAsync(ScriptProject.For(project)!); // not cancelled with the test that came first: others wait for it too
+        Assert.True(build.Succeeded, string.Join("\n", build.Diagnostics));
         // A beginner's first build has no warnings. From the engine's sources it builds the engine too, and another test may
         // hold one of those files for a moment: that is not the game's.
-        Assert.DoesNotContain(code.Diagnostics, d => !d.ToString().Contains("MSB3026", StringComparison.Ordinal));
-        return new StarterGame(project, registry, registry.Types.Values.First(t => t.Name is "Game" or "App" or "Hero").Assembly);
+        Assert.DoesNotContain(build.Diagnostics, d => !d.ToString().Contains("MSB3026", StringComparison.Ordinal));
+        return folder;
     }
 
     /// <summary>A value of the running game's rules ("Score", "Hearts").</summary>
