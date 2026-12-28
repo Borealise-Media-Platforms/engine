@@ -188,6 +188,7 @@ internal sealed partial class UIEditorPanel : IDisposable
             _shown = _preview.Root.AddChild(_document.Root); // after undo the document has a new root
         }
 
+        ShowTheme();
         if (_design != Design)
         {
             _design = Design;

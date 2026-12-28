@@ -1065,6 +1065,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        _uiEditor.SaveThemes(); // a color changed a moment ago
         // Play runs what is on the disk: an unsaved script would play as it was before.
         if (ShellOpenDrafts is { Count: > 0 } drafts)
         {

@@ -204,5 +204,12 @@ public sealed partial class UITheme
     /// <summary>Light theme: white panels, dark text, blue accent.</summary>
     public static UITheme Light => UIThemes.Light();
 
+    /// <summary>A look made of a game's own colors (<see cref="UIThemeSet"/>).</summary>
+    public static UITheme Of(UIThemeColors colors, Font? font = null)
+    {
+        ArgumentNullException.ThrowIfNull(colors);
+        return UIThemes.Of(colors, font);
+    }
+
     internal UIStyle? Find(string selector) => _styles.GetValueOrDefault(selector)?.Shared();
 }

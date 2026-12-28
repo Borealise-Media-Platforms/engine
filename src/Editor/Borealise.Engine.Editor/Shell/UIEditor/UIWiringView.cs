@@ -23,7 +23,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
     private static readonly (string Text, UIDeed Deed)[] Deeds =
     [
         ("Nothing", UIDeed.Nothing), ("Go to a scene", UIDeed.LoadScene), ("Show", UIDeed.Show), ("Hide", UIDeed.Hide), ("Show or hide", UIDeed.ShowOrHide),
-        ("Do something in an object", UIDeed.Call), ("Quit the game", UIDeed.Quit),
+        ("Do something in an object", UIDeed.Call), ("Change the theme", UIDeed.ChangeTheme), ("Quit the game", UIDeed.Quit),
     ];
 
     private readonly List<PropertyRow> _rows = [];
@@ -140,6 +140,9 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             case UIDeed.Show or UIDeed.Hide or UIDeed.ShowOrHide:
                 Row(PropertyEditors.Pick("What", () => [.. Scene.GameObjects.OrderBy(o => o.GetComponent<UIDocument>() is null ? 1 : 0).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Select(o => (o.Name, (object?)o))],
                     () => editor.ShellDescribe(Deed()?.Target), v => Do(link => link.Target = (GameObject)v!), o => o));
+                break;
+            case UIDeed.ChangeTheme:
+                Row(PropertyEditors.Pick("To", () => [("The next one", ""), .. editor.ShellUIEditor.Themes.Names.Select(n => (n, (object?)n))], () => Deed()?.Theme is { Length: > 0 } name ? name : "The next one", v => Do(link => link.Theme = (string)v!)));
                 break;
             case UIDeed.Call:
                 Row(PropertyEditors.Pick("Object", () => [.. UIWiring.Objects(Scene, UIWiring.Methods).Select(o => (o.Name, (object?)o))], () => editor.ShellDescribe(Deed()?.Target), v => Do(link =>

@@ -22,7 +22,7 @@ public sealed record UIPiece(string Name, string Tip, bool IsScreen, Func<UIElem
 /// </summary>
 public static class UIPieces
 {
-    private static readonly Color Window = new(0.09f, 0.1f, 0.13f, 0.96f), Dim = new(0f, 0f, 0f, 0.6f), Plate = new(0f, 0f, 0f, 0.45f);
+    private const string Window = "window", Shade = "shade", Plate = "plate"; // style classes: their colors are the theme's
 
     public static IReadOnlyList<UIPiece> All { get; } =
     [
@@ -37,8 +37,8 @@ public static class UIPieces
         new("Slider", "A value picked by dragging, for settings.", false, () => Sized(new Slider { Name = "Slider", Minimum = 0f, Maximum = 1f, Value = 0.5f }, 240f, null)),
         new("Text field", "The player types here: a name, a code.", false, () => Sized(new TextField { Name = "Input", Placeholder = "Type here" }, 260f, null)),
         new("Main menu", "The game's title with Play, Settings and Quit.", true, () => Screen("MainMenu", null, Text("Title", "My game", 56f), Button("Play", "Play", "play"), Button("Settings", "Settings", "settings"), Button("Quit", "Quit", "quit"))),
-        new("Pause", "Darkens the game and offers to go on.", true, () => Screen("Pause", Dim, Text("Title", "Paused", 44f), Button("Resume", "Resume", "resume"), Button("Restart", "Restart", "restart"), Button("Menu", "Main menu", "menu"))),
-        new("Game over", "The result and another try.", true, () => Screen("GameOver", Dim, Text("Title", "Game over", 52f), Counter("Result", "Points", "points"), Button("Restart", "Try again", "restart"), Button("Menu", "Main menu", "menu"))),
+        new("Pause", "Darkens the game and offers to go on.", true, () => Screen("Pause", Shade, Text("Title", "Paused", 44f), Button("Resume", "Resume", "resume"), Button("Restart", "Restart", "restart"), Button("Menu", "Main menu", "menu"))),
+        new("Game over", "The result and another try.", true, () => Screen("GameOver", Shade, Text("Title", "Game over", 52f), Counter("Result", "Points", "points"), Button("Restart", "Try again", "restart"), Button("Menu", "Main menu", "menu"))),
         new("Counter and bar", "Points in a corner and health at the top, over the game.", true, Hud),
     ];
 
@@ -82,10 +82,10 @@ public static class UIPieces
         return list;
     }
 
-    private static Panel Screen(string name, Color? background, params UIElement[] things)
+    private static Panel Screen(string name, string? look, params UIElement[] things)
     {
         var screen = new Panel { Name = name, Layout = LayoutMode.Column, Gap = 14f, AlignItems = Align.Center, Justify = Justify.Center };
-        screen.Style.Background = background;
+        screen.StyleClass = look;
         foreach (var thing in things)
         {
             screen.AddChild(thing);
@@ -105,9 +105,9 @@ public static class UIPieces
         return hud;
     }
 
-    private static Panel Filled(Panel panel, Color background, float padding, params UIElement[] things)
+    private static Panel Filled(Panel panel, string look, float padding, params UIElement[] things)
     {
-        (panel.Style.Background, panel.Style.CornerRadius, panel.Style.Padding) = (background, 10f, Thickness.All(padding));
+        (panel.StyleClass, panel.Style.Padding) = (look, Thickness.All(padding));
         foreach (var thing in things)
         {
             panel.AddChild(thing);

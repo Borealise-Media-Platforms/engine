@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
 using Borealise.Engine.Graphics;
+using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
 using Borealise.Engine.Serialization;
@@ -85,6 +86,13 @@ public sealed class UIDocument : Component, ISwitched
         Context.SortOrder = SortOrder;
         Context.Scale = Scale;
         Context.FitDesign(DesignedFor);
+        Context.Root.Bind(() => system.Services.Themes.Current, (_, colors) =>
+        {
+            if (colors is not null)
+            {
+                Context.Theme = UITheme.Of(colors, FontOf(system, colors));
+            }
+        }, "game theme");
         if (Layout.IsNone)
         {
             Log.Warn($"UIDocument on '{GameObject.Name}' has no layout.");
@@ -99,6 +107,19 @@ public sealed class UIDocument : Component, ISwitched
         catch (Exception ex) when (ex is SerializationException or IOException or KeyNotFoundException or InvalidOperationException)
         {
             Log.Error($"UIDocument on '{GameObject.Name}': layout {Layout} could not be loaded.", ex);
+        }
+    }
+
+    private Font? FontOf(UISystem system, UIThemeColors colors)
+    {
+        try
+        {
+            return colors.Font.IsNone ? null : system.LoadFont(colors.Font);
+        }
+        catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or InvalidDataException)
+        {
+            Log.Error($"The font of the theme '{colors.Name}' could not be loaded.", ex);
+            return null;
         }
     }
 
@@ -195,6 +216,16 @@ public sealed class UIDocument : Component, ISwitched
                 case UIDeed.LoadScene:
                     SceneManager.LoadScene(link.Scene);
                     break;
+                case UIDeed.ChangeTheme when link.Theme.Length == 0:
+                    UI.Themes.Next();
+                    break;
+                case UIDeed.ChangeTheme:
+                    if (!UI.Themes.Use(link.Theme))
+                    {
+                        Log.Warn($"The button '{action}' of '{GameObject.Name}' changes the theme to '{link.Theme}', which the game does not have.");
+                    }
+
+                    break;
                 case UIDeed.Quit:
                     Application.Quit();
                     break;
@@ -271,11 +302,13 @@ public sealed class UIModule : IEngineModule, Runtime.IScreenIntegration, IDiagn
 
     private sealed class UIScreenLayer(Runtime.ScreenServices services) : Runtime.IScreenLayer
     {
+        private UIThemeSet? _themes;
+
         public UIRenderer Renderer { get; } = new(services.Renderer.Device, services.Renderer.DefaultMaterial);
 
         public void SceneLoaded(Scene scene) => UISystem.Attach(scene, new UIServices(services.DefaultFont, new WindowClipboard(services.Window),
             asset => services.Assets.ReadAllBytes(asset.Guid), asset => services.Resources.GetTexture(asset),
-            (image, name) => services.Renderer.Device.CreateTexture(image, SamplerState.LinearClamp, name)));
+            (image, name) => services.Renderer.Device.CreateTexture(image, SamplerState.LinearClamp, name)) { Themes = _themes ??= UIThemeFiles.Load(services.Assets) }); // now the saves are there, with the player's choice
 
         public void Update(Scene scene, float deltaSeconds)
         {

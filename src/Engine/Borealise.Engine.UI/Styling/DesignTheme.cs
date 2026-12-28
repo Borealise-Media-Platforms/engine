@@ -50,6 +50,8 @@ internal static class DesignTheme
         };
         theme[".surface"] = new UIStyle { Background = t.Surface, CornerRadius = t.Radius };
         theme[".backdrop"] = new UIStyle { Background = t.Backdrop };
+        theme[".window"] = theme[".plate"] = new UIStyle { Background = t.SurfaceRaised, CornerRadius = t.RadiusLarge };
+        theme[".shade"] = new UIStyle { Background = t.Scrim };
         theme[".scrim"] = new UIStyle { Background = t.Scrim };
         theme["Separator"] = new UIStyle { Background = t.Divider };
         theme["Tooltip"] = new UIStyle

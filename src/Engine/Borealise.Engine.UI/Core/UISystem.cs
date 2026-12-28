@@ -16,7 +16,11 @@ namespace Borealise.Engine.UI;
 /// <param name="LoadTexture">A texture asset as a GPU texture (cached by the host), or null when missing.</param>
 /// <param name="CreateTexture">Uploads pixels the game made or downloaded as a GPU texture the caller owns; null where the host has no GPU (tests).</param>
 public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<AssetRef, byte[]>? ReadAsset, Func<AssetRef, Texture2D?>? LoadTexture,
-    Func<Image, string, Texture2D>? CreateTexture = null);
+    Func<Image, string, Texture2D>? CreateTexture = null)
+{
+    /// <summary>The looks of the game's screens; the same for every scene.</summary>
+    public UIThemeSet Themes { get; init; } = new();
+}
 
 /// <summary>
 /// The UI of one scene: its contexts (created with <see cref="UI.CreateContext"/>), input routing in
@@ -393,6 +397,9 @@ public static class UI
 
     /// <summary>Loads a font asset on a worker and calls <paramref name="loaded"/> on the game thread: the safe way to apply it to UI.</summary>
     public static void LoadFont(AssetRef font, Action<Font> loaded, Action<Exception>? failed = null) => System.LoadFont(font, loaded, failed);
+
+    /// <summary>The looks of the game's <see cref="UIDocument"/> screens: <c>UI.Themes.Use("Light")</c>.</summary>
+    public static UIThemeSet Themes => System.Services.Themes;
 
     private static UISystem System => UISystem.For(SceneManager.ActiveScene)
         ?? throw new InvalidOperationException("This scene has no UI system; the game host attaches one when the scene loads.");

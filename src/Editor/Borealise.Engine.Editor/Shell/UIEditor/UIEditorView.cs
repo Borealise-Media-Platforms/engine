@@ -41,6 +41,8 @@ internal sealed class UIEditorView : ShellPanel
     private readonly StackPanel _toolbar;
     private readonly ComboBox _resolution;
     private readonly UIDevices _devices;
+    private readonly UIThemeView _themes;
+    private readonly Avalonia.Controls.Primitives.ToggleButton _theme;
     private List<UIElement> _rows = [];
     private string? _treeShown;
     private UILayoutDocument? _document;
@@ -61,6 +63,9 @@ internal sealed class UIEditorView : ShellPanel
             Panel.Resolution = resolution.SelectedIndex;
             Panel.CaptureSoon();
         };
+        _themes = new UIThemeView(editor, () => Panel.Themes, () => Panel.ThemesChanged(), Fail) { IsVisible = false };
+        var theme = _theme = new Avalonia.Controls.Primitives.ToggleButton { Content = "Theme", FontSize = 12, Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        ToolTip.SetTip(theme, "Colors, corners and font of all the game's screens");
         var strip = _devices = new UIDevices(index => resolution.SelectedIndex = index);
         var devices = new CheckBox { Content = "Other screens", FontSize = 12, IsChecked = true, Focusable = false, Margin = new Thickness(6, 0) };
         ToolTip.SetTip(devices, "Shows the layout on a phone and a tablet as well, under the preview");
@@ -78,7 +83,7 @@ internal sealed class UIEditorView : ShellPanel
             _type,
             Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))),
             Child("Duplicate", d => d.Duplicate()), Child("Delete", d => d.Delete()), Child("Up", d => d.Move(-1)), Child("Down", d => d.Move(1)),
-            resolution, devices,
+            resolution, devices, theme,
         ]);
         _tree.SelectionChanged += (_, _) =>
         {
@@ -92,7 +97,7 @@ internal sealed class UIEditorView : ShellPanel
         _preview.Changed += Edited;
         _preview.MenuAsked += at => Menu(at).Open(_preview);
         _wiring = new UIWiringView(editor, Edited);
-        var inspector = new ScrollViewer { Content = new StackPanel { Children = { _wiring, _inspector } } };
+        var inspector = new ScrollViewer { Content = new StackPanel { Children = { _themes, _wiring, _inspector } } };
         var middle = new DockPanel();
         SetDock(_devices, Avalonia.Controls.Dock.Bottom);
         middle.Children.AddRange([_devices, _preview]);
@@ -184,6 +189,13 @@ internal sealed class UIEditorView : ShellPanel
         var isChild = document.Selected is { } s && s != document.Root;
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);
+        _themes.IsVisible = _theme.IsChecked == true;
+        _wiring.IsVisible = _inspector.IsVisible = !_themes.IsVisible;
+        if (_themes.IsVisible)
+        {
+            _themes.Show();
+        }
+
         _wiring.Show(document);
         Panel.Design = _wiring.Design;
         _inspector.Show(document);
