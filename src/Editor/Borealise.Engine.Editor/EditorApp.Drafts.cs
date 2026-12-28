@@ -34,6 +34,7 @@ internal sealed partial class EditorApp
     /// <summary>Runs <paramref name="action"/> now, or after the user decided about <paramref name="drafts"/>.</summary>
     internal void GuardDrafts(IReadOnlyList<Draft> drafts, Action action)
     {
+        _uiEditor.SaveThemes(); // a color changed a moment ago: themes are written by themselves, never asked about
         if (drafts.Count == 0)
         {
             action();

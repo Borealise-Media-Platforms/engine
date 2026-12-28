@@ -123,7 +123,7 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         var assets = Context.Session.Assets;
         var inside = entry.IsFolder ? assets.Assets.Where(a => a.Path.StartsWith(entry.Path + "/", StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var what = entry.InScripts ? entry.Name : entry.Path;
-        var lines = new List<Control> { new TextBlock { Text = $"Delete '{what}'{(inside.Count > 0 ? $" and the {inside.Count} asset(s) in it" : "")}? This cannot be undone.", TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
+        var lines = new List<Control> { new TextBlock { Text = $"Delete '{what}'{(inside.Count > 0 ? $" and the {inside.Count} asset(s) in it" : "")}? You can bring it back from the trash.", TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
         var going = entry.Guid is { } guid ? [guid] : inside.Select(a => a.Guid).ToHashSet();
         var dependents = going.SelectMany(assets.GetDependents).Where(d => !going.Contains(d.Guid)).DistinctBy(d => d.Guid).ToList();
         if (dependents.Count > 0)

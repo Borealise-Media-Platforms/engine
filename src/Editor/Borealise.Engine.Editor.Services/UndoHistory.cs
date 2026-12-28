@@ -28,6 +28,11 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
 
     public int Count => _undo.Count;
 
+    /// <summary>What <see cref="CommitWith"/> was given for the step <see cref="Undo"/> would revert.</summary>
+    public object? UndoTag => _pendingLabel is null ? _undo.Last?.Value.Tag : null;
+
+    public object? RedoTag => CanRedo ? _redo.Peek().Tag : null;
+
     /// <summary>The scene as of the last <see cref="Commit"/>: at hand without serializing it.</summary>
     public string Snapshot => _baseline;
 
@@ -90,10 +95,10 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
     /// Makes a step of everything since the last one that also did something outside the scene: <paramref name="undo"/> and
     /// <paramref name="redo"/> run before the scene is put back. The step is made also when the scene itself did not change.
     /// </summary>
-    public void CommitWith(string label, Action undo, Action redo)
+    public void CommitWith(string label, Action undo, Action redo, object? tag = null)
     {
         _pendingLabel = null;
-        _undo.AddLast(new Step(_baseline, label, undo, redo));
+        _undo.AddLast(new Step(_baseline, label, undo, redo, tag));
         if (_undo.Count > capacity)
         {
             _undo.RemoveFirst();
@@ -135,5 +140,5 @@ public sealed class UndoHistory(Func<string> capture, Action<string> restore, in
         return true;
     }
 
-    private sealed record Step(string Snapshot, string Label, Action? Undo = null, Action? Redo = null);
+    private sealed record Step(string Snapshot, string Label, Action? Undo = null, Action? Redo = null, object? Tag = null);
 }

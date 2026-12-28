@@ -18,8 +18,8 @@ public sealed class UILayoutDocument
 {
     private readonly Func<AssetRef, Font?> _loadFont;
     private readonly Dictionary<Font, AssetRef> _fontRefs = new(ReferenceEqualityComparer.Instance);
-    private readonly List<string> _undo = [];
-    private readonly List<string> _redo = [];
+    private readonly List<(string Json, object? Link)> _undo = [];
+    private readonly List<(string Json, object? Link)> _redo = [];
     private string _committed;
     private string _saved;
 
@@ -123,9 +123,47 @@ public sealed class UILayoutDocument
             return;
         }
 
-        _undo.Add(_committed);
+        _undo.Add((_committed, null));
         _redo.Clear();
         _committed = json;
+    }
+
+    /// <summary>How many steps <see cref="Undo"/> has: for <see cref="Join"/>.</summary>
+    public int Steps => _undo.Count;
+
+    /// <summary>
+    /// Makes one step of everything since <paramref name="from"/> (<see cref="Steps"/> then) that belongs to a step of the scene, known by
+    /// <paramref name="link"/>: what a button does is its action here and a link there. There is a step also when only the scene changed.
+    /// </summary>
+    public void Join(int from, object link)
+    {
+        Commit();
+        var first = from < _undo.Count ? _undo[from].Json : _committed;
+        _undo.RemoveRange(Math.Min(from, _undo.Count), Math.Max(0, _undo.Count - from));
+        _undo.Add((first, link));
+        _redo.Clear();
+    }
+
+    /// <summary>The scene's step the next <see cref="Undo"/> belongs with; null when it is only this layout's.</summary>
+    public object? UndoLink => _undo.Count > 0 && Serialize() == _committed ? _undo[^1].Link : null;
+
+    public object? RedoLink => _redo.Count > 0 ? _redo[^1].Link : null;
+
+    /// <summary>The scene goes back over <paramref name="link"/>: so does this layout, unless it was edited since.</summary>
+    public void UndoWith(object link)
+    {
+        if (UndoLink == link)
+        {
+            Undo();
+        }
+    }
+
+    public void RedoWith(object link)
+    {
+        if (RedoLink == link)
+        {
+            Redo();
+        }
     }
 
     public void Undo()
@@ -136,8 +174,8 @@ public sealed class UILayoutDocument
             return;
         }
 
-        _redo.Add(_committed);
-        _committed = _undo[^1];
+        _redo.Add((_committed, _undo[^1].Link));
+        _committed = _undo[^1].Json;
         _undo.RemoveAt(_undo.Count - 1);
         Restore(_committed);
     }
@@ -149,8 +187,8 @@ public sealed class UILayoutDocument
             return;
         }
 
-        _undo.Add(_committed);
-        _committed = _redo[^1];
+        _undo.Add((_committed, _redo[^1].Link));
+        _committed = _redo[^1].Json;
         _redo.RemoveAt(_redo.Count - 1);
         Restore(_committed);
     }
@@ -183,7 +221,7 @@ public sealed class UILayoutDocument
             return OutsideChange.Broken;
         }
 
-        _undo.Add(before);
+        _undo.Add((before, null));
         _redo.Clear();
         _committed = _saved = Serialize();
         Disk.Took(FullPath, text);
@@ -478,6 +516,7 @@ public sealed class UILayoutDocument
         }
 
         element.Style.Font = font;
+        element.MissingFont = null;
         element.InvalidateLayout();
         return true;
     }

@@ -65,8 +65,13 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             Add(Value(text, element, v => UILayoutDocument.SetProperty(element, text, v)));
         }
 
-        Add(PropertyEditors.Text("Font", () => document.FontOf(element) is { } font ? values.Format(font) : "", v =>
+        Add(PropertyEditors.Text("Font", () => document.FontOf(element) is { } font ? values.Format(font) : element.MissingFont is { } gone ? $"{gone} (missing)" : "", v =>
         {
+            if (element.MissingFont is { } still && v == $"{still} (missing)")
+            {
+                return;
+            }
+
             if (v.Trim().Length == 0)
             {
                 Edit(() => document.SetFont(element, null));

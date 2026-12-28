@@ -16,6 +16,26 @@ namespace Borealise.Engine.Editor.Services;
 /// </summary>
 public static class UIWiring
 {
+    /// <summary>
+    /// Changes the scene as a part of what was done to the layout since <paramref name="from"/> (<see cref="UILayoutDocument.Steps"/> then): one
+    /// step of undo in both, whichever goes back. False when the scene stayed as it was.
+    /// </summary>
+    public static bool StepOfBoth(EditorSession session, UILayoutDocument layout, int from, string label, Action apply)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(apply);
+        var history = session.History;
+        history.Commit();
+        var before = history.Snapshot;
+        apply();
+        session.Edited(label);
+        var link = new object();
+        layout.Join(from, link);
+        history.CommitWith(label, () => layout.UndoWith(link), () => layout.RedoWith(link), link);
+        return history.Snapshot != before;
+    }
+
     /// <summary>The screen a new layout is made for.</summary>
     public static Vector2 Design { get; } = new(1280f, 720f);
 

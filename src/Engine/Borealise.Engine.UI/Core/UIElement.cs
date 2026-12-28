@@ -193,6 +193,9 @@ public partial class UIElement
 
     public Thickness? Padding { get => Style.Padding; set { Style.Padding = value; InvalidateLayout(); } }
 
+    /// <summary>The font a layout asks for that could not be loaded: the default one shows, and saving the layout keeps this.</summary>
+    public string? MissingFont { get; set; }
+
     public Font? Font { get => Style.Font; set { Style.Font = value; InvalidateLayout(); } }
 
     public float? FontSize { get => Style.FontSize; set { Style.FontSize = value; InvalidateLayout(); } }

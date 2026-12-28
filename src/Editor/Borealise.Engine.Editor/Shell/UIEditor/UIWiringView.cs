@@ -82,11 +82,11 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         if (element == document.Root)
         {
             Heading("Screen");
-            Row(PropertyEditors.Switch("Fits Every Screen", () => Screen is { DesignedFor.X: > 0f }, v => OnScreen(s => s.DesignedFor = v ? UIWiring.Design : default)));
-            Row(PropertyEditors.Switch("Starts Hidden", () => Screen?.StartsHidden == true, v => OnScreen(s => s.StartsHidden = v)));
+            Row(PropertyEditors.Switch("Fits Every Screen", () => Screen is { DesignedFor.X: > 0f }, v => OnScreen(document, document.Steps, s => s.DesignedFor = v ? UIWiring.Design : default)));
+            Row(PropertyEditors.Switch("Starts Hidden", () => Screen?.StartsHidden == true, v => OnScreen(document, document.Steps, s => s.StartsHidden = v)));
             Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
-                v => OnScreen(s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));
-            Row(PropertyEditors.Switch("Pauses The Game", () => Screen?.PausesGame == true, v => OnScreen(s => s.PausesGame = v)));
+                v => OnScreen(document, document.Steps, s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));
+            Row(PropertyEditors.Switch("Pauses The Game", () => Screen?.PausesGame == true, v => OnScreen(document, document.Steps, s => s.PausesGame = v)));
             return;
         }
 
@@ -113,13 +113,14 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         UIActionLink? Deed() => Screen is { } s ? UIWiring.ActionOf(s, element.Action) : null;
         void Do(Action<UIActionLink> change)
         {
+            var from = document.Steps;
             if (string.IsNullOrEmpty(element.Action))
             {
                 element.Action = UIWiring.FreeName(document.Root, element.Name.Length > 0 ? element.Name : "press");
                 edited();
             }
 
-            OnScreen(s =>
+            OnScreen(document, from, s =>
             {
                 if (UIWiring.OwnAction(s, document.Root, element))
                 {
@@ -172,6 +173,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
 
     private void SetFrom(UILayoutDocument document, UIElement element, string property, GameObject? from)
     {
+        var steps = document.Steps;
         var name = NameOf(element, property);
         if (from is null)
         {
@@ -181,7 +183,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
                 edited();
                 if (!document.Root.Descendants().Any(e => e.HasDataBindings && e.DataBindings.Values.Contains(name)))
                 {
-                    OnScreen(s => UIWiring.SetValue(s, name, null, ""));
+                    OnScreen(document, steps, s => UIWiring.SetValue(s, name, null, ""));
                 }
             }
 
@@ -202,11 +204,12 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             edited();
         }
 
-        OnScreen(s => UIWiring.SetValue(s, name, from, value));
+        OnScreen(document, steps, s => UIWiring.SetValue(s, name, from, value));
     }
 
     private void SetPath(UILayoutDocument document, UIElement element, string property, string value)
     {
+        var steps = document.Steps;
         if (Link(element, property)?.From is { } from)
         {
             if (UIWiring.OwnValue(document.Root, element, property))
@@ -215,11 +218,11 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             }
 
             var name = NameOf(element, property)!;
-            OnScreen(s => UIWiring.SetValue(s, name, from, value));
+            OnScreen(document, steps, s => UIWiring.SetValue(s, name, from, value));
         }
     }
 
-    private void OnScreen(Action<UIDocument> change) => Edit("Link UI", () =>
+    private void OnScreen(UILayoutDocument document, int from, Action<UIDocument> change) => editor.ShellEditWith(document, from, "Link UI", () =>
     {
         if (Screen is { } screen)
         {

@@ -78,8 +78,8 @@ internal sealed class UIEditorView : ShellPanel
         toolbar.Children.AddRange([
             _file,
             ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Act(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Act(d => d.Redo()), 28),
+            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", Undo, 28),
+            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", Redo, 28),
             _type,
             Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))),
             Child("Duplicate", d => d.Duplicate()), Child("Delete", d => d.Delete()), Child("Up", d => d.Move(-1)), Child("Down", d => d.Move(1)),
@@ -274,8 +274,48 @@ internal sealed class UIEditorView : ShellPanel
     private void Save()
     {
         (TopLevel.GetTopLevel(this) as ShellWindow)?.CommitTyped();
-        Panel.Save();
+        if (Panel.Save())
+        {
+            _editor.ShellSaveLinks();
+        }
+
         Panel.CaptureSoon();
+    }
+
+    private void Undo() => Step(d => d.UndoLink, h => h.UndoTag, _editor.ShellUndo, d => d.Undo(), t => t.Undo());
+
+    private void Redo() => Step(d => d.RedoLink, h => h.RedoTag, _editor.ShellRedo, d => d.Redo(), t => t.Redo());
+
+    /// <summary>One step back or forth in what is shown: the themes, the layout, or the layout with the scene when it is one step of both.</summary>
+    private void Step(Func<UILayoutDocument, object?> link, Func<UndoHistory, object?> tag, Action both, Action<UILayoutDocument> layout, Action<UIThemeEditing> themes)
+    {
+        if (_themes.IsVisible)
+        {
+            themes(Panel.Themes);
+            Panel.ThemesChanged();
+            return;
+        }
+
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        if (link(document) is not { } step)
+        {
+            Act(layout);
+        }
+        else if (tag(_editor.ShellContext.Session.History) == step)
+        {
+            both();
+            Panel.Error = null;
+            Panel.CaptureSoon();
+        }
+        else
+        {
+            Act(layout);
+            Fail("The scene was changed since then, so only the layout went back. Look at what this button does.");
+        }
     }
 
     private void Fail(string message) => Panel.Error = message;
@@ -293,8 +333,8 @@ internal sealed class UIEditorView : ShellPanel
             Avalonia.Input.Key.S => Save,
             _ when e.Source is TextBox => null, // the field undoes its own typing
             Avalonia.Input.Key.D => () => Act(d => d.Duplicate()),
-            Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => () => Act(d => d.Undo()),
-            Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => () => Act(d => d.Redo()),
+            Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Undo,
+            Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => Redo,
             _ => null,
         };
         if (action is not null)
