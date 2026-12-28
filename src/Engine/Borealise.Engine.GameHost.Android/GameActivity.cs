@@ -65,12 +65,7 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         SetContentView(root);
         WatchKeyboard(root, view);
         HideSystemBars(); // needs the content view: the window's insets controller is on its decor
-        // The manifest's RECORD_AUDIO is a dangerous permission: without asking at run time the microphone (voice chat)
-        // never opens. Asked once at start; a refusal leaves the game without a microphone, as on a PC without one.
-        // Android 13 also asks before the background service may show its notification.
-        string[] wanted = Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu
-            ? [Android.Manifest.Permission.RecordAudio, Android.Manifest.Permission.PostNotifications]
-            : [Android.Manifest.Permission.RecordAudio];
+        var wanted = Permissions.Wanted();
         if (wanted.Any(p => CheckSelfPermission(p) != Permission.Granted))
         {
             RequestPermissions(wanted, 1);
