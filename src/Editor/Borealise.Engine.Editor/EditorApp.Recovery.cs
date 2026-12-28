@@ -116,6 +116,59 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>Every two seconds: files that git or another program changed under the editor.</summary>
+    private void FollowOutsideChanges()
+    {
+        var session = _context.Session;
+        try
+        {
+            if (!_context.PlayMode.IsPlaying && session.ScenePath is { } scene && session.Disk.News(session.Project.ResolveAsset(scene)) is not null)
+            {
+                if (session.IsDirty)
+                {
+                    Tell(scene, OutsideChange.KeptMine);
+                }
+                else
+                {
+                    TryOpenScene(scene);
+                    Tell(scene, OutsideChange.Reloaded);
+                }
+            }
+
+            foreach (var check in ShellDiskChecks)
+            {
+                var (file, what) = check();
+                Tell(Path.GetFileName(file), what);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Still being written: the next look sees it.
+        }
+    }
+
+    private void Tell(string file, OutsideChange what)
+    {
+        if (what != OutsideChange.None)
+        {
+            EditorLog.Warning(_logger, what switch
+            {
+                OutsideChange.Reloaded => $"{file} was changed outside the editor and is loaded again.",
+                OutsideChange.KeptMine => $"{file} was changed outside the editor, and you have unsaved changes in it. Yours stay. If you save, the other version is kept in Library/Recovery/Outside.",
+                _ => $"{file} was changed outside the editor and cannot be read now. What you see here is how it was before.",
+            });
+        }
+    }
+
+    /// <summary>Before a file is written: a version of it the editor never saw is put aside.</summary>
+    internal void KeepOutsideVersion(DiskFile disk, string path)
+    {
+        if (disk.KeepOther(path, _context.Session.Project.RootDirectory) is { } copy)
+        {
+            EditorLog.Warning(_logger, $"{Path.GetFileName(path)} had been changed outside the editor. That version is in {copy}.");
+        }
+    }
+
     private string? InAssets(string file)
     {
         var project = _context.Session.Project;

@@ -58,4 +58,43 @@ public sealed class RecoveryStoreTests : IDisposable
         File.WriteAllText(Kept, "{ half a fi");
         Assert.Null(next.Find());
     }
+
+    [Fact]
+    public void AFileChangedOutside_IsReadAgain_UnlessThereIsUnsavedWork_AndIsNeverLost()
+    {
+        var file = Path.Combine(_root, "Hud.brlsui");
+        UILayoutDocument.CreateNew(file);
+        var document = new UILayoutDocument(file, _ => null);
+        var first = File.ReadAllText(file);
+        Assert.Equal(OutsideChange.None, document.CheckDisk());
+
+        void Outside(string text)
+        {
+            File.WriteAllText(file, text);
+            File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddSeconds(5)); // clocks of file systems are coarse
+        }
+
+        Outside(first.Replace("\"Root\"", "\"Pulled\"", StringComparison.Ordinal));
+        Assert.Equal(OutsideChange.Reloaded, document.CheckDisk());
+        Assert.Equal(("Pulled", false), (document.Root.Name, document.IsDirty));
+        document.Undo();
+        Assert.Equal("Root", document.Root.Name);
+        document.Redo();
+
+        Outside("<<<<<<< HEAD");
+        Assert.Equal(OutsideChange.Broken, document.CheckDisk());
+        Assert.Equal("Pulled", document.Root.Name);
+
+        document.Root.Name = "Mine";
+        document.Commit();
+        Outside(first);
+        Assert.Equal(OutsideChange.KeptMine, document.CheckDisk());
+        Assert.Equal(OutsideChange.None, document.CheckDisk()); // said once
+        var copy = document.Disk.KeepOther(file, _root)!;
+        document.Save();
+        Assert.Equal(first, File.ReadAllText(copy));
+        Assert.Contains("Mine", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Null(document.Disk.KeepOther(file, _root));
+        Assert.Equal(OutsideChange.None, document.CheckDisk());
+    }
 }

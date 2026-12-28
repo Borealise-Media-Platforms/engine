@@ -77,7 +77,9 @@ public sealed class AnimatorControllerDocument
     public AnimatorControllerDocument(string fullPath)
     {
         FullPath = fullPath;
-        Load(File.ReadAllText(fullPath));
+        var text = File.ReadAllText(fullPath);
+        Load(text);
+        Disk.Took(fullPath, text);
         _committed = _saved = Serialize();
     }
 
@@ -287,10 +289,46 @@ public sealed class AnimatorControllerDocument
         Load(_committed);
     }
 
+    /// <summary>The file as the editor last saw it.</summary>
+    public DiskFile Disk { get; } = new();
+
+    /// <summary>Looks whether something else changed the file, and takes that over when nothing is unsaved here.</summary>
+    /// <exception cref="IOException">The file cannot be read now.</exception>
+    public OutsideChange CheckDisk()
+    {
+        if (Disk.News(FullPath) is not { } text)
+        {
+            return OutsideChange.None;
+        }
+
+        if (IsDirty || Serialize() != _committed)
+        {
+            return OutsideChange.KeptMine;
+        }
+
+        var before = _committed;
+        try
+        {
+            Load(text);
+        }
+        catch (SerializationException)
+        {
+            Load(before);
+            return OutsideChange.Broken;
+        }
+
+        _undo.Add(before);
+        _redo.Clear();
+        _committed = _saved = Serialize();
+        Disk.Took(FullPath, text);
+        return OutsideChange.Reloaded;
+    }
+
     public void Save()
     {
         Commit();
         EditorFiles.WriteText(FullPath, _committed);
+        Disk.Took(FullPath, _committed);
         _saved = _committed;
     }
 

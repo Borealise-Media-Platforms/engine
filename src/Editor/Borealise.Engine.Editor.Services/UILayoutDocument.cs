@@ -30,7 +30,9 @@ public sealed class UILayoutDocument
         ArgumentNullException.ThrowIfNull(loadFont);
         FullPath = fullPath;
         _loadFont = loadFont;
-        Root = Load(File.ReadAllText(fullPath));
+        var text = File.ReadAllText(fullPath);
+        Root = Load(text);
+        Disk.Took(fullPath, text);
         _committed = _saved = Serialize();
     }
 
@@ -153,10 +155,46 @@ public sealed class UILayoutDocument
         Restore(_committed);
     }
 
+    /// <summary>The file as the editor last saw it.</summary>
+    public DiskFile Disk { get; } = new();
+
+    /// <summary>Looks whether something else changed the file, and takes that over when nothing is unsaved here.</summary>
+    /// <exception cref="IOException">The file cannot be read now.</exception>
+    public OutsideChange CheckDisk()
+    {
+        if (Disk.News(FullPath) is not { } text)
+        {
+            return OutsideChange.None;
+        }
+
+        if (IsDirty || Serialize() != _committed)
+        {
+            return OutsideChange.KeptMine;
+        }
+
+        var before = _committed;
+        try
+        {
+            Restore(text);
+        }
+        catch (Serialization.SerializationException)
+        {
+            Restore(before);
+            return OutsideChange.Broken;
+        }
+
+        _undo.Add(before);
+        _redo.Clear();
+        _committed = _saved = Serialize();
+        Disk.Took(FullPath, text);
+        return OutsideChange.Reloaded;
+    }
+
     public void Save()
     {
         Commit();
         EditorFiles.WriteText(FullPath, _committed);
+        Disk.Took(FullPath, _committed);
         _saved = _committed;
     }
 

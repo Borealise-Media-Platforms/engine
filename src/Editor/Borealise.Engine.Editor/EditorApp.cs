@@ -199,7 +199,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _context.ExtensionGizmos = _extensions.DrawGizmos;
         _scripts.Reloaded += () => _extensions.Load(_scripts.Extensions, _scripts.Extensions.Name);
         _scriptEditor = new ScriptEditorPanel(_context, _scripts);
-        _uiEditor = new UIEditorPanel(_context, gameUIServices);
+        _uiEditor = new UIEditorPanel(_context, gameUIServices) { BeforeSave = KeepOutsideVersion };
+        ShellDiskChecks.Add(() => _uiEditor.Document is { } layout ? (layout.FullPath, layout.CheckDisk()) : ("", OutsideChange.None));
         _context.FileMoved += (from, to) => ShellMoved.ForEach(m => m(from, to));
         _animator = new AnimatorEditorPanel(_context);
         if (options.EditFile is { } file)
@@ -560,6 +561,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ImportArt();
         _context.PlayMode.ReloadMissionScripts(result.Reimported); // live .brlss edits while playing
 
+        FollowOutsideChanges();
         LogAssetDiagnostics();
     }
 
@@ -1154,6 +1156,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         try
         {
+            if (_context.Session.ScenePath is { } open && (path is null || path == open))
+            {
+                KeepOutsideVersion(_context.Session.Disk, _context.Session.Project.ResolveAsset(open));
+            }
+
             _context.Session.SaveScene(path);
             LogSaved(_logger, _context.Session.ScenePath!);
             return true;

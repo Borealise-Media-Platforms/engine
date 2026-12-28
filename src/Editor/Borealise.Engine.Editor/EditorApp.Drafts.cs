@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-25.
 
+using Borealise.Engine.Editor.Services;
+
 namespace Borealise.Engine.Editor;
 
 /// <summary>A file open in one of the editor's tabs (script, animator, UI layout) with changes that are not on the disk.</summary>
@@ -20,6 +22,9 @@ internal sealed partial class EditorApp
 
     /// <summary>The same tabs, told when a file was renamed or moved (full paths, old and new; also of a folder above it).</summary>
     internal List<Action<string, string>> ShellMoved { get; } = [];
+
+    /// <summary>The tabs with a file something else may change: each looks at it when asked.</summary>
+    internal List<Func<(string File, OutsideChange What)>> ShellDiskChecks { get; } = [];
 
     internal IReadOnlyList<Draft> ShellOpenDrafts => [.. ShellDrafts.SelectMany(d => d())];
 
