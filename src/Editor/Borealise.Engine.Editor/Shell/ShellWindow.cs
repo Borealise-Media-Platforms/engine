@@ -61,6 +61,7 @@ internal sealed partial class ShellWindow : Window
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
         game.ShellOpenScript = scripts.Open;
+        game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
         _bottom.Add(new Logs.ConsoleView(game));
         _bottom.Add(new Timeline.TimelineView(game));
@@ -135,12 +136,7 @@ internal sealed partial class ShellWindow : Window
     private void OpenSceneMenu(Mathematics.Vector2 mouse)
     {
         var entries = _game.ShellSceneEntries(mouse);
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => // not inside the engine's frame
-        {
-            var menu = new ContextMenu { Placement = PlacementMode.Pointer };
-            ShellMenu.Fill(menu, entries, _game.Shell);
-            menu.Open(_view);
-        });
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ShellMenu.Open(_view, entries, _game.Shell, atPointer: true)); // not inside the engine's frame
     }
 
     /// <summary>Graphics could not start: the reason, for the caller to report.</summary>

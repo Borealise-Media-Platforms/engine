@@ -439,23 +439,6 @@ internal sealed partial class EditorApp
         _ => "None",
     };
 
-    /// <summary>Removes a component in one undo step (never the Transform).</summary>
-    public void ShellRemoveComponent(Component component)
-    {
-        if (component is not Transform)
-        {
-            Shell(() =>
-            {
-                foreach (var one in ShellSame(component))
-                {
-                    one.Destroy();
-                }
-
-                _context.Changed("Remove Component");
-            });
-        }
-    }
-
     /// <summary>Turns a component on or off in one undo step.</summary>
     public void ShellEnable(Component component, bool enabled) => ShellEdit("Toggle Component", () =>
     {

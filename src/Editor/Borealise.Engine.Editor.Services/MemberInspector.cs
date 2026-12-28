@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Reflection;
 using System.Text;
@@ -26,6 +26,12 @@ public enum MemberKind
     ComponentReference,
     Rect,
 
+    /// <summary>A whole or real number of another size than Int and Float.</summary>
+    Number,
+
+    /// <summary>A class or struct with settings of its own (<see cref="InspectableMember.Parts"/>).</summary>
+    Object,
+
     /// <summary>An array, a <see cref="List{T}"/> or an <see cref="IReadOnlyList{T}"/> of values the inspector can edit (<see cref="InspectableMember.Element"/>).</summary>
     List,
 }
@@ -40,6 +46,7 @@ public sealed class InspectableMember
         _member = member;
         Type = member is FieldInfo f ? f.FieldType : ((PropertyInfo)member).PropertyType;
         DisplayName = Nicify(member.Name);
+        (Name, Owner) = (member.Name, member.DeclaringType);
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
         Kind = Classify(Type, AssetExtensions is not null);
@@ -70,9 +77,35 @@ public sealed class InspectableMember
     }
 
     /// <summary>What a new entry of a list starts as.</summary>
-    public object? NewValue() => Type == typeof(string) ? "" : Type == typeof(Color) ? Color.White : Type.IsValueType ? Activator.CreateInstance(Type) : null;
+    public object? NewValue() => Kind == MemberKind.Object ? Activator.CreateInstance(Type) : Type == typeof(string) ? "" : Type == typeof(Color) ? Color.White : Type.IsValueType ? Activator.CreateInstance(Type) : null;
 
     public string DisplayName { get; }
+
+    /// <summary>The member's name in code, and the type that declares it (null for a list's element).</summary>
+    public string Name { get; } = "";
+
+    public Type? Owner { get; }
+
+    /// <summary>The settings in an <see cref="MemberKind.Object"/>, as scenes save them: public fields, and properties that can be read and set.</summary>
+    public IReadOnlyList<InspectableMember> Parts => Kind == MemberKind.Object ? [.. PartsOf(Type).Select(m => new InspectableMember(m))] : [];
+
+    /// <summary>For one of the <see cref="Parts"/>: a copy of <paramref name="owner"/> with this part changed, so nothing else that holds the owner changes with it. Null when it refused.</summary>
+    public object? ChangedIn(object owner, object? to)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        var copy = Clone.Invoke(owner, null)!;
+        return TrySetValue(copy, to, out _) ? copy : null;
+    }
+
+    private static readonly MethodInfo Clone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static IEnumerable<MemberInfo> PartsOf(Type type) => type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
+        .Where(m => m switch
+        {
+            FieldInfo field => !field.IsInitOnly,
+            PropertyInfo property => property is { CanRead: true, SetMethod.IsPublic: true } && property.GetIndexParameters().Length == 0,
+            _ => false,
+        } && !m.IsDefined(typeof(HideInInspectorAttribute), inherit: true) && !m.IsDefined(typeof(DontSerializeAttribute), inherit: true) && !m.IsDefined(typeof(Newtonsoft.Json.JsonIgnoreAttribute), inherit: true));
 
     public Type Type { get; }
 
@@ -87,11 +120,11 @@ public sealed class InspectableMember
     public bool AcceptsAssetType(string? assetType) =>
         Kind == MemberKind.AssetReference && assetType is not null && (AssetType is null || AssetType == assetType);
 
-    public object? GetValue(Component component) =>
+    public object? GetValue(object component) =>
         _member is FieldInfo f ? f.GetValue(component) : ((PropertyInfo)_member).GetValue(component);
 
     /// <summary>Sets the value; property validation failures are returned as <paramref name="error"/> instead of thrown.</summary>
-    public bool TrySetValue(Component component, object? value, out string? error)
+    public bool TrySetValue(object component, object? value, out string? error)
     {
         error = null;
         try
@@ -150,6 +183,10 @@ public sealed class InspectableMember
         return builder.ToString();
     }
 
+    private static bool HasParts(Type type) =>
+        !type.IsAbstract && !type.IsPrimitive && !type.IsPointer && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type) && !typeof(Delegate).IsAssignableFrom(type)
+        && type.Namespace?.StartsWith("System", StringComparison.Ordinal) != true && (type.IsValueType || type.GetConstructor(Type.EmptyTypes) is not null) && PartsOf(type).Any();
+
     private static MemberKind Classify(Type type, bool isAssetPath) => type switch
     {
         _ when type == typeof(float) => MemberKind.Float,
@@ -164,6 +201,8 @@ public sealed class InspectableMember
         _ when type.IsEnum => MemberKind.Enum,
         _ when type == typeof(GameObject) => MemberKind.GameObjectReference,
         _ when typeof(Component).IsAssignableFrom(type) => MemberKind.ComponentReference,
+        _ when type == typeof(double) || type == typeof(long) || type == typeof(short) || type == typeof(byte) || type == typeof(uint) || type == typeof(ushort) || type == typeof(sbyte) || type == typeof(ulong) || type == typeof(decimal) => MemberKind.Number,
+        _ when HasParts(type) => MemberKind.Object,
         _ => MemberKind.Unsupported,
     };
 }

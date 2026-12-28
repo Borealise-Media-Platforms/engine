@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using System.Xml;
 using System.Xml.Linq;
@@ -130,8 +130,11 @@ internal static class ComponentCatalog
         return "";
     }
 
-    /// <summary>The first sentence of a summary as plain text: its references by their last name.</summary>
-    public static string Sentence(XElement? summary)
+    /// <summary>The first sentence of a summary as plain text.</summary>
+    public static string Sentence(XElement? summary) => First(Whole(summary));
+
+    /// <summary>A summary as plain text: its references by their last name.</summary>
+    public static string Whole(XElement? summary)
     {
         if (summary is null)
         {
@@ -145,22 +148,28 @@ internal static class ComponentCatalog
             XElement element => string.Concat(element.Nodes().Select(Text)),
             _ => "",
         };
-        var whole = string.Join(' ', string.Concat(summary.Nodes().Select(Text)).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return string.Join(' ', string.Concat(summary.Nodes().Select(Text)).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static string First(string whole)
+    {
         var end = whole.IndexOf(". ", StringComparison.Ordinal);
         return (end < 0 ? whole : whole[..end]).TrimEnd('.');
     }
 
     private static string Plain(string text) => text.Replace(" ", "", StringComparison.Ordinal);
 
-    private static string EngineDoc(Type type)
+    private static string EngineDoc(Type type) => First(EngineDoc(type.Assembly.GetName().Name!, type.FullName ?? ""));
+
+    /// <summary>The summary of a type, or of a member ("Borealise.Engine.SpriteRenderer.Size"), in the documentation the editor carries.</summary>
+    public static string EngineDoc(string assembly, string name)
     {
-        var assembly = type.Assembly.GetName().Name!;
         if (!EngineDocs.TryGetValue(assembly, out var docs))
         {
             EngineDocs[assembly] = docs = ReadEngineDocs(assembly);
         }
 
-        return docs.GetValueOrDefault(type.FullName ?? "") ?? "";
+        return docs.GetValueOrDefault(name) ?? "";
     }
 
     private static Dictionary<string, string> ReadEngineDocs(string assembly)
@@ -169,7 +178,8 @@ internal static class ComponentCatalog
         return stream is null
             ? []
             : XDocument.Load(stream).Descendants("member")
-                .Where(m => ((string?)m.Attribute("name"))?.StartsWith("T:", StringComparison.Ordinal) == true)
-                .ToDictionary(m => ((string)m.Attribute("name")!)[2..], m => Sentence(m.Element("summary")), StringComparer.Ordinal);
+                .Where(m => (string?)m.Attribute("name") is ['T' or 'F' or 'P', ':', ..])
+                .GroupBy(m => ((string)m.Attribute("name")!)[2..], StringComparer.Ordinal)
+                .ToDictionary(m => m.Key, m => Whole(m.First().Element("summary")), StringComparer.Ordinal);
     }
 }

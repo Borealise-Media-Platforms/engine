@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-28.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -109,6 +109,13 @@ internal sealed class ScriptEditorView : ShellPanel
         _tabs.SelectedItem = tab;
         _front = true;
         ShowTabs();
+    }
+
+    /// <summary>Opens a file with the cursor at a line.</summary>
+    public void Open(string fullPath, int line)
+    {
+        Open(fullPath);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => Active?.GoTo(line, 1), Avalonia.Threading.DispatcherPriority.Background); // once it is laid out
     }
 
     public override bool WantsFront()

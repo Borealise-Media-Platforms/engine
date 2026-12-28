@@ -58,10 +58,8 @@ internal sealed class SceneBar : Border
             Toggle(Icons.Eye, "Gizmos: what the project's editor code draws over the scene", () => View.ShowGizmos, () => View.ShowGizmos = !View.ShowGizmos);
             Toggle(Icons.AlignCenterVertical, "Snap to the edges and middles of other objects (hold Alt to move freely)", () => View.SnapToObjects, () => View.SnapToObjects = !View.SnapToObjects);
             Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
-            var arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => { }, 26);
-            var menu = new MenuFlyout();
-            menu.Opening += (_, _) => ShellMenu.Fill(menu.Items, _editor.ShellArrangeEntries(), _editor.Shell);
-            arrange.Flyout = menu;
+            Button arrange = null!;
+            arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => ShellMenu.Open(arrange, _editor.ShellArrangeEntries(), _editor.Shell), 26);
             _row.Children.Add(arrange);
             var handles = View.Gizmo2D;
             _row.Children.Add(Flyout(Icons.Magnet, "Grid steps: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(

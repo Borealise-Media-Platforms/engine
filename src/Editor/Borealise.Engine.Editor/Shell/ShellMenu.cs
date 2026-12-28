@@ -42,14 +42,8 @@ internal static class ShellMenu
     public static void Fill(ItemsControl parent, IReadOnlyList<MenuEntry> entries, Action<Action> run)
     {
         ArgumentNullException.ThrowIfNull(parent);
-        Fill(parent.Items, entries, run);
-    }
-
-    /// <summary>The same for the items of a flyout, which is no control.</summary>
-    public static void Fill(System.Collections.IList items, IReadOnlyList<MenuEntry> entries, Action<Action> run)
-    {
-        ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(entries);
+        var items = parent.Items;
         items.Clear();
         foreach (var entry in entries)
         {
@@ -81,6 +75,14 @@ internal static class ShellMenu
 
             items.Add(item);
         }
+    }
+
+    /// <summary>Opens <paramref name="entries"/> as a menu below a control, or at the pointer.</summary>
+    public static void Open(Control on, IReadOnlyList<MenuEntry> entries, Action<Action> run, bool atPointer = false)
+    {
+        var menu = new ContextMenu { Placement = atPointer ? PlacementMode.Pointer : PlacementMode.BottomEdgeAlignedLeft, PlacementTarget = on };
+        Fill(menu, entries, run);
+        menu.Open(on);
     }
 
     /// <summary>

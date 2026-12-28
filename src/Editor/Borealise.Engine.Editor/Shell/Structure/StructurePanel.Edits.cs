@@ -50,8 +50,8 @@ internal sealed partial class StructurePanel
     }
 
     /// <summary>
-    /// A press on a row: alone it selects, with Ctrl it adds or takes out, with Shift it selects all rows from the one selected
-    /// last. On one of several selected rows it changes nothing yet: they may be about to be dragged (<see cref="Released"/>).
+    /// A press on a row: with Ctrl it adds or takes out, with Shift it selects all rows from the one selected last. Alone it
+    /// changes nothing yet: the row may be about to be dragged, to a field of the object Properties show (<see cref="Released"/>).
     /// </summary>
     private void Click(GameObject gameObject, Avalonia.Input.PointerPressedEventArgs e)
     {
@@ -68,16 +68,16 @@ internal sealed partial class StructurePanel
             // The one the range began at stays last, so the next Shift+click goes from there again.
             _editor.ShellSelectAll([.. range.Where(id => id != from).Append(from).Distinct().Select(scene.FindById).OfType<GameObject>()]);
         }
-        else if (!several)
+        else if (!several && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             _editor.ShellSelect(gameObject);
         }
     }
 
-    /// <summary>The left button came up on the row it went down on: of several selected ones only this stays.</summary>
+    /// <summary>The left button came up on the row it went down on: that one is selected, alone.</summary>
     private void Released(Guid id)
     {
-        if (_editor.ShellSelectedAll.Count > 1 && _editor.ShellIsSelected(id) && _editor.ShellScene?.FindById(id) is { } gameObject)
+        if (_editor.ShellScene?.FindById(id) is { } gameObject)
         {
             _editor.ShellSelect(gameObject);
         }

@@ -57,17 +57,21 @@ frame):
   editor). Its search field has the keyboard: Enter adds the first one found, the arrows choose another. A name nothing has
   makes a new C# component, opens it and adds it to the object once it has compiled. Numbers are typed (Enter or leaving
   the field applies, Escape puts the value back) or scrubbed by dragging the row's name; vectors show X, Y and Z in
-  red, green and blue; colors are a swatch and `#RRGGBBAA`. Each edit goes through the member's checks and is one undo
+  red, green and blue; colors are a swatch, which opens a picker, and `#RRGGBBAA`. Resting the mouse on a name shows what its author wrote above the
+  field (`///`). Settings within settings, also in lists, unfold. Each edit goes through the member's checks and is one undo
   step. Object, component and asset references are drop-downs listing, when opened, the scene's objects that fit or
-  the assets of the member's type (a model by each mesh). A component's header has its enabled switch; right-click it
-  for Remove Component. Lists show their count, read-only.
+  the assets of the member's type (a model by each mesh); an object can also be dragged onto one from Structure. A component's header has
+  its enabled switch and a menu (the dots, or a right click): Copy, Paste values, Paste as new, Move up, Move down, Reset to defaults,
+  Edit script, Remove. With several objects selected it goes to the same component of each. A component whose script is gone says why
+  (compiling, does not compile, renamed, deleted, not a part of this project) and keeps its values; Use another script offers the likeliest
+  first and changes every such component of the scene in one undo step, Create it writes a script with fields for the kept values.
 
 - **Structure** (`Shell/Structure`), a side tab: under the scene's name (the playing copy's in Play Mode) its objects
   as a tree, the objects kept with DontDestroyOnLoad under their own header, with three switches per row,
   shown on hover or while on: the eye hides the object and its children in the Scene view (the Hierarchy's eye), the
   lock keeps them from being picked there, the pin lists the object at the top of the tree. All three are per user,
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
-  objects and the parents that lead to them. A click selects, Ctrl+click adds or takes out,
+  objects and the parents that lead to them. A click selects (when the button comes up, so that a row can be dragged to Properties), Ctrl+click adds or takes out,
   Shift+click selects every row in between; dragging one of several selected rows moves all of them. A right click offers the Hierarchy's Create entries (as a
   child) and everything the Scene view's menu has (`EditorApp.ObjectMenu.cs` builds both); Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
   (one undo step; never under itself or its children).
@@ -139,7 +143,7 @@ frame):
   scripts have compiled; when they do not, the Console says so and it does not start.
 
 The shell no longer shows the ImGui workspace: the selection's position is edited in Properties and the snap steps in
-the Scene bar. Values Properties cannot edit yet (nested settings) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
+the Scene bar. Values Properties cannot edit (dictionaries, classes without a parameterless constructor) are shown read-only. `--classic` runs the ImGui workspace alone in a GLFW window instead. On Windows the editor needs
 its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list, the child window cannot be created.
 
 ## ImGui integration
@@ -206,7 +210,7 @@ its `app.manifest` (Windows 10, per-monitor DPI): without the supported OS list,
 - **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
-- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties: the plus adds an entry, the cross removes one.
+- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one.
 
 ## Scene files and unsaved changes
 
