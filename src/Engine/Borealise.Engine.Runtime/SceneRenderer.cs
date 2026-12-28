@@ -85,6 +85,18 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
         }
     }
 
+    /// <summary>What one camera sees, over the whole of <paramref name="target"/>: a preview. Nothing about the camera changes.</summary>
+    public void RenderCamera(Scene scene, Camera camera, RenderTarget2D target)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(camera);
+        ArgumentNullException.ThrowIfNull(target);
+        var size = camera.ViewportSize;
+        camera.ViewportSize = new Vector2(target.Width, target.Height);
+        Render(scene, camera, target.Width, target.Height, target);
+        camera.ViewportSize = size;
+    }
+
     /// <summary>The pixels of a camera's part of the screen, from the bottom-left corner. Neighbours share an edge: no line of background between them.</summary>
     internal static Rect Part(Rect viewport, int width, int height)
     {

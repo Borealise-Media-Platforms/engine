@@ -15,7 +15,11 @@ public sealed class ShadowRows : IDisposable
 {
     public const int Rows = 64;
 
-    private readonly List<Caster> _casters = [];
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ShadowCaster2D, Known> _known = [];
+    private readonly Dictionary<Light2D, Traced> _traced = [];
+    private List<Caster> _casters = [];
+    private List<Caster> _before = [];
+    private int _version; // of all casters together
     private readonly Dictionary<Light2D, int> _rows = [];
     private readonly long[] _asked = new long[Rows];
     private readonly List<Vector2> _near = [];
@@ -32,6 +36,17 @@ public sealed class ShadowRows : IDisposable
 
     private readonly record struct Loop(Vector2[] Points, Vector2 Min, Vector2 Max);
 
+    private readonly record struct Traced(int Version, Vector2 At, float Radius, bool Blocked);
+
+    private sealed class Known
+    {
+        public IReadOnlyList<IReadOnlyList<Vector2>>? Source { get; set; }
+
+        public Matrix4x4 World { get; set; }
+
+        public List<Loop> Loops { get; set; } = [];
+    }
+
     private readonly record struct Caster(GameObject Owner, List<Loop> Loops, float LightInside);
 
     /// <summary>In how many directions around a light.</summary>
@@ -40,12 +55,11 @@ public sealed class ShadowRows : IDisposable
     /// <summary>The rows; only after <see cref="Upload"/>.</summary>
     public Texture2D Texture => _texture!;
 
-    /// <summary>Takes in what casts shadows in the scene now, as far as it comes near the light.</summary>
-    public void Begin(Scene scene, Func<GameObject, bool>? isHidden, int directions, Rect lit)
+    /// <summary>Takes in what casts shadows in the scene now. Lights and casters that stay as they are cost next to nothing.</summary>
+    public void Begin(Scene scene, Func<GameObject, bool>? isHidden, int directions)
     {
         ArgumentNullException.ThrowIfNull(scene);
         _views++;
-        _casters.Clear();
         if (directions != Directions)
         {
             Directions = directions;
@@ -53,41 +67,60 @@ public sealed class ShadowRows : IDisposable
             (_enter, _leave, _reach, _mark) = (new float[directions], new float[directions], new float[directions], new int[directions]);
             _ways = [.. Enumerable.Range(0, directions).Select(i => MathF.Tau * (i + 0.5f) / directions).Select(a => new Vector2(MathF.Cos(a), MathF.Sin(a)))];
             _rows.Clear();
+            _traced.Clear();
             _changed = (0, Rows - 1);
         }
 
+        (_before, _casters) = (_casters, _before);
+        _casters.Clear();
         foreach (var caster in scene.World.Pool<ShadowCaster2D>().Components)
         {
-            if (!caster.IsActiveAndEnabled || isHidden?.Invoke(caster.GameObject) == true)
-            {
-                continue;
-            }
-
-            var world = caster.Transform.LocalToWorldMatrix;
-            var mirrored = (world.MultiplyVector(Vector3.Right) is var x) && (world.MultiplyVector(Vector3.Up) is var y) && (x.X * y.Y) - (x.Y * y.X) < 0f;
-            List<Loop>? loops = null;
-            foreach (var outline in caster.Outlines())
-            {
-                var points = new Vector2[outline.Count];
-                var (min, max) = (new Vector2(float.MaxValue, float.MaxValue), new Vector2(float.MinValue, float.MinValue));
-                for (var i = 0; i < points.Length; i++)
-                {
-                    var point = (Vector2)world.MultiplyPoint3x4(outline[i]);
-                    (min, max) = (Vector2.Min(min, point), Vector2.Max(max, point));
-                    points[mirrored ? points.Length - 1 - i : i] = point;
-                }
-
-                if (max.X > lit.Min.X && min.X < lit.Max.X && max.Y > lit.Min.Y && min.Y < lit.Max.Y)
-                {
-                    (loops ??= []).Add(new Loop(points, min, max));
-                }
-            }
-
-            if (loops is not null)
+            if (caster.IsActiveAndEnabled && isHidden?.Invoke(caster.GameObject) != true && LoopsOf(caster) is { Count: > 0 } loops)
             {
                 _casters.Add(new Caster(caster.GameObject, loops, caster.LightInside));
             }
         }
+
+        if (!_casters.SequenceEqual(_before))
+        {
+            _version++;
+        }
+    }
+
+    /// <summary>A caster's lines in the world: the very same list as long as it neither moved nor changed.</summary>
+    private List<Loop> LoopsOf(ShadowCaster2D caster)
+    {
+        var known = _known.GetOrCreateValue(caster);
+        var (world, outlines) = (caster.Transform.LocalToWorldMatrix, caster.Outlines());
+        if (ReferenceEquals(outlines, known.Source) && world == known.World)
+        {
+            return known.Loops;
+        }
+
+        var (x, y) = (world.MultiplyVector(Vector3.Right), world.MultiplyVector(Vector3.Up));
+        var mirrored = (x.X * y.Y) - (x.Y * y.X) < 0f;
+        var loops = new List<Loop>(outlines.Count);
+        foreach (var outline in outlines)
+        {
+            var points = new Vector2[outline.Count];
+            var (min, max) = (new Vector2(float.MaxValue, float.MaxValue), new Vector2(float.MinValue, float.MinValue));
+            for (var i = 0; i < points.Length; i++)
+            {
+                var point = (Vector2)world.MultiplyPoint3x4(outline[i]);
+                (min, max) = (Vector2.Min(min, point), Vector2.Max(max, point));
+                points[mirrored ? points.Length - 1 - i : i] = point;
+            }
+
+            loops.Add(new Loop(points, min, max));
+        }
+
+        if (loops.Count != known.Loops.Count || !loops.Zip(known.Loops).All(l => l.First.Points.AsSpan().SequenceEqual(l.Second.Points)))
+        {
+            known.Loops = loops;
+        }
+
+        (known.Source, known.World) = (outlines, world);
+        return known.Loops;
     }
 
     /// <summary>The light's row, or -1 when nothing stands in its way (or there are too many lights).</summary>
@@ -95,7 +128,20 @@ public sealed class ShadowRows : IDisposable
     {
         ArgumentNullException.ThrowIfNull(light);
         var (at, radius) = ((Vector2)light.Transform.Position, light.WorldRadius);
-        if (!Trace(at, radius, light.GameObject) || Row(light) is not { } row)
+        var same = _traced.TryGetValue(light, out var traced) && traced == new Traced(_version, at, radius, traced.Blocked);
+        if (same && (!traced.Blocked || _rows.ContainsKey(light)))
+        {
+            return traced.Blocked ? Row(light)!.Value : -1;
+        }
+
+        var blocked = Trace(at, radius, light.GameObject);
+        if (_traced.Count > 512)
+        {
+            _traced.Clear(); // of lights long gone
+        }
+
+        _traced[light] = new Traced(_version, at, radius, blocked);
+        if (!blocked || Row(light) is not { } row)
         {
             return -1;
         }
@@ -293,6 +339,8 @@ public sealed class ShadowRows : IDisposable
         _texture?.Dispose();
         _texture = null;
         _rows.Clear();
+        _traced.Clear();
         _casters.Clear();
+        _before.Clear();
     }
 }

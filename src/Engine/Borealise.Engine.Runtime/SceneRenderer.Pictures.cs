@@ -30,7 +30,8 @@ public sealed partial class SceneRenderer
     /// Draws the cameras with a <see cref="Camera.Picture"/>, those that are due (<see cref="Camera.PicturesPerSecond"/>). A picture that
     /// no camera draws any more keeps the last thing it showed until another scene is rendered.
     /// </summary>
-    public void RenderPictures(Scene scene)
+    /// <param name="atMost">So many times a second, whatever the cameras say; 0 leaves it to them.</param>
+    public void RenderPictures(Scene scene, float atMost = 0f)
     {
         ArgumentNullException.ThrowIfNull(scene);
         var cameras = SceneCameras.OnPictures(scene);
@@ -53,7 +54,8 @@ public sealed partial class SceneRenderer
             }
 
             (camera.ViewportSize, camera.ViewportOrigin) = (new Vector2(picture.Target.Width, picture.Target.Height), Vector2.Zero);
-            if (picture.Drawn is not null && ReferenceEquals(picture.Drawn, camera) && camera.PicturesPerSecond > 0f && now - picture.At < 1d / camera.PicturesPerSecond)
+            var often = camera.PicturesPerSecond > 0f && atMost > 0f ? MathF.Min(camera.PicturesPerSecond, atMost) : MathF.Max(camera.PicturesPerSecond, atMost);
+            if (picture.Drawn is not null && ReferenceEquals(picture.Drawn, camera) && often > 0f && now - picture.At < 1d / often)
             {
                 continue;
             }

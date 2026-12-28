@@ -60,6 +60,11 @@ public sealed class Lighting2DTests : IDisposable
         }
 
         Lighting2D.Quality = LightQuality2D.Medium;
+        var box = stage.Scene.FindObjectsOfType<ShadowCaster2D>().Single().Transform;
+        box.Position = new Vector3(0f, -3f, 0f);
+        Assert.True(stage.Shoot().Red(3f, 0f) > 40); // the shadow went along
+        box.Position = Vector3.Zero;
+        Assert.InRange(stage.Shoot().Red(3f, 0f), 23, 28);
         lamp.ShadowStrength = 0.5f;
         Assert.True(stage.Shoot().Red(3f, 0f) > 32); // half of the light gets through
         lamp.Shadows = false;
@@ -217,8 +222,7 @@ public sealed class Lighting2DTests : IDisposable
         (caster.Shape, caster.LightInside) = (ShadowShape2D.Own, 0.5f);
         caster.Points = [new Vector2(-1f, 2f), new Vector2(1f, 2f), new Vector2(1f, -2f), new Vector2(-1f, -2f)]; // clockwise is as good
         using var rows = new ShadowRows();
-        var everywhere = new Rect(-100f, -100f, 200f, 200f);
-        rows.Begin(scene, null, 1024, everywhere);
+        rows.Begin(scene, null, 1024);
         Assert.Equal(0.45f, rows.Reach(Vector2.Zero, 10f, Vector2.Right), 3);
         Assert.Equal(1f, rows.Reach(Vector2.Zero, 10f, Vector2.Left));
         Assert.Equal(1f, rows.Reach(Vector2.Zero, 10f, new Vector2(1f, 1f)));
@@ -226,13 +230,13 @@ public sealed class Lighting2DTests : IDisposable
         Assert.Equal(1f, rows.Reach(Vector2.Zero, 3f, Vector2.Right));         // it does not get that far
 
         caster.LightInside = 50f; // no farther than where it comes out
-        rows.Begin(scene, null, 1024, everywhere);
+        rows.Begin(scene, null, 1024);
         Assert.Equal(0.6f, rows.Reach(Vector2.Zero, 10f, Vector2.Right), 3);
         caster.LightInside = 0f;
         wall.Transform.LocalScale = new Vector3(-1f, 1f, 1f);
-        rows.Begin(scene, null, 1024, everywhere);
+        rows.Begin(scene, null, 1024);
         Assert.Equal(0.4f, rows.Reach(Vector2.Zero, 10f, Vector2.Right), 3); // mirrored is still solid
-        rows.Begin(scene, _ => true, 1024, everywhere);
+        rows.Begin(scene, _ => true, 1024);
         Assert.Equal(1f, rows.Reach(Vector2.Zero, 10f, Vector2.Right));
     }
 

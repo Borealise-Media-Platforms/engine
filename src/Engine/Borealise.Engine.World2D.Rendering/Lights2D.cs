@@ -209,14 +209,7 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
             return;
         }
 
-        var (min, max) = (new Vector2(float.MaxValue, float.MaxValue), new Vector2(float.MinValue, float.MinValue));
-        foreach (var light in casting)
-        {
-            var (at, reach) = ((Vector2)light.Transform.Position, Vector2.One * light.WorldRadius);
-            (min, max) = (Vector2.Min(min, at - reach), Vector2.Max(max, at + reach));
-        }
-
-        _shadows.Begin(context.Scene, context.IsHidden, _quality switch { LightQuality2D.Low => 512, LightQuality2D.Medium => 1024, _ => 2048 }, Rect.FromMinMax(min, max));
+        _shadows.Begin(context.Scene, context.IsHidden, _quality switch { LightQuality2D.Low => 512, LightQuality2D.Medium => 1024, _ => 2048 });
         var any = 0;
         foreach (var light in casting)
         {

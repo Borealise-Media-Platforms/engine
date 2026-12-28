@@ -39,7 +39,7 @@ public enum ShadowShape2D
 public sealed class ShadowCaster2D : Component
 {
     private float _lightInside = 1f;
-    private Vector2[] _points = [];
+    private Vector2[] _points = [new(-0.5f, -0.5f), new(0.5f, -0.5f), new(0.5f, 0.5f), new(-0.5f, 0.5f)];
     private TileCache? _tiles;
 
     [SerializeField]
