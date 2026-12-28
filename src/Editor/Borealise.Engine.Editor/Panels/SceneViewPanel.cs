@@ -48,6 +48,27 @@ internal sealed partial class SceneViewPanel : IDisposable
         _view3D = new SceneView3D(context);
     }
 
+    /// <summary>Works as the preferences say; the steps are the same in 2D and 3D.</summary>
+    public void Take(ScenePreferences preferences)
+    {
+        SnapToObjects = preferences.SnapToObjects;
+        ShowGizmos = _view3D.ShowGizmos = preferences.ShowGizmos;
+        _view3D.ShowGrid = preferences.ShowGrid;
+        _view3D.Camera.FlySpeed = preferences.FlySpeed;
+        (_gizmo.MoveSnap, _gizmo.RotateSnap, _gizmo.ScaleSnap) = (preferences.MoveStep, preferences.RotateStep, preferences.ScaleStep);
+        (_view3D.Gizmo.MoveSnap, _view3D.Gizmo.RotateSnap, _view3D.Gizmo.ScaleSnap) = (preferences.MoveStep, preferences.RotateStep, preferences.ScaleStep);
+    }
+
+    /// <summary>Writes down what the view's bar was set to.</summary>
+    public void Keep(ScenePreferences preferences)
+    {
+        preferences.SnapToObjects = SnapToObjects;
+        (preferences.ShowGizmos, preferences.ShowGrid, preferences.FlySpeed) = (Is3D ? _view3D.ShowGizmos : ShowGizmos, _view3D.ShowGrid, _view3D.Camera.FlySpeed);
+        (preferences.MoveStep, preferences.RotateStep, preferences.ScaleStep) = Is3D
+            ? (_view3D.Gizmo.MoveSnap, _view3D.Gizmo.RotateSnap, _view3D.Gizmo.ScaleSnap)
+            : (_gizmo.MoveSnap, _gizmo.RotateSnap, _gizmo.ScaleSnap);
+    }
+
     /// <summary>The project's profile decides the Scene view: 3D projects edit in the 3D view, 2D projects in the 2D view.</summary>
     public bool Is3D => _context.Session.Project.Profile == Modules.ProjectProfile.ThreeD;
 
@@ -580,7 +601,7 @@ internal sealed partial class SceneViewPanel : IDisposable
         {
             // Zoom towards the cursor: keep the world point under it fixed.
             var before = mouseWorld;
-            _camera.Zoom = Mathf.Clamp(_camera.Zoom * MathF.Pow(1.15f, input.Wheel), 0.02f, 50f);
+            _camera.Zoom = Mathf.Clamp(_camera.Zoom * MathF.Pow(1.15f, _context.Preferences.Scene.Wheel(input.Wheel)), 0.02f, 50f);
             _camera.Position += before - _camera.ScreenToWorld(input.Mouse);
         }
 

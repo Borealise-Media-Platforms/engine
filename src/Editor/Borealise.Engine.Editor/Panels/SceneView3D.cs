@@ -142,7 +142,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
 
         if (hovered && input.Wheel != 0f)
         {
-            _camera.Zoom(input.Wheel);
+            _camera.Zoom(context.Preferences.Scene.Wheel(input.Wheel));
         }
 
         var delta = input.MouseDelta;

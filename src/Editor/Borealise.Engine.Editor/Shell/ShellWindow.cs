@@ -44,6 +44,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
     private NativeWindowSurface? _surface;
     private HostedWindow? _engine;
     private bool _closing;
+    private IDisposable? _wait; // for the next frame, with fewer of them than the screen shows (EditorPreferences.FramesNow)
 
     public ShellWindow(EditorApp game, GameWindowOptions options)
     {
@@ -202,7 +203,12 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
     /// which with the engine's present in the same tick came only every other vblank (30 fps). A frame is queued below
     /// input, so the shell's input, layout and drawing go first, and the engine's vsync'd present paces the loop.
     /// </summary>
-    private void NextFrame() => Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+    private void NextFrame()
+    {
+        _wait?.Dispose(); // the view was made anew during a wait: one loop, not two
+        _wait = null;
+        Avalonia.Threading.Dispatcher.UIThread.Post(Frame, Avalonia.Threading.DispatcherPriority.Background);
+    }
 
     private void Frame()
     {
@@ -212,6 +218,8 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         }
 
         var now = _clock.Elapsed.TotalSeconds;
+        var inFront = Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop || desktop.Windows.Any(w => w.IsActive);
+        _game.ShellPauseInBackground(inFront);
         _game.ShellEngineFocused = _view.IsKeyboardFocusWithin;
         _game.TakeGraphics();
         engine.Frame(now);
@@ -243,7 +251,16 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             }
         }
 
-        NextFrame();
+        var rate = _game.ShellFrameRate(inFront);
+        var rest = rate == 0 ? 0 : (1d / rate) - (_clock.Elapsed.TotalSeconds - now);
+        if (rest < 0.001)
+        {
+            NextFrame();
+        }
+        else
+        {
+            _wait = Avalonia.Threading.DispatcherTimer.RunOnce(Frame, TimeSpan.FromSeconds(rest), Avalonia.Threading.DispatcherPriority.Background);
+        }
     }
 
     /// <summary>The shell's own windows, one of each: a second request brings the open one forward.</summary>
@@ -258,7 +275,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         Window? dialog = name switch
         {
             "About" => new Dialogs.AboutDialog(),
-            "Preferences" => new Dialogs.PreferencesDialog(_game.ShellContext, _center),
+            "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),

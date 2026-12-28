@@ -6,13 +6,12 @@ using Borealise.Engine.Editor.Services;
 
 namespace Borealise.Engine.Editor;
 
-/// <summary>Unsaved work is copied every minute and before each Play, and offered at the next start when the editor went down (<see cref="RecoveryStore"/>).</summary>
+/// <summary>Unsaved work is copied every minute (or as the preferences say) and before each Play, and offered at the next start when the editor went down (<see cref="RecoveryStore"/>).</summary>
 internal sealed partial class EditorApp
 {
-    private const double KeepEverySeconds = 60;
     private RecoveryStore _recovery = null!;
     private RecoveredWork? _recovered;
-    private double _keepAt = KeepEverySeconds;
+    private double _keepAt = 10; // then every EditorPreferences.RecoverySeconds
     private bool _asking;
 
     /// <summary>What the question is about, for its window.</summary>
@@ -71,7 +70,7 @@ internal sealed partial class EditorApp
     {
         if (now >= _keepAt)
         {
-            _keepAt = now + KeepEverySeconds;
+            _keepAt = now + _context.Preferences.RecoverySeconds;
             KeepUnsavedWork();
         }
     }
