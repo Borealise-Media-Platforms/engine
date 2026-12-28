@@ -48,6 +48,11 @@ internal sealed partial class EditorContext
     /// <summary>The user's editor preferences (Edit > Preferences), shared by every project.</summary>
     public EditorPreferences Preferences { get; } = EditorPreferences.Load(EditorPreferences.DefaultFile);
 
+    /// <summary>The preferences were changed: whatever holds a copy takes it anew.</summary>
+    public event Action? PreferencesChanged;
+
+    public void TellPreferencesChanged() => PreferencesChanged?.Invoke();
+
     /// <summary>A file to open in the Script Editor whatever the preferences say (the Project panel's context menu).</summary>
     public string? OpenScriptInternallyRequest { get; set; }
 

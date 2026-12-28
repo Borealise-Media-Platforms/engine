@@ -106,6 +106,9 @@ public sealed partial class ScriptReloadController : IDisposable
         _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Code?.ComponentTypes.Count ?? 0} components",
     };
 
+    /// <summary>Changed sources are compiled at once; off: with <see cref="Rebuild"/> only.</summary>
+    public bool CompilesOnSave { get; set; } = true;
+
     /// <summary>Raised after game code was (re)loaded and the edit scene rebuilt with the new types.</summary>
     public event Action? Reloaded;
 
@@ -141,7 +144,7 @@ public sealed partial class ScriptReloadController : IDisposable
             Reload(assembly);
         }
 
-        if (_build is null && utcNow >= _nextPoll)
+        if (CompilesOnSave && _build is null && utcNow >= _nextPoll)
         {
             _nextPoll = utcNow + PollInterval;
             if (_project.ComputeSourceStamp() != _sourceStampOfLastBuild)

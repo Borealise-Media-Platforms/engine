@@ -36,6 +36,65 @@ public sealed class ToolPlace
     public double Height { get; set; } = 720;
 }
 
+/// <summary>How the scene view is worked with; the editor remembers what its bar was set to.</summary>
+public sealed class ScenePreferences
+{
+    /// <summary>How far a notch of the wheel zooms, 1 as it comes.</summary>
+    public float ZoomSpeed { get; set; } = 1f;
+
+    /// <summary>Turning the wheel towards you zooms in.</summary>
+    public bool InvertWheel { get; set; }
+
+    /// <summary>Dragging holds to the edges and middles of other objects (2D).</summary>
+    public bool SnapToObjects { get; set; } = true;
+
+    public float MoveStep { get; set; } = 0.5f;
+
+    public float RotateStep { get; set; } = 15f;
+
+    public float ScaleStep { get; set; } = 0.1f;
+
+    public bool ShowGizmos { get; set; } = true;
+
+    /// <summary>The ground grid (3D).</summary>
+    public bool ShowGrid { get; set; } = true;
+
+    public float FlySpeed { get; set; } = 1f;
+
+    /// <summary>What the wheel says, after the user's speed and direction.</summary>
+    public float Wheel(float notches) => notches * ZoomSpeed * (InvertWheel ? -1f : 1f);
+
+    internal void KeepSane()
+    {
+        ZoomSpeed = Within(ZoomSpeed, 0.1f, 5f);
+        MoveStep = Within(MoveStep, 0.01f, 100f);
+        RotateStep = Within(RotateStep, 1f, 180f);
+        ScaleStep = Within(ScaleStep, 0.01f, 10f);
+        FlySpeed = Within(FlySpeed, 0.1f, 10f);
+    }
+
+    private static float Within(float value, float least, float most) => float.IsFinite(value) ? Math.Clamp(value, least, most) : 1f;
+}
+
+/// <summary>How the Script Editor shows and writes code.</summary>
+public sealed class CodePreferences
+{
+    public int FontSize { get; set; } = 13;
+
+    public int TabSize { get; set; } = 4;
+
+    /// <summary>Tab writes a tab character instead of spaces.</summary>
+    public bool KeepTabs { get; set; }
+
+    public bool LineNumbers { get; set; } = true;
+
+    public bool WrapLines { get; set; }
+
+    public bool HighlightLine { get; set; }
+
+    internal void KeepSane() => (FontSize, TabSize) = (Math.Clamp(FontSize, 8, 40), Math.Clamp(TabSize, 1, 16));
+}
+
 /// <summary>The editor's settings that belong to the user, not to a project (stored in %AppData%\Borealise.Engine).</summary>
 public sealed class EditorPreferences
 {
@@ -53,6 +112,37 @@ public sealed class EditorPreferences
 
     /// <summary>Double-clicking a script (C#, .brlss) opens it in the external editor instead of the Script Editor.</summary>
     public bool OpenScriptsExternally { get; set; }
+
+    /// <summary>Most pictures a second while the editor is in front; 0: as many as the screen shows.</summary>
+    public int FrameRate { get; set; }
+
+    /// <summary>The same while another program is in front and no game plays; 0: no fewer than in front.</summary>
+    public int BackgroundFrameRate { get; set; } = 15;
+
+    /// <summary>Steps Ctrl+Z goes back in a scene.</summary>
+    public int UndoSteps { get; set; } = 100;
+
+    /// <summary>How often unsaved work is copied, in seconds.</summary>
+    public int RecoverySeconds { get; set; } = 60;
+
+    public bool ClearConsoleOnPlay { get; set; }
+
+    /// <summary>An error in the log while the game plays pauses it.</summary>
+    public bool PauseOnError { get; set; }
+
+    /// <summary>The game waits while another program is in front.</summary>
+    public bool PauseInBackground { get; set; }
+
+    /// <summary>C# is compiled as soon as a file is saved; off: at Play and when asked to.</summary>
+    public bool CompileOnSave { get; set; } = true;
+
+    public ScenePreferences Scene { get; set; } = new();
+
+    public CodePreferences Code { get; set; } = new();
+
+    /// <summary>Most pictures a second now, 0 without a limit.</summary>
+    public int FramesNow(bool inFront, bool playing) =>
+        inFront || playing || BackgroundFrameRate == 0 ? FrameRate : FrameRate == 0 ? BackgroundFrameRate : Math.Min(FrameRate, BackgroundFrameRate);
 
     /// <summary>Where the tools open that were ever given a window, by the title of their tab.</summary>
     public Dictionary<string, ToolPlace> Tools { get; set; } = [];
@@ -74,12 +164,25 @@ public sealed class EditorPreferences
     {
         try
         {
-            return File.Exists(file) ? JsonConvert.DeserializeObject<EditorPreferences>(File.ReadAllText(file)) ?? new EditorPreferences() : new EditorPreferences();
+            var preferences = File.Exists(file) ? JsonConvert.DeserializeObject<EditorPreferences>(File.ReadAllText(file)) ?? new EditorPreferences() : new EditorPreferences();
+            preferences.KeepSane();
+            return preferences;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             return new EditorPreferences(); // a damaged file is replaced by the next save
         }
+    }
+
+    /// <summary>A file somebody edited by hand must not leave the editor at a picture a minute.</summary>
+    private void KeepSane()
+    {
+        FrameRate = FrameRate <= 0 ? 0 : Math.Clamp(FrameRate, 15, 1000);
+        BackgroundFrameRate = BackgroundFrameRate <= 0 ? 0 : Math.Clamp(BackgroundFrameRate, 5, 1000);
+        UndoSteps = Math.Clamp(UndoSteps, 10, 1000);
+        RecoverySeconds = Math.Clamp(RecoverySeconds, 10, 3600);
+        (Scene ??= new()).KeepSane();
+        (Code ??= new()).KeepSane();
     }
 
     /// <exception cref="IOException">The file could not be written.</exception>

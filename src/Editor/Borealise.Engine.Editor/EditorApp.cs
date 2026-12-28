@@ -228,6 +228,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 _context.OpenScriptInternallyRequest = full; // --edit means here, whatever the preference
             }
         }
+        StartPreferences();
         window.CloseRequested = OnCloseRequested;
         TrackLastLog();
         _nativeMenu = window is GameWindow own ? NativeMenuBar.TryCreate(own.Win32Handle, Menus()) : null; // the shell has its own menu
@@ -300,6 +301,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_context.ScriptDebugger.Break is null)
         {
             _context.PlayMode.Tick(time.UnscaledTotalTime - _lastTick);
+            PauseOnError();
         }
 
         _lastTick = time.UnscaledTotalTime;
@@ -513,6 +515,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _nativeMenu?.Dispose();
         SaveLayout();
+        SaveSceneSettings();
         _context.PlayMode.Stop();
         _packageImport.Dispose();
         _build.Dispose();
@@ -1107,6 +1110,13 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private void Play()
     {
+        if (!_scripts.CompilesOnSave && _scripts.SourcesChanged)
+        {
+            _scripts.Rebuild();
+            _playWhenScriptsReady = true;
+            return;
+        }
+
         if (!_scripts.CanEnterPlayMode)
         {
             EditorLog.Warning(_logger, "Cannot enter Play Mode: " + _scripts.StatusText);
@@ -1114,6 +1124,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
 
         KeepUnsavedWork(); // a script may hang or take the editor down
+        PreparePlay();
         _context.PlayMode.Play();
         _gameView.Focus();
     }

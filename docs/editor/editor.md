@@ -180,6 +180,23 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
 
+## Preferences
+
+**Edit > Preferences** holds what belongs to you and not to a project. It is saved in `editor-preferences.json` (see above). A change works at
+once, and **Back to defaults** puts back one page.
+
+| Page | What it sets |
+|---|---|
+| General | Pictures a second in front and in the background, undo steps, how often unsaved work is copied |
+| Scene view | Zoom speed and wheel direction, fly speed, grid steps, snapping, gizmos and grid. The bar over the scene sets the same; the editor remembers it |
+| Play Mode | Clear the Console at the start, pause on an error, pause while another program is in front |
+| Scripts | Compile C# as soon as a file is saved or only at Play, and the [external script editor](#external-script-editor) |
+| Script Editor | Letter size, tabs, line numbers, long lines, the cursor's line |
+| Tool windows | A tab or [its own window](#a-tool-in-its-own-window) for each tool |
+
+While another program is in front and no game plays, the editor draws 15 pictures a second, to save power. Set **In the background**
+to **As in front** to turn that off.
+
 ## A tool in its own window
 
 Script Editor, Animator, Conversations, UI Editor and Tile Set are tabs beside the scene, or windows, for a second screen for example.

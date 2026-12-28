@@ -130,4 +130,64 @@ public sealed class ExternalEditorTests
             Directory.Delete(Path.GetDirectoryName(file)!, recursive: true);
         }
     }
+
+    [Fact]
+    public void Preferences_WrittenByHand_StayUsable()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "brls-test-prefs-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(file, """{ "FrameRate": 1, "BackgroundFrameRate": -5, "UndoSteps": 0, "RecoverySeconds": 0, "Scene": { "ZoomSpeed": 0, "MoveStep": -1 }, "Code": null }""");
+            var loaded = EditorPreferences.Load(file);
+            Assert.Equal((15, 0, 10, 10), (loaded.FrameRate, loaded.BackgroundFrameRate, loaded.UndoSteps, loaded.RecoverySeconds));
+            Assert.Equal((0.1f, 0.01f, 15f), (loaded.Scene.ZoomSpeed, loaded.Scene.MoveStep, loaded.Scene.RotateStep));
+            Assert.Equal((13, true), (loaded.Code.FontSize, loaded.Code.LineNumbers));
+            Assert.True(loaded.CompileOnSave); // what an older file does not have keeps its default
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 15, true, false, 0)]
+    [InlineData(0, 15, false, false, 15)]
+    [InlineData(0, 15, false, true, 0)] // a game being played keeps its pace
+    [InlineData(60, 0, false, false, 60)]
+    [InlineData(30, 60, false, false, 30)] // never more in the background than in front
+    public void FewerPictures_WhileAnotherProgramIsInFront(int front, int background, bool inFront, bool playing, int expected) =>
+        Assert.Equal(expected, new EditorPreferences { FrameRate = front, BackgroundFrameRate = background }.FramesNow(inFront, playing));
+
+    [Fact]
+    public void Wheel_GoesTheUsersWayAndSpeed() =>
+        Assert.Equal((1f, -2f), (new ScenePreferences().Wheel(1f), new ScenePreferences { ZoomSpeed = 2f, InvertWheel = true }.Wheel(1f)));
+
+    [Fact]
+    public void FewerUndoSteps_ForgetTheOldest()
+    {
+        var value = 0;
+        var history = new UndoHistory(() => value.ToString(System.Globalization.CultureInfo.InvariantCulture), text => value = int.Parse(text, System.Globalization.CultureInfo.InvariantCulture));
+        history.Reset();
+        void Change()
+        {
+            value++;
+            history.MarkChanged("Change");
+            history.Commit();
+        }
+
+        for (var i = 0; i < 20; i++)
+        {
+            Change();
+        }
+
+        history.Capacity = 10;
+        Change();
+        Assert.Equal(10, history.Count);
+        while (history.Undo())
+        {
+        }
+
+        Assert.Equal(11, value);
+    }
 }

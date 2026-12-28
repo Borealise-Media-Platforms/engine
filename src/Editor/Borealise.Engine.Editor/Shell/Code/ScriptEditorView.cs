@@ -115,6 +115,19 @@ internal sealed class ScriptEditorView : ShellPanel
             }
 
             var view = new CodeDocumentView(document, Problems, () => [.. ScriptSources.Files(Context.Session.Project).Where(f => !string.Equals(Path.GetFullPath(f), path, StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllText)]);
+            view.Take(Context.Preferences.Code);
+            if (!_followsPreferences)
+            {
+                _followsPreferences = true;
+                Context.PreferencesChanged += () =>
+                {
+                    foreach (var open in _tabs.Items.OfType<ScriptTab>())
+                    {
+                        open.View.Take(Context.Preferences.Code);
+                    }
+                };
+            }
+
             tab = new ScriptTab(view, () => Close(view));
             view.Changed += () => ((ScriptTab)tab).ShowName();
             _tabs.Items.Add(tab);
@@ -126,6 +139,7 @@ internal sealed class ScriptEditorView : ShellPanel
     }
 
     private int? _goTo;
+    private bool _followsPreferences;
 
     /// <summary>Opens a file with the cursor at a line.</summary>
     public void Open(string fullPath, int line)
