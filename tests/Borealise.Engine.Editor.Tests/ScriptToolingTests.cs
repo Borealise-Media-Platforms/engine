@@ -116,9 +116,12 @@ public sealed class ExternalEditorTests
         var file = Path.Combine(Path.GetTempPath(), "brls-test-prefs-" + Guid.NewGuid().ToString("N"), "editor-preferences.json");
         try
         {
-            new EditorPreferences { ExternalEditor = ExternalEditorKind.VisualStudioCode, OpenScriptsExternally = true, VisualStudioCodePath = @"D:\Code\Code.exe" }.Save(file);
+            var written = new EditorPreferences { ExternalEditor = ExternalEditorKind.VisualStudioCode, OpenScriptsExternally = true, VisualStudioCodePath = @"D:\Code\Code.exe" };
+            (written.Tool("Tile Set").OwnWindow, written.Tool("Tile Set").X) = (true, -300); // on a screen to the left
+            written.Save(file);
             var loaded = EditorPreferences.Load(file);
             Assert.Equal((ExternalEditorKind.VisualStudioCode, true, @"D:\Code\Code.exe"), (loaded.ExternalEditor, loaded.OpenScriptsExternally, loaded.VisualStudioCodePath));
+            Assert.Equal((true, -300, false), (loaded.Tool("Tile Set").OwnWindow, loaded.Tool("Tile Set").X, loaded.Tool("Animator").OwnWindow));
             File.WriteAllText(file, "{ not json");
             Assert.Equal(ExternalEditorKind.SystemDefault, EditorPreferences.Load(file).ExternalEditor);
         }

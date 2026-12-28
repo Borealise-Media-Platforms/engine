@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, centre | Open with a double-click on such a file. Each is described below |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
@@ -40,6 +40,7 @@ a second click brings the rest back.
 | F, F2, Delete, Ctrl+A | Show the selection, rename, delete, select all |
 | Ctrl+G, Ctrl+Shift+G | Group, ungroup |
 | B, I | Paint tiles, take the tile under the mouse |
+| X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
 
 **Properties, in short.** Drag a number's name to change it, or type it. Rest the mouse on a name to read what its author wrote about
@@ -72,7 +73,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 
 ## Tiles, sprite sheets, prefabs and lists
 
-- **Tiles:** select a Tilemap and choose a tile in Properties. Brush paints cell by cell, Rectangle fills what you drag (Shift does the same with the other tools), Fill replaces the tiles that touch and look alike, or fills a place closed off by tiles. Ctrl erases with each of them. I, or Alt+click, takes the tile under the mouse. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
+- **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
 - **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one.
@@ -178,6 +179,24 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **A missing font** does not stop a layout from opening, here or in the game: the default font shows, the inspector says `(missing)`, and the
   reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
+
+## A tool in its own window
+
+Script Editor, Animator, Conversations, UI Editor and Tile Set are tabs beside the scene, or windows, for a second screen for example.
+Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
+Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
+only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
+
+## Tile Set editor
+
+Opens tile sets (`.brlstiles`, see [tilemaps](../engine/tilemaps.md#tile-sets-brlstiles)): double-click one, or press **Edit** in a map's palette. The sheet is on the left (Ctrl + wheel zooms), its texture and grid on the right. A new texture brings a guess of the grid. Below are four pages:
+
+- **Shapes:** choose tiles on the sheet (drag, Ctrl + click, Ctrl+A) and click what is solid of them. For a shape of your own drag the corners of the large picture; a double-click on a side adds a corner, a right click takes one out.
+- **Tags:** tick the words the chosen tiles have, or add a new one. The last one used is marked on the sheet.
+- **Auto tiles:** add one and click its block on the sheet; the inside corners and other middles are clicked the same way.
+- **Animations:** add one by dragging over its frames, set the speed, and it plays beside the list.
+
+Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here. The open scene shows a change once it is saved.
 
 ## Conversations and Timeline
 

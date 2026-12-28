@@ -22,14 +22,15 @@ A file with frames but no tags becomes one animation, `hero.brlsanim`. Play them
 | In Tiled | In the game |
 |---|---|
 | tile layer | a `Tilemap`, with the tiles of all tilesets in one sheet, so you can paint on |
-| turned and flipped tiles, animated tiles | as in Tiled |
+| turned and flipped tiles, animated tiles | as in Tiled; a turned cell keeps its [turn](tilemaps.md#turned-and-flipped-tiles), so it can be picked and painted on |
 | tiles bigger than a cell (trees) | sprites standing on their cell |
 | object | an object with its name, and a `MapObject` with its type, size and properties |
 | object whose type is the name of a prefab of your project | a copy of that prefab, in its place |
 | group, image layer, opacity, tint, offset, parallax | the same |
 
 Walls: a layer with the property `solid`, tiles with that property or with a shape in Tiled's collision editor, and everything called
-*wall*, *solid* or *collision*: a layer, a tile's type, a rectangle. Tiles collide as whole cells.
+*wall*, *solid* or *collision*: a layer, a tile's type, a rectangle. Tiles collide as whole cells;
+for slopes, make a [tile set](tilemaps.md#tile-sets-brlstiles) of the map and give its tiles shapes.
 
 Maps have to have square or rectangular cells (no isometric or hexagonal ones). Layers may be stored as CSV, or Base64 plain, zlib or gzip.
 Objects made from templates have to be detached to keep what the template says.

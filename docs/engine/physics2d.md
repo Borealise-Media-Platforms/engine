@@ -20,7 +20,7 @@ Box2D types never appear in the public API: game code sees engine components, `V
 | `Rigidbody2D` | `BodyType` (`Dynamic`, `Kinematic`, `Static`), `GravityScale`, `LinearDamping`, `AngularDamping`, `FixedRotation`, `Continuous` (bullet CCD) |
 | `BoxCollider2D` | `Size`, plus the common collider settings |
 | `CircleCollider2D` | `Radius` (scaled by the larger axis of the transform's scale), plus the common collider settings |
-| `TilemapCollider2D` | `IgnoredTiles`; the outline of the solid tiles (see [tilemaps](tilemaps.md)) |
+| `TilemapCollider2D` | `IgnoredTiles`; the outline of the solid tiles, with a shape for each kind of tile (see [tilemaps](tilemaps.md)) |
 
 Common collider settings: `IsTrigger`, `Offset`, `Density` (mass = density × area), `Friction` (0.6), `Bounciness` (0–1).
 
@@ -60,6 +60,7 @@ public sealed class Crate : Component, ICollisionHandler2D
   - It contains `Collider`, `Other`, `GameObject` (the other object), `Rigidbody` (the other body), `Normal` and `Point`.
   - `Normal` points from the receiving collider towards the other one.
   - Both sides are called.
+  - When `Other` is a tilemap's collider, `Tile` is the cell that was touched and `HasTag("ice")` asks for a tag of its [tile set](tilemaps.md#tile-sets-brlstiles). In exits there is no point any more, so `Tile` is null.
 - **Triggers.** `OnTriggerEnter2D` and `OnTriggerExit2D` receive the other collider. Both the trigger and the visitor are called.
 - **When.** Callbacks run after the physics step, with the scene's script exception handling: an exception is logged with context and the frame continues.
 - **Removed colliders.** When a collider is disabled or destroyed, the other side receives an exit with the next physics step. Box2D itself reports nothing for removed shapes; the engine generates the exit.
@@ -71,6 +72,7 @@ if (Physics2D.Raycast((Vector2)Transform.Position, Vector2.Down, 1.1f) is { } hi
 Physics2D.Gravity = new Vector2(0, -20);
 ```
 
+- A hit on a tilemap has the cell in `hit.Tile`, and `hit.HasTag("ice")`: what the player stands on.
 - Ray casts ignore triggers, and colliders that contain the ray's origin. A character can therefore cast from inside its own collider for ground checks.
 - `Physics2D` works on the scene whose callbacks are running. Outside callbacks, use `PhysicsWorld2D.For(scene)`.
 
