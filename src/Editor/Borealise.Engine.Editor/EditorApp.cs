@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -711,6 +711,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", Action: () => _context.PlayMode.TogglePause(), Enabled: _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
                 new("Clear Saved Game", Action: _context.PlayMode.ClearSaves, Enabled: !_context.PlayMode.IsPlaying && _context.PlayMode.HasSaves),
+                new("Project Settings...", Action: () => ShellWindows?.Invoke("Project Settings"), Enabled: ShellWindows is not null),
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
         }),

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -49,6 +49,11 @@ internal sealed partial class EditorApp
             {
                 _recovery.PutBack(work);
                 _context.Session.Assets.Refresh();
+                if (work.Files.Any(f => Path.Combine(project.RootDirectory, f.File) == project.ProjectFile))
+                {
+                    project.SaveSettings(File.ReadAllText(project.ProjectFile)); // it was read before the work came back
+                }
+
                 EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", work.Files.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
                 if (work.Files.Select(f => InAssets(f.File)).FirstOrDefault(f => f?.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) == true) is { } scene)
                 {
@@ -60,7 +65,7 @@ internal sealed partial class EditorApp
                 _recovery.PutAside();
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Serialization.SerializationException)
         {
             EditorLog.ActionFailed(_logger, ex, "Recover unsaved work");
         }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -277,6 +277,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         {
             "About" => new Dialogs.AboutDialog(),
             "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
+            "Project Settings" => Dialogs.ProjectSettingsDialog.For(_game),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),

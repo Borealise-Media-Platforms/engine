@@ -24,7 +24,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
 | **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
-| **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
+| **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
 
 The toolbar has saving, undo, the scene tools and Play. Its layout switch leaves only Scene, Game and Play, for trying the game;
@@ -181,6 +181,30 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **A missing font** does not stop a layout from opening, here or in the game: the default font shows, the inspector says `(missing)`, and the
   reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
+
+## Files
+
+The Project panel shows the files of a folder as tiles with small pictures: a picture itself, the first frame of an animation, the first
+sprite of a prefab, the sheet of a tile set. The slider makes them larger or smaller, down to a plain list; the size is remembered.
+
+- **Finding:** the search looks through the whole project, for every word you type, in any order. The list beside it leaves one kind: pictures, sounds, prefabs, scripts... Double-click a folder that was found to go into it. Escape ends the search, Ctrl+F starts it.
+- **Selecting several:** Ctrl + click adds one, Shift + click takes all up to it, Ctrl+A takes everything shown. The arrows, Page Up and Down, Home and End work too.
+- **Copies:** Ctrl+D puts a copy beside each file or folder ("coin 1.png"). It has the same import settings and is an asset of its own. What refers to the first one still does; a copied animation or prefab still uses the pictures the first one uses. Scripts are left out, since two classes of one name do not compile.
+- **Moving:** drag what is selected onto a folder, in the tree or among the tiles. What refers to the files follows, also the start scene and the icon in the project file. A file whose name is taken there stays where it was, and a line above the tiles says so.
+- **From the desktop:** drop files and folders onto the panel or one of its folders, or choose **Import Files...** in the menu. They are copied; yours stay where they are. When a name is taken the editor asks: **Keep both**, **Replace** (the old file goes to the trash, and whatever used it shows the new one) or **Skip these**. Dropping under **Scripts** copies into the C# project.
+- **Asset fields:** in Properties and in the tools, click a field to choose from a list with pictures and a search, or drag a file onto it. A field that needs another kind of file turns red and says what it needs. None or the Delete key empties it. The button at its end shows the file in the Project panel, and the selection stays.
+
+## Project Settings
+
+**Edit > Project Settings** holds what belongs to the game and is shared with the team through the project file (`.brlsproj`): the name,
+version, icon and start scene, the window, the splash and loading screens, the build profiles, and a few advanced values. Nothing is
+written before **Save** (Ctrl+S). **Revert** goes back to the file.
+
+- A wrong value is told at the bottom, and cannot be saved.
+- When something else changed the file meanwhile (Git, a text editor) it is not written over. **Read again** takes the new file and puts your changes on top.
+- What the window does not show stays in the file as it is. A value that is the usual one is not written at all.
+- The version is one to three numbers, such as `1.2.0`. Android shows and compares it; scripts read `Application.GameVersion`.
+- Play, a build and closing the editor ask about changes that are not saved.
 
 ## Preferences
 
