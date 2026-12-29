@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -35,6 +35,59 @@ public sealed partial class LogHubTests
 
         var mine = GameLog.Recent.Snapshot().Where(e => e.Message.Contains(marker, StringComparison.Ordinal)).ToList();
         Assert.Equal(LogLevel.Warning, Assert.Single(mine).Level);
+    }
+
+    private static LogEntry Line(string message) => new(DateTimeOffset.UtcNow, LogLevel.Information, "Test", default, message, null, []);
+
+    [Fact]
+    public void TheLogFile_KeepsTheLastFiveRuns()
+    {
+        var folder = Directory.CreateTempSubdirectory("brls-logs-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, "game.log");
+            for (var run = 1; run <= 6; run++)
+            {
+                using var sink = FileLogSink.TryCreate(path, out var error);
+                Assert.Null(error);
+                sink!.Write(Line($"run {run}"));
+            }
+
+            string[] names = ["game.1.log", "game.2.log", "game.3.log", "game.4.log", "game.log"];
+            Assert.Equal(names, Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.Contains("run 6", File.ReadAllText(path), StringComparison.Ordinal);
+            Assert.Contains("run 5", File.ReadAllText(Path.Combine(folder, "game.1.log")), StringComparison.Ordinal);
+            Assert.Contains("run 2", File.ReadAllText(Path.Combine(folder, "game.4.log")), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheLogFile_StopsAtItsLimit_AndSaysSo()
+    {
+        var folder = Directory.CreateTempSubdirectory("brls-logs-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, "game.log");
+            using (var sink = FileLogSink.TryCreate(path, out _))
+            {
+                var text = Line(new string('x', 1024 * 1024));
+                for (var i = 0; i < 12; i++)
+                {
+                    sink!.Write(text);
+                }
+            }
+
+            Assert.InRange(new FileInfo(path).Length, FileLogSink.LargestFile - (2 * 1024 * 1024), FileLogSink.LargestFile + 1024);
+            Assert.Contains("the rest of this run is not written", File.ReadLines(path).Last(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]
