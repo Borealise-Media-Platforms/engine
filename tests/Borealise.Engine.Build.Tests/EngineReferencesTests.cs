@@ -55,6 +55,21 @@ public sealed class EngineReferencesTests : IDisposable
         Assert.Equal(time, File.GetLastWriteTimeUtc(file)); // or every open would build the scripts again
     }
 
+    [Theory]
+    [InlineData("1.*", "1.2612.785", "1.2912.911", true)]
+    [InlineData("1.*", "1.2912.911", "1.2912.911", false)]
+    [InlineData("1.2612.785", "1.2612.785", "1.2912.911", false)] // asked for by name
+    [InlineData("1.*", "1.2612.785", null, false)]
+    public void AfterAnUpdate_AProjectThatTakesAnyEngine_LooksForItAgain(string asked, string held, string? now, bool looks)
+    {
+        var project = Path.Combine(_root, "Game.csproj");
+        Directory.CreateDirectory(Path.Combine(_root, "obj"));
+        File.WriteAllText(project, $"""<Project><ItemGroup><PackageReference Include="Borealise.Engine.Sdk" Version="{asked}" ExcludeAssets="runtime" /></ItemGroup></Project>""");
+        Assert.False(EngineReferences.HoldsAnother(project, now)); // never restored
+        File.WriteAllText(Path.Combine(_root, "obj", "project.assets.json"), $$"""{ "targets": { "net10.0": { "Borealise.Engine.Sdk/{{held}}": {} } } }""");
+        Assert.Equal(looks, EngineReferences.HoldsAnother(project, now));
+    }
+
     [Fact]
     public void WhatTheProjectSaysItself_Stays()
     {

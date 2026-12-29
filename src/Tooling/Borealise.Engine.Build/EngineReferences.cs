@@ -40,6 +40,25 @@ public static partial class EngineReferences
         }
     }
 
+    /// <summary>
+    /// The project takes any version of the engine (<c>1.*</c>) and NuGet still holds the one of before an update. It keeps that until it is told
+    /// to look again, and the scripts, compiled for the old engine, would miss its methods in the new one.
+    /// </summary>
+    /// <param name="version">Of the engine's packages now; null when they are not packages.</param>
+    public static bool HoldsAnother(string projectFile, string? version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(projectFile);
+        var assets = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectFile))!, "obj", "project.assets.json");
+        return version is { Length: > 0 } && File.Exists(projectFile) && File.Exists(assets) && AnyVersion().IsMatch(File.ReadAllText(projectFile))
+            && HeldVersion().Match(File.ReadAllText(assets)) is { Success: true } held && !string.Equals(held.Groups["version"].Value, version, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [GeneratedRegex(@"Include=""Borealise\.Engine\.Sdk""[^>]*Version=""[^""]*\*")]
+    private static partial Regex AnyVersion();
+
+    [GeneratedRegex(@"""Borealise\.Engine\.Sdk/(?<version>[^""]+)""")]
+    private static partial Regex HeldVersion();
+
     /// <exception cref="IOException">The file cannot be written.</exception>
     public static void Write(string projectDirectory, string engineRoot)
     {

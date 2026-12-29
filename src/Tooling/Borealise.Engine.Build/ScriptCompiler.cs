@@ -221,6 +221,11 @@ public static partial class ScriptCompiler
         Directory.CreateDirectory(buildDirectory);
 
         string[] arguments = ["build", project.ProjectFile, "-c", configuration, "-o", buildDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"];
+        if (EngineReferences.HoldsAnother(project.ProjectFile, InstalledPackages()))
+        {
+            arguments = [.. arguments, "--force"];
+        }
+
         var result = await DotnetCli.RunAsync(
             target is { Length: > 0 } ? [.. arguments, $"-p:BrlsTarget={target}"] : arguments,
             project.SourceDirectory,
@@ -251,6 +256,18 @@ public static partial class ScriptCompiler
         }
 
         return new ScriptBuildResult(succeeded, succeeded ? assemblyPath : null, diagnostics, result.Output, result.Duration);
+    }
+
+    private static string? InstalledPackages()
+    {
+        try
+        {
+            return EngineLocation.InstalledVersion(EngineLocation.FindRoot())?.PackageVersion;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return null; // no engine here: the build says what is missing
+        }
     }
 
     /// <summary>Where exports build <paramref name="project"/>: <c>Library/ScriptBuilds/&lt;assembly&gt;/&lt;configuration&gt;</c>, with a
