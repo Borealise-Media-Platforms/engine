@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Assets;
@@ -180,6 +180,8 @@ internal sealed class AssetInspector(EditorContext context) : IDisposable
         ImGui.BeginDisabled(!_settingsDirty);
         if (ImGui.Button($"{Icons.Check}  Apply"))
         {
+            var now = context.Session.Assets.GetTextureSettings(guid);
+            (_settings.Sprites, _settings.SpritesSize) = (now.Sprites, now.SpritesSize); // they are edited elsewhere
             var problems = context.Session.Assets.UpdateSettings(guid, JObject.FromObject(_settings, BrlsJson.CreateSerializer()));
             foreach (var problem in problems)
             {

@@ -79,8 +79,13 @@ public sealed class TextureImportSettings
     /// <summary>The pictures cut out of the texture; empty when it is one picture.</summary>
     public List<SpriteCut> Sprites { get; set; } = [];
 
+    /// <summary>The width and height of the picture when it was cut: a replaced one of another size is noticed by it.</summary>
+    public int[]? SpritesSize { get; set; }
+
     /// <summary>For the .meta: textures that are one picture do not say so.</summary>
     public bool ShouldSerializeSprites() => Sprites.Count > 0;
+
+    public bool ShouldSerializeSpritesSize() => SpritesSize is not null;
 
     public SamplerState ToSampler() => new(Filter, Wrap, GenerateMipmaps);
 }
