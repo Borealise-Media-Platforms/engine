@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -98,7 +98,7 @@ internal sealed partial class EngineView : NativeControlHost, Avalonia.Rendering
     }
 
     /// <summary>Whether the pointer is over the view (during a drag captured by a shell panel).</summary>
-    public bool IsUnder(PointerEventArgs e) => new Avalonia.Rect(Bounds.Size).Contains(e.GetPosition(this));
+    public bool IsUnder(PointerEventArgs e) => IsEffectivelyVisible && new Avalonia.Rect(Bounds.Size).Contains(e.GetPosition(this));
 
     /// <summary>A shell panel's drag over the view: the pointer's place and the left button, as if pressed here.</summary>
     public void DragTo(PointerEventArgs e, bool down)
