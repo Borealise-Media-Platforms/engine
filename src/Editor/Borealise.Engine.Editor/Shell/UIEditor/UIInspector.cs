@@ -159,7 +159,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             {
                 element.InvalidateLayout();
             }
-        }), targets.Count > 1 ? part => UIChanges.Differs(targets, property, part) : null);
+        }), targets.Count > 1 ? part => UIChanges.Differs(targets, property, part) : null, UIValueRows.EmptyOf(property.Name));
 
     private TextBox Bindings(UIElement element)
     {

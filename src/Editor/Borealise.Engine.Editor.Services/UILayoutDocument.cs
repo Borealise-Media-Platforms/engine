@@ -535,26 +535,25 @@ public sealed partial class UILayoutDocument
         return true;
     }
 
-    /// <summary>The deepest visible stored element at a point (layout pixels), for picking in the preview.</summary>
+    /// <summary>The stored element seen at a point (layout pixels), for picking in the preview: the one drawn on top, also where it reaches out of its parent.</summary>
     public UIElement? ElementAt(Vector2 point) => ElementAt(Root, point);
 
     private static UIElement? ElementAt(UIElement element, Vector2 point)
     {
-        if (!element.Visible || !element.Bounds.Contains(point))
+        if (!element.Visible)
         {
             return null;
         }
 
-        var children = EditableChildren(element);
-        for (var i = children.Count - 1; i >= 0; i--)
+        foreach (var child in EditableChildren(element).OrderBy(c => c.ZIndex).Reverse())
         {
-            if (ElementAt(children[i], point) is { } hit)
+            if (ElementAt(child, point) is { } hit)
             {
                 return hit;
             }
         }
 
-        return element;
+        return element.ClipBounds is { Width: > 0f, Height: > 0f } seen && seen.Contains(point) ? element : null;
     }
 
     private UIElement Load(string json) => UILayoutSerializer.Load(json, FullPath, LoadFont);

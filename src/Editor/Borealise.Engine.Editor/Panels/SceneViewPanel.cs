@@ -29,6 +29,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     private readonly Camera2D _camera = new(1, 1) { OrthographicSize = 6f };
     private readonly TransformGizmo _gizmo = new();
     private bool _direct; // drawn by the shell this frame (no ImGui window)
+    private bool _shown; // somebody sees it this frame
     private readonly SceneView3D _view3D;
     private GizmoHandle _hovered;
     private TileStroke? _stroke;
@@ -117,7 +118,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     {
         _direct = false;
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, System.Numerics.Vector2.Zero);
-        var visible = ImGui.Begin(EditorWindows.Title("Scene"));
+        var visible = _shown = ImGui.Begin(EditorWindows.Title("Scene"));
         ImGui.PopStyleVar();
         if (visible)
         {
@@ -165,7 +166,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     /// </summary>
     public void DrawDirect(int width, int height, bool focused)
     {
-        _direct = true;
+        _direct = _shown = true;
         _view.Request(width, height);
         _camera.SetViewportSize(width, height);
         _view3D.SetViewport(width, height);
@@ -184,6 +185,9 @@ internal sealed partial class SceneViewPanel : IDisposable
         FinishGoingInside();
         _context.AudioPreview.Update(_context.ActiveScene, _context.PlayMode.IsPlaying, new Vector3(_camera.Position, 0f), ImGui.GetIO().DeltaTime);
     }
+
+    /// <summary>Another shell tab is shown: the view is not rendered.</summary>
+    public void Hide() => _shown = false;
 
     /// <summary>The rendered view, for the shell's Scene tab to show.</summary>
     public RenderTarget2D Target => _view.Target;
@@ -222,9 +226,14 @@ internal sealed partial class SceneViewPanel : IDisposable
     /// <summary>Renders the scene and overlays. Call during the render phase.</summary>
     public void Render()
     {
-        _view.EnsureSize();
         var scene = _context.ActiveScene;
-        _context.SceneRenderer.RenderPictures(scene, PicturesPerSecond);
+        _context.SceneRenderer.RenderPictures(scene, PicturesPerSecond); // other tabs show what cameras see as well
+        if (!_shown)
+        {
+            return;
+        }
+
+        _view.EnsureSize();
         if (Is3D)
         {
             _view3D.Render(scene, _view.Target, Background);

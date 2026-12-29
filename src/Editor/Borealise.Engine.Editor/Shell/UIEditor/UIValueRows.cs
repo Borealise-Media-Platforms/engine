@@ -28,7 +28,8 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 
     /// <param name="give">Takes the new value, and which part of it was typed when it is one side, X or Y.</param>
     /// <param name="differs">Whether a part of the value (a side, X or Y; 0 for the whole) is not the same on all the selected elements.</param>
-    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?, int?> give, Func<int, bool>? differs = null)
+    /// <param name="empty">What an empty number means, such as no limit; without it an empty field is a mistake.</param>
+    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?, int?> give, Func<int, bool>? differs = null, double? empty = null)
     {
         ArgumentNullException.ThrowIfNull(type);
         void Set(object? given) => give(given, null);
@@ -48,7 +49,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
                 case string or null when type == typeof(string):
                     return PropertyEditors.Text(label, () => get() as string ?? "", v => Set(v), differs: differs);
                 case float:
-                    return PropertyEditors.Number(label, () => (float)get()!, v => Set((float)v), 0.5, differs: differs);
+                    return PropertyEditors.Number(label, () => (float)get()!, v => Set((float)v), 0.5, differs: differs, empty: empty);
                 case int:
                     return PropertyEditors.Number(label, () => (int)get()!, v => Set((int)v), 1, integer: true, differs);
                 case Thickness:
@@ -86,6 +87,9 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 
         return PropertyEditors.ReadOnly(label, () => Convert.ToString(get(), CultureInfo.InvariantCulture) ?? "", "Not editable here");
     }
+
+    /// <summary>What an empty field of a property means: no limit for a largest size.</summary>
+    public static double? EmptyOf(string property) => property is nameof(UIElement.MaxWidth) or nameof(UIElement.MaxHeight) ? double.PositiveInfinity : null;
 
     /// <summary>A typed value back from its text, or null when it does not parse.</summary>
     public object? Parse(Type type, string text)

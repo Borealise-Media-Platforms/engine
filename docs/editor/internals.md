@@ -98,7 +98,7 @@ frame):
   selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
   finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.brlsui`
   layout: the element tree with add, duplicate, delete and reorder, the preview at a chosen resolution (rendered by
-  the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; `UIPreview` is the mouse, `UIPlacement` the maths) and
+  the engine and read back after a change, five times a second at most, while the tab shows, `UIEditorPanel.Shell.cs`; `UIPreview` is the mouse, `UIPlacement` the maths) and
   the inspector (name, text, font, properties, data bindings, style and state styles; nullable styles are typed or
   set to "(default)").
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a
