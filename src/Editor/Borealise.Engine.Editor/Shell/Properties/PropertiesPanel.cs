@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -38,6 +38,7 @@ internal sealed partial class PropertiesPanel : DockPanel
     private int _count;
     private (Guid Root, AssetRef Prefab) _prefab;
     private Component[] _components = [];
+    private readonly Dictionary<Component, IReadOnlyList<Component>> _same = []; // for one round of refreshing: every row asks
 
     public PropertiesPanel(EditorApp editor)
     {
@@ -117,6 +118,7 @@ internal sealed partial class PropertiesPanel : DockPanel
             return;
         }
 
+        _same.Clear();
         _add.AddWhenCompiled();
         _scroll.Content = _categories;
         _header.IsVisible = true;
@@ -184,7 +186,7 @@ internal sealed partial class PropertiesPanel : DockPanel
 
         if (_count > 1)
         {
-            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; the values are those of '{shown.Name}'.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
+            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; {PropertyEditors.Various} means that their values differ.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
         }
 
         else if (PrefabLinks.RootOf(shown) is { } copy)
@@ -263,10 +265,22 @@ internal sealed partial class PropertiesPanel : DockPanel
 
     private PropertyRow[] TransformRows(Transform t) =>
     [
-        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => EditAxes("Move", t.LocalPosition, Vector(v), o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05),
-        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => EditAxes("Rotate", t.LocalEulerAngles, Vector(v), o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5),
-        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => EditAxes("Scale", t.LocalScale, Vector(v), o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01),
+        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => EditAxes("Move", t.LocalPosition, Vector(v), o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
+        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => EditAxes("Rotate", t.LocalEulerAngles, Vector(v), o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: axis => AxisDiffers(o => o.Transform.LocalEulerAngles, axis)),
+        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => EditAxes("Scale", t.LocalScale, Vector(v), o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis)),
     ];
+
+    private bool AxisDiffers(Func<GameObject, Vector3> get, int axis)
+    {
+        if (_count < 2 || _shown is not { } shown)
+        {
+            return false;
+        }
+
+        float On(GameObject o) => MemberChanges.Numbers(get(o))[axis];
+        var here = On(shown);
+        return _editor.ShellSelectedAll.Any(o => !On(o).Equals(here));
+    }
 
     /// <summary>The prefab this object is a copy of (or a part of one), and what can be done about it.</summary>
     private StackPanel PrefabBar(GameObject copy)
@@ -301,7 +315,9 @@ internal sealed partial class PropertiesPanel : DockPanel
     }
 
     private PropertyRow[] MemberRows(Component component) =>
-        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, value => _editor.ShellSetMember(component, member, value)))];
+        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, value => _editor.ShellSetMember(component, member, value), () => Same(component)))];
+
+    private IReadOnlyList<Component> Same(Component component) => _same.TryGetValue(component, out var known) ? known : _same[component] = _editor.ShellSame(component);
 
     private void Filter()
     {

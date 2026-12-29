@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Borealise.Engine.Mathematics;
@@ -19,33 +19,57 @@ internal static class PropertyRows
 
     private const int Deepest = 4; // settings within settings; also ends a class that holds itself
 
-    public static PropertyRow For(EditorApp editor, Component component, InspectableMember member, Action<object?> set) =>
-        About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set));
+    /// <param name="same">The component and its like on the other selected objects, the shown one first.</param>
+    public static PropertyRow For(EditorApp editor, Component component, InspectableMember member, Action<object?> set, Func<IReadOnlyList<Component>> same) =>
+        About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set,
+            all: () => same().Where(c => !c.IsDestroyed).Select(member.GetValue)));
 
     private static PropertyRow About(EditorApp editor, InspectableMember member, PropertyRow row) =>
-        row.About(() => MemberDocs.Of(member, () => ScriptSources.Files(editor.ShellContext.Session.Project).Select(File.ReadAllText)));
+        row.Under(member.Header, member.Space).About(() => member.Tooltip ?? MemberDocs.Of(member, () => ScriptSources.Files(editor.ShellContext.Session.Project).Select(File.ReadAllText)));
 
-    private static PropertyRow For(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth = 0)
+    /// <param name="all">The value of every selected object; null in a list, whose entries are only those of the shown one.</param>
+    private static PropertyRow For(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth = 0, Func<IEnumerable<object?>>? all = null)
     {
         ArgumentNullException.ThrowIfNull(editor);
         object? Get() => get();
+        Func<int, bool>? differs = all is null ? null : part =>
+        {
+            var first = true;
+            object? shown = null;
+            foreach (var value in all())
+            {
+                if (first)
+                {
+                    (first, shown) = (false, value);
+                }
+                else if (member.Kind is MemberKind.Vector2 or MemberKind.Vector3 or MemberKind.Rect ? !MemberChanges.Numbers(value)[part].Equals(MemberChanges.Numbers(shown)[part]) : !MemberChanges.Same(member, value, shown))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        PropertyRow Number(Func<double> read, Action<double> write, double step, bool integer) => member.Range is { } range
+            ? PropertyEditors.Slider(name, read, write, range.Min, range.Max, integer, differs)
+            : PropertyEditors.Number(name, read, write, step, integer, differs);
         return member.Kind switch
         {
-            MemberKind.Float => PropertyEditors.Number(name, () => (float)Get()!, v => set((float)v), 0.05),
-            MemberKind.Int => PropertyEditors.Number(name, () => (int)Get()!, v => set((int)Math.Clamp(v, int.MinValue, int.MaxValue)), 1, integer: true),
-            MemberKind.Bool => PropertyEditors.Switch(name, () => (bool)Get()!, v => set(v)),
-            MemberKind.String => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v)),
-            MemberKind.AssetPath => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v.Length == 0 ? null : v)),
-            MemberKind.Vector2 => PropertyEditors.Vector(name, 2, () => Two((Vector2)Get()!), v => set(new Vector2((float)v[0], (float)v[1])), 0.05),
-            MemberKind.Vector3 => PropertyEditors.Vector(name, 3, () => Three((Vector3)Get()!), v => set(new Vector3((float)v[0], (float)v[1], (float)v[2])), 0.05),
-            MemberKind.Rect => PropertyEditors.Vector(name, 4, () => Four((Rect)Get()!), v => set(new Rect((float)v[0], (float)v[1], (float)v[2], (float)v[3])), 1, ["X", "Y", "W", "H"]),
-            MemberKind.Number => PropertyEditors.Number(name, () => Convert.ToDouble(Get(), System.Globalization.CultureInfo.InvariantCulture), v => Convertible(v, member.Type, set), 1),
-            MemberKind.Object when depth < Deepest => Nested(editor, member, name, Get, set, depth),
-            MemberKind.List => List(editor, member, name, Get, set, depth),
-            MemberKind.Color => PropertyEditors.Color(name, () => (Mathematics.Color)Get()!, v => set(v)),
-            MemberKind.Enum => PropertyEditors.Choice(name, Enum.GetNames(member.Type), () => Get()?.ToString() ?? "", v => set(Enum.Parse(member.Type, v))),
+            MemberKind.Float => Number(() => (float)Get()!, v => set((float)v), 0.05, false),
+            MemberKind.Int => Number(() => (int)Get()!, v => set((int)Math.Clamp(v, int.MinValue, int.MaxValue)), 1, true),
+            MemberKind.Bool => PropertyEditors.Switch(name, () => (bool)Get()!, v => set(v), differs),
+            MemberKind.String => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v), member.Lines, differs),
+            MemberKind.AssetPath => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v.Length == 0 ? null : v), differs: differs),
+            MemberKind.Vector2 => PropertyEditors.Vector(name, 2, () => Many(Get()), v => set(new Vector2((float)v[0], (float)v[1])), 0.05, differs: differs),
+            MemberKind.Vector3 => PropertyEditors.Vector(name, 3, () => Many(Get()), v => set(new Vector3((float)v[0], (float)v[1], (float)v[2])), 0.05, differs: differs),
+            MemberKind.Rect => PropertyEditors.Vector(name, 4, () => Many(Get()), v => set(new Rect((float)v[0], (float)v[1], (float)v[2], (float)v[3])), 1, ["X", "Y", "W", "H"], differs),
+            MemberKind.Number => Number(() => Convert.ToDouble(Get(), System.Globalization.CultureInfo.InvariantCulture), v => Convertible(v, member.Type, set), 1, member.Type != typeof(double) && member.Type != typeof(decimal)),
+            MemberKind.Object when depth < Deepest => Nested(editor, member, name, Get, set, depth, all),
+            MemberKind.List => List(editor, member, name, Get, set, depth, differs),
+            MemberKind.Color => PropertyEditors.Color(name, () => (Mathematics.Color)Get()!, v => set(v), differs),
+            MemberKind.Enum => PropertyEditors.Choice(name, Enum.GetNames(member.Type), () => Get()?.ToString() ?? "", v => set(Enum.Parse(member.Type, v)), differs),
             MemberKind.GameObjectReference or MemberKind.ComponentReference or MemberKind.AssetReference =>
-                PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set, member.Kind == MemberKind.AssetReference ? null : o => MemberInspector.ResolveReference(member, o)),
+                PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set, member.Kind == MemberKind.AssetReference ? null : o => MemberInspector.ResolveReference(member, o), differs),
             _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Not editable in Properties yet"),
         };
     }
@@ -66,7 +90,7 @@ internal static class PropertyRows
     /// Settings with settings in them: a row that unfolds into theirs. A change sets a copy with that one part changed, so undo and
     /// other objects never share it.
     /// </summary>
-    private static PropertyRow Nested(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth)
+    private static PropertyRow Nested(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth, Func<IEnumerable<object?>>? all)
     {
         var (rows, body) = (new List<PropertyRow>(), new StackPanel { Margin = new Avalonia.Thickness(12, 0, 0, 0), IsVisible = false });
         var fold = new Button { FontSize = 12, MinHeight = 22, Padding = new Avalonia.Thickness(6, 0), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left, Background = Avalonia.Media.Brushes.Transparent, Focusable = false };
@@ -98,7 +122,7 @@ internal static class PropertyRows
                         {
                             set(changed);
                         }
-                    }, depth + 1));
+                    }, depth + 1, all is null ? null : () => all().Select(v => part.GetValue(v ?? member.NewValue()!))));
                     rows.Add(row);
                     body.Children.Add(row);
                 }
@@ -115,8 +139,8 @@ internal static class PropertyRows
         }
     }
 
-    /// <summary>A list: its entries under each other with a cross each, and a plus. Every change sets a new list, so undo and other objects never share one.</summary>
-    private static PropertyRow List(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth)
+    /// <summary>A list: its entries under each other with a cross and a grip to drag them by, and a plus. Every change sets a new list, so undo and other objects never share one.</summary>
+    private static PropertyRow List(EditorApp editor, InspectableMember member, string name, Func<object?> get, Action<object?> set, int depth, Func<int, bool>? differs)
     {
         var element = member.Element!;
         var (entries, count) = (new StackPanel(), new TextBlock { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
@@ -136,9 +160,10 @@ internal static class PropertyRows
         var body = new StackPanel();
         body.Children.Add(head);
         var wide = element.Kind == MemberKind.Object;
+        var held = new EntryDrag(entries, (from, to) => Change(v => ListEdits.Move(v, from, to)));
         if (!wide)
         {
-            body.Children.Add(entries);
+            body.Children.Add(held);
         }
 
         var whole = new PropertyRow(name, body, () =>
@@ -168,29 +193,26 @@ internal static class PropertyRows
                         }
                     }), 22);
                     DockPanel.SetDock(remove, Dock.Right);
-                    line.Children.AddRange([remove, row]);
+                    line.Children.AddRange([held.Grip(index, line), remove, row]);
                     rows.Add(row);
                     entries.Children.Add(line);
                 }
             }
 
-            count.Text = now.Count > shown ? $"{now.Count} (the first {shown} shown)" : $"{now.Count}";
+            count.Text = $"{now.Count}{(now.Count > shown ? $" (the first {shown} shown)" : "")}{(differs?.Invoke(0) == true ? $"  {PropertyEditors.Various} not the same on all" : "")}";
+            ToolTip.SetTip(count, differs?.Invoke(0) == true ? "The other selected objects have other entries and keep them: a change here is only for the one shown." : null);
             foreach (var row in rows)
             {
                 row.Refresh();
             }
         });
-        entries.Margin = new Avalonia.Thickness(wide ? 12 : 0, 0, 0, 0);
-        return wide ? whole.Below(entries) : whole;
+        held.Margin = new Avalonia.Thickness(wide ? 12 : 0, 0, 0, 0);
+        return wide ? whole.Below(held) : whole;
     }
 
     private const int MostEntries = 200;
 
-    private static double[] Four(Rect r) => [r.X, r.Y, r.Width, r.Height];
-
-    private static double[] Two(Vector2 v) => [v.X, v.Y];
-
-    private static double[] Three(Vector3 v) => [v.X, v.Y, v.Z];
+    private static double[] Many(object? value) => [.. MemberChanges.Numbers(value).Select(n => (double)n)];
 
     private static string Describe(object? value) => value switch
     {

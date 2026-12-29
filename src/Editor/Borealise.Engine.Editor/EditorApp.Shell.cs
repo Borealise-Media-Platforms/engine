@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -372,13 +372,27 @@ internal sealed partial class EditorApp
     });
 
     /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
-    /// <remarks>Goes to the same component of every selected object. A list or another object with parts stays with the one shown: two objects must not share it.</remarks>
+    /// <remarks>
+    /// The same change goes to this component of every selected object, which keeps the rest of its value (<see cref="MemberChanges"/>): its
+    /// own Y when X was set. A list goes to those whose list was the same.
+    /// </remarks>
     public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>
     {
-        var shared = value is null or string or ValueType or AssetRef;
-        foreach (var one in shared ? ShellSame(component) : [component])
+        if (component.IsDestroyed)
         {
-            if (member.TrySetValue(one, value, out var error))
+            return;
+        }
+
+        var before = member.GetValue(component);
+        foreach (var one in ShellSame(component))
+        {
+            var its = value;
+            if (one != component && !MemberChanges.For(member, before, value, member.GetValue(one), out its))
+            {
+                continue;
+            }
+
+            if (member.TrySetValue(one, its, out var error))
             {
                 _context.Changed("Edit Property");
             }

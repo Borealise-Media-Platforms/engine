@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
+using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Properties;
 using Borealise.Engine.Mathematics;
 using Xunit;
@@ -14,6 +15,11 @@ public sealed class PropertyEditorsTests
     [InlineData("1.5", 1.5)]
     [InlineData(" 2,25 ", 2.25)]
     [InlineData("-3e2", -300)]
+    [InlineData("1920/2", 960)]
+    [InlineData("5*3+1", 16)]
+    [InlineData("1 + 2 * -(3 - 1,5)", -2)]
+    [InlineData("7 % 4", 3)]
+    [InlineData("2e2/4", 50)]
     public void Parse_ReadsNumbersWithEitherDecimalMark(string text, double expected) =>
         Assert.Equal(expected, PropertyEditors.Parse(text));
 
@@ -22,7 +28,21 @@ public sealed class PropertyEditorsTests
     [InlineData("abc")]
     [InlineData("NaN")]
     [InlineData("1e400")]
+    [InlineData("1/0")]
+    [InlineData("5*")]
+    [InlineData("(1+2")]
+    [InlineData("1 2")]
+    [InlineData("2e+x")]
     public void Parse_RefusesWhatIsNotAFiniteNumber(string text) => Assert.Null(PropertyEditors.Parse(text));
+
+    [Fact]
+    public void ASum_IsShownAsItsResult_AndAPlainNumberAsTyped()
+    {
+        Assert.Equal("960", Sums.Result("1920/2"));
+        Assert.Null(Sums.Result("0.123456789"));
+        Assert.Null(Sums.Result("abc"));
+        Assert.Null(Sums.Read(new string('(', 5000)));
+    }
 
     [Fact]
     public void TypedText_IsApplied_ThoughThePanelShowsItsValuesMeanwhile()

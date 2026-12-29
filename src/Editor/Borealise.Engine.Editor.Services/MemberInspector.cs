@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection;
 using System.Text;
@@ -50,6 +50,9 @@ public sealed class InspectableMember
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
         Kind = Classify(Type, AssetExtensions is not null);
+        (Header, Tooltip) = (member.GetCustomAttribute<HeaderAttribute>()?.Text, member.GetCustomAttribute<TooltipAttribute>()?.Text);
+        Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
+        (Range, Lines) = Limits(member);
         var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
         if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
         {
@@ -57,8 +60,28 @@ public sealed class InspectableMember
         }
     }
 
-    private InspectableMember(MemberInfo list, Type element, string? assetType) =>
+    private InspectableMember(MemberInfo list, Type element, string? assetType)
+    {
         (_member, Type, DisplayName, AssetType, Kind) = (list, element, "", assetType, Classify(element, isAssetPath: false));
+        (Range, Lines) = Limits(list);
+    }
+
+    private static ((double Min, double Max)? Range, int Lines) Limits(MemberInfo member) =>
+        (member.GetCustomAttribute<RangeAttribute>() is { } range ? (range.Min, range.Max) : null, member.GetCustomAttribute<MultilineAttribute>()?.Lines ?? 1);
+
+    /// <summary>The words over it (<see cref="HeaderAttribute"/>), and the empty space over those.</summary>
+    public string? Header { get; }
+
+    public float Space { get; }
+
+    /// <summary>What its author says about it (<see cref="TooltipAttribute"/>).</summary>
+    public string? Tooltip { get; }
+
+    /// <summary>What a number has to be between (<see cref="RangeAttribute"/>); of a list, each of its numbers.</summary>
+    public (double Min, double Max)? Range { get; }
+
+    /// <summary>How many lines a text shows (<see cref="MultilineAttribute"/>).</summary>
+    public int Lines { get; } = 1;
 
     /// <summary>What a <see cref="MemberKind.List"/> holds: its kind and type. It has no value of its own.</summary>
     public InspectableMember? Element { get; }
@@ -87,7 +110,9 @@ public sealed class InspectableMember
     public Type? Owner { get; }
 
     /// <summary>The settings in an <see cref="MemberKind.Object"/>, as scenes save them: public fields, and properties that can be read and set.</summary>
-    public IReadOnlyList<InspectableMember> Parts => Kind == MemberKind.Object ? [.. PartsOf(Type).Select(m => new InspectableMember(m))] : [];
+    public IReadOnlyList<InspectableMember> Parts => _parts ??= Kind == MemberKind.Object ? [.. PartsOf(Type).Select(m => new InspectableMember(m))] : [];
+
+    private IReadOnlyList<InspectableMember>? _parts;
 
     /// <summary>For one of the <see cref="Parts"/>: a copy of <paramref name="owner"/> with this part changed, so nothing else that holds the owner changes with it. Null when it refused.</summary>
     public object? ChangedIn(object owner, object? to)
