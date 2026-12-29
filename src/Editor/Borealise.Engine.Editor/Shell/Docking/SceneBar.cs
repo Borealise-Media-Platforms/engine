@@ -60,6 +60,7 @@ internal sealed class SceneBar : Border
             Toggle(Icons.Video, "Preview of the selected camera", () => View.CameraPreview, () => View.CameraPreview = !View.CameraPreview);
             Toggle(Icons.AlignCenterVertical, "Snap to the edges and middles of other objects (hold Alt to move freely)", () => View.SnapToObjects, () => View.SnapToObjects = !View.SnapToObjects);
             Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
+            Toggle(Icons.Crosshair, "While playing: the rays, circles and boxes the game asks the physics about; yellow found something", () => View.ShowQueries, () => View.ShowQueries = !View.ShowQueries);
             Button arrange = null!;
             arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => ShellMenu.Open(arrange, _editor.ShellArrangeEntries(), _editor.Shell), 26);
             _row.Add(arrange, rank: 3, word: "Arrange", menu: _editor.ShellArrangeEntries);

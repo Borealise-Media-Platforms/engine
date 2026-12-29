@@ -37,6 +37,7 @@ internal abstract class ComponentTool : StackPanel
         SpriteRenderer sprite => new SpriteSheetTool(editor, sprite),
         SpriteAnimator or AnimatorStates => new AnimationTool(editor, component),
         Tilemap tilemap => new TilePaletteTool(editor, tilemap),
+        PolygonCollider2D polygon => new PolygonTool(editor, polygon),
         MeshRenderer renderer => new BlendShapesTool(editor, renderer),
         Browser.BrowserSurface surface => new BrowserSurfaceTool(editor, surface),
         AudioMixer mixer => new MixerGroupsTool(editor, mixer),

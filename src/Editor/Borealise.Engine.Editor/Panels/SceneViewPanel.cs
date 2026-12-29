@@ -277,6 +277,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             gizmos(new GizmoDrawer(batch, upp));
         }
 
+        DrawQueries(batch, scene, upp);
         if (PaintTarget() is { } tilemap)
         {
             DrawPainting(batch, tilemap, upp);
@@ -663,6 +664,12 @@ internal sealed partial class SceneViewPanel : IDisposable
         }
 
         if (!_gizmo.IsDragging && _pressed is null && _box is null && DragLight(input, mouseWorld, upp, all))
+        {
+            _hovered = GizmoHandle.None;
+            return;
+        }
+
+        if (!_gizmo.IsDragging && _pressed is null && _box is null && DragPoint(input, mouseWorld, upp, all))
         {
             _hovered = GizmoHandle.None;
             return;

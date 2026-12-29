@@ -7,8 +7,8 @@ using Borealise.Engine.Mathematics;
 namespace Borealise.Engine.Editor.Services;
 
 /// <summary>
-/// The shapes of 2D colliders as boxes that can be dragged in the Scene view. They lie where the physics has them, which scales by
-/// the size of the object's scale and does not mirror; a circle takes the larger side.
+/// The shapes of 2D colliders as boxes that can be dragged in the Scene view. They lie where the physics has them, also
+/// on a mirrored object; a circle takes the larger side of the scale.
 /// </summary>
 public static class ColliderShapes
 {
@@ -19,12 +19,37 @@ public static class ColliderShapes
         return gameObject.GetComponents<Collider2D>().Where(c => c is BoxCollider2D or CapsuleCollider2D or CircleCollider2D);
     }
 
+    /// <summary>The object has a collider whose shape can be edited in the Scene view.</summary>
+    public static bool Has(GameObject gameObject)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        return Of(gameObject).Any() || gameObject.GetComponent<PolygonCollider2D>() is not null;
+    }
+
+    /// <summary>The middle of the side a <see cref="Collider2D.OneWay"/> platform holds from, and the way out of it.</summary>
+    public static (Vector2 At, Vector2 Up)? Side(Collider2D collider)
+    {
+        ArgumentNullException.ThrowIfNull(collider);
+        Vector2[] corners = collider is PolygonCollider2D polygon ? PolygonPoints.InWorld(polygon)
+            : collider is not TilemapCollider2D && BoxOf(collider) is { } shape ? SceneEditing.Corners(shape.Box, shape.Space)
+            : SceneEditing.TreeRect(collider.GameObject) is { } tree ? SceneEditing.Corners(tree, collider.Transform.LocalToWorldMatrix) : [];
+        if (corners.Length == 0)
+        {
+            return null;
+        }
+
+        var up = Vector2.Rotate(collider.Transform.LossyScale.Y < 0f ? Vector2.Down : Vector2.Up, collider.Transform.Rotation2D);
+        var along = new Vector2(up.Y, -up.X);
+        var middle = (corners.Min(c => Vector2.Dot(c, along)) + corners.Max(c => Vector2.Dot(c, along))) * 0.5f;
+        return ((along * middle) + (up * corners.Max(c => Vector2.Dot(c, up))), up);
+    }
+
     /// <summary>A collider's box, and the space it lies in; null when its object is scaled to nothing.</summary>
     public static (Rect Box, Matrix4x4 Space)? BoxOf(Collider2D collider)
     {
         ArgumentNullException.ThrowIfNull(collider);
         var scale = Scale(collider);
-        return scale is not { X: > 0f, Y: > 0f } ? null
+        return scale.X == 0f || scale.Y == 0f ? null
             : (Local(collider), Matrix4x4.TRS(collider.Transform.Position, Quaternion.Euler(0f, 0f, collider.Transform.Rotation2D), new Vector3(scale.X, scale.Y, 1f)));
     }
 
@@ -70,7 +95,8 @@ public static class ColliderShapes
 
     private static Vector2 Scale(Collider2D collider)
     {
-        var scale = Vector2.Abs((Vector2)collider.Transform.LossyScale);
-        return collider is CircleCollider2D ? Vector2.One * MathF.Max(scale.X, scale.Y) : scale;
+        var scale = (Vector2)collider.Transform.LossyScale;
+        var larger = MathF.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y));
+        return collider is CircleCollider2D ? new Vector2(MathF.CopySign(larger, scale.X), MathF.CopySign(larger, scale.Y)) : scale;
     }
 }

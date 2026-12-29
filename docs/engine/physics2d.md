@@ -134,7 +134,16 @@ Physics2D.RaycastAll(from, Vector2.Right, 20f);              // everything along
   - After the step, dynamic and kinematic bodies write their position and rotation back to the transform.
 - **Threading.** Box2D.NET keeps worlds in a process-wide table, so creating and destroying worlds is serialized with a lock. Stepping different scenes' worlds is independent.
 
+## In the Scene view
+
+- **Points of a polygon.** "Edit points" in Properties, or the collider shapes button above the scene. Drag a point, click an edge to add one,
+  Alt+click a point to remove it. Edges that cross are red. Works on the active object.
+- **From picture** makes the points from what can be seen of the sprite on the same object: its largest part, at most 24 points.
+- **Platforms.** An arrow shows the side a `OneWay` collider holds from.
+- **What the game asks.** The crosshair button above the scene draws rays, circles and boxes while the game plays, also in a pause. Yellow found
+  something, blue did not. Older ones are fainter.
+
 ## Limitations
 
-- The corners of a polygon are numbers in Properties, not yet handles in the Scene view. Joints, agents and moving platforms: [ready parts for 2D games](game-2d.md).
+- Joints, agents and moving platforms: [ready parts for 2D games](game-2d.md).
 - Rebuilding a body (for example after changing `Size`) ends its current contacts and starts them again, so exit and enter callbacks fire.

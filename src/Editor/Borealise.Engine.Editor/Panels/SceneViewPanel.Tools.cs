@@ -39,7 +39,7 @@ internal sealed partial class SceneViewPanel
     /// <summary>The handles are on the selected objects' colliders. Another tool, Escape or a selection without colliders ends it.</summary>
     public bool EditsColliders
     {
-        get => _editsColliders && _context.SelectedAll.Any(o => ColliderShapes.Of(o).Any());
+        get => _editsColliders && _context.SelectedAll.Any(ColliderShapes.Has);
         set
         {
             _editsColliders = value;
@@ -48,7 +48,7 @@ internal sealed partial class SceneViewPanel
     }
 
     /// <summary>The selected objects have colliders whose shape can be dragged.</summary>
-    public bool HasColliders => !Is3D && _context.SelectedAll.Any(o => ColliderShapes.Of(o).Any());
+    public bool HasColliders => !Is3D && _context.SelectedAll.Any(ColliderShapes.Has);
 
     /// <summary>What a drag does right now, for the Scene bar: the size of the box.</summary>
     public string? Hint => _box?.Hint;
@@ -302,6 +302,8 @@ internal sealed partial class SceneViewPanel
             }
         }
 
+        DrawPolygons(batch, selected, upp);
+        DrawOneWay(batch, selected, upp);
         if (!_hand)
         {
             foreach (var (collider, box, space) in Boxes(selected))

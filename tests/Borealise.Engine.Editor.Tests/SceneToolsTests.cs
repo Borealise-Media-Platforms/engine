@@ -189,8 +189,8 @@ public sealed class SceneToolsTests
         var circle = gameObject.AddComponent<CircleCollider2D>();
         circle.Offset = new Vector2(1, 0);
         var (box, space) = ColliderShapes.BoxOf(circle)!.Value;
-        Near(new Vector2(3, 1), (Vector2)space.MultiplyPoint3x4(box.Center)); // not mirrored
-        Near(new Vector2(5, 1), (Vector2)space.MultiplyPoint3x4(RectTool.At(box, new BoxHandle(1, 0)))); // the larger side's scale
+        Near(new Vector2(-1, 1), (Vector2)space.MultiplyPoint3x4(box.Center)); // mirrored, as in the physics
+        Near(new Vector2(-3, 1), (Vector2)space.MultiplyPoint3x4(RectTool.At(box, new BoxHandle(1, 0)))); // the larger side's scale
         ColliderShapes.Set(circle, new Rect(box.Position, box.Size));
         Assert.Equal((0.5f, new Vector2(1, 0)), (circle.Radius, circle.Offset));
 
@@ -200,6 +200,76 @@ public sealed class SceneToolsTests
         Assert.Equal([circle, rectangle], ColliderShapes.Of(gameObject));
         gameObject.Transform.LocalScale = new Vector3(0, 1, 1);
         Assert.Null(ColliderShapes.BoxOf(rectangle));
+    }
+
+    [Fact]
+    public void PolygonPoints_AreFoundMovedAddedAndRemoved_AlsoOnAMirroredObject()
+    {
+        var gameObject = _scene.CreateGameObject("Rock");
+        (gameObject.Transform.Position, gameObject.Transform.LocalScale) = (new Vector3(10, 0, 0), new Vector3(-2, 2, 1));
+        var polygon = gameObject.AddComponent<PolygonCollider2D>();
+        var before = polygon.Points = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
+        polygon.Offset = new Vector2(1, 0);
+        Near(new Vector2(6, 0), PolygonPoints.InWorld(polygon)[1]);
+        Assert.Equal((1, false), PolygonPoints.Hit(polygon, new Vector2(6.05f, 0), 0.01f));
+        Assert.Equal((0, true), PolygonPoints.Hit(polygon, new Vector2(7, 0.05f), 0.01f));
+        Assert.Null(PolygonPoints.Hit(polygon, new Vector2(7, 1), 0.01f));
+
+        Assert.Equal(1, PolygonPoints.Add(polygon, 0, new Vector2(7, 0)));
+        Near(new Vector2(0.5f, 0), polygon.Points[1]);
+        PolygonPoints.Move(polygon, 1, new Vector2(7, -2));
+        Near(new Vector2(7, -2), PolygonPoints.InWorld(polygon)[1]);
+        Assert.Equal(new Vector2(1, 0), before[1]); // the list of before is what undo keeps
+        Assert.True(PolygonPoints.Remove(polygon, 1));
+        Assert.Equal(before, polygon.Points);
+        Assert.True(PolygonPoints.Remove(polygon, 0));
+        Assert.False(PolygonPoints.Remove(polygon, 0)); // a triangle stays one
+        Assert.True(ColliderShapes.Has(gameObject));
+    }
+
+    [Fact]
+    public void APicture_GivesTheLineAroundItsLargestPart()
+    {
+        const int Side = 100;
+        var pixels = new byte[Side * Side * 4];
+        for (var y = 0; y < Side; y++)
+        {
+            for (var x = 0; x < Side; x++)
+            {
+                var away = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(50, 30)); // a ring, high up in the picture
+                pixels[(((y * Side) + x) * 4) + 3] = (byte)(away is < 25 and > 10 || (x < 5 && y > 95) ? 255 : 20);
+            }
+        }
+
+        var outline = PictureOutline.Of(Side, Side, pixels);
+        Assert.InRange(outline.Count, 8, 24);
+        Assert.True(PolygonShapes2D.IsSimple(outline));
+        Assert.All(outline, p => Assert.InRange(Vector2.Distance(p, new Vector2(0.5f, 0.7f)), 0.23f, 0.27f));
+        Assert.Empty(PictureOutline.Of(2, 2, new byte[16]));
+        Assert.Equal(4, PictureOutline.Of(1, 1, [0, 0, 0, 255]).Count);
+
+        var gameObject = Sprite("Wheel", 0, 0, 2, 4);
+        var sprite = gameObject.GetComponent<SpriteRenderer>()!;
+        var polygon = gameObject.AddComponent<PolygonCollider2D>();
+        (sprite.FlipX, polygon.Offset) = (true, Vector2.One);
+        PolygonPoints.Take(polygon, sprite, [new(0, 0), new(0.25f, 0), new(0, 1)]);
+        Assert.Equal((Vector2.Zero, new Vector2(1, -2), new Vector2(0.5f, -2), new Vector2(1, 2)), (polygon.Offset, polygon.Points[0], polygon.Points[1], polygon.Points[2]));
+    }
+
+    [Fact]
+    public void APlatform_HoldsFromTheTopOfWhateverItsShapeIs()
+    {
+        var gameObject = _scene.CreateGameObject("Plank");
+        gameObject.Transform.Position = new Vector3(2, 0, 0);
+        gameObject.Transform.Rotation2D = 90f;
+        var box = gameObject.AddComponent<BoxCollider2D>();
+        box.Size = new Vector2(4, 1);
+        var (at, up) = ColliderShapes.Side(box)!.Value;
+        Near(new Vector2(1.5f, 0), at);
+        Near(new Vector2(-1, 0), up);
+        gameObject.Transform.LocalScale = new Vector3(1, -1, 1);
+        Near(new Vector2(1, 0), ColliderShapes.Side(box)!.Value.Up);
+        Assert.Null(ColliderShapes.Side(_scene.CreateGameObject("Map").AddComponent<TilemapCollider2D>()));
     }
 
     [Fact]
