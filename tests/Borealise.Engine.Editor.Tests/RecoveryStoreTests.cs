@@ -41,6 +41,19 @@ public sealed class RecoveryStoreTests : IDisposable
     }
 
     [Fact]
+    public void ATextThatDoesNotFit_IsPutAside_AndItsFileStays()
+    {
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), "good");
+        var store = new RecoveryStore(_root);
+        store.Keep([new("Game.brlsproj", "bad"), new("a.cs", "1")]);
+        Die();
+        var next = new RecoveryStore(_root);
+        Assert.Equal(["a.cs"], next.PutBack(next.Find()!, f => f.Text != "bad").Select(f => f.File));
+        Assert.Equal("good", File.ReadAllText(Path.Combine(_root, "Game.brlsproj")));
+        Assert.Equal("bad", File.ReadAllText(Path.Combine(next.Refused, "Game.brlsproj")));
+    }
+
+    [Fact]
     public void AProperEnd_LeavesNothing_AndUnwantedWorkIsOnlyPutAside()
     {
         var store = new RecoveryStore(_root);

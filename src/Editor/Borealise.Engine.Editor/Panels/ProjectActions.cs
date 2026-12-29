@@ -31,6 +31,33 @@ internal sealed class ProjectActions(EditorContext context)
 
     public static bool IsBuildOutput(string folder) => Path.GetFileName(folder) is "bin" or "obj" or ".vs" or ".vscode";
 
+    /// <summary>All folders and files under one. What cannot be read, or goes away meanwhile, is left out.</summary>
+    public static (string[] Folders, string[] Files) Everything(string root, bool skipBuildOutput = false)
+    {
+        var (folders, files, left) = (new List<string>(), new List<string>(), new Stack<string>([root]));
+        while (left.TryPop(out var folder))
+        {
+            try
+            {
+                files.AddRange(Directory.GetFiles(folder));
+                foreach (var inside in Directory.GetDirectories(folder).Where(d => !skipBuildOutput || !IsBuildOutput(d)))
+                {
+                    folders.Add(inside);
+                    if (!File.GetAttributes(inside).HasFlag(FileAttributes.ReparsePoint)) // a link may lead back here
+                    {
+                        left.Push(inside);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // the rest is still found
+            }
+        }
+
+        return ([.. folders], [.. files]);
+    }
+
     public static string Combine(string folder, string name) => folder.Length == 0 ? name : $"{folder}/{name}";
 
     /// <summary>A folder's subfolders and asset files (no metadata or temporary files), sorted; a missing folder lists the root.</summary>

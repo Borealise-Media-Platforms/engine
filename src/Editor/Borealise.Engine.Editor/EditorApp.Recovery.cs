@@ -47,14 +47,24 @@ internal sealed partial class EditorApp
         {
             if (putBack)
             {
-                _recovery.PutBack(work);
+                bool IsProject(UnsavedText file) => Path.Combine(project.RootDirectory, file.File) == project.ProjectFile;
+                var written = _recovery.PutBack(work, f => !IsProject(f) || project.Check(f.Text).Count == 0); // half-typed settings would keep the project from opening
                 _context.Session.Assets.Refresh();
-                if (work.Files.Any(f => Path.Combine(project.RootDirectory, f.File) == project.ProjectFile))
+                if (written.Any(IsProject))
                 {
                     project.SaveSettings(File.ReadAllText(project.ProjectFile)); // it was read before the work came back
                 }
 
-                EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", work.Files.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
+                if (written.Count > 0)
+                {
+                    EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", written.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
+                }
+
+                if (work.Files.Any(f => IsProject(f) && !written.Contains(f)))
+                {
+                    EditorLog.Warning(_logger, $"The unsaved project settings had a mistake in them and were not put back. They are in {_recovery.Refused}.");
+                }
+
                 if (work.Files.Select(f => InAssets(f.File)).FirstOrDefault(f => f?.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) == true) is { } scene)
                 {
                     _startupScene = scene; // go on where the work was

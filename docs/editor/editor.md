@@ -43,7 +43,8 @@ a second click brings the rest back.
 | X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
 
-**Properties, in short.** Drag a number's name to change it, or type it. Rest the mouse on a name to read what its author wrote about
+**Properties, in short.** Drag a number's name to change it, or type it. A number field takes sums too: `1920/2`, `5*3+1`, `(7-1)*0.5`.
+Escape gives up what was typed. In a text of several lines Enter makes a new line, and Ctrl+Enter or leaving the box applies it. Rest the mouse on a name to read what its author wrote about
 it. An object, a component or a file is chosen from a list, or dragged onto its field. A component's dots hold Copy, Paste, Move,
 Reset and Remove. A component whose script is gone keeps its values and offers the likeliest replacement.
 
@@ -54,7 +55,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Moving:** drag any selected object, or its handles, and the others move, turn and scale along. The arrow keys nudge the selection by 0.1 in 2D, with Shift by 1, and by the snap step while snapping is on.
 - **Snapping (2D):** the magnet in the toolbar snaps to the grid; Ctrl held during a drag does the opposite of the magnet. The steps are in the Scene bar (0.5 units, 15 degrees, 0.1 scale at first).
 - **F** zooms the Scene view to the selection. Copy, Cut, Paste, Duplicate and Delete act on all selected objects, as one undo step.
-- **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. Lists are changed on the shown object only.
+- **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. It is the same with every field of several numbers and with the settings of your own classes. A dash (—) stands where the objects have different values; typing over it gives all of them the same one. A changed list goes to the objects that had the same list, and the others keep theirs.
 
 `Selection`, `GroupDrag` and `SceneEditing.InFrame` in `Editor.Services` hold the logic.
 
@@ -78,7 +79,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
-- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one.
+- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one, and dragging the dots before an entry moves it to where the line shows.
 
 ## Scene files and unsaved changes
 
@@ -147,12 +148,20 @@ The Script Editor is docked next to the Scene and Game views.
 - **Completion in C#:** a list of what can be written opens after a dot, with the first letter of a word, after `override ` (the component's events, written whole)
   and with Ctrl+Space; Enter or Tab takes the marked entry. It knows the engine, .NET and the project's other scripts as saved. The compiler behind it is the one of the
   installed .NET SDK (`SdkCompiler`), which scripts need anyway, so the editor does not ship it; without an SDK there is no list.
+- **Finding:** Ctrl+F finds, Ctrl+H replaces. Every match is marked in the text; Enter or F3 goes to the next one, with Shift to the one before.
+  The buttons are for the same letter case (Alt+C) and whole words (Alt+W). In the lower box Enter replaces one match and Ctrl+Enter all of them,
+  which is one undo step. Escape closes the bar.
+- **Going places:** Ctrl+G goes to a line. F12, or Ctrl+click, goes to where the name is declared, in this script or another of the project, and
+  Alt+Left comes back. What belongs to the engine or .NET has no script to open; the line under the text says where it is from.
 
 - **Saving:** Ctrl+S saves the file while the Script Editor has focus (and saves the scene otherwise). Tabs mark unsaved files.
 - **Changes from outside:** a clean tab reloads when the file changes on disk; a tab with unsaved edits keeps them and shows a warning.
 - **Checking:**
   - `.brlss` is compiled as you type; click a diagnostic to jump to its line.
-  - Saving a `.cs` file triggers the usual recompile and hot reload. Its compile errors are listed under that file.
+  - `.cs` errors are underlined shortly after you stop typing, and listed under the text; rest the mouse on one to read it. Only this
+    script is checked, against the project's other scripts, in the background (`CodeAnalysis`). An error the build did not have for the same
+    code, such as a name made by a source generator, is not shown.
+  - Saving a `.cs` file triggers the usual recompile and hot reload. The build's errors and warnings are listed under that file.
 - **New files:** **+ C# component** creates `Scripts/<Name>.cs` with a component skeleton, and **+ Mission** creates `Assets/Missions/<Name>.brlss`.
 - **Open externally** opens the file in the external editor at the caret's line (see below).
 - **Closing** a tab with unsaved edits asks about them first, and so do Play, a build and closing the editor.
@@ -179,14 +188,14 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
   - `--edit Assets/UI/Menu.brlsui` opens one on start.
 - **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. What their buttons do and their numbers show is chosen in the inspector, under **Shows** and **When pressed**; their action names (`play`, `resume`, `restart`, `menu`, `quit`) and data names (`points`, `health`) are there for scripts too. They are ordinary widgets: take them apart as you like.
-- **Element tree** (bottom left). Click to select, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
+- **Element tree** (bottom left). Click to select, with Ctrl or Shift several, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on what is selected. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
   - **Click** selects, **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
   - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
   - In a row, a column or a grid a drag **changes the order**. **Place freely** in the inspector lets go of everything in that parent, where it is.
-  - The **right button** opens a menu: **Add here**, Duplicate, Delete, Bring forward, Send back.
-  - **Arrows** move by a pixel, with Shift by ten. **Ctrl+D** duplicates, **Delete** removes, **Esc** gives up a drag or selects the parent.
+  - The **right button** opens a menu: **Add here**, Cut, Copy, Paste, Paste inside, Duplicate, Delete, Bring forward, Send back.
+  - **Arrows** move by a pixel, with Shift by ten. **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste, also into another layout, with everything inside; **Ctrl+Shift+V** pastes into the selected element. **Ctrl+D** duplicates, **Ctrl+A** selects everything beside the selected element, **Delete** removes, **Esc** gives up a drag or selects the parent.
   - **Other screens** under it show the same layout on a phone (on its side and upright) and a tablet. What does not fit on one is framed in red and counted; a click edits the layout on that screen. A thing dropped near a corner or a side is tied to it, so it stays there on all of them. The sizes are those a game's window has: on a phone density-independent pixels.
 - **Theme** (in the toolbar) shows the colors, corners and font of all the game's screens in place of the inspector: see [themes](../ui/ui-system.md#themes-of-a-game).
 - **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
@@ -196,7 +205,11 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - every stored property of the widget, including the **Action** name that game code binds;
   - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
-  - Units take `120`, `50%` or `auto`, and asset fields take a path; press Enter to apply.
+  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and asset fields take a path; press Enter to apply.
+  - **Several elements:** what all of them have is shown, and a change goes to all of them as one step. A dash (—) stands where they differ. Name,
+    data bindings, **Shows** and **When pressed** are for one element at a time.
+- **Copies** get names of their own (`Play`, `Play2`), since scripts find elements by name. What a copied button does stays shared with the first one until
+  it is changed.
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
   - What a button does and what an element shows is partly in the layout and partly in the scene. It is one step for both: Ctrl+Z here or in the
     scene takes back both, and saving the layout saves the scene too when it has new links.

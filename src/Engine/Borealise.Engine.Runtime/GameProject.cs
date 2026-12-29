@@ -569,10 +569,21 @@ public sealed class GameProject
         var changed = false;
         foreach (var member in AssetMembers)
         {
-            if (document.SelectToken(member) is JValue { Value: string { Length: > 0 } path } value && after(path) is { } now)
+            if (Member(document, member) is JValue { Value: string { Length: > 0 } path } value && after(path) is { } now)
             {
                 (value.Value, changed) = (now, true);
             }
+        }
+
+        static JToken? Member(JObject document, string path)
+        {
+            JToken? at = document;
+            foreach (var name in path.Split('.')) // the project is read without regard to case, so "Window" is the same one
+            {
+                at = (at as JObject)?.GetValue(name, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return at;
         }
 
         string? After(string? path) => path is { Length: > 0 } && after(path) is { } now ? now : path;

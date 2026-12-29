@@ -39,10 +39,12 @@ internal static class Icons
     public const string Brush = "\uE1D3"; // brush
     public const string BrushCleaning = "\uE666"; // brush-cleaning
     public const string Bug = "\uE20C"; // bug
+    public const string CaseSensitive = "\uE3D9"; // case-sensitive
     public const string Check = "\uE06C"; // check
     public const string ChevronDown = "\uE06D"; // chevron-down
     public const string ChevronLeft = "\uE06E"; // chevron-left
     public const string ChevronRight = "\uE06F"; // chevron-right
+    public const string ChevronUp = "\uE070"; // chevron-up
     public const string CircleAlert = "\uE077"; // circle-alert
     public const string CircleDashed = "\uE4B0"; // circle-dashed
     public const string CircleDot = "\uE345"; // circle-dot
@@ -84,6 +86,7 @@ internal static class Icons
     public const string Gamepad2 = "\uE0DF"; // gamepad-2
     public const string Globe = "\uE0E8"; // globe
     public const string Grid3x3 = "\uE0E9"; // grid-3x3
+    public const string GripVertical = "\uE0EB"; // grip-vertical
     public const string Group = "\uE464"; // group
     public const string Hammer = "\uE0EC"; // hammer
     public const string Hand = "\uE1D7"; // hand
@@ -127,6 +130,8 @@ internal static class Icons
     public const string RectangleHorizontal = "\uE376"; // rectangle-horizontal
     public const string Redo2 = "\uE2A0"; // redo-2
     public const string RefreshCw = "\uE145"; // refresh-cw
+    public const string Replace = "\uE3DB"; // replace
+    public const string ReplaceAll = "\uE3DC"; // replace-all
     public const string Rotate3D = "\uE2EA"; // rotate-3d
     public const string RotateCcw = "\uE148"; // rotate-ccw
     public const string RotateCw = "\uE149"; // rotate-cw
@@ -161,6 +166,7 @@ internal static class Icons
     public const string VolumeX = "\uE1AC"; // volume-x
     public const string WandSparkles = "\uE357"; // wand-sparkles
     public const string Waypoints = "\uE542"; // waypoints
+    public const string WholeWord = "\uE3DF"; // whole-word
     public const string Wind = "\uE1B0"; // wind
     public const string Workflow = "\uE425"; // workflow
     public const string X = "\uE1B2"; // x

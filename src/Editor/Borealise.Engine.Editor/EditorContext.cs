@@ -102,7 +102,8 @@ internal sealed partial class EditorContext
     public Tilemap? PaintedTilemap => Tiles.Active ? Selected?.GetComponent<Tilemap>() : null;
 
     /// <summary>Records an edit for undo. Edits made during Play Mode change only the copy and are discarded on Stop, but for what is marked to be kept (<see cref="KeptChanges"/>).</summary>
-    public void Changed(string label = "Edit")
+    /// <param name="edited">The type of component that was changed; null when it is another edit, or not known.</param>
+    public void Changed(string label = "Edit", Type? edited = null)
     {
         _justGrouped = null;
         if (!PlayMode.IsPlaying)
@@ -113,7 +114,7 @@ internal sealed partial class EditorContext
 
         try
         {
-            PlayMode.Kept.Changed(SelectedAll);
+            PlayMode.Kept.Changed(SelectedAll, edited);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Serialization.SerializationException)
         {

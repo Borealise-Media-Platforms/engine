@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Shell.UIEditor;
 using Borealise.Engine.Mathematics;
@@ -20,6 +20,10 @@ public sealed class ShellUIEditorTests
         Assert.Equal(new Vector2(0.5f, 1f), Rows.Parse(typeof(Vector2), "0.5, 1"));
         Assert.Equal(UIUnit.Parse("50%"), Rows.Parse(typeof(UIUnit), "50%"));
         Assert.Equal(3, Rows.Parse(typeof(int), "3"));
+        Assert.Equal(UIUnit.Pixels(960), Rows.Parse(typeof(UIUnit), "1920/2"));
+        Assert.Equal(UIUnit.Percent(25), Rows.Parse(typeof(UIUnit), "100/4%"));
+        Assert.Equal(UIUnit.Auto, Rows.Parse(typeof(UIUnit), "auto"));
+        Assert.Equal(new Vector2(0.25f, 3f), Rows.Parse(typeof(Vector2), "1/4, 1+2"));
     }
 
     [Fact]

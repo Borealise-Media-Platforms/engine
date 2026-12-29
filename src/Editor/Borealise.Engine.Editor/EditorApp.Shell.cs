@@ -380,10 +380,11 @@ internal sealed partial class EditorApp
         _context.Session.Registry.Types.Where(t => t.Value != typeof(Transform)).OrderBy(t => t.Key, StringComparer.Ordinal);
 
     /// <summary>Applies an edit at the start of the next frame and records it for undo under <paramref name="label"/>.</summary>
-    public void ShellEdit(string label, Action apply) => Shell(() =>
+    /// <param name="edited">The type of component it changes, when it is one.</param>
+    public void ShellEdit(string label, Action apply, Type? edited = null) => Shell(() =>
     {
         apply();
-        _context.Changed(label);
+        _context.Changed(label, edited);
     });
 
     /// <summary>
@@ -410,15 +411,30 @@ internal sealed partial class EditorApp
     });
 
     /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
-    /// <remarks>Goes to the same component of every selected object. A list or another object with parts stays with the one shown: two objects must not share it.</remarks>
-    public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>
+    /// <remarks>
+    /// The same change goes to this component of every selected object, which keeps the rest of its value (<see cref="MemberChanges"/>): its
+    /// own Y when X was set. A list goes to those whose list was the same.
+    /// </remarks>
+    /// <param name="touched">The part of the value that was given; empty for the whole.</param>
+    public void ShellSetMember(Component component, InspectableMember member, object? value, string touched = "") => Shell(() =>
     {
-        var shared = value is null or string or ValueType or AssetRef;
-        foreach (var one in shared ? ShellSame(component) : [component])
+        if (component.IsDestroyed)
         {
-            if (member.TrySetValue(one, value, out var error))
+            return;
+        }
+
+        var before = member.GetValue(component);
+        foreach (var one in ShellSame(component))
+        {
+            var its = value;
+            if (one != component && !MemberChanges.For(member, before, value, member.GetValue(one), touched, out its))
             {
-                _context.Changed("Edit Property");
+                continue;
+            }
+
+            if (member.TrySetValue(one, its, out var error))
+            {
+                _context.Changed("Edit Property", component.GetType());
             }
             else
             {
@@ -496,7 +512,7 @@ internal sealed partial class EditorApp
         {
             one.Enabled = enabled;
         }
-    });
+    }, component.GetType());
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);

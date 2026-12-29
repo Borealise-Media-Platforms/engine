@@ -13,7 +13,7 @@ namespace Borealise.Engine.Editor.Shell.Code;
 
 /// <summary>
 /// The Script Editor as a centre tab, as the ImGui panel had it: a tab per open script or text asset, Ctrl+S to save
-/// (a .cs file is then recompiled and hot-reloaded), problems that jump to their line, "Open externally", the project's
+/// (a .cs file is then recompiled and hot-reloaded), problems that jump to their line, going to a declaration in another file and back, "Open externally", the project's
 /// C# files to pick from, and new components and missions from templates.
 /// </summary>
 internal sealed class ScriptEditorView : ShellPanel
@@ -65,6 +65,11 @@ internal sealed class ScriptEditorView : ShellPanel
                 SaveActive();
                 e.Handled = true; // the file, not the scene
             }
+            else if (e.Key == Avalonia.Input.Key.Left && e.KeyModifiers == KeyModifiers.Alt)
+            {
+                GoBack();
+                e.Handled = true;
+            }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Tell(null);
         ShowTabs();
@@ -114,7 +119,9 @@ internal sealed class ScriptEditorView : ShellPanel
                 return;
             }
 
-            var view = new CodeDocumentView(document, Problems, () => [.. ScriptSources.Files(Context.Session.Project).Where(f => !string.Equals(Path.GetFullPath(f), path, StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllText)]);
+            CodeDocumentView view = null!;
+            view = new CodeDocumentView(document, Build, () => new ScriptSurroundings(Context.Session.Project, document.FullPath, Views.Where(v => v != view).ToDictionary(v => v.Document.FullPath, v => v.Document.Text, StringComparer.OrdinalIgnoreCase)));
+            view.SourceFound += source => GoTo(view, source);
             view.Take(Context.Preferences.Code);
             if (!_followsPreferences)
             {
@@ -135,23 +142,33 @@ internal sealed class ScriptEditorView : ShellPanel
 
         _tabs.SelectedItem = tab;
         _front = true;
+        if (Active is { } active)
+        {
+            _goTo.TryAdd(active, (() => active.GoTo(active.Offset), null)); // typing goes to the script, not to the panel it was opened from
+        }
+
         ShowTabs();
     }
 
-    private readonly Dictionary<CodeDocumentView, int> _goTo = []; // each when its tab is shown
+    private readonly Dictionary<CodeDocumentView, (Func<bool> Go, int? Line)> _goTo = []; // each when its tab is shown
+    private readonly Stack<(string File, int Offset)> _cameFrom = []; // before each jump to a declaration
     private bool _followsPreferences;
 
     /// <summary>Opens a file with the cursor at a line.</summary>
     public void Open(string fullPath, int line)
     {
         Open(fullPath);
-        if (Active is { } view && string.Equals(view.Document.FullPath, Path.GetFullPath(fullPath), StringComparison.OrdinalIgnoreCase)) // it may not have opened
+        if (Shown(fullPath) is { } view)
         {
-            _goTo[view] = line;
+            _goTo[view] = (() => view.GoTo(line, 1), line);
         }
     }
 
-    public override IReadOnlyList<OpenFile> OpenFiles => [.. Views.OrderBy(v => v == Active).Select(v => new OpenFile(v.Document.FullPath, _goTo.GetValueOrDefault(v, v.Line)))];
+    /// <summary>The file's tab when it is in front; null when the file could not be opened.</summary>
+    private CodeDocumentView? Shown(string fullPath) =>
+        Active is { } view && string.Equals(view.Document.FullPath, Path.GetFullPath(fullPath), StringComparison.OrdinalIgnoreCase) ? view : null;
+
+    public override IReadOnlyList<OpenFile> OpenFiles => [.. Views.OrderBy(v => v == Active).Select(v => new OpenFile(v.Document.FullPath, _goTo.TryGetValue(v, out var place) && place.Line is { } line ? line : v.Line))];
 
     public override void Reopen(IReadOnlyList<OpenFile> files)
     {
@@ -159,6 +176,36 @@ internal sealed class ScriptEditorView : ShellPanel
         {
             Open(file.File, Math.Max(1, file.Line));
         }
+    }
+
+    /// <summary>Goes to where a name is declared; Alt+Left comes back.</summary>
+    private void GoTo(CodeDocumentView from, CodeSource source)
+    {
+        var place = (from.Document.FullPath, from.Offset);
+        if (OpenAt(source.File!, source.Offset))
+        {
+            _cameFrom.Push(place);
+        }
+    }
+
+    private void GoBack()
+    {
+        if (_cameFrom.TryPop(out var place) && File.Exists(place.File))
+        {
+            OpenAt(place.File, place.Offset);
+        }
+    }
+
+    private bool OpenAt(string fullPath, int offset)
+    {
+        Open(fullPath);
+        if (Shown(fullPath) is not { } view)
+        {
+            return false;
+        }
+
+        _goTo[view] = (() => view.GoTo(offset), null);
+        return true;
     }
 
     public override bool WantsFront()
@@ -170,7 +217,7 @@ internal sealed class ScriptEditorView : ShellPanel
 
     public override void Show()
     {
-        if (Active is { IsEffectivelyVisible: true } shown && _goTo.TryGetValue(shown, out var line) && shown.GoTo(line, 1))
+        if (Active is { IsEffectivelyVisible: true } shown && _goTo.TryGetValue(shown, out var place) && place.Go())
         {
             _goTo.Remove(shown); // not before: a tab not shown yet, or a menu still closing over the window, keeps the keyboard from it
         }
@@ -199,10 +246,16 @@ internal sealed class ScriptEditorView : ShellPanel
         }
     }
 
-    private IEnumerable<CodeProblem> Problems(ScriptDocument document) =>
-        _game.ShellScripts.Diagnostics
-            .Where(d => d.File is { } file && string.Equals(Path.GetFullPath(file), document.FullPath, StringComparison.OrdinalIgnoreCase))
-            .Select(d => new CodeProblem(d.Line, d.Column, d.Severity == GameAssemblies.ScriptDiagnosticSeverity.Error, $"{d.Code}: {d.Message}"));
+    private ScriptBuild Build(ScriptDocument document)
+    {
+        var scripts = _game.ShellScripts;
+        return new ScriptBuild(scripts.IsBusy, scripts is { State: ScriptState.Ready, IsBusy: false, CompilesOnSave: true },
+        [
+            .. scripts.Diagnostics
+                .Where(d => d.File is { } file && string.Equals(Path.GetFullPath(file), document.FullPath, StringComparison.OrdinalIgnoreCase))
+                .Select(d => new CodeProblem(d.Line, d.Column, d.Severity == GameAssemblies.ScriptDiagnosticSeverity.Error, $"{d.Code}: {d.Message}")),
+        ]);
+    }
 
     private void SaveActive()
     {

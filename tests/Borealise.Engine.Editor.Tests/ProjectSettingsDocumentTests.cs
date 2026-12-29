@@ -134,4 +134,12 @@ public sealed class ProjectSettingsDocumentTests : IDisposable
         Assert.Contains("Art/icon.png", File.ReadAllText(FilePath), StringComparison.Ordinal);
         Assert.True(document.ChangedOutside);
     }
+
+    [Fact]
+    public void AMemberInOtherLetters_FollowsItsFileToo()
+    {
+        File.WriteAllText(FilePath, File.ReadAllText(FilePath).Replace("startupScene", "StartupScene", StringComparison.Ordinal));
+        _project.SaveMovedAssets(path => path == "Scenes/Main.brls" ? "Levels/Main.brls" : null);
+        Assert.Contains("Levels/Main.brls", File.ReadAllText(FilePath), StringComparison.Ordinal);
+    }
 }

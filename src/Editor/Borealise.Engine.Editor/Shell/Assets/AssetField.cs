@@ -24,6 +24,7 @@ internal sealed class AssetField : Border, IAssetTarget
     private readonly Func<AssetRef> _get;
     private readonly Action<AssetRef> _set;
     private readonly Func<string?>? _lost;
+    private readonly Func<int, bool>? _differs;
     private readonly Picture _picture = new() { Width = 20, Height = 20 };
     private readonly TextBlock _name = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Button _pick;
@@ -32,9 +33,10 @@ internal sealed class AssetField : Border, IAssetTarget
     private bool _lit;
 
     /// <param name="lost">For a field that keeps a path: the path when no asset is there.</param>
-    public AssetField(EditorApp editor, AssetWish wish, Func<AssetRef> get, Action<AssetRef> set, Func<string?>? lost = null)
+    /// <param name="differs">Whether the selected objects have different assets here; what is chosen then goes to all of them.</param>
+    public AssetField(EditorApp editor, AssetWish wish, Func<AssetRef> get, Action<AssetRef> set, Func<string?>? lost = null, Func<int, bool>? differs = null)
     {
-        (_editor, _wish, _get, _set, _lost) = (editor, wish, get, set, lost);
+        (_editor, _wish, _get, _set, _lost, _differs) = (editor, wish, get, set, lost, differs);
         (BorderThickness, BorderBrush, CornerRadius, Background) = (new Thickness(1), ShellTheme.Line, new CornerRadius(3), ShellTheme.ChromeDark);
         var inside = new DockPanel();
         DockPanel.SetDock(_picture, Dock.Left);
@@ -59,30 +61,45 @@ internal sealed class AssetField : Border, IAssetTarget
     }
 
     /// <summary>A row of Properties with such a field.</summary>
-    public static PropertyRow Row(EditorApp editor, string label, AssetWish wish, Func<AssetRef> get, Action<AssetRef> set, Func<string?>? lost = null)
+    public static PropertyRow Row(EditorApp editor, string label, AssetWish wish, Func<AssetRef> get, Action<AssetRef> set, Func<string?>? lost = null, Func<int, bool>? differs = null)
     {
-        var field = new AssetField(editor, wish, get, set, lost);
+        var field = new AssetField(editor, wish, get, set, lost, differs);
         return new PropertyRow(label, field, field.Refresh);
     }
 
     /// <summary>Such a row for a member that keeps a path in Assets instead of an identity.</summary>
-    public static PropertyRow PathRow(EditorApp editor, string label, AssetWish wish, Func<string?> get, Action<string?> set)
+    public static PropertyRow PathRow(EditorApp editor, string label, AssetWish wish, Func<string?> get, Action<string?> set, Func<int, bool>? differs = null)
     {
-        var field = OfPath(editor, wish, get, set);
+        var field = OfPath(editor, wish, get, set, differs);
         return new PropertyRow(label, field, field.Refresh);
     }
 
-    public static AssetField OfPath(EditorApp editor, AssetWish wish, Func<string?> get, Action<string?> set)
+    public static AssetField OfPath(EditorApp editor, AssetWish wish, Func<string?> get, Action<string?> set, Func<int, bool>? differs = null)
     {
         var assets = editor.ShellContext.Session.Assets;
         Guid? Find() => get() is { Length: > 0 } path && assets.TryGetGuid(path, out var guid) ? guid : null;
-        return new AssetField(editor, wish, () => Find() is { } guid ? new AssetRef(guid) : AssetRef.None, v => set(v.IsNone ? null : assets.Get(v.Guid)?.Path), () => Find() is null && get() is { Length: > 0 } path ? path : null);
+        return new AssetField(editor, wish, () => Find() is { } guid ? new AssetRef(guid) : AssetRef.None, v => set(v.IsNone ? null : assets.Get(v.Guid)?.Path), () => Find() is null && get() is { Length: > 0 } path ? path : null, differs);
     }
+
+    private bool Various => _differs?.Invoke(0) == true;
 
     public void Refresh()
     {
         if (_lit)
         {
+            return;
+        }
+
+        if (Various)
+        {
+            if (_shown != (AssetRef.None, PropertyEditors.Various))
+            {
+                _shown = (AssetRef.None, PropertyEditors.Various);
+                (_name.Text, _name.Foreground, _reveal.IsEnabled) = (PropertyEditors.Various, ShellTheme.Text, false);
+                _picture.Show(null, null);
+                ToolTip.SetTip(_pick, $"The selected objects have different values here\n\nClick to choose {_wish.What} for all of them, or drag one here from Project.");
+            }
+
             return;
         }
 
@@ -138,7 +155,7 @@ internal sealed class AssetField : Border, IAssetTarget
 
     private void Set(AssetRef value)
     {
-        if (value != _get() || _lost?.Invoke() is not null)
+        if (Various || value != _get() || _lost?.Invoke() is not null)
         {
             _set(value);
         }

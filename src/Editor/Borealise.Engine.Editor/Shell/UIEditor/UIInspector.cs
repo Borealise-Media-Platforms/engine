@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection;
 using Avalonia;
@@ -19,7 +19,8 @@ namespace Borealise.Engine.Editor.Shell.UIEditor;
 
 /// <summary>
 /// The selected UI element: name, text, font, its widget's properties, data bindings, its style and one state style
-/// at a time (hover, pressed, focused, disabled, checked). Rebuilt when the selection or the state styles change.
+/// at a time (hover, pressed, focused, disabled, checked). Of several elements it shows what they have in common, with a sign where their
+/// values differ, and a change goes to all of them (<see cref="UIChanges"/>). Rebuilt when the selection or the state styles change.
 /// </summary>
 internal sealed class UIInspector(UIValueRows values, Action edited, Action<string> fail) : StackPanel
 {
@@ -32,12 +33,12 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     public void Show(UILayoutDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var element = document.Selected;
-        object key = (element, _state, element?.StateStyles.ContainsKey(_state), element?.Parent?.Layout, element?.Anchor, element?.Width.Kind, element?.Height.Kind);
+        var elements = document.Selection;
+        var key = string.Join(';', elements.Select(e => $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e)} {e.StateStyles.ContainsKey(_state)} {e.Parent?.Layout} {e.Anchor} {e.Width.Kind} {e.Height.Kind}")) + _state;
         if (!Equals(key, _shown))
         {
             _shown = key;
-            Build(document, element);
+            Build(document, elements);
         }
 
         foreach (var refresh in _refreshes)
@@ -46,26 +47,35 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         }
     }
 
-    private void Build(UILayoutDocument document, UIElement? element)
+    private void Build(UILayoutDocument document, IReadOnlyList<UIElement> elements)
     {
         Children.Clear();
         _refreshes.Clear();
         Margin = new Thickness(6);
-        if (element is null)
+        if (elements.Count == 0)
         {
             Children.Add(Note("Select an element in the tree or the preview."));
             return;
         }
 
-        var type = element.GetType();
-        Children.Add(new TextBlock { Text = type.Name, FontWeight = Avalonia.Media.FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        Add(PropertyEditors.Text("Name", () => element.Name, v => Edit(() => element.Name = v)));
-        foreach (var text in new[] { UILayoutSerializer.TextPropertyOf(type), UILayoutSerializer.PlaceholderPropertyOf(type) }.OfType<PropertyInfo>())
+        var (element, several) = (elements[0], elements.Count > 1);
+        var type = UIChanges.CommonType(elements);
+        Children.Add(new TextBlock { Text = several ? $"{elements.Count} elements" : type.Name, FontWeight = Avalonia.Media.FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        if (several)
         {
-            Add(Value(text, element, v => UILayoutDocument.SetProperty(element, text, v)));
+            Children.Add(Note($"A change here goes to all of them; {PropertyEditors.Various} means that their values differ."));
+        }
+        else
+        {
+            Add(PropertyEditors.Text("Name", () => element.Name, v => Edit(() => element.Name = v)));
         }
 
-        Add(PropertyEditors.Text("Font", () => document.FontOf(element) is { } font ? values.Format(font) : element.MissingFont is { } gone ? $"{gone} (missing)" : "", v =>
+        foreach (var text in new[] { UILayoutSerializer.TextPropertyOf(type), UILayoutSerializer.PlaceholderPropertyOf(type) }.OfType<PropertyInfo>())
+        {
+            Add(Value(text, elements));
+        }
+
+        Add(PropertyEditors.Text("Font", () => FontText(document, element), v =>
         {
             if (element.MissingFont is { } still && v == $"{still} (missing)")
             {
@@ -74,9 +84,9 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
 
             if (v.Trim().Length == 0)
             {
-                Edit(() => document.SetFont(element, null));
+                Edit(() => SetFont(document, elements, null));
             }
-            else if (values.Parse(typeof(AssetRef), v.Trim()) is not AssetRef asset || !document.SetFont(element, asset))
+            else if (values.Parse(typeof(AssetRef), v.Trim()) is not AssetRef asset || !SetFont(document, elements, asset))
             {
                 fail($"Font '{v}' is not a font asset.");
             }
@@ -84,43 +94,72 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             {
                 edited();
             }
-        }));
-        if (element != document.Root && element.Parent is not null)
+        }, differs: _ => elements.Any(e => FontText(document, e) != FontText(document, element))));
+        var root = element == document.Root;
+        if (!root && elements.All(e => e.Parent is not null))
         {
-            Children.Add(Section("Place", true, [new AnchorPicker(element, edited), .. UILayoutSerializer.EditableProperties(type).Where(p => InPlace.Contains(p.Name)).OrderBy(p => Array.IndexOf(InPlace, p.Name)).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
+            Children.Add(Section("Place", true, [new AnchorPicker(elements, edited), .. UILayoutSerializer.EditableProperties(type).Where(p => InPlace.Contains(p.Name)).OrderBy(p => Array.IndexOf(InPlace, p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
         }
 
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => element == document.Root || !InPlace.Contains(p.Name)).Select(p => Value(p, element, v => UILayoutDocument.SetProperty(element, p, v))).OfType<Control>()]));
-        Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Shows, above, does it from lists; game code can set the names with UIDocument.Data.Set.")]));
-        Children.Add(Section("Style", true, Style(element, element.Style)));
-        Children.Add(Section("State styles", false, StateStyles(element)));
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => root || !InPlace.Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        if (!several)
+        {
+            Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Shows, above, does it from lists; game code can set the names with UIDocument.Data.Set.")]));
+        }
+
+        Children.Add(Section("Style", true, Style(elements, [.. elements.Select(e => e.Style)])));
+        Children.Add(Section("State styles", false, StateStyles(elements)));
     }
 
-    private List<Control> StateStyles(UIElement element)
+    private string FontText(UILayoutDocument document, UIElement element) =>
+        document.FontOf(element) is { } font ? values.Format(font) : element.MissingFont is { } gone ? $"{gone} (missing)" : "";
+
+    private static bool SetFont(UILayoutDocument document, IReadOnlyList<UIElement> elements, AssetRef? font) => elements.All(e => document.SetFont(e, font));
+
+    private List<Control> StateStyles(IReadOnlyList<UIElement> elements)
     {
         List<Control> controls = [Track(PropertyEditors.Choice("State", [.. States.Select(s => s.ToString())], () => _state.ToString(), v => _state = Enum.Parse<UIState>(v)))];
-        if (element.StateStyles.TryGetValue(_state, out var style))
+        if (elements.All(e => e.StateStyles.ContainsKey(_state)))
         {
-            controls.AddRange(Style(element, style));
+            controls.AddRange(Style(elements, [.. elements.Select(e => e.StateStyles[_state])]));
             controls.Add(Button("Remove state style", () => Edit(() =>
             {
-                element.StateStyles.Remove(_state);
-                element.InvalidateLayout();
+                foreach (var element in elements)
+                {
+                    element.StateStyles.Remove(_state);
+                    element.InvalidateLayout();
+                }
             })));
         }
         else
         {
-            controls.Add(Button($"Add {_state} style", () => Edit(() => element.StateStyles[_state] = new UIStyle())));
+            controls.Add(Button($"Add {_state} style", () => Edit(() =>
+            {
+                foreach (var element in elements)
+                {
+                    element.StateStyles.TryAdd(_state, new UIStyle()); // the others keep theirs
+                }
+            })));
         }
 
         return controls;
     }
 
-    private List<Control> Style(UIElement element, UIStyle style) =>
-        [.. UILayoutSerializer.StyleProperties.Select(p => values.For(InspectableName(p), p.PropertyType, () => p.GetValue(style), v => Edit(() => UILayoutDocument.SetStyle(element, style, p, v)))).OfType<PropertyRow>().Select(Track)];
+    private List<Control> Style(IReadOnlyList<UIElement> elements, IReadOnlyList<object> styles) =>
+        [.. UILayoutSerializer.StyleProperties.Select(p => Row(p, elements, styles)).OfType<PropertyRow>().Select(Track)];
 
-    private PropertyRow? Value(PropertyInfo property, UIElement element, Action<object?> set) =>
-        values.For(InspectableName(property), property.PropertyType, () => property.GetValue(element), v => Edit(() => set(v))) is { } row ? Track(row) : null;
+    private PropertyRow? Value(PropertyInfo property, IReadOnlyList<UIElement> elements) => Row(property, elements, elements) is { } row ? Track(row) : null;
+
+    /// <summary>A row for a property of the elements themselves or of a style of each (<paramref name="targets"/>).</summary>
+    private PropertyRow? Row(PropertyInfo property, IReadOnlyList<UIElement> elements, IReadOnlyList<object> targets) =>
+        values.For(InspectableName(property), property.PropertyType, () => property.GetValue(targets[0]), (v, part) => Edit(() =>
+        {
+            UIChanges.Set(targets, property, v, part);
+            foreach (var element in elements)
+            {
+                element.InvalidateLayout();
+            }
+        }), targets.Count > 1 ? part => UIChanges.Differs(targets, property, part) : null);
 
     private TextBox Bindings(UIElement element)
     {

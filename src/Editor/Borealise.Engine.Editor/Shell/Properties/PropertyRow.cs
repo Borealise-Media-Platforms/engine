@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -89,6 +89,32 @@ internal sealed class PropertyRow : Grid
         SetRow(body, 1);
         SetColumnSpan(body, 3);
         Children.Add(body);
+        return this;
+    }
+
+    /// <summary>Puts words and an empty space over the row (<see cref="HeaderAttribute"/>, <see cref="SpaceAttribute"/>). After <see cref="Below"/>.</summary>
+    public PropertyRow Under(string? header, float space)
+    {
+        Margin = new Thickness(0, space + (header is null ? 0 : 6), 0, 0);
+        if (header is null)
+        {
+            return this;
+        }
+
+        if (RowDefinitions.Count == 0)
+        {
+            RowDefinitions.Add(new RowDefinition(1, GridUnitType.Star));
+        }
+
+        RowDefinitions.Insert(0, new RowDefinition(GridLength.Auto));
+        foreach (var child in Children)
+        {
+            SetRow(child, GetRow(child) + 1);
+        }
+
+        var words = new TextBlock { Text = header, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = ShellTheme.Text, Margin = new Thickness(18, 0, 6, 3), TextWrapping = TextWrapping.Wrap };
+        SetColumnSpan(words, 3);
+        Children.Add(words);
         return this;
     }
 

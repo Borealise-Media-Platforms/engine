@@ -76,8 +76,9 @@ public sealed class KeptChanges(EditorSession session)
         _objects.Clear();
     }
 
-    /// <summary>The user changed these objects in the running game: what is kept of them is written down anew.</summary>
-    public void Changed(IEnumerable<GameObject> gameObjects)
+    /// <summary>The user changed these objects in the running game: what is kept of that is written down anew, and the rest stays as it was marked.</summary>
+    /// <param name="edited">The type of component that was changed. Null when it is not known: then all count but the place, which the game changes most.</param>
+    public void Changed(IEnumerable<GameObject> gameObjects, Type? edited = null)
     {
         ArgumentNullException.ThrowIfNull(gameObjects);
         if (Count == 0)
@@ -87,17 +88,75 @@ public sealed class KeptChanges(EditorSession session)
 
         foreach (var gameObject in gameObjects.Where(o => !o.IsDestroyed))
         {
-            foreach (var component in gameObject.Components.Where(c => _components.ContainsKey(KeyOf(c))))
+            foreach (var component in gameObject.Components.Where(c => (edited is null ? c is not Transform : c.GetType() == edited) && _components.ContainsKey(KeyOf(c))))
             {
                 _components[KeyOf(component)] = Write(component);
             }
 
             if (KeptAbove(gameObject) is { } above && gameObject.Scene.FindById(above) is { } root)
             {
-                _objects[above] = Write(root);
+                _objects[above] = Merge(_objects[above], Write(root), gameObject.Id, edited);
             }
         }
     }
+
+    /// <summary>A made object as it was kept, with only what the user changed on one object of it taken from how it is now.</summary>
+    private static KeptObject Merge(KeptObject kept, KeptObject now, Guid changed, Type? edited)
+    {
+        var items = kept.Items.ToList();
+        var at = items.FindIndex(i => IdOf(i) == changed);
+        var fresh = now.Items.First(i => IdOf(i) == changed);
+        if (at < 0) // it was put under the kept one since, by the user: it comes along with what is under it
+        {
+            var added = new HashSet<Guid> { changed };
+            foreach (var item in now.Items.Where(i => IdOf(i) == changed || (Guid.TryParse(i.Value<string>("parent"), out var parent) && added.Contains(parent))))
+            {
+                added.Add(IdOf(item));
+                items.RemoveAll(i => IdOf(i) == IdOf(item));
+                items.Add(item);
+            }
+
+            return kept with { Items = [.. items], References = [.. kept.References, .. now.References] };
+        }
+
+        var mine = (JObject)items[at].DeepClone();
+        if (edited == typeof(Transform))
+        {
+            (mine["transform"], mine["parent"]) = (fresh["transform"]!.DeepClone(), fresh["parent"]?.DeepClone());
+        }
+        else if (edited is null)
+        {
+            var next = (JObject)fresh.DeepClone();
+            (next["transform"], next["parent"]) = (mine["transform"]!.DeepClone(), mine["parent"]?.DeepClone());
+            mine = next;
+        }
+        else
+        {
+            var components = (JArray)mine["components"]!;
+            foreach (var component in ((JArray)fresh["components"]!).OfType<JObject>().Where(c => c.Value<string>("type") == ComponentRegistry.IdOf(edited)))
+            {
+                if (components.OfType<JObject>().FirstOrDefault(c => c.Value<string>("id") == component.Value<string>("id")) is { } old)
+                {
+                    old.Replace(component.DeepClone());
+                }
+                else
+                {
+                    components.Add(component.DeepClone());
+                }
+            }
+        }
+
+        items[at] = mine;
+        return kept with
+        {
+            Items = [.. items],
+            Name = at == 0 ? mine.Value<string>("name") ?? kept.Name : kept.Name,
+            Place = at == 0 && edited == typeof(Transform) ? now.Place : kept.Place,
+            References = [.. kept.References, .. now.References],
+        };
+    }
+
+    private static Guid IdOf(JObject item) => Guid.Parse(item.Value<string>("id")!);
 
     /// <summary>Puts what was kept into the edited scene, as one undo step, and forgets it.</summary>
     public KeptResult Apply()

@@ -119,6 +119,47 @@ public sealed class KeptChangesTests : IDisposable
     }
 
     [Fact]
+    public void AnEditOfAnotherComponent_LeavesWhatWasMarkedAsItWas()
+    {
+        Add("A", 1f);
+        Start();
+        var turret = Played("A").GetComponent<Turret>()!;
+        turret.Transform.Position = new Vector2(1f, 1f);
+        _play.Kept.Keep(turret.Transform);
+        _play.Kept.Keep(turret);
+        turret.Transform.Position = new Vector2(8f, 8f); // the game goes on
+        turret.Speed = 3f;
+        _play.Kept.Changed([turret.GameObject], typeof(Turret));
+        turret.Speed = 9f;
+        _play.Kept.Changed([turret.GameObject], typeof(Extra));
+        _play.Stop();
+        Assert.Equal((3f, new Vector2(1f, 1f)), (Edited("A").GetComponent<Turret>()!.Speed, (Vector2)Edited("A").Transform.Position));
+    }
+
+    [Fact]
+    public void AnEditOfAMadeObject_TakesOnlyThatComponent()
+    {
+        Start();
+        var made = _play.PlayScene!.CreateGameObject("Made").AddComponent<Turret>();
+        var extra = made.GameObject.AddComponent<Extra>();
+        var child = _play.PlayScene.CreateGameObject("Child", made.Transform).AddComponent<Turret>();
+        (made.Speed, extra.Size, child.Speed) = (1f, 1, 1f);
+        _play.Kept.Keep(made);
+        (made.Speed, extra.Size, child.Speed) = (5f, 5, 5f);
+        made.Transform.Position = new Vector2(8f, 8f);
+        _play.Kept.Changed([made.GameObject], typeof(Extra));
+        _play.Kept.Changed([child.GameObject], typeof(Turret));
+        var late = _play.PlayScene.CreateGameObject("Late", child.Transform);
+        _play.PlayScene.CreateGameObject("Later", late.Transform);
+        _play.Kept.Changed([late], typeof(Transform));
+        _play.Stop();
+        var kept = Edited("Made");
+        Assert.Equal((1f, 5, Vector2.Zero), (kept.GetComponent<Turret>()!.Speed, kept.GetComponent<Extra>()!.Size, (Vector2)kept.Transform.Position));
+        Assert.Equal(5f, Edited("Child").GetComponent<Turret>()!.Speed);
+        Assert.Same(Edited("Late").Transform, Edited("Later").Transform.Parent);
+    }
+
+    [Fact]
     public void AComponentAddedWhilePlaying_IsAdded()
     {
         Add("A", 1f);

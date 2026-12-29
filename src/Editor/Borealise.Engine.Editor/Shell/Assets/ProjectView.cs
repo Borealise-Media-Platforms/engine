@@ -46,6 +46,10 @@ internal sealed class ProjectView : ShellPanel
     private (int Assets, int Problems, bool Searching) _counts;
     private (string Text, int Kind) _searched;
     private long _searchedAt;
+    private (string[] Folders, string[] Scripts) _disk = ([], []); // for the search; looked through in the background
+    private Task<(string[] Folders, string[] Scripts)>? _walk;
+    private long _walkedAt = -WalkEvery;
+    private const int WalkEvery = 2000;
     private IReadOnlyList<string> _pickSoon = []; // paths of files just made, picked as soon as the database has them
     private bool _front;
     private bool _copying;
@@ -192,6 +196,7 @@ internal sealed class ProjectView : ShellPanel
         ProjectEntry[] entries;
         if (Searching)
         {
+            Walk(scripts);
             var search = ((_search.Text ?? "").Trim(), _kind.SelectedIndex);
             if (search == _searched && Environment.TickCount64 - _searchedAt < 1000)
             {
@@ -212,6 +217,25 @@ internal sealed class ProjectView : ShellPanel
             _grid.ShowsFolders = Searching;
             _grid.Entries = entries;
             ShowPath(scripts);
+        }
+    }
+
+    /// <summary>Reads the folders and the scripts' files anew when they are old, away from this thread: a project can have thousands.</summary>
+    private void Walk(string? scripts)
+    {
+        if (_walk is { IsCompleted: true } done)
+        {
+            if (done.IsCompletedSuccessfully)
+            {
+                (_disk, _searched) = (done.Result, default); // the search looks again
+            }
+
+            (_walk, _walkedAt) = (null, Environment.TickCount64);
+        }
+        else if (_walk is null && Environment.TickCount64 - _walkedAt >= WalkEvery)
+        {
+            var assets = _editor.ShellContext.Session.Assets.AssetsDirectory;
+            _walk = Task.Run(() => (ProjectActions.Everything(assets).Folders, scripts is null ? [] : ProjectActions.Everything(scripts, skipBuildOutput: true).Files));
         }
     }
 
@@ -250,14 +274,13 @@ internal sealed class ProjectView : ShellPanel
         IEnumerable<ProjectEntry> found = assets.Assets.Where(a => kind.Has(a.Type) && AssetKind.Matches(a.Name, text)).Select(a => Entry(a.Path, a));
         if (everything)
         {
-            found = found.Concat(Directory.EnumerateDirectories(assets.AssetsDirectory, "*", SearchOption.AllDirectories).Where(d => AssetKind.Matches(Path.GetFileName(d), text))
+            found = found.Concat(_disk.Folders.Where(d => AssetKind.Matches(Path.GetFileName(d), text))
                 .Select(d => new ProjectEntry(Path.GetFileName(d), AssetPaths.ToRelative(assets.AssetsDirectory, d), IsFolder: true, InScripts: false)));
         }
 
         if (scripts is not null && kind.Has(AssetKind.CSharp))
         {
-            found = found.Concat(Directory.EnumerateFiles(scripts, everything ? "*" : "*.cs", SearchOption.AllDirectories)
-                .Where(f => AssetKind.Matches(Path.GetFileName(f), text) && !Path.GetRelativePath(scripts, f).Split(Path.DirectorySeparatorChar).Any(ProjectActions.IsBuildOutput))
+            found = found.Concat(_disk.Scripts.Where(f => (everything || f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) && AssetKind.Matches(Path.GetFileName(f), text))
                 .Select(f => new ProjectEntry(Path.GetFileName(f), f, IsFolder: false, InScripts: true)));
         }
 

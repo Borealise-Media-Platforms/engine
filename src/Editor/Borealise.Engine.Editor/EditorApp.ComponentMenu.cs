@@ -93,7 +93,7 @@ internal sealed partial class EditorApp
             }
         }
 
-        _context.Changed(label);
+        _context.Changed(label, to.Count > 0 ? to[0].GetType() : null);
     }
 
     private void EditScript(Type type)

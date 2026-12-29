@@ -118,7 +118,7 @@ internal sealed partial class StructurePanel
             {
                 if (TreeOrder.Move(going, target, place))
                 {
-                    _editor.ShellContext.Changed("Move in Structure");
+                    _editor.ShellContext.Changed("Move in Structure", typeof(Transform));
                 }
             });
             if (target is not null && place is TreePlace.Inside or TreePlace.InsideFirst)

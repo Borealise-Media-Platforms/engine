@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -22,14 +22,14 @@ namespace Borealise.Engine.Editor.Shell.Code;
 internal sealed class CompletionPopup
 {
     private readonly TextEditor _editor;
-    private readonly Func<IReadOnlyList<string>> _others;
+    private readonly Func<ScriptSurroundings> _around;
     private int _asked;
     private CompletionWindow? _window;
 
-    /// <param name="others">The texts of the project's other scripts.</param>
-    public CompletionPopup(TextEditor editor, Func<IReadOnlyList<string>> others)
+    /// <param name="around">What the script is compiled with.</param>
+    public CompletionPopup(TextEditor editor, Func<ScriptSurroundings> around)
     {
-        (_editor, _others) = (editor, others);
+        (_editor, _around) = (editor, around);
         editor.TextArea.TextEntered += (_, e) =>
         {
             var typed = e.Text is { Length: > 0 } text ? text[^1] : '\0';
@@ -60,26 +60,13 @@ internal sealed class CompletionPopup
 
     private string Before(int at) => _editor.Document.GetText(Math.Max(0, at - 8), Math.Min(8, at));
 
-    /// <summary>The assemblies a script is compiled against, of those the editor runs with: .NET's and the engine's gameplay modules (src/Sdk/GameplayReferences.props).</summary>
-    private static readonly Lazy<IReadOnlyList<string>> References = new(() =>
-    {
-        string[] notForGames = ["Editor", "Build", "Runtime", "Platform", "GameHost", "GameAssemblies", "DebugUI", "CrashHandler", "Graphics.Vulkan", "Graphics.OpenGL", "Graphics.WebGL", "Audio.OpenAL", "World2D.Rendering", "World3D.Rendering", "Versioning", "Browser.Host", "Galaxy.Server", "WebHost"];
-        const string engine = "Borealise.Engine.";
-        return [.. ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Where(f =>
-        {
-            var name = Path.GetFileNameWithoutExtension(f);
-            return name.StartsWith("System", StringComparison.Ordinal)
-                || (name.StartsWith(engine, StringComparison.Ordinal) && !notForGames.Any(n => name[engine.Length..] == n || name[engine.Length..].StartsWith(n + ".", StringComparison.Ordinal)));
-        })];
-    });
-
     private async void Ask()
     {
-        var (text, at, asked) = (_editor.Document.Text, _editor.CaretOffset, ++_asked);
+        var (text, at, asked, around) = (_editor.Document.Text, _editor.CaretOffset, ++_asked, _around());
         CodeChoices found;
         try
         {
-            found = await Task.Run(() => SdkCompiler.IsAvailable ? Find(text, at, _others()) : new CodeChoices(at, [])).ConfigureAwait(true);
+            found = await Task.Run(() => SdkCompiler.IsAvailable ? Find(text, at, around) : new CodeChoices(at, [])).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException or TypeLoadException or MissingMemberException)
         {
@@ -118,7 +105,7 @@ internal sealed class CompletionPopup
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] // compiled after the compiler was found
-    private static CodeChoices Find(string text, int at, IReadOnlyList<string> others) => CodeCompletion.Complete(text, at, others, References.Value);
+    private static CodeChoices Find(string text, int at, ScriptSurroundings around) => CodeCompletion.Complete(text, at, around.Others(), around.References());
 
     /// <summary>One line of the list.</summary>
     private sealed class Entry(CodeChoice choice) : ICompletionData

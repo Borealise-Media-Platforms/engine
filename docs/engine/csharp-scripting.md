@@ -34,6 +34,31 @@ Game components are written in C# in a class library that belongs to the project
 
 > **Security:** compiling runs `dotnet build`, which executes the project's MSBuild logic. Opening an untrusted project runs its code, as it would in Visual Studio or Unity.
 
+## Fields in Properties
+
+Public fields, and private ones with `[SerializeField]`, show in the editor's Properties. These attributes, all in `Borealise.Engine`, say how:
+
+```csharp
+public sealed class Jumper : Component
+{
+    [Header("Jumping"), Tooltip("How high it goes, in units.")]
+    [Range(0, 10)] public float Height = 3f;
+
+    [Space, Multiline(4)] public string Story = "";
+}
+```
+
+| Attribute | In Properties |
+|---|---|
+| `[Range(min, max)]` | A slider beside the number, which the editor keeps between the two. On a list, for each number in it. |
+| `[Header("...")]` | A heading over the field |
+| `[Tooltip("...")]` | What shows when the mouse rests on the name. Without it that is the field's `/// <summary>`. |
+| `[Multiline(lines)]` | A box for a text of several lines, 3 at first |
+| `[Space(height)]` | An empty space over the field, 10 pixels at first |
+
+They are for the editor only. Nothing of them is saved in a scene, and a game does not read them: its code may set a number outside its range.
+A script that also uses `System.ComponentModel.DataAnnotations` has to write `[Borealise.Engine.Range(0, 10)]`.
+
 ## Loading
 
 `GameAssemblyHost` loads each generation of game code into its own collectible `GameAssemblyLoadContext`:

@@ -21,9 +21,9 @@ using Button = Avalonia.Controls.Button;
 namespace Borealise.Engine.Editor.Shell.UIEditor;
 
 /// <summary>
-/// The UI Editor tab, in place of the ImGui window: the element tree (add, duplicate, delete, reorder), the live
+/// The UI Editor tab, in place of the ImGui window: the element tree (add, copy, paste, duplicate, delete, reorder), the live
 /// preview at a chosen resolution (rendered by the engine, <see cref="UIEditorPanel"/>; click to select) and the
-/// selected element's inspector. Opening a layout brings the tab forward; Ctrl+S, Ctrl+Z and Ctrl+Y save, undo and
+/// inspector of what is selected. What was copied can be pasted into another layout. Opening a layout brings the tab forward; Ctrl+S, Ctrl+Z and Ctrl+Y save, undo and
 /// redo, and each finished edit is one undo step.
 /// </summary>
 internal sealed class UIEditorView : ShellPanel
@@ -48,14 +48,17 @@ internal sealed class UIEditorView : ShellPanel
     private UILayoutDocument? _document;
     private bool _front;
     private bool _selecting;
+    private UIClip? _clip;
+    private readonly EditSteps _steps;
 
     public UIEditorView(EditorApp editor)
     {
         _editor = editor;
         var values = new UIValueRows(ParseAsset, AssetText, Fail);
-        _inspector = new UIInspector(values, Edited, Fail);
+        _inspector = new UIInspector(values, Adjusted, Fail);
         _type.ItemsSource = UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal).ToList();
         _type.SelectedItem = "Button";
+        _tree.SelectionMode = SelectionMode.Multiple; // Ctrl and Shift
         _tree.Styles.Add(ShellTheme.CompactItems());
         var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 190, FontSize = 12 };
         resolution.SelectionChanged += (_, _) =>
@@ -87,17 +90,18 @@ internal sealed class UIEditorView : ShellPanel
         ]);
         _tree.SelectionChanged += (_, _) =>
         {
-            if (!_selecting && _document is { } document && _tree.SelectedIndex >= 0 && _tree.SelectedIndex < _rows.Count)
+            if (!_selecting && _document is { } document && _tree.Selection.SelectedIndexes.Where(i => i < _rows.Count).Select(i => _rows[i]).ToList() is { Count: > 0 } chosen)
             {
-                document.Selected = _rows[_tree.SelectedIndex];
+                document.Select([.. chosen.OrderBy(e => e == document.Selected ? 0 : 1)]); // the inspector stays with the one it shows
                 _preview.InvalidateVisual();
             }
         };
         _preview.Changing += () => Panel.CaptureSoon();
         _preview.Changed += Edited;
-        _preview.MenuAsked += at => Menu(at).Open(_preview);
+        _preview.MenuAsked += at => Menu(at, here: true).Open(_preview);
         _wiring = new UIWiringView(editor, Edited);
         var inspector = new ScrollViewer { Content = new StackPanel { Children = { _themes, _wiring, _inspector } } };
+        _steps = new EditSteps(inspector, Commit);
         var middle = new DockPanel();
         SetDock(_devices, Avalonia.Controls.Dock.Bottom);
         middle.Children.AddRange([_devices, _preview]);
@@ -114,7 +118,7 @@ internal sealed class UIEditorView : ShellPanel
         {
             if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Right && _document?.Selected is { } selected)
             {
-                Menu(new Mathematics.Vector2(selected.Bounds.X + (selected.Bounds.Width / 2f), selected.Bounds.Y + (selected.Bounds.Height / 2f))).Open(_tree);
+                Menu(new Mathematics.Vector2(selected.Bounds.X + (selected.Bounds.Width / 2f), selected.Bounds.Y + (selected.Bounds.Height / 2f)), here: false).Open(_tree);
             }
         });
         _body.Children.AddRange([left, middle, inspector]);
@@ -229,7 +233,16 @@ internal sealed class UIEditorView : ShellPanel
             _tree.ItemsSource = labels;
         }
 
-        _tree.SelectedIndex = document.Selected is { } selected ? _rows.IndexOf(selected) : -1;
+        var chosen = document.Selection.Select(e => _rows.IndexOf(e)).Where(i => i >= 0).ToHashSet();
+        if (!chosen.SetEquals(_tree.Selection.SelectedIndexes))
+        {
+            _tree.Selection.Clear();
+            foreach (var index in chosen)
+            {
+                _tree.Selection.Select(index);
+            }
+        }
+
         _selecting = false;
     }
 
@@ -261,9 +274,45 @@ internal sealed class UIEditorView : ShellPanel
 
     private void Edited()
     {
-        _document?.Commit();
+        Commit();
         Panel.Error = null;
         Panel.CaptureSoon();
+    }
+
+    private void Commit() => _document?.Commit();
+
+    /// <summary>A value changed in the inspector: a number dragged by its name is one step when it is let go.</summary>
+    private void Adjusted()
+    {
+        Panel.Error = null;
+        Panel.CaptureSoon();
+        _steps.Edited();
+    }
+
+    private void Copy()
+    {
+        if (_document?.Copy() is { } clip)
+        {
+            _clip = clip;
+        }
+    }
+
+    private void Cut()
+    {
+        if (_document?.Cut() is { } clip)
+        {
+            _clip = clip;
+            Edited();
+            _preview.Focus(); // the row that had the keyboard is gone
+        }
+    }
+
+    private void Paste(Action<UILayoutDocument, UIClip> paste)
+    {
+        if (_clip is { } clip)
+        {
+            Act(d => paste(d, clip));
+        }
     }
 
     private void Act(Action<UILayoutDocument> change)
@@ -337,6 +386,10 @@ internal sealed class UIEditorView : ShellPanel
             Avalonia.Input.Key.S => Save,
             _ when e.Source is TextBox => null, // the field undoes its own typing
             Avalonia.Input.Key.D => () => Act(d => d.Duplicate()),
+            Avalonia.Input.Key.C => Copy,
+            Avalonia.Input.Key.X => Cut,
+            Avalonia.Input.Key.V => () => Paste((d, clip) => d.Paste(clip, inside: e.KeyModifiers.HasFlag(KeyModifiers.Shift))),
+            Avalonia.Input.Key.A => () => Act(d => d.Select(UILayoutDocument.EditableChildren(d.Selected is { Parent: { } parent } one && one != d.Root ? parent : d.Root))),
             Avalonia.Input.Key.Z when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Undo,
             Avalonia.Input.Key.Z or Avalonia.Input.Key.Y => Redo,
             _ => null,
@@ -395,7 +448,8 @@ internal sealed class UIEditorView : ShellPanel
     }
 
     /// <summary>What can be done with what is selected, and what can be put at the point.</summary>
-    private ContextMenu Menu(Mathematics.Vector2 at)
+    /// <param name="here">The point is under the mouse, so things can be pasted there.</param>
+    private ContextMenu Menu(Mathematics.Vector2 at, bool here)
     {
         MenuItem Item(string text, Action<UILayoutDocument> action, string? keys = null, bool enabled = true)
         {
@@ -421,7 +475,9 @@ internal sealed class UIEditorView : ShellPanel
         {
             Items =
             {
-                add, new Separator(), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
+                add, new Separator(), Item("Cut", _ => Cut(), "Ctrl+X", child), Item("Copy", _ => Copy(), "Ctrl+C", child),
+                here ? Item("Paste here", _ => Paste((d, clip) => d.PasteAt(clip, at)), null, _clip is not null) : Item("Paste beside", _ => Paste((d, clip) => d.Paste(clip)), "Ctrl+V", _clip is not null),
+                Item("Paste inside", _ => Paste((d, clip) => d.Paste(clip, inside: true)), "Ctrl+Shift+V", _clip is not null), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
                 Item("Bring forward", d => d.Move(1), null, child), Item("Send back", d => d.Move(-1), null, child),
             },
         };

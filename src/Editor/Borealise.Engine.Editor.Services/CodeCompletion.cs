@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
-using System.Collections.Concurrent;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -29,9 +28,6 @@ public static class CodeCompletion
 {
     private const string Component = "Borealise.Engine.Component";
 
-    /// <summary>What <c>ImplicitUsings</c> of a scripts project gives.</summary>
-    private const string Implicit = "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks;";
-
     private static readonly string[] Keywords =
     [
         "abstract", "as", "async", "await", "base", "bool", "break", "case", "catch", "class", "const", "continue", "default", "do", "double", "else", "enum", "false", "finally", "float", "for", "foreach",
@@ -42,15 +38,11 @@ public static class CodeCompletion
     private static readonly SymbolDisplayFormat Short = SymbolDisplayFormat.MinimallyQualifiedFormat
         .WithMemberOptions(SymbolDisplayMemberOptions.IncludeParameters | SymbolDisplayMemberOptions.IncludeType).WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
-    private static readonly CSharpParseOptions Parsing = new(LanguageVersion.Preview, DocumentationMode.Parse);
-
-    private static readonly ConcurrentDictionary<string, MetadataReference> Read = new(StringComparer.Ordinal); // hundreds of files, a second to read
-
     /// <param name="text">The script as it stands in the editor, with '\n' line endings.</param>
     /// <param name="at">Where the cursor is in it.</param>
-    /// <param name="others">The texts of the project's other scripts.</param>
+    /// <param name="others">The project's other scripts.</param>
     /// <param name="references">The assemblies scripts are compiled against.</param>
-    public static CodeChoices Complete(string text, int at, IEnumerable<string> others, IEnumerable<string> references, CancellationToken cancel = default)
+    public static CodeChoices Complete(string text, int at, IEnumerable<ScriptText> others, IEnumerable<string> references, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(others);
@@ -67,7 +59,7 @@ public static class CodeCompletion
             return new(start, []); // a number
         }
 
-        var tree = CSharpSyntaxTree.ParseText(text, Parsing, cancellationToken: cancel);
+        var (compilation, tree) = CodeAnalysis.Compile(text, "", others, references, cancel);
         var root = tree.GetRoot(cancel);
         var before = root.FindToken(Math.Max(start - 1, 0));
         if (IsText(root, start, before))
@@ -75,8 +67,6 @@ public static class CodeCompletion
             return new(start, []);
         }
 
-        var compilation = CSharpCompilation.Create("Scripts", [.. others.Append(Implicit).Select(t => CSharpSyntaxTree.ParseText(t, Parsing, cancellationToken: cancel)), tree],
-            references.Select(r => Read.GetOrAdd(r, static file => MetadataReference.CreateFromFile(file))), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var model = compilation.GetSemanticModel(tree);
         var typed = before.IsKind(SyntaxKind.OverrideKeyword) ? before : before.GetPreviousToken() is var one && one.IsKind(SyntaxKind.OverrideKeyword) && before.SpanStart < start ? one : default;
         if (typed.IsKind(SyntaxKind.OverrideKeyword))

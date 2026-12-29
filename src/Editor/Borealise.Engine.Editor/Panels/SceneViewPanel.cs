@@ -544,7 +544,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             one.Transform.Position += new Vector3(by, 0f);
         }
 
-        _context.Changed("Nudge");
+        _context.Changed("Nudge", typeof(Transform));
     }
 
     private void HandleInput(SceneViewInput input)
@@ -739,7 +739,7 @@ internal sealed partial class SceneViewPanel : IDisposable
                 {
                     HoldToNeighbours(selected.Transform, input, upp);
                     _group.Follow(selected.Transform);
-                    _context.Changed("Transform");
+                    _context.Changed("Transform", typeof(Transform));
                 }
             }
             else
@@ -791,7 +791,7 @@ internal sealed partial class SceneViewPanel : IDisposable
                 : input.WasKeyPressed(Key.Z) ? input.Shift ? TileTurn.CounterClockwise : TileTurn.Clockwise : TileTurn.None;
             if (turn != TileTurn.None && tiles.Turn(tilemap, turn) > 0)
             {
-                _context.Changed("Turn Tiles");
+                _context.Changed("Turn Tiles", typeof(Tilemap));
             }
         }
 
@@ -864,7 +864,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     {
         if (cells > 0)
         {
-            _context.Changed(label);
+            _context.Changed(label, typeof(Tilemap));
         }
     }
 
