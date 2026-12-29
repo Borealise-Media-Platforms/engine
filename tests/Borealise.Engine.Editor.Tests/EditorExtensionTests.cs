@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Build;
+using Borealise.Engine.Core.Logging;
 using Borealise.Engine.Editor.Extensions;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
@@ -29,6 +30,21 @@ public sealed class NoConstructorExtensionWindow(string title) : EditorWindow
     public override string Title => title;
 
     public override void OnGui(IEditorGui gui) => gui.Text(title);
+}
+
+public sealed class EditingExtensionWindow : EditorWindow
+{
+    public override void OnOpen()
+    {
+        var player = Editor.Scene.Find("Player")!;
+        Editor.Edit("Rename", () =>
+        {
+            player.Name = "Hero";
+            Editor.Edit("Move", () => player.Transform.LocalPosition = new Vector3(1f, 2f, 3f));
+        });
+    }
+
+    public override void OnGui(IEditorGui gui) => gui.Text("edits");
 }
 
 public sealed class SampleTransformInspector : ComponentInspector<Transform>
@@ -75,6 +91,69 @@ public sealed class EditorExtensionTests : IDisposable
         Assert.Contains(catalog.Problems, p => p.Contains(nameof(NoConstructorExtensionWindow), StringComparison.Ordinal));
         Assert.Contains(catalog.Problems, p => p.Contains("Tests//Broken", StringComparison.Ordinal));
         Assert.Equal("Borealise.Engine.Editor.Tests", catalog.Name);
+    }
+
+    private EditorContext OpenedScene(InMemoryLoggerProvider log)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "Assets", "Scenes"));
+        Directory.CreateDirectory(Path.Combine(_root, "Library"));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Scenes", "Main.brls"),
+            """{ "schemaVersion": 2, "name": "Main", "gameObjects": [ { "id": "11111111-1111-1111-1111-111111111111", "name": "Player" } ] }""");
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"), """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls" }""");
+        var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
+        session.OpenScene("Scenes/Main.brls");
+        return new EditorContext
+        {
+            Session = session, PlayMode = new PlayModeController(session, NullLoggerFactory.Instance), Logger = log.CreateLogger("Editor"), // no more is used
+            Window = null!, Device = null!, Renderer = null!, Resources = null!, SceneRenderer = null!, ImGui = null!, GameUI = null!, Logs = log, DiagnosticsSettings = null!, LogHub = null!,
+        };
+    }
+
+    [Fact]
+    public void AnEditOfAWindow_IsOneUndoStep_AndLeavesTheSceneUnsaved()
+    {
+        var context = OpenedScene(new InMemoryLoggerProvider());
+        File.WriteAllText(Path.Combine(_root, "Library", "EditorExtensions.open"), typeof(EditingExtensionWindow).FullName);
+        new ExtensionHost(context).Load(ExtensionCatalog.From(typeof(EditorExtensionTests).Assembly), "Tests"); // the window was open: it opens again
+
+        var session = context.Session;
+        Assert.Equal(new Vector3(1f, 2f, 3f), session.Scene.Find("Hero")!.Transform.LocalPosition);
+        Assert.True(session.IsDirty);
+        Assert.Equal("Rename", session.History.UndoLabel);
+
+        context.Undo();
+        Assert.Equal(Vector3.Zero, session.Scene.Find("Player")!.Transform.LocalPosition);
+        Assert.False(session.IsDirty);
+        Assert.False(session.History.CanUndo);
+    }
+
+    [Fact]
+    public void AnEditThatThrows_LeavesTheSceneAsItWas_AndIsTold()
+    {
+        var log = new InMemoryLoggerProvider();
+        var context = OpenedScene(log);
+        Assert.False(context.Edit("Break", () =>
+        {
+            context.Session.Scene.Find("Player")!.Name = "Half done";
+            throw new InvalidOperationException("no such level");
+        }));
+
+        Assert.NotNull(context.Session.Scene.Find("Player"));
+        Assert.False(context.Session.IsDirty);
+        Assert.False(context.Session.History.CanUndo);
+        Assert.Contains(log.Snapshot(), e => e.Exception?.Message == "no such level");
+    }
+
+    [Fact]
+    public void AnEditInPlayMode_ChangesTheRunningGameOnly()
+    {
+        var context = OpenedScene(new InMemoryLoggerProvider());
+        context.PlayMode.Play();
+        Assert.True(context.Edit("Rename", () => context.ActiveScene.Find("Player")!.Name = "Hero"));
+        Assert.NotNull(context.ActiveScene.Find("Hero"));
+        context.PlayMode.Stop();
+        Assert.NotNull(context.ActiveScene.Find("Player"));
+        Assert.False(context.Session.IsDirty);
     }
 
     [Fact]

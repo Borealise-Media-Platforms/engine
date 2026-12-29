@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
@@ -237,6 +237,8 @@ internal sealed partial class ExtensionHost
         public Scene Scene => Context.ActiveScene;
 
         public GameObject? Selected => Context.Selected;
+
+        public bool Edit(string name, Action change) => Context.Edit(name, change);
 
         public IExtensionSettings Settings => _settings ??= Report(new ProjectExtensionSettings(ProjectDirectory, name), s => s.Problem);
 

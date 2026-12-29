@@ -111,6 +111,30 @@ public sealed class EditorSession
         History.MarkChanged(label);
     }
 
+    /// <summary>Runs a change of the scene; one that throws leaves the scene as it was before it.</summary>
+    public void Try(string label, Action change)
+    {
+        if (History.UndoLabel != label)
+        {
+            History.Commit(); // what was changed before is a step of its own
+        }
+
+        var before = Capture();
+        try
+        {
+            change();
+        }
+        catch
+        {
+            if (Capture() != before)
+            {
+                Restore(before);
+            }
+
+            throw;
+        }
+    }
+
     /// <summary>New scene with a camera, like a fresh project template.</summary>
     public void NewScene(string name = "Untitled")
     {

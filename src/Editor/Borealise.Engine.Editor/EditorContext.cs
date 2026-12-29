@@ -122,6 +122,49 @@ internal sealed partial class EditorContext
         }
     }
 
+    private bool _editing;
+
+    /// <summary>
+    /// Runs a change made by an extension as one undo step; one inside another belongs to it. When it throws, the edit scene is put back as it was
+    /// (a running game is left as it is) and the Console says why.
+    /// </summary>
+    /// <returns>Whether the change was made.</returns>
+    public bool Edit(string label, Action change)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        ArgumentNullException.ThrowIfNull(change);
+        if (_editing)
+        {
+            change();
+            return true;
+        }
+
+        _editing = true;
+        try
+        {
+            if (PlayMode.IsPlaying)
+            {
+                change();
+            }
+            else
+            {
+                Session.Try(label, change);
+            }
+
+            Changed(label);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            EditorLog.ActionFailed(Logger, ex, label);
+            return false;
+        }
+        finally
+        {
+            _editing = false;
+        }
+    }
+
     public void Undo() => Step("Undo", () => Session.History.Undo());
 
     public void Redo() => Step("Redo", () => Session.History.Redo());

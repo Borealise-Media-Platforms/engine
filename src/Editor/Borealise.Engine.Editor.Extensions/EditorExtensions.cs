@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine.Editor.Extensions;
 
@@ -134,6 +134,14 @@ public interface IEditorServices
 
     /// <summary>The selected object, or null.</summary>
     GameObject? Selected { get; }
+
+    /// <summary>
+    /// Changes the scene the way the editor does: <paramref name="change"/> is one step of Ctrl+Z called <paramref name="name"/>, and the scene is
+    /// unsaved. What is changed outside of it cannot be undone and may be lost. An Edit inside another is part of it. When the change throws, the
+    /// scene is as it was before, and the Console says why. In Play Mode the running copy is changed, which ends with Stop.
+    /// </summary>
+    /// <returns>Whether the change was made. After a false, take objects from <see cref="Scene"/> or <see cref="Selected"/> again.</returns>
+    bool Edit(string name, Action change);
 
     /// <summary>Settings of this extension kept in the project (<c>ProjectSettings/Extensions</c>, meant to be committed).</summary>
     IExtensionSettings Settings { get; }
