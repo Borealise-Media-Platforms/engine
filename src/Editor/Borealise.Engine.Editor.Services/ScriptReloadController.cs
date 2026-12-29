@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -102,8 +102,8 @@ public sealed partial class ScriptReloadController : IDisposable
     {
         ScriptState.None => "No C# scripts",
         ScriptState.Compiling => "Compiling scripts...",
-        ScriptState.Failed => $"Scripts: {Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error)} error(s)",
-        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Code?.ComponentTypes.Count ?? 0} components",
+        ScriptState.Failed => $"Scripts: {Words.Count(Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error), "error")}",
+        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
     };
 
     /// <summary>Changed sources are compiled at once; off: with <see cref="Rebuild"/> only.</summary>

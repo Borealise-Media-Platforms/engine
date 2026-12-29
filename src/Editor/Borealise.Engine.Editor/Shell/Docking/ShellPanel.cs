@@ -38,6 +38,14 @@ internal abstract class ShellPanel : DockPanel
     {
     }
 
+    /// <summary>The open files with changes that are not saved: asked about before its tab closes.</summary>
+    public virtual IReadOnlyList<Draft> Drafts => [];
+
+    /// <summary>Lets its files go, saved or not, and is as it was at first: its tab was closed.</summary>
+    public virtual void CloseFiles()
+    {
+    }
+
     /// <summary>It shows the settings of what is selected in it itself: the Properties of the scene's objects make room.</summary>
     public virtual bool HasOwnProperties => false;
 

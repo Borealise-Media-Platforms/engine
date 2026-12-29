@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -21,6 +21,9 @@ internal sealed partial class UIEditorPanel
     public static IReadOnlyList<string> ResolutionNames => [.. Resolutions.Select(r => r.Name)];
 
     public UILayoutDocument? Document => _document;
+
+    /// <summary>Lets the document go, with what is not saved in it.</summary>
+    public void Close() => (_document, _error) = (null, null);
 
     /// <summary>The last problem (opening, saving, a value that did not parse); the shell clears it.</summary>
     public string? Error

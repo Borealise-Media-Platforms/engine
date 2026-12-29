@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,8 +19,8 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 internal sealed class SceneBar : Border
 {
     private readonly EditorApp _editor;
-    private readonly WrapPanel _row = new() { ItemSpacing = 2, Margin = new Thickness(6, 2) };
-    private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
+    private readonly ToolBar _row = new() { Margin = new Thickness(6, 2) };
+    private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly List<(ToggleButton Button, Func<bool> On)> _toggles = [];
     private bool? _built3D;
 
@@ -51,7 +51,7 @@ internal sealed class SceneBar : Border
 
     private void Build(bool is3D)
     {
-        _row.Children.Clear();
+        _row.Clear();
         _toggles.Clear();
         if (!is3D)
         {
@@ -62,11 +62,11 @@ internal sealed class SceneBar : Border
             Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
             Button arrange = null!;
             arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => ShellMenu.Open(arrange, _editor.ShellArrangeEntries(), _editor.Shell), 26);
-            _row.Children.Add(arrange);
+            _row.Add(arrange, rank: 3, word: "Arrange", menu: _editor.ShellArrangeEntries);
             var handles = View.Gizmo2D;
-            _row.Children.Add(Flyout(Icons.Magnet, "Grid steps: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(
-                (handles.MoveSnap, v => handles.MoveSnap = v), (handles.RotateSnap, v => handles.RotateSnap = v), (handles.ScaleSnap, v => handles.ScaleSnap = v))));
-            _row.Children.Add(_label);
+            _row.Add(Flyout(Icons.Magnet, "Grid steps: hold Ctrl while dragging, or switch the magnet on in the toolbar", SnapSettings(
+                (handles.MoveSnap, v => handles.MoveSnap = v), (handles.RotateSnap, v => handles.RotateSnap = v), (handles.ScaleSnap, v => handles.ScaleSnap = v))), rank: 2);
+            _row.Add(_label, rank: 0, least: 60);
             return;
         }
 
@@ -80,26 +80,26 @@ internal sealed class SceneBar : Border
         Toggle(Icons.EyeOff, "Show hidden objects (hide them with the eye in the Structure)", () => context.Visibility.ShowHidden, () => context.Visibility.ShowHidden = !context.Visibility.ShowHidden);
         Toggle(Icons.Grid3x3, "Grid", () => view.ShowGrid, () => view.ShowGrid = !view.ShowGrid);
         Toggle(Icons.Eye, "Gizmos: light and camera icons, selection bounds", () => view.ShowGizmos, () => view.ShowGizmos = !view.ShowGizmos);
-        _row.Children.Add(Flyout(Icons.Magnet, "Snap increments", SnapSettings(
-            (view.Gizmo.MoveSnap, v => view.Gizmo.MoveSnap = v), (view.Gizmo.RotateSnap, v => view.Gizmo.RotateSnap = v), (view.Gizmo.ScaleSnap, v => view.Gizmo.ScaleSnap = v))));
-        _row.Children.Add(Flyout(Icons.SlidersHorizontal, "Scene camera: field of view, fly speed, orthographic", CameraSettings(view)));
+        _row.Add(Flyout(Icons.Magnet, "Snap increments", SnapSettings(
+            (view.Gizmo.MoveSnap, v => view.Gizmo.MoveSnap = v), (view.Gizmo.RotateSnap, v => view.Gizmo.RotateSnap = v), (view.Gizmo.ScaleSnap, v => view.Gizmo.ScaleSnap = v))), rank: 2);
+        _row.Add(Flyout(Icons.SlidersHorizontal, "Scene camera: field of view, fly speed, orthographic", CameraSettings(view)), rank: 2);
         foreach (var axis in SceneView3D.AxisViews)
         {
             var button = new Button { Content = axis, FontSize = 11, Padding = new Thickness(6, 2), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
             ToolTip.SetTip(button, $"Look along {axis} (again: the opposite side)");
             button.Click += (_, _) => view.LookAlong(axis);
-            _row.Children.Add(button);
+            _row.Add(button, rank: 1, word: $"Look along {axis}");
         }
 
-        _row.Children.Add(ShellTheme.IconButton(Icons.Video, "Align the view with the main camera", () => view.AlignToMainCamera(), 26));
-        _row.Children.Add(_label);
+        _row.Add(ShellTheme.IconButton(Icons.Video, "Align the view with the main camera", () => view.AlignToMainCamera(), 26), rank: 1);
+        _row.Add(_label, rank: 0, least: 60);
     }
 
     private void Toggle(string icon, string tip, Func<bool> on, Action flip)
     {
         var button = ShellTheme.Toggle(icon, tip, flip, 26);
         _toggles.Add((button, on));
-        _row.Children.Add(button);
+        _row.Add(button, rank: 4);
     }
 
     private static Button Flyout(string icon, string tip, Control content)

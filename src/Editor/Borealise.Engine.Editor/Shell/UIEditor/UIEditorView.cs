@@ -35,14 +35,15 @@ internal sealed class UIEditorView : ShellPanel
     private readonly UIWiringView _wiring;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
-    private readonly ComboBox _type = new() { Width = 130, FontSize = 12 };
+    private readonly ComboBox _type = new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("174,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
-    private readonly StackPanel _toolbar;
+    private readonly ToolBar _toolbar;
     private readonly ComboBox _resolution;
     private readonly UIDevices _devices;
     private readonly UIThemeView _themes;
     private readonly Avalonia.Controls.Primitives.ToggleButton _theme;
+    private const string Hint = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
     private List<UIElement> _rows = [];
     private string? _treeShown;
     private UILayoutDocument? _document;
@@ -60,7 +61,7 @@ internal sealed class UIEditorView : ShellPanel
         _type.SelectedItem = "Button";
         _tree.SelectionMode = SelectionMode.Multiple; // Ctrl and Shift
         _tree.Styles.Add(ShellTheme.CompactItems());
-        var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 190, FontSize = 12 };
+        var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
         resolution.SelectionChanged += (_, _) =>
         {
             Panel.Resolution = resolution.SelectedIndex;
@@ -77,17 +78,14 @@ internal sealed class UIEditorView : ShellPanel
             Panel.ShowDevices = strip.IsVisible = devices.IsChecked == true;
             Panel.CaptureSoon();
         };
-        var toolbar = _toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", Undo, 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", Redo, 28),
-            _type,
-            Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))),
-            Child("Duplicate", d => d.Duplicate()), Child("Delete", d => d.Delete()), Child("Up", d => d.Move(-1)), Child("Down", d => d.Move(1)),
-            resolution, devices, theme,
-        ]);
+        var toolbar = _toolbar = new ToolBar { Margin = new Thickness(4, 3) }
+            .AddFile(_file, Save, Undo, Redo)
+            .Add(_type, rank: 5, full: 130, least: 90, word: "What Add adds")
+            .Add(Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))), rank: 5)
+            .Add(Child("Duplicate", d => d.Duplicate()), rank: 1).Add(Child("Delete", d => d.Delete()), rank: 1).Add(Child("Up", d => d.Move(-1)), rank: 1).Add(Child("Down", d => d.Move(1)), rank: 1) // keys do these too
+            .Add(resolution, rank: 4, full: 190, least: 110, word: "Screen")
+            .Add(devices, rank: 2)
+            .Add(theme, rank: 3);
         _tree.SelectionChanged += (_, _) =>
         {
             if (!_selecting && _document is { } document && _tree.Selection.SelectedIndexes.Where(i => i < _rows.Count).Select(i => _rows[i]).ToList() is { Count: > 0 } chosen)
@@ -124,7 +122,7 @@ internal sealed class UIEditorView : ShellPanel
         _body.Children.AddRange([left, middle, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
+        _message.Text = Hint;
         Children.AddRange([toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Panel.Drafts);
@@ -143,6 +141,16 @@ internal sealed class UIEditorView : ShellPanel
     public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
 
     public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => _editor.ShellContext.OpenUILayoutRequest = files[^1].File;
+
+    public override IReadOnlyList<Draft> Drafts => Panel.Drafts;
+
+    public override void CloseFiles()
+    {
+        Panel.Close();
+        _document = null;
+        _message.Foreground = ShellTheme.Muted;
+        _message.Text = Hint;
+    }
 
     public override bool WantsFront()
     {
@@ -195,7 +203,7 @@ internal sealed class UIEditorView : ShellPanel
             return;
         }
 
-        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, document.FullPath, document.IsDirty);
         var isChild = document.Selected is { } s && s != document.Root;
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);

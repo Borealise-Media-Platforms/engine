@@ -24,12 +24,14 @@ internal sealed class ConversationView : ShellPanel
     private readonly EditorApp _editor;
     private readonly ConversationGraph _graph = new();
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
-    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,380"), IsVisible = false };
     private readonly TextBox _name = new() { FontSize = 13, MinHeight = 0, PlaceholderText = "Name of the part" };
     private readonly TextBox _lines = new() { FontSize = 12, FontFamily = ShellTheme.CodeFont, AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalContentAlignment = VerticalAlignment.Top, MinHeight = 160 };
     private readonly StackPanel _trying = new() { Spacing = 6, Margin = new Thickness(0, 8) };
+    private const string Hint = "Double-click a conversation (a .txt file) in the Project panel, or right-click a folder there: Create > Conversation.";
+    private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private ConversationDocument? _document;
     private Guid _asset;
     private Conversation? _talk;
@@ -67,16 +69,10 @@ internal sealed class ConversationView : ShellPanel
         };
         _lines.LostFocus += (_, _) => _document?.Commit();
 
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Step(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Step(d => d.Redo()), 28),
-            ShellTheme.IconButton(Icons.Scan, "Show all parts", _graph.Frame, 28),
-            ShellTheme.IconButton(Icons.Play, "Try it from the beginning", () => Try(""), 28),
-            _problems,
-        ]);
+        _toolbar.AddFile(_file, () => Save(), () => Step(d => d.Undo()), () => Step(d => d.Redo()))
+            .Add(ShellTheme.IconButton(Icons.Scan, "Show all parts", _graph.Frame, 28), rank: 1)
+            .Add(ShellTheme.IconButton(Icons.Play, "Try it from the beginning", () => Try(""), 28), rank: 3)
+            .Add(_problems, rank: 2, least: 50);
         var add = new WrapPanel { Margin = new Thickness(0, 4) };
         foreach (var (label, line) in new[] { ("Says", "Somebody: ..."), ("Answer", "* ... -> end"), ("Go to", "-> end"), ("Remember", "set something"), ("Give", "give something 1"), ("Take", "take something 1"), ("Only if", "[something] Somebody: ...") })
         {
@@ -90,10 +86,10 @@ internal sealed class ConversationView : ShellPanel
         Grid.SetColumn(splitter, 1);
         Grid.SetColumn(scroll, 2);
         _body.Children.AddRange([_graph, splitter, scroll]);
-        SetDock(toolbar, Avalonia.Controls.Dock.Top);
+        SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a conversation (a .txt file) in the Project panel, or right-click a folder there: Create > Conversation.";
-        Children.AddRange([toolbar, _message, _body]);
+        _message.Text = Hint;
+        Children.AddRange([_toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
     }
@@ -104,7 +100,7 @@ internal sealed class ConversationView : ShellPanel
 
     public override string Icon => Icons.MessageSquare;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document && Context.Session.Assets.Get(_asset) is not null ? [new Draft(FileName, Save, Context.Session.Assets.FullPath(_asset), () => document.Text)] : [];
+    public override IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document && Context.Session.Assets.Get(_asset) is not null ? [new Draft(FileName, Save, Context.Session.Assets.FullPath(_asset), () => document.Text)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
@@ -119,6 +115,15 @@ internal sealed class ConversationView : ShellPanel
         {
             Context.OpenConversationRequest = asset;
         }
+    }
+
+    public override void CloseFiles()
+    {
+        Stop();
+        (_document, _asset, _graph.Document) = (null, Guid.Empty, null);
+        _graph.Select(null);
+        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
     }
 
     public override bool WantsFront()
@@ -141,7 +146,7 @@ internal sealed class ConversationView : ShellPanel
             return;
         }
 
-        _file.Text = FileName + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, FileName, document.IsDirty);
         var problems = document.Problems;
         _problems.Text = problems.Count == 0 ? "" : problems.Count == 1 ? problems[0] : $"{problems.Count} problems";
         _problems.Foreground = ShellTheme.Error;
@@ -166,7 +171,7 @@ internal sealed class ConversationView : ShellPanel
             _graph.Frame();
             Stop();
             ShowPart();
-            (_body.IsVisible, _message.IsVisible) = (true, false);
+            (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (true, true, false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or KeyNotFoundException or FormatException or ArgumentException)
         {

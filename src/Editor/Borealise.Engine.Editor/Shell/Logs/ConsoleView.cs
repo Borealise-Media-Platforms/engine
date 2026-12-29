@@ -29,7 +29,7 @@ internal sealed class ConsoleView : ShellPanel
 {
     private readonly EditorApp _editor;
     private readonly ToggleButton _info = Level("Info"), _warnings = Level("Warnings"), _errors = Level("Errors");
-    private readonly TextBox _filter = new() { PlaceholderText = "Filter (text, namespace, class...)", Width = 260, FontSize = 12, MinHeight = 24 };
+    private readonly TextBox _filter = new() { PlaceholderText = "Filter (text, namespace, class...)", HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 0, FontSize = 12, MinHeight = 24 };
     private readonly ListBox _lines = new() { Background = ShellTheme.ChromeDark, FontFamily = ShellTheme.CodeFont, FontSize = 12, SelectionMode = SelectionMode.Multiple };
     private readonly ToggleButton _collapse, _clearOnPlay, _pauseOnError;
     private readonly AvaloniaList<ConsoleLine> _shown = [];
@@ -43,7 +43,6 @@ internal sealed class ConsoleView : ShellPanel
     {
         _editor = editor;
         Background = ShellTheme.Chrome;
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6, 4) };
         var levels = ShellTheme.IconButton(Icons.Filter, "Log levels per category", () => { }, 26);
         levels.Flyout = new Flyout { Content = new ConsoleLevels(editor), Placement = PlacementMode.BottomEdgeAlignedLeft };
         _collapse = ShellTheme.Toggle(Icons.ListCollapse, "Collapse: a message that repeats stays on one line, with a count", () => Set(p => p.Console.Collapse = !p.Console.Collapse), 26);
@@ -52,7 +51,13 @@ internal sealed class ConsoleView : ShellPanel
         _info.Click += (_, _) => Set(p => p.Console.Info = !p.Console.Info);
         _warnings.Click += (_, _) => Set(p => p.Console.Warnings = !p.Console.Warnings);
         _errors.Click += (_, _) => Set(p => p.Console.Errors = !p.Console.Errors);
-        bar.Children.AddRange([ShellTheme.IconButton(Icons.Trash2, "Clear the console", () => Context.Logs.Clear(), 26), _clearOnPlay, _pauseOnError, _collapse, _info, _warnings, _errors, _filter, levels, _hint]);
+        var bar = new ToolBar(6) { Margin = new Thickness(0, 4, 6, 4) }
+            .Add(ShellTheme.IconButton(Icons.Trash2, "Clear the console", () => Context.Logs.Clear(), 26), ToolFit.Always)
+            .Add(_clearOnPlay, rank: 1).Add(_pauseOnError, rank: 1).Add(_collapse, rank: 2)
+            .Add(_info, rank: 4).Add(_warnings, rank: 5).Add(_errors, rank: 6)
+            .Add(_filter, ToolFit.Always, full: 260, least: 110)
+            .Add(levels, rank: 3)
+            .Add(_hint, rank: 7, least: 60);
         SetDock(bar, Avalonia.Controls.Dock.Top);
         _lines.Styles.Add(ShellTheme.CompactItems());
         _lines.ItemsSource = _shown;

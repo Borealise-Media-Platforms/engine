@@ -219,6 +219,12 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>The shell's tools for the Window menu, those with a tab ticked.</summary>
+    internal Func<IReadOnlyList<MenuEntry>>? ShellTools { get; set; }
+
+    /// <summary>Gives the shell's panels their usual sizes and brings its first tabs forward.</summary>
+    internal Action? ShellResetLayout { get; set; }
+
     /// <summary>Shows a window of the shell by name (About, Preferences...); false when the shell has none, or there is no shell.</summary>
     internal Func<string, bool>? ShellWindows { get; set; }
 
