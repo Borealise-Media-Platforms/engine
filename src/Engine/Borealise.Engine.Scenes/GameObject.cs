@@ -13,6 +13,9 @@ namespace Borealise.Engine;
 /// </summary>
 public sealed class GameObject
 {
+    // Weak, as the types of the game are unloaded when it is compiled again.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, Type[]> RequiredBy = [];
+
     private readonly List<Component> _components = [];
     private bool _activeSelf = true;
 
@@ -86,7 +89,11 @@ public sealed class GameObject
     }
 
     public T AddComponent<T>()
-        where T : Component, new() => (T)AddComponent(new T());
+        where T : Component, new()
+    {
+        AddRequired(typeof(T));
+        return (T)AddComponent(new T());
+    }
 
     /// <exception cref="InvalidOperationException">A component of the same type is already attached.</exception>
     public Component AddComponent(Type componentType)
@@ -97,9 +104,22 @@ public sealed class GameObject
             throw new ArgumentException($"{componentType.Name} is not an instantiable component type.", nameof(componentType));
         }
 
+        AddRequired(componentType);
         var component = (Component?)Activator.CreateInstance(componentType)
             ?? throw new InvalidOperationException($"Could not create {componentType.Name}.");
         return AddComponent(component);
+    }
+
+    /// <summary>What the component does not work without (<see cref="RequireComponentAttribute"/>), before it, so that it is there in its Awake.</summary>
+    private void AddRequired(Type componentType)
+    {
+        foreach (var required in RequiredBy.GetValue(componentType, static t => [.. t.GetCustomAttributes(typeof(RequireComponentAttribute), true).Select(a => ((RequireComponentAttribute)a).Component)]))
+        {
+            if (required != componentType && !_components.Exists(c => !c.IsDestroyed && required.IsInstanceOfType(c)))
+            {
+                AddComponent(required);
+            }
+        }
     }
 
     /// <summary>First component assignable to <typeparamref name="T"/> (class or interface), or null.</summary>

@@ -40,6 +40,7 @@ public enum MemberKind
 public sealed class InspectableMember
 {
     private readonly MemberInfo _member;
+    private readonly ShowWhenAttribute[] _when = [];
 
     internal InspectableMember(MemberInfo member)
     {
@@ -54,6 +55,7 @@ public sealed class InspectableMember
         Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
         IsPhysicsLayer = Type == typeof(int) && member.GetCustomAttribute<PhysicsLayerAttribute>() is not null;
         (Range, Lines) = Limits(member);
+        _when = [.. member.GetCustomAttributes<ShowWhenAttribute>()];
         var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
         if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
         {
@@ -83,6 +85,23 @@ public sealed class InspectableMember
 
     /// <summary>What a number has to be between (<see cref="RangeAttribute"/>); of a list, each of its numbers.</summary>
     public (double Min, double Max)? Range { get; }
+
+    /// <summary>Whether it is shown for this component as it is now (<see cref="ShowWhenAttribute"/>). It is when what it names is not there.</summary>
+    public bool Applies(object component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        foreach (var when in _when)
+        {
+            const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var type = component.GetType();
+            if (type.GetProperty(when.Member, Any) is { CanRead: true } property ? !when.Values.Contains(property.GetValue(component)) : type.GetField(when.Member, Any) is { } field && !when.Values.Contains(field.GetValue(component)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>How many lines a text shows (<see cref="MultilineAttribute"/>).</summary>
     public int Lines { get; } = 1;

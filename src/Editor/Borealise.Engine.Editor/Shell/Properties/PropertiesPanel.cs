@@ -183,6 +183,11 @@ internal sealed partial class PropertiesPanel : DockPanel
 
         RefreshKeeps();
         RefreshMissing();
+        if (_rows.Exists(r => r.Applies is { } applies && applies() != r.Applied))
+        {
+            Filter(); // a setting others depend on has changed
+        }
+
         foreach (var row in _rows)
         {
             if (row.IsVisible)
@@ -389,7 +394,8 @@ internal sealed partial class PropertiesPanel : DockPanel
             var found = PropertySearch.In(_search.Text, title, rows.Select(r => r.Label), _folded.Contains(title));
             foreach (var (row, shows) in rows.Zip(found.Rows))
             {
-                row.IsVisible = shows;
+                row.Applied = row.Applies?.Invoke() ?? true;
+                row.IsVisible = shows && row.Applied;
             }
 
             foreach (var other in body.Children.Where(c => c is not PropertyRow))

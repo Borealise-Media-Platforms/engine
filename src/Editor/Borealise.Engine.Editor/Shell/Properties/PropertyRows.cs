@@ -22,8 +22,14 @@ internal static class PropertyRows
     /// <param name="set">Takes the new value and the part of it that was given (<see cref="MemberChanges.For(InspectableMember, object?, object?, object?, string, out object?)"/>).</param>
     /// <param name="same">The component and its like on the other selected objects, the shown one first.</param>
     public static PropertyRow For(EditorApp editor, Component component, InspectableMember member, Action<object?, string> set, Func<IReadOnlyList<Component>> same) =>
-        About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set,
-            all: () => same().Where(c => !c.IsDestroyed).Select(member.GetValue)));
+        When(component, member, About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set,
+            all: () => same().Where(c => !c.IsDestroyed).Select(member.GetValue))));
+
+    private static PropertyRow When(Component component, InspectableMember member, PropertyRow row)
+    {
+        row.Applies = () => component.IsDestroyed || member.Applies(component);
+        return row;
+    }
 
     private static PropertyRow About(EditorApp editor, InspectableMember member, PropertyRow row) =>
         row.Under(member.Header, member.Space).About(() => member.Tooltip ?? MemberDocs.Of(member, () => ScriptSources.Files(editor.ShellContext.Session.Project).Select(File.ReadAllText)));

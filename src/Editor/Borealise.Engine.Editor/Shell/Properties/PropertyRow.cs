@@ -146,6 +146,12 @@ internal sealed class PropertyRow : Grid
     /// <summary>Shows the current value.</summary>
     public Action Refresh { get; }
 
+    /// <summary>Whether another setting lets it be shown (<see cref="ShowWhenAttribute"/>).</summary>
+    public Func<bool>? Applies { get; set; }
+
+    /// <summary>What <see cref="Applies"/> said when the rows were last shown.</summary>
+    public bool Applied { get; set; } = true;
+
     /// <summary>Changes a number by a drag of this many pixels; null: the row is not a number.</summary>
     public Action<double>? Scrub { get; }
 }

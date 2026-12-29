@@ -51,6 +51,7 @@ public sealed class Jumper : Component
 | Attribute | In Properties |
 |---|---|
 | `[Range(min, max)]` | A slider beside the number, which the editor keeps between the two. On a list, for each number in it. |
+| `[ShowWhen(nameof(Explodes), true)]` | Shown only while another field has this value, or one of several |
 | `[Header("...")]` | A heading over the field |
 | `[Tooltip("...")]` | What shows when the mouse rests on the name. Without it that is the field's `/// <summary>`. |
 | `[HelpUrl("https://...")]` | On the class: a button in the component's help that opens this page. |
@@ -59,6 +60,9 @@ public sealed class Jumper : Component
 
 They are for the editor only. Nothing of them is saved in a scene, and a game does not read them: its code may set a number outside its range.
 A script that also uses `System.ComponentModel.DataAnnotations` has to write `[Borealise.Engine.Range(0, 10)]`.
+
+A component that does not work without another one says so: `[RequireComponent(typeof(Rigidbody2D))]` over the class. Adding it, in the editor or with
+`AddComponent`, adds the other one too.
 
 ## Waiting
 
