@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Assets.Models;
@@ -217,7 +217,7 @@ public sealed class AcceptanceTests : IDisposable
         IReadOnlyList<ContentPackage> archives;
         using (var writer = new ContentPackageWriter(output, new ContentPackageOptions(System.Guid.NewGuid(), key, Signer: null)))
         {
-            result = ContentCompiler.Compile(project, Build.EngineModuleSet.CreateRegistry(), writer);
+            result = ContentCompiler.Compile(project, Build.EngineModuleSet.CreateRegistry(), writer, cancellationToken: TestContext.Current.CancellationToken);
             archives = writer.Complete();
         }
 

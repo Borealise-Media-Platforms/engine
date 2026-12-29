@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -62,7 +62,16 @@ internal sealed partial class EditorApp
 
     private void CloseAsked() => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
     {
+        if (!_build.IsBuilding || ShellWindows?.Invoke("Build Running") != true)
+        {
+            ShellCloseNow();
+        }
+    }));
+
+    /// <summary>Closes the editor, and with it a build that still runs.</summary>
+    internal void ShellCloseNow()
+    {
         ForgetUnsavedWork();
         _context.Window.Close();
-    }));
+    }
 }

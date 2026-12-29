@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -57,6 +57,12 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     private readonly Stopwatch _clock = new();
     private Task<IReadOnlyList<BuildDiagnostic>>? _validation;
     private Task<BuildResult>? _build;
+    private CancellationTokenSource? _stop;
+    private readonly Lock _stepsLock = new();
+    private readonly List<(BuildStage Stage, TimeSpan From)> _steps = [];
+    private TimeSpan? _stepsEnd;
+    private Process? _game;
+    private LocalSite? _site;
     private Task<BundleResult>? _bundle;
     private bool _runWhenDone;
     private WebPublisher? _web;
@@ -76,6 +82,47 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
     /// <summary>Naming scheme when <see cref="Obfuscate"/> is on: "letters" (short ASCII) or "unicode" (accented-I glyphs).</summary>
     public string ObfuscationScheme { get; set; } = "unicode";
+
+    /// <summary>Builds to try and not to give away: quicker, bigger, into <c>Builds/quick</c>.</summary>
+    public bool Quick { get; set; }
+
+    /// <summary>A game is being built, which <see cref="Cancel"/> stops.</summary>
+    public bool IsBuilding => _build is not null;
+
+    /// <summary>The stages of the build that runs, or ran last, and how long each took; the last one of a build that runs is still going on.</summary>
+    public IReadOnlyList<(BuildStage Stage, TimeSpan Took)> Steps
+    {
+        get
+        {
+            lock (_stepsLock)
+            {
+                var end = _stepsEnd ?? _clock.Elapsed;
+                return [.. _steps.Select((s, i) => (s.Stage, (i + 1 < _steps.Count ? _steps[i + 1].From : end) - s.From))];
+            }
+        }
+    }
+
+    /// <summary>The last build was stopped by <see cref="Cancel"/>.</summary>
+    public bool WasCancelled { get; private set; }
+
+    /// <summary>How much bigger the last build is than the one it took the place of; null without one.</summary>
+    public long? Grew { get; private set; }
+
+    /// <summary>The game started from here is still running.</summary>
+    public bool GameIsRunning => _game is { HasExited: false };
+
+    /// <summary>Stops the build. The game built before stays as it is.</summary>
+    public void Cancel() => _stop?.Cancel();
+
+    /// <summary>Closes the game that was started from here: its files cannot be replaced while it runs.</summary>
+    public void CloseGame()
+    {
+        if (_game is { HasExited: false } game)
+        {
+            game.Kill(entireProcessTree: true);
+            _ = game.WaitForExit(5000);
+        }
+    }
 
     /// <summary>The backend the next build uses: <see cref="ScriptingBackend"/>, else the profile's.</summary>
     public string EffectiveScriptingBackend =>
@@ -104,7 +151,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     }
 
     /// <summary>"Building (12 s)", "Validating (2 s)", or null when idle.</summary>
-    public string? Status => _build is not null ? $"Building ({_clock.Elapsed.TotalSeconds:0} s)"
+    public string? Status => _build is not null ? $"Building{(Steps is [.., var now] ? $": {now.Stage.Name()}" : "")} ({_clock.Elapsed.TotalSeconds:0} s)"
         : _validation is not null ? $"Validating ({_clock.Elapsed.TotalSeconds:0} s)"
         : _bundle is not null ? $"Packaging bundle ({_clock.Elapsed.TotalSeconds:0} s)"
         : _web?.Status ?? _android?.Status;
@@ -118,7 +165,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
     /// <summary>Output folder of <see cref="Profile"/>.</summary>
     public string OutputDirectory =>
-        project.ResolveProjectFile(project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == Profile)?.OutputDirectory ?? Path.Combine("Builds", Profile));
+        Quick ? project.ResolveProjectFile(Path.Combine("Builds", "quick")) : project.ResolveProjectFile(project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == Profile)?.OutputDirectory ?? Path.Combine("Builds", Profile));
 
     /// <exception cref="InvalidOperationException">A build or validation is already running.</exception>
     public void StartBuild(bool runWhenDone)
@@ -128,8 +175,29 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         var profile = Profile;
         var backend = ScriptingBackend;
         var obfuscation = Obfuscate ? new ObfuscationSettings { Scheme = ObfuscationScheme } : null;
+        (WasCancelled, Grew, var quick) = (false, null, Quick);
+        _before = (long?)BuildReport.Read(OutputDirectory)?["sizes"]?["total"];
         _clock.Restart();
-        _build = Task.Run(() => new GameBuilder(_logger).BuildAsync(project.ProjectFile, new BuildOptions { Profile = profile, ScriptingBackend = backend, Obfuscation = obfuscation }));
+        lock (_stepsLock)
+        {
+            _steps.Clear();
+            _stepsEnd = null;
+        }
+
+        _stop?.Dispose();
+        _stop = new CancellationTokenSource();
+        var token = _stop.Token;
+        _build = Task.Run(() => new GameBuilder(_logger).BuildAsync(project.ProjectFile, new BuildOptions { Profile = profile, ScriptingBackend = backend, Obfuscation = obfuscation, Quick = quick, Progress = Reached }, token), token);
+    }
+
+    private long? _before;
+
+    private void Reached(BuildStage stage)
+    {
+        lock (_stepsLock)
+        {
+            _steps.Add((stage, _clock.Elapsed));
+        }
     }
 
     /// <summary>Packages a prefab as a content bundle (<see cref="BundleBuilder"/>) in the background.</summary>
@@ -156,6 +224,18 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         if (_build is { IsCompleted: true } build)
         {
             _build = null;
+            lock (_stepsLock)
+            {
+                _stepsEnd = _clock.Elapsed;
+            }
+
+            if (build.IsCanceled)
+            {
+                WasCancelled = true;
+                LogCancelled(_logger);
+                return true;
+            }
+
             if (build.IsFaulted)
             {
                 LogCrashed(_logger, build.Exception!.GetBaseException());
@@ -167,10 +247,11 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
             Report(result.Diagnostics);
             if (result.Succeeded)
             {
+                Grew = result.Bytes - _before;
                 LogBuilt(_logger, result.Executable!, result.Duration.TotalSeconds);
                 if (_runWhenDone)
                 {
-                    Run(result.Executable!);
+                    Run(result.Executable!, result.Profile!.Target);
                 }
             }
             else
@@ -235,21 +316,60 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         }
 
         var package = GamePackage.Load(data);
-        Run(Path.Combine(OutputDirectory, GameTargets.Executable(package.ExecutableName, package.Target)));
+        Run(Path.Combine(OutputDirectory, package.Target == WebExport.Target ? "index.html" : GameTargets.Executable(package.ExecutableName, package.Target)), package.Target);
         return true;
     }
 
+    /// <summary>Stops what still builds, so that nothing goes on by itself after the editor.</summary>
     public void Dispose()
     {
+        _stop?.Cancel();
+        if (_build is { } build)
+        {
+            _ = ((IAsyncResult)build).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(6));
+        }
+
+        _stop?.Dispose();
+        _site?.Dispose();
+        _game?.Dispose(); // it goes on: somebody may be playing
         _web?.Dispose();
         _android?.Dispose();
     }
 
-    private void Run(string executable)
+    /// <summary>Starts a game where it runs: here, or in the browser. One for another system can only be shown.</summary>
+    private void Run(string executable, string target)
     {
+        if (target == WebExport.Target)
+        {
+            _site?.Dispose();
+            _site = null;
+            try
+            {
+                _site = LocalSite.Start(Path.GetDirectoryName(executable)!);
+                if (!Application.OpenUrl(_site.Address))
+                {
+                    LogNoBrowser(_logger, _site.Address.AbsoluteUri);
+                }
+            }
+            catch (System.Net.HttpListenerException ex)
+            {
+                LogRunFailed(_logger, ex, executable);
+            }
+
+            return;
+        }
+
+        if (target != (OperatingSystem.IsWindows() ? GameTargets.Windows : GameTargets.Linux))
+        {
+            var (where, folder) = (target == GameTargets.Android ? "Android (copy the APK to a phone, or use Build > Publish for Android)" : target, Path.GetDirectoryName(executable)!);
+            LogRunsElsewhere(_logger, where, folder);
+            return;
+        }
+
         try
         {
-            Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)!, UseShellExecute = false })?.Dispose();
+            _game?.Dispose();
+            _game = Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)!, UseShellExecute = false });
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
@@ -285,6 +405,15 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
     [LoggerMessage(EventId = 5401, Level = LogLevel.Information, Message = "Build succeeded in {Seconds:0.0} s: {Executable}")]
     private static partial void LogBuilt(ILogger logger, string executable, double seconds);
+
+    [LoggerMessage(EventId = 5410, Level = LogLevel.Information, Message = "The build was stopped; the game built before is as it was")]
+    private static partial void LogCancelled(ILogger logger);
+
+    [LoggerMessage(EventId = 5411, Level = LogLevel.Warning, Message = "No browser could be started. Open this address yourself: {Address}")]
+    private static partial void LogNoBrowser(ILogger logger, string address);
+
+    [LoggerMessage(EventId = 5412, Level = LogLevel.Information, Message = "This game does not run on this computer but on {Target}. It is in {Folder}")]
+    private static partial void LogRunsElsewhere(ILogger logger, string target, string folder);
 
     [LoggerMessage(EventId = 5402, Level = LogLevel.Error, Message = "Build failed with {Errors} errors (see above)")]
     private static partial void LogBuildFailed(ILogger logger, int errors);

@@ -416,8 +416,14 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
 ## Project Hub and building
 
 - **Project Hub.** Starting the editor without a project, or **File → Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.brlsproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
-- **Build menu (`BuildController`).** Build Settings (profile, output folder, the Android app id and how the phone is held), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
-  - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
+- **Build menu (`BuildController`).** Build Settings (profile, output folder, the Android app id and how the phone is held), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Stop the Build, Run Last Build, Validate Project, Open Build Folder.
+  - Work runs on a background task while the editor stays usable. The toolbar shows the stage it is at, such as "Building: Assets (N s)"; Build Settings lists the
+    stages with the time each took. Problems go to the Console, with what to do about them where there is something to say.
+  - **Stop** ends a build at once. The game built before stays as it is: the new one takes its place only at the very end. Closing the editor during a build asks first.
+  - After a build, Build Settings shows its size, the difference from the one before and what takes the space (from the build report).
+  - **Quick build** is for trying the game, not for giving it away: packed less and without the code made ready for the machine, so it is built sooner and starts slower. It goes into `Builds/quick`.
+  - **Build and Run** opens a browser build in the browser, from a small server on this computer. A game for another system is not started; the Console says where it is.
+  - When a game started from the editor still runs and keeps its files, Build Settings offers to close it and build again.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
 - **Publish for the Browser (`WebPublisher`, `WebPublishDialog`).** Build menu and Build Settings: makes `Builds/<name>-web.zip` of the game, a ZIP that
   itch.io takes as it is (`WebZip`: `index.html` at the top, its limits checked), without a terminal.

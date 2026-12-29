@@ -326,6 +326,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
             "Recover" => new Dialogs.RecoverDialog(_game),
+            "Build Running" => new Dialogs.BuildRunningDialog(_game),
             "Unsaved Files" => new Dialogs.UnsavedFilesDialog(_game),
             "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
             _ => null,
@@ -337,7 +338,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
 
         _dialogs[name] = dialog;
         dialog.Closed += (_, _) => _dialogs.Remove(name);
-        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes" or "Unsaved Files" or "Recover")
+        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes" or "Unsaved Files" or "Build Running" or "Recover")
         {
             _ = dialog.ShowDialog(this); // questions: the scene must not change behind them
         }

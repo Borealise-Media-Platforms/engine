@@ -171,7 +171,7 @@ public sealed class BuildPipelineTests : IDisposable
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "notes.txt"), "no meta");
         var before = Directory.GetFiles(project.RootDirectory, "*", SearchOption.AllDirectories).Order().ToList();
 
-        var result = ContentCompiler.Compile(project, Registry, output: null);
+        var result = ContentCompiler.Compile(project, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken);
 
         var script = Assert.Single(result.Diagnostics, d => d.Code == "BRL3014"); // the editor only warns (BRL3015); a build must not link-fail at run time
         Assert.Equal((BuildSeverity.Error, "Missions/Bad.brlss", 2), (script.Severity, script.File, script.Line));
@@ -264,7 +264,7 @@ public sealed class BuildPipelineTests : IDisposable
         var meta = File.ReadAllText(notes + ".meta");
         Assert.Empty(ContentCompiler.CreateMissingMetas(project));
         Assert.Equal(meta, File.ReadAllText(notes + ".meta")); // the GUID stays
-        Assert.DoesNotContain(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.File == "Docs/notes.txt");
+        Assert.DoesNotContain(ContentCompiler.Compile(project, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken).Diagnostics, d => d.File == "Docs/notes.txt");
     }
 
     [Fact]
@@ -395,7 +395,7 @@ public sealed class BuildPipelineTests : IDisposable
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.brlsmat"), """{ "schemaVersion": 1, "shader": "asset:a2000000-0000-4000-8000-000000000001", "blend": "Alpha", "uniforms": {} }""");
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Broken.brlsmat.meta"), """{ "schemaVersion": 1, "guid": "a2000000-0000-4000-8000-000000000002", "settings": {}, "alwaysInclude": true }""");
 
-        var error = Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "BRLB210");
+        var error = Assert.Single(ContentCompiler.Compile(project, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken).Diagnostics, d => d.Code == "BRLB210");
         Assert.Equal(("Broken.brlsmat", BuildSeverity.Error), (error.File, error.Severity));
         Assert.Contains("undefined", error.Message, StringComparison.Ordinal);
     }
@@ -408,7 +408,7 @@ public sealed class BuildPipelineTests : IDisposable
         File.WriteAllText(Path.Combine(project.AssetsDirectory, "Box.glb.meta"), """{ "schemaVersion": 1, "guid": "44444444-4444-4444-8444-444444444444", "settings": {}, "alwaysInclude": true }""");
         var guid = Guid.Parse("44444444-4444-4444-8444-444444444444");
 
-        Assert.Single(ContentCompiler.Compile(project, Registry, output: null).Diagnostics, d => d.Code == "BRLB222");
+        Assert.Single(ContentCompiler.Compile(project, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken).Diagnostics, d => d.Code == "BRLB222");
 
         Assert.False(ContentCompiler.ImportModels(project).HasErrors());
         var (result, archives, open) = CompileInto(project);
@@ -427,13 +427,13 @@ public sealed class BuildPipelineTests : IDisposable
         // caster (2), the skinned and instanced vertex stages (3). Terrain is auto: an empty project does not use it, so
         // its splat fragment comes only once the project enables it.
         var deep = NewProject("empty-3d", "Deep");
-        var built = ContentCompiler.Compile(deep, Registry, output: null);
+        var built = ContentCompiler.Compile(deep, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(17, built.Shaders);
         Assert.False(built.Modules!.IsEnabled("terrain"));
         Assert.Equal("not used: no components, assets or API of it in the project", built.Modules.Excluded.Single(e => e.Module.Id == "terrain").Reason);
         deep.Modules["terrain"] = true;
-        Assert.Equal(18, ContentCompiler.Compile(deep, Registry, output: null).Shaders);
-        Assert.Equal(8, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null).Shaders); // the sprite shader, its effects, the 2D post-process and lights
+        Assert.Equal(18, ContentCompiler.Compile(deep, Registry, output: null, cancellationToken: TestContext.Current.CancellationToken).Shaders);
+        Assert.Equal(8, ContentCompiler.Compile(NewProject("empty-2d", "Flat"), Registry, output: null, cancellationToken: TestContext.Current.CancellationToken).Shaders); // the sprite shader, its effects, the 2D post-process and lights
     }
 
     [Fact]

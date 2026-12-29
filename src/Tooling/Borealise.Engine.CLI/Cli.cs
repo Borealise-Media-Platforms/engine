@@ -61,8 +61,9 @@ public static class Cli
                                 NetworkServer for clients to connect to (default port 7777, 60 Hz); Ctrl+C stops it
           build <project> [--profile name] [--configuration debug|release] [--target win-x64]
                           [--output folder] [--signing-key key.pem] [--run [frames]]
-                          [--obfuscate [--obfuscate-scheme letters|unicode]]
+                          [--quick] [--obfuscate [--obfuscate-scheme letters|unicode]]
                                 Export a standalone game (default: the "release" profile into Builds/<profile>)
+                                --quick is for trying the game: built sooner, bigger and slower to start, into Builds/quick
                                 --obfuscate renames the game's code (JIT exports; seed: BRLS_OBFUSCATION_SEED)
           tools android [--accept-licenses]
           tools android-key <project>
@@ -131,7 +132,7 @@ public static class Cli
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
                 "host" => CommandLine.Parse(args, ["--port", "--players"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
-                "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
+                "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate", "--quick"], optionalValues: ["--run"]),
                 "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file", "--take-new"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
                 "validate" => CommandLine.Parse(args, [], [], optionalValues: ["--run"]),
                 "tools" => CommandLine.Parse(args, [], ["--accept-licenses"]),
@@ -513,6 +514,7 @@ public static class Cli
             OutputDirectory = command.Value("--output"),
             ScriptingBackend = command.Value("--scripting-backend"),
             TestRunFrames = command.Has("--run") ? command.Int("--run", 120) : null,
+            Quick = command.Has("--quick"),
             SigningKey = command.Value("--signing-key"),
             // JIT exports only: renames the game's classes and hides strings. Seed from BRLS_OBFUSCATION_SEED.
             Obfuscation = command.Has("--obfuscate") ? new ObfuscationSettings { Scheme = command.Value("--obfuscate-scheme") ?? "letters" } : null,

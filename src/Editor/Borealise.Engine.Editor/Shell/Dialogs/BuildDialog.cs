@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-29.
 
+using System.Globalization;
 using Borealise.Engine.Build;
 using Borealise.Engine.Runtime;
 using Avalonia.Controls;
@@ -14,8 +15,8 @@ namespace Borealise.Engine.Editor.Shell.Dialogs;
 
 /// <summary>
 /// Build > Build Settings, as the ImGui window had it: the profile, the scripting backend and obfuscation for this
-/// session, what the profile builds and where, Build, Build and Run, Validate Open Folder and Publish for the Browser, and the build's state
-/// (refreshed while the window is open; the progress is in the Console).
+/// session, what the profile builds and where, Build, Build and Run, Validate Open Folder and Publish for the Browser, and the build's stages
+/// (refreshed while the window is open), how it ended, what to do about its errors and what takes the space.
 /// </summary>
 internal sealed class BuildDialog : ShellDialog
 {
@@ -29,6 +30,10 @@ internal sealed class BuildDialog : ShellDialog
     private readonly StackPanel _settings = new() { Spacing = 6 };
     private readonly TextBlock _summary = Note("");
     private readonly TextBlock _state = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly StackPanel _steps = new() { Spacing = 2 };
+    private readonly StackPanel _after = new() { Spacing = 6 };
+    private readonly Button _stop;
+    private object? _shown; // the result _after is about
     private readonly StackPanel _buttons = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
@@ -43,7 +48,9 @@ internal sealed class BuildDialog : ShellDialog
         ]);
         var folder = Button("Open Folder", () => editor.ShellOpenFolder(editor.ShellBuild.OutputDirectory));
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        row.Children.AddRange([_buttons, folder]);
+        _stop = Button("Stop", editor.ShellBuild.Cancel);
+        ToolTip.SetTip(_stop, "Stops the build. The game built before stays as it is.");
+        row.Children.AddRange([_buttons, _stop, folder]);
         Fill();
         var browser = Button("Publish for the Browser...", editor.ShellPublishForTheBrowser);
         ToolTip.SetTip(browser, "One ZIP for itch.io or any web space, whatever the profile above says. 2D games only.");
@@ -74,9 +81,17 @@ internal sealed class BuildDialog : ShellDialog
         android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held, play, key]);
         var profiles = Button("Edit the Profiles...", () => editor.ShellWindows?.Invoke("Project Settings"));
         ToolTip.SetTip(profiles, "Edit > Project Settings, the page Builds");
-        Content = Body(_settings, _summary, profiles, row, browser, android, _state);
+        var all = new ScrollViewer { Content = Body(_settings, _summary, profiles, row, _state, _steps, _after, browser, android) };
+        Content = all;
         _timer.Tick += (_, _) => ShowState();
-        Opened += (_, _) => _timer.Start();
+        Opened += (_, _) =>
+        {
+            _timer.Start();
+            if (Screens.ScreenFromWindow(this) is { } screen)
+            {
+                all.MaxHeight = Math.Max(300, (screen.WorkingArea.Height / screen.Scaling) - (Position.Y / screen.Scaling) - 40); // a small screen: it scrolls instead of going past the edge
+            }
+        };
         editor.ShellProjectChanged += Fill; // the profiles may be others after Project Settings
         Closed += (_, _) =>
         {
@@ -172,6 +187,12 @@ internal sealed class BuildDialog : ShellDialog
             scheme.IsVisible = v;
         });
         ToolTip.SetTip(obfuscate, "Renames the game's classes, methods and fields and encrypts its string literals (JIT and AOT). The reverse map stays in the build folder; keep it private.");
+        var quick = Check("Quick build", build.Quick, v =>
+        {
+            build.Quick = v;
+            Dispatcher.UIThread.Post(Fill); // the output folder is another one
+        });
+        ToolTip.SetTip(quick, "To try the game, not to give it away: packed less and starting slower, but built sooner. It goes into Builds/quick.");
         _settings.Children.Clear();
         _settings.Children.AddRange([
             Combo("Profile", names, Array.IndexOf(names, profile.Name), i =>
@@ -179,7 +200,7 @@ internal sealed class BuildDialog : ShellDialog
                 build.Profile = names[i];
                 Dispatcher.UIThread.Post(Fill); // the backend's default and the summary follow the profile
             }),
-            backend, obfuscate, scheme,
+            backend, obfuscate, scheme, quick,
         ]);
         _summary.Text = $"{profile.Configuration}, {profile.Target}, {build.EffectiveScriptingBackend.ToUpperInvariant()}, console window: {(profile.ShowsConsole ? "yes" : "no")}\nOutput: {build.OutputDirectory}";
     }
@@ -188,15 +209,22 @@ internal sealed class BuildDialog : ShellDialog
     {
         var build = _editor.ShellBuild;
         _buttons.IsEnabled = !build.IsBusy;
+        _stop.IsVisible = build.IsBuilding;
+        ShowSteps(build);
+        ShowAfter(build);
         if (build.Status is { } status)
         {
-            (_state.Text, _state.Foreground) = (status + " - progress in the Console", ShellTheme.Warning);
+            (_state.Text, _state.Foreground) = (status, ShellTheme.Warning);
+        }
+        else if (build.WasCancelled)
+        {
+            (_state.Text, _state.Foreground) = ("The build was stopped. The game built before is as it was.", ShellTheme.Muted);
         }
         else if (build.LastBuild is { } last)
         {
             var errors = last.Diagnostics.Count(d => d.Severity == Borealise.Engine.Build.BuildSeverity.Error);
             var warnings = last.Diagnostics.Count(d => d.Severity == Borealise.Engine.Build.BuildSeverity.Warning);
-            _state.Text = last.Succeeded ? $"Last build succeeded in {last.Duration.TotalSeconds:0.0} s ({warnings} warnings)" : $"Last build failed: {errors} errors, {warnings} warnings (see the Console)";
+            _state.Text = last.Succeeded ? $"Last build succeeded in {last.Duration.TotalSeconds:0.0} s ({warnings} {(warnings == 1 ? "warning" : "warnings")})" : $"Last build failed: {errors} errors, {warnings} warnings (see the Console)";
             _state.Foreground = last.Succeeded ? ShellTheme.Success : ShellTheme.Error;
         }
         else
@@ -204,6 +232,92 @@ internal sealed class BuildDialog : ShellDialog
             _state.Text = null;
         }
     }
+
+    private void ShowSteps(BuildController build)
+    {
+        var steps = build.Steps;
+        var lines = steps.Select((s, i) =>
+        {
+            var now = build.IsBuilding && i == steps.Count - 1;
+            return (Text: string.Create(CultureInfo.InvariantCulture, $"{s.Stage.Name()}  {s.Took.TotalSeconds:0.0} s"), Color: now ? ShellTheme.Text : ShellTheme.Muted);
+        }).ToList();
+        while (_steps.Children.Count > lines.Count)
+        {
+            _steps.Children.RemoveAt(_steps.Children.Count - 1);
+        }
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (i == _steps.Children.Count)
+            {
+                _steps.Children.Add(Note(""));
+            }
+
+            var line = (TextBlock)_steps.Children[i];
+            (line.Text, line.Foreground) = lines[i];
+        }
+    }
+
+    /// <summary>Once for each build that ended: its size, or its first errors with what to do about them.</summary>
+    private void ShowAfter(BuildController build)
+    {
+        var ended = build.IsBuilding || build.WasCancelled ? null : build.LastBuild;
+        if (ReferenceEquals(ended, _shown))
+        {
+            return;
+        }
+
+        _shown = ended;
+        _after.Children.Clear();
+        if (ended is null)
+        {
+            return;
+        }
+
+        if (ended.Succeeded)
+        {
+            if (ended.Bytes is { } bytes)
+            {
+                var grew = build.Grew is { } more && Math.Abs(more) >= 1024 ? $", {Size(Math.Abs(more))} {(more > 0 ? "more" : "less")} than before" : "";
+                _after.Children.Add(Note($"Size: {Size(bytes)}{grew}"));
+            }
+
+            if (BuildReport.Read(ended.OutputDirectory!) is { } report && BuildReport.Biggest(report) is { Count: > 0 } biggest)
+            {
+                _after.Children.Add(new Expander
+                {
+                    Header = "What takes the space",
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Content = Note(string.Join('\n', biggest.Select(b => $"{Size(b.Bytes)}  {b.Name}")) + "\n\nImages, sounds and models as they are before packing."),
+                });
+            }
+
+            return;
+        }
+
+        foreach (var error in ended.Diagnostics.Where(d => d.Severity == Borealise.Engine.Build.BuildSeverity.Error).Take(3))
+        {
+            var first = error.Message.Split('\n')[0];
+            _after.Children.Add(new TextBlock { Text = first.Length > 300 ? first[..300] + "..." : first, Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            if (error.Fix is { } fix)
+            {
+                _after.Children.Add(Note(fix));
+            }
+
+            if (error.Code == "BRLB409" && build.GameIsRunning)
+            {
+                _after.Children.Add(Button("Close the Game and Build Again", () =>
+                {
+                    build.CloseGame();
+                    Start(run: false);
+                }));
+            }
+        }
+    }
+
+    private static string Size(long bytes) => bytes >= 1024 * 1024
+        ? string.Create(CultureInfo.InvariantCulture, $"{bytes / (1024d * 1024d):0.0} MB")
+        : string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024d:0} KB");
 
     private static Button Button(string text, Action click)
     {

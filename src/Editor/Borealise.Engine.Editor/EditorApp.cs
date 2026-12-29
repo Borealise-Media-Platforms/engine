@@ -755,6 +755,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 MenuEntry.Separator,
                 new($"Build ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+B", () => StartBuild(run: false), idle),
                 new($"Build and Run ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+Shift+B", () => StartBuild(run: true), idle),
+                new("Stop the Build", Action: _build.Cancel, Enabled: _build.IsBuilding),
                 new("Run Last Build", Action: () =>
                 {
                     if (!_build.RunLastBuild())
@@ -1215,7 +1216,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             _context.PlayMode.Stop(); // what was marked to be kept is a change of the scene, to be asked about like any other
         }
 
-        if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0)
+        if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0 && !_build.IsBuilding)
         {
             ForgetUnsavedWork();
             return true;

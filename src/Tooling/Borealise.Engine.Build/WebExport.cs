@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.IO.Compression;
 using System.Net;
@@ -110,7 +110,7 @@ public static partial class WebExport
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
-            diagnostics.Add(BuildDiagnostic.Error("BRLB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+            diagnostics.Add(BuildDiagnostics.OfPublish(result));
         }
 
         if (!diagnostics.HasErrors())

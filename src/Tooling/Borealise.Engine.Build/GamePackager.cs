@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Reflection;
@@ -97,7 +97,7 @@ public static class GamePackager
         List<BuildDiagnostic> diagnostics = [.. ScriptCompiler.ParseDiagnostics(result.Output).Select(BuildDiagnostic.FromScript)];
         if (result.ExitCode != 0 && !diagnostics.HasErrors())
         {
-            diagnostics.Add(BuildDiagnostic.Error("BRLB403", $"dotnet publish exited with code {result.ExitCode}.\n{result.Output.Trim()}"));
+            diagnostics.Add(BuildDiagnostics.OfPublish(result));
         }
 
         return diagnostics;
@@ -459,7 +459,7 @@ public static class GamePackager
         if (Directory.Exists(Path.Combine(scriptsOutput, "runtimes")))
         {
             // shortcut: game code's own native libraries are not packaged; add them to Dependencies/Native when a game needs one.
-            diagnostics.Add(BuildDiagnostic.Warning("BRLB404", "The C# scripts depend on packages with native libraries (runtimes/ folder); those are not packaged.", scriptsOutput));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB419", "The C# scripts depend on packages with native libraries (runtimes/ folder); those are not packaged.", scriptsOutput));
         }
 
         return GamePackage.ScriptsEntryFolder + assemblyName + ".dll";
