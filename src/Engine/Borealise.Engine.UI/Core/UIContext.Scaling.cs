@@ -6,6 +6,22 @@ using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.UI;
 
+/// <summary>How a design is fitted to a window of another size (<see cref="UIContext.FitDesign"/>).</summary>
+public enum UIFit
+{
+    /// <summary>All of it is on the screen.</summary>
+    Whole,
+
+    /// <summary>As wide as the window; what does not fit below needs a list that scrolls.</summary>
+    Width,
+
+    /// <summary>As high as the window.</summary>
+    Height,
+
+    /// <summary>For pixel art: one, two, three times as large, and never smaller than drawn. Such a screen is designed small, 320 by 180.</summary>
+    WholePixels,
+}
+
 /// <summary>
 /// Fitting the interface to the window: designed at <see cref="ReferenceWidth"/> window pixels wide (and, if set,
 /// <see cref="ReferenceHeight"/> high), it shrinks with a narrower or lower window (down to <see cref="MinFit"/>) so the
@@ -56,8 +72,9 @@ public sealed partial class UIContext
     /// Fits the design to a window of any shape: its longer side is compared with the window's longer one, so a phone held upright shows
     /// things as large as one on its side. Grows on large screens as well, and shrinks as far as it takes to be all on the screen. (0, 0) ends the fitting.
     /// </summary>
-    public void FitDesign(Vector2 size)
+    public void FitDesign(Vector2 size, UIFit fit = UIFit.Whole)
     {
+        _by = fit;
         var fits = size.X > 0f && size.Y > 0f;
         ReferenceWidth = fits ? size.X : null;
         ReferenceHeight = fits ? size.Y : null;
@@ -67,10 +84,34 @@ public sealed partial class UIContext
     private const float ReadableFit = 1f / 2.2f;
 
     private bool _turns;
+    private UIFit _by;
 
-    private float FitTo(Vector2 window) => _turns && window.X > window.Y != ReferenceWidth > ReferenceHeight
-        ? FitScale(window.X, window.Y, ReferenceHeight, ReferenceWidth, MinFit, MaxFit)
-        : FitScale(window.X, window.Y, ReferenceWidth, ReferenceHeight, MinFit, MaxFit);
+    private float FitTo(Vector2 window, float pixels)
+    {
+        var (width, height) = _turns && window.X > window.Y != ReferenceWidth > ReferenceHeight ? (ReferenceHeight, ReferenceWidth) : (ReferenceWidth, ReferenceHeight);
+        var fit = FitScale(window.X, window.Y, _turns && _by == UIFit.Height ? null : width, _turns && _by == UIFit.Width ? null : height, MinFit, MaxFit);
+        return _turns && _by == UIFit.WholePixels ? MathF.Max(1f, MathF.Floor((fit * pixels) + 0.001f)) / pixels : fit; // the screen's pixels, not the window's
+    }
+
+    /// <summary>
+    /// The least size of whatever a finger presses here, in window pixels, however small the design is drawn; 0 (the default) for none. About
+    /// 44 on a touch screen: there a window pixel is as large on every device. <see cref="TouchTarget"/> is the same in logical pixels.
+    /// </summary>
+    public float FingerSize
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                MarkLayoutDirty();
+            }
+        }
+    }
+
+    /// <summary>What <see cref="TouchTarget"/> and <see cref="FingerSize"/> ask for, in logical pixels.</summary>
+    internal float LeastTouch => MathF.Max(TouchTarget, FingerSize / Scale);
 
     /// <summary>The smallest fit: 1 / 2.2 keeps text readable in a small window. <see cref="FitDesign"/> has none.</summary>
     public float MinFit { get; set; } = ReadableFit;

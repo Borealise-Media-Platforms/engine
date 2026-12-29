@@ -23,6 +23,7 @@ public sealed class UIDocument : Component, ISwitched
     private UIValueFeed? _feed;
     private Scene? _held; // the scene whose time it holds
     private bool? _asked;
+    private float _size; // of the player, as the context has it
     private bool _answered; // the key is down, and another screen took it
 
     [SerializeField]
@@ -40,6 +41,28 @@ public sealed class UIDocument : Component, ISwitched
     /// <summary>The screen size it was laid out for, such as 1280 by 720: it shrinks and grows with the window to look the same. (0, 0) keeps its size in pixels.</summary>
     [SerializeField]
     public Vector2 DesignedFor { get; set; }
+
+    /// <summary>What of <see cref="DesignedFor"/> has to fit the window.</summary>
+    [SerializeField]
+    public UIFit Fit { get; set; }
+
+    /// <summary>
+    /// The least size of what is pressed on a touch screen, in the phone's points, however small the design is drawn there: 44 is about a
+    /// fingertip. 0 (the default) leaves everything as it was laid out. With a mouse it does nothing.
+    /// </summary>
+    [SerializeField]
+    public float FingerSize { get; set; }
+
+    /// <summary>
+    /// How large the player wants the interface, in percent, 80 to 150: one for all the game's screens, and remembered. A slider of a settings
+    /// screen linked to it needs no script.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "Layouts are linked to the values of an object's components.")]
+    public float InterfaceSize
+    {
+        get => UISize.Chosen;
+        set => UISize.Chosen = value;
+    }
 
     /// <summary>It waits until it is shown: by its key, a button, a trigger or <see cref="Show"/>.</summary>
     [SerializeField]
@@ -86,8 +109,8 @@ public sealed class UIDocument : Component, ISwitched
         Context.Visible = IsShown;
         Context.ActionInvoked += (_, action) => Do(action);
         Context.SortOrder = SortOrder;
-        Context.Scale = Scale;
-        Context.FitDesign(DesignedFor);
+        Context.FitDesign(DesignedFor, Fit);
+        FitPlayer(Context);
         Context.Root.Bind(() => system.Services.Themes.Current, (_, colors) =>
         {
             if (colors is not null)
@@ -131,8 +154,24 @@ public sealed class UIDocument : Component, ISwitched
         _feed.Connect(); // after every Awake
     }
 
+    /// <summary>What the player and the device ask for. A slider that is being dragged does not grow under the finger.</summary>
+    private void FitPlayer(UIContext context)
+    {
+        context.FingerSize = Application.TouchScreen ? FingerSize : 0f;
+        if (_size != InterfaceSize && context.Pressed is null)
+        {
+            _size = InterfaceSize;
+            context.Scale = Scale * _size / 100f;
+        }
+    }
+
     public override void Update()
     {
+        if (Context is { } context)
+        {
+            FitPlayer(context);
+        }
+
         var isPressed = ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey);
         if (isPressed && !_answered)
         {

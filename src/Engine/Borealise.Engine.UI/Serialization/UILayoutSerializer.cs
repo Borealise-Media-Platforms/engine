@@ -48,6 +48,7 @@ public static class UILayoutSerializer
     private static readonly HashSet<string> NewIn2 = new(StringComparer.Ordinal)
     {
         nameof(UIElement.Right), nameof(UIElement.Bottom), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(Justify.SpaceAround), nameof(Justify.SpaceEvenly),
+        nameof(UIElement.WithoutWarnings),
     };
 
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);

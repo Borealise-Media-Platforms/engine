@@ -214,9 +214,10 @@ public sealed partial class UIContext : IDisposable
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
         Dispatcher.Drain();
-        _fit = FitTo(windowSize);
+        var before = Scale;
+        _fit = FitTo(windowSize, framebufferScale > 0f ? framebufferScale : 1f);
         var size = windowSize / Scale;
-        if (size != Size || framebufferScale != FramebufferScale)
+        if (size != Size || framebufferScale != FramebufferScale || (FingerSize > 0f && Scale != before))
         {
             (Size, FramebufferScale) = (size, framebufferScale);
             MarkLayoutDirty();

@@ -66,7 +66,7 @@ public partial class UIElement
 
     public float MaxHeight { get => _maxHeight; set => SetLayout(ref _maxHeight, value); }
 
-    /// <summary><see cref="MinWidth"/> and <see cref="MinHeight"/>, or <see cref="UIContext.TouchTarget"/> for a control if that is more.</summary>
+    /// <summary><see cref="MinWidth"/> and <see cref="MinHeight"/>, or <see cref="UIContext.LeastTouch"/> for a control if that is more.</summary>
     internal float LeastWidth => MathF.Max(_minWidth, TouchTarget);
 
     internal float LeastHeight => MathF.Max(_minHeight, TouchTarget);
@@ -80,7 +80,7 @@ public partial class UIElement
     /// <inheritdoc cref="EndlessWidth"/>
     internal virtual bool EndlessHeight => _height.Kind != UIUnitKind.Pixels && Parent is { EndlessHeight: true };
 
-    private float TouchTarget => Context is { TouchTarget: > 0f and var target } && Focusable ? target : 0f;
+    private float TouchTarget => Focusable && Context is { LeastTouch: > 0f and var least } ? least : 0f;
 
     public Thickness Margin { get => _margin; set => SetLayout(ref _margin, value); }
 
@@ -224,6 +224,12 @@ public partial class UIElement
 
     /// <summary>The font a layout asks for that could not be loaded: the default one shows, and saving the layout keeps this.</summary>
     public string? MissingFont { get; set; }
+
+    /// <summary>Its text does not fit it as it is laid out now: it ends in an ellipsis, or is cut.</summary>
+    public virtual bool IsTextCut => false;
+
+    /// <summary>The UI Editor does not warn about it: it reaches out of the screen on purpose. The game does nothing with this.</summary>
+    public bool WithoutWarnings { get; set; }
 
     public Font? Font { get => Style.Font; set { Style.Font = value; InvalidateLayout(); } }
 

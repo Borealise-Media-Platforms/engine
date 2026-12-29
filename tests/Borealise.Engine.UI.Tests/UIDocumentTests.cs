@@ -25,9 +25,41 @@ public sealed class UIDocumentTests
         var scene = new Scene();
         var document = scene.CreateGameObject("HUD").AddComponent<UIDocument>();
         (document.Layout, document.SortOrder, document.Scale) = (Layout, 5, 1.5f);
+        (document.Fit, document.FingerSize) = (UIFit.WholePixels, 44f);
         var serializer = new SceneSerializer(UIComponents.Register(ComponentRegistry.CreateDefault()));
         var copy = serializer.Deserialize(serializer.Serialize(scene)).Scene.Find("HUD")!.GetComponent<UIDocument>()!;
         Assert.Equal((Layout, 5, 1.5f), (copy.Layout, copy.SortOrder, copy.Scale));
+        Assert.Equal((UIFit.WholePixels, 44f), (copy.Fit, copy.FingerSize));
+    }
+
+    [Fact]
+    public void ThePlayersSize_IsForAllScreens_AndWaitsForASliderToBeLetGo()
+    {
+        var scene = new Scene();
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var (one, two) = (scene.CreateGameObject("A").AddComponent<UIDocument>(), scene.CreateGameObject("B").AddComponent<UIDocument>());
+        (one.Layout, two.Layout, two.Scale) = (Layout, Layout, 2f);
+        scene.Start();
+        void Frame() => scene.Update(new Core.Timing.FrameTime(0.016f, 0.016f, 0.016f, 0.016f, 1));
+        try
+        {
+            Assert.Contains(nameof(UIDocument.InterfaceSize), UILinks.ValuesOf(typeof(UIDocument), texts: false)); // a slider can be linked to it
+            one.InterfaceSize = 125f;
+            one.Context!.Pressed = one.Root;
+            Frame();
+            Assert.Equal((1f, 2.5f), (one.Context.Scale, two.Context!.Scale));
+            one.Context.Pressed = null;
+            Frame();
+            Assert.Equal((1.25f, 125f), (one.Context.Scale, two.InterfaceSize));
+            two.InterfaceSize = 900f;
+            Assert.Equal(150f, one.InterfaceSize);
+        }
+        finally
+        {
+            Save.Remove("ui.size");
+            one.Destroy();
+            two.Destroy();
+        }
     }
 
     [Fact]
@@ -117,7 +149,7 @@ public sealed class UIDocumentTests
         var loaded = serializer.Deserialize(serializer.Serialize(Linked(out _, out _)));
         Assert.Empty(loaded.Diagnostics);
         var scene = loaded.Scene; // as the game loads it: the links point at its own objects
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Hud()), null));
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Hud()), null));
         scene.Input = new InputState();
         scene.Start();
         Frame(scene);
@@ -228,7 +260,7 @@ public sealed class UIDocumentTests
     public void AScreenThatHoldsTheGame_LetsGo_WhenTheLastOneCloses()
     {
         var scene = new Scene();
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
         UIDocument Screen(string name)
         {
             var screen = scene.CreateGameObject(name).AddComponent<UIDocument>();
@@ -294,7 +326,7 @@ public sealed class UIDocumentTests
         var scene = new Scene();
         var themes = new UIThemeSet();
         themes.Load(UIThemeSet.Write(UIThemeColors.Ready));
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null) { Themes = themes });
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null) { Themes = themes });
         var (first, second) = (scene.CreateGameObject("A").AddComponent<UIDocument>(), scene.CreateGameObject("B").AddComponent<UIDocument>());
         first.Layout = second.Layout = Layout;
         first.Actions.Add(new UIActionLink { Action = "play", Does = UIDeed.ChangeTheme, Theme = "Candy" });

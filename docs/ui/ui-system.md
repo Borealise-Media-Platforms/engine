@@ -46,7 +46,8 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
     zoom times `clamp(windowWidth / ReferenceWidth, MinFit, MaxFit)`. Defaults: `MinFit` 1 / 2.2 (never smaller),
     `MaxFit` 1 (never larger than designed), so a narrower window shows the same layout, smaller. Reads of `Scale`
     give the effective value, so input, text and screen-to-UI conversions follow it.
-  - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too. It has no smallest fit (`MinFit` 0): a 1920 by 1080 design is all there on a small phone.
+  - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too. It has no smallest fit (`MinFit` 0): a 1920 by 1080 design is all there on a small phone. A second argument says what has to fit (`UIFit`): `Whole`, `Width`, `Height`, or `WholePixels` for pixel art (one, two, three times as large in the screen's own pixels, never smaller than drawn).
+  - `FingerSize` is the least size of every focusable element in window pixels, however small the design is drawn: 44 on a phone is about a fingertip.
   - The context tracks focus (Tab and Shift+Tab), hover and pressed state. Escape lets go of a text field; with a button focused it is the game's. A hidden context has nothing focused, and a button that was switched off or hidden is not pressed by Enter or Space.
   - Pointer events carry the keyboard modifiers (`Shift`, `Control`, `Alt`): Shift-click extends a text field's selection.
   - Text fields undo and redo (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z). Typing and deleting merge into one step per word, at most 100 steps are kept, and setting `Text` from code clears the history (`TextEditor.Undo`, `Redo`, `CanUndo`, `CanRedo`).
@@ -72,7 +73,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
     `HugsContent` asks for the content's height and scrolls only with less; `ShowsBar` off leaves no strip for the bar.
   - Touch: a swipe belongs to the views under the finger when it went down, also after a refresh replaced the rows; up
     and down over a `Slider` scrolls and leaves its value. `UIContext.TouchTarget` is the least size of every focusable
-    element (0: as laid out).
+    element (0: as laid out), in logical pixels; `FingerSize` is the same in window pixels.
   - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). So does the text of a `Button` that is wider than the button.
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.
 - **Styling.**
@@ -123,10 +124,13 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
   writes the player's change back, when the value can be set.
 - **When pressed.** A button can go to a scene (the open one starts again), show or hide a screen or any object, call a public method
   without parameters of a component (`Door2D.Open`), change the theme, or quit the game. Code that listens to the action's name still gets it.
-- **Screen**, with the root selected: **Fits Every Screen** makes the layout smaller and larger with the window (`UIDocument.DesignedFor`, 1280 by 720
-  for a layout put into the scene from the editor; without it sizes are pixels), **Starts Hidden**, **Opens With** a key that shows and hides it (when several screens have the same key, one press turns only the one on top; with none open, the one with the highest **Sort Order** opens), and **Pauses The Game** while it
-  shows. A pause menu is all three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
+- **Screen**, with the root selected: **Fits** says how the layout grows and shrinks with the window (`UIDocument.Fit`): all of it, by width, by height, by whole pixels, or not at all.
+  **Designed For** is the screen it is laid out on (`UIDocument.DesignedFor`, 1280 by 720 for the first layout of a scene; the next ones take all this from a screen that is there).
+  **Finger Size** makes whatever is pressed at least that large on touch screens, in the phone's points: 44 is good, 0 (the default) leaves it as it is laid out. **Starts Hidden**, **Opens With** a key that shows and hides it (when several screens have the same key, one press turns only the one on top; with none open, the one with the highest **Sort Order** opens), and **Pauses The Game** while it
+  shows. A pause menu is the last three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
   `Trigger2D` can switch it as well.
+- **The player's size.** A slider that shows the value `UIDocument.InterfaceSize` of any screen's object, from 80 to 150, makes all the game's
+  screens smaller or larger, in percent. It is remembered like the chosen theme, and changes when the slider is let go.
 
 Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
 A link to something that is gone is reported in the console and does nothing.

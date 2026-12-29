@@ -205,6 +205,16 @@ public class Button : UIElement
         painter.PopClip();
     }
 
+    public override bool IsTextCut
+    {
+        get
+        {
+            var style = ResolveStyle();
+            _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
+            return _block.Size.X > Bounds.Width - (2f * style.BorderWidth) - IconWidth(style) + 0.5f;
+        }
+    }
+
     private static float GlyphSize(in ResolvedStyle style) => MathF.Round(style.FontSize * 1.2f);
 
     private static ResolvedStyle GlyphStyle(in ResolvedStyle style) => style with { Font = DesignFonts.Icons, FontSize = GlyphSize(style) };

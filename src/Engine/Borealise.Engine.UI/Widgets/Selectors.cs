@@ -524,7 +524,7 @@ public class Dropdown : UIElement
         for (var i = 0; i < Options.Count; i++)
         {
             var index = i;
-            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100), MinHeight = context.TouchTarget });
+            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100), MinHeight = context.LeastTouch });
             item.PointerClicked += (_, _) =>
             {
                 SelectedIndex = index;
