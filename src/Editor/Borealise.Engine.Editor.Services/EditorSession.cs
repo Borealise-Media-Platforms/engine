@@ -132,6 +132,7 @@ public sealed class EditorSession
 
         var result = Serializer.Deserialize(json, relativePath);
         LastLoadDiagnostics = result.Diagnostics;
+        PrefabLinks.Remember(this, result.Scene);
         Replace(result.Scene, relativePath);
         Disk.Took(Project.ResolveAsset(relativePath), json);
         return result;
@@ -193,18 +194,9 @@ public sealed class EditorSession
     {
         ArgumentNullException.ThrowIfNull(root);
         Preview.PutBack();
-        var link = root.Prefab;
-        root.Prefab = AssetRef.None; // a prefab is not a copy of itself, nor of the one this object came from
-        try
-        {
-            root.Prefab = new AssetRef(Assets.WriteText(relativePath, Serializer.SerializePrefab(root)));
-            return root.Prefab.Guid;
-        }
-        catch
-        {
-            root.Prefab = link;
-            throw;
-        }
+        var prefab = Assets.WriteText(relativePath, PrefabLinks.NewPrefab(this, root));
+        PrefabLinks.LinkToNew(root, prefab);
+        return prefab;
     }
 
     private void Replace(Scene scene, string? path)

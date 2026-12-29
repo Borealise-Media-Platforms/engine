@@ -211,7 +211,7 @@ internal sealed partial class EditorContext
                 instance.Transform.Position = p;
             }
 
-            instance.Prefab = new AssetRef(prefab);
+            PrefabLinks.Link(Session, instance, prefab);
             Session.Selection.Select(instance);
             Changed("Instantiate Prefab");
             return instance;
@@ -226,8 +226,13 @@ internal sealed partial class EditorContext
     /// <summary>Saves a prefab's copy to the prefab and updates the others (<see cref="PrefabLinks.Apply"/>).</summary>
     public void ApplyPrefab(GameObject copy) => WithPrefab("Apply prefab", () =>
     {
+        var outside = PrefabLinks.PointsOutside(Session, copy);
         var (copies, files) = PrefabLinks.Apply(Session, copy);
         EditorLog.PrefabApplied(Logger, copy.Name, copies, files);
+        if (outside.Count > 0)
+        {
+            EditorLog.PrefabLeftOutside(Logger, copy.Name, string.Join(", ", outside));
+        }
     });
 
     public void RevertPrefab(GameObject copy) => WithPrefab("Revert to prefab", () => PrefabLinks.Revert(Session, copy));

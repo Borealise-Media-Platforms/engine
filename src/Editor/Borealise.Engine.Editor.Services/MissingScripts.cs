@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.GameAssemblies;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
+using Borealise.Engine.Serialization;
 using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Editor.Services;
@@ -110,7 +111,7 @@ public static class MissingScripts
 
         if (changed > 0)
         {
-            session.Rewrite(scene.ToString(), "Replace Script");
+            session.Rewrite(BrlsJson.ToText(scene), "Replace Script");
         }
 
         return (changed, left);

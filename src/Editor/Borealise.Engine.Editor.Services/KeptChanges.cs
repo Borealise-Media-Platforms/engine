@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-29.
 
+using Borealise.Engine.Serialization;
 using Newtonsoft.Json.Linq;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -170,7 +171,7 @@ public sealed class KeptChanges(EditorSession session)
         Clear();
         session.History.Commit(); // what was done before Play is a step of its own
         var before = session.Capture();
-        var scene = JObject.Parse(before);
+        var scene = BrlsJson.Parse(before);
         var items = (JArray)scene["gameObjects"]!;
         var byId = items.OfType<JObject>().ToDictionary(o => o.Value<string>("id")!, StringComparer.OrdinalIgnoreCase);
         var (done, lost, places) = (new List<string>(), new List<string>(), new List<(Guid Object, KeptPlace Place)>());
@@ -208,6 +209,11 @@ public sealed class KeptChanges(EditorSession session)
             else
             {
                 now["id"] = mine["id"]!.DeepClone();
+                if (mine["source"] is { } source)
+                {
+                    now.Property("id")!.AddAfterSelf(new JProperty("source", source.DeepClone())); // still that part of its prefab
+                }
+
                 mine.Replace(now);
             }
 
@@ -222,7 +228,7 @@ public sealed class KeptChanges(EditorSession session)
             lost.AddRange(PutBackReferences(values, old, references, ids).Select(name => $"{name} of '{owner}'"));
         }
 
-        var json = scene.ToString();
+        var json = BrlsJson.ToText(scene);
         if (json != before || places.Count > 0)
         {
             session.Rewrite(json, UndoLabel);

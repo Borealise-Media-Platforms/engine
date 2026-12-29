@@ -322,7 +322,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         Add("Revert", "Makes this copy like the prefab again; its name and place stay", _editor.ShellContext.RevertPrefab, path is not null);
         Add("Unlink", "Makes it an ordinary object, which no longer follows the prefab", o =>
         {
-            o.Prefab = AssetRef.None;
+            PrefabLinks.Unlink(o);
             _editor.ShellContext.Changed("Unlink Prefab");
         });
         var bar = new StackPanel { Spacing = 4, Margin = new Thickness(10, 8) };

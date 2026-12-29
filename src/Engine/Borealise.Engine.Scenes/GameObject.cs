@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Scenes;
@@ -38,6 +38,13 @@ public sealed class GameObject
     /// with their prefab. It changes nothing in a running game.
     /// </summary>
     public AssetRef Prefab { get; set; }
+
+    /// <summary>
+    /// Which object of a prefab this one was made from: the id it has in the prefab's file, by the prefab's GUID. A prefab inside a
+    /// prefab gives one for each. Kept by the editor for copies of prefabs, so a renamed or moved object is still the same one.
+    /// It changes nothing in a running game.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, Guid> PrefabSources { get; set; } = Component.NoSources;
 
     /// <summary>
     /// Its children belong together: in the editor's Scene view a click on any of them selects this object, a double-click goes

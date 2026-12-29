@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -25,7 +25,8 @@ public sealed record PrefabInstance(GameObject Root, IReadOnlyList<Serialization
 /// <remarks>
 /// Format (schema 3): <c>{ schemaVersion, name, gameObjects: [ { id, name, active, parent, transform: { localPosition,
 /// localRotation, localScale }, components: [ { type, id, enabled, data } ] } ] }</c>. GameObjects are written
-/// parents-first in sibling order, with <c>group: true</c> on the editor's groups (<see cref="GameObject.IsGroup"/>); on load, sibling order follows file order. Asset references are
+/// parents-first in sibling order, with <c>group: true</c> on the editor's groups (<see cref="GameObject.IsGroup"/>) and, in copies of prefabs,
+/// <c>source: { "&lt;prefab guid&gt;": "&lt;id there&gt;" }</c> on objects and components (<see cref="GameObject.PrefabSources"/>); on load, sibling order follows file order. Asset references are
 /// <c>"asset:&lt;guid&gt;"</c> strings. Transforms are 3D: position and scale {x, y, z}, rotation a quaternion {x, y, z, w}.
 /// Schema 1 stored sprite textures as paths; schema 2 stored 2D transforms (rotation in degrees about Z); both are
 /// converted on load.
@@ -35,8 +36,11 @@ public sealed class SceneSerializer
     public const int CurrentSchemaVersion = 3;
 
     private static readonly HashSet<string> RootKeys = ["schemaVersion", "name", "gameObjects"];
-    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "prefab", "group", "transform", "components"];
-    private static readonly HashSet<string> ComponentKeys = ["type", "id", "enabled", "data"];
+    private static readonly HashSet<string> ObjectKeys = ["id", "name", "active", "parent", "prefab", "source", "group", "transform", "components"];
+    private static readonly HashSet<string> ComponentKeys = ["type", "id", "source", "enabled", "data"];
+
+    /// <summary>Where objects and components have their <see cref="GameObject.PrefabSources"/>.</summary>
+    public const string SourceKey = "source";
 
     private readonly ComponentRegistry _registry;
 
@@ -142,12 +146,12 @@ public sealed class SceneSerializer
         return new PrefabInstance(roots[0], diagnostics);
     }
 
-    private static string Document(string name, JArray objects) => new JObject
+    private static string Document(string name, JArray objects) => BrlsJson.ToText(new JObject
     {
         ["schemaVersion"] = CurrentSchemaVersion,
         ["name"] = name,
         ["gameObjects"] = objects,
-    }.ToString(Formatting.Indented);
+    });
 
     private (JObject Root, JArray Items) Parse(string json, string sourceName, List<SerializationDiagnostic> diagnostics)
     {
@@ -202,6 +206,7 @@ public sealed class SceneSerializer
                 gameObject.Prefab = prefab;
             }
 
+            gameObject.PrefabSources = ReadSources(item);
             gameObject.IsGroup = item["group"] is JValue { Value: true };
             ReadTransform(gameObject.Transform, item["transform"], serializer, diagnostics);
             ReadComponents(gameObject, item["components"], componentsById, pendingData, diagnostics);
@@ -254,7 +259,8 @@ public sealed class SceneSerializer
             }
         }
 
-        foreach (var value in items.Descendants().OfType<JValue>())
+        var sources = items.OfType<JObject>().SelectMany(i => (i["components"] as JArray ?? []).OfType<JObject>().Prepend(i)).Select(o => o[SourceKey]).OfType<JObject>().ToHashSet<JToken>(ReferenceEqualityComparer.Instance);
+        foreach (var value in items.Descendants().OfType<JValue>().Where(v => !sources.Contains(v.Parent?.Parent!))) // those are ids in other files
         {
             if (value.Type == JTokenType.String && Guid.TryParse((string?)value.Value, out var old) && map.TryGetValue(old, out var replacement))
             {
@@ -301,25 +307,22 @@ public sealed class SceneSerializer
     {
         var transform = gameObject.Transform;
         var components = new JArray();
-        foreach (var component in gameObject.Components)
+        foreach (var component in gameObject.Components.Where(c => c is not Transform))
         {
-            switch (component)
+            var missing = component as MissingComponent;
+            var item = new JObject
             {
-                case Transform:
-                    continue;
-                case MissingComponent missing:
-                    components.Add(new JObject { ["type"] = missing.TypeId, ["id"] = missing.Id.ToString(), ["enabled"] = missing.Enabled, ["data"] = missing.Data.DeepClone() });
-                    break;
-                default:
-                    components.Add(new JObject
-                    {
-                        ["type"] = _registry.GetId(component.GetType()),
-                        ["id"] = component.Id.ToString(),
-                        ["enabled"] = component.Enabled,
-                        ["data"] = JObject.FromObject(component, serializer),
-                    });
-                    break;
+                ["type"] = missing?.TypeId ?? _registry.GetId(component.GetType()),
+                ["id"] = component.Id.ToString(),
+                ["enabled"] = component.Enabled,
+                ["data"] = missing?.Data.DeepClone() ?? JObject.FromObject(component, serializer),
+            };
+            if (component.PrefabSources.Count > 0)
+            {
+                item["id"]!.Parent!.AddAfterSelf(new JProperty(SourceKey, Sources(component.PrefabSources)));
             }
+
+            components.Add(item);
         }
 
         var written = new JObject
@@ -336,6 +339,11 @@ public sealed class SceneSerializer
             },
             ["components"] = components,
         };
+        if (gameObject.PrefabSources.Count > 0)
+        {
+            written["parent"]!.Parent!.AddAfterSelf(new JProperty(SourceKey, Sources(gameObject.PrefabSources)));
+        }
+
         if (!gameObject.Prefab.IsNone)
         {
             written["parent"]!.Parent!.AddAfterSelf(new JProperty("prefab", gameObject.Prefab.ToString()));
@@ -383,6 +391,27 @@ public sealed class SceneSerializer
                 transform["localRotation"] = new JObject { ["x"] = q.X, ["y"] = q.Y, ["z"] = q.Z, ["w"] = q.W };
             }
         }
+    }
+
+    private static JObject Sources(IReadOnlyDictionary<Guid, Guid> sources) => new(sources.Select(s => new JProperty(s.Key.ToString(), s.Value.ToString())));
+
+    private static IReadOnlyDictionary<Guid, Guid> ReadSources(JObject owner)
+    {
+        if (owner[SourceKey] is not JObject written)
+        {
+            return Component.NoSources;
+        }
+
+        var sources = new Dictionary<Guid, Guid>();
+        foreach (var property in written.Properties())
+        {
+            if (Guid.TryParse(property.Name, out var prefab) && property.Value is JValue { Value: string text } && Guid.TryParse(text, out var id))
+            {
+                sources[prefab] = id;
+            }
+        }
+
+        return sources;
     }
 
     private static Guid ReadId(JObject item, Scene scene, Dictionary<Guid, Component> componentsById, List<SerializationDiagnostic> diagnostics)
@@ -467,6 +496,7 @@ public sealed class SceneSerializer
             }
 
             component.Enabled = enabled;
+            component.PrefabSources = ReadSources(componentToken);
             try
             {
                 gameObject.AddComponent(component, id);
