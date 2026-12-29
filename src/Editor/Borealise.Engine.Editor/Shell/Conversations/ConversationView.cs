@@ -26,11 +26,11 @@ internal sealed class ConversationView : ShellPanel
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly EmptyState _empty;
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,380"), IsVisible = false };
     private readonly TextBox _name = new() { FontSize = 13, MinHeight = 0, PlaceholderText = "Name of the part" };
     private readonly TextBox _lines = new() { FontSize = 12, FontFamily = ShellTheme.CodeFont, AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalContentAlignment = VerticalAlignment.Top, MinHeight = 160 };
     private readonly StackPanel _trying = new() { Spacing = 6, Margin = new Thickness(0, 8) };
-    private const string Hint = "Double-click a conversation (a .txt file) in the Project panel, or right-click a folder there: Create > Conversation.";
     private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private ConversationDocument? _document;
     private Guid _asset;
@@ -88,8 +88,10 @@ internal sealed class ConversationView : ShellPanel
         _body.Children.AddRange([_graph, splitter, scroll]);
         SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = Hint;
-        Children.AddRange([_toolbar, _message, _body]);
+        _message.IsVisible = false;
+        _empty = EmptyState.OfFiles(editor, Icons.MessageSquare, "No conversation is open.", Borealise.Engine.Serialization.AssetTypes.Text, "New conversation", (actions, folder) => actions.CreateConversation(folder), full => new FileInfo(full).Length < 1 << 20 && Conversation.IsConversation(File.ReadAllText(full)));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([_toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
     }
@@ -122,8 +124,7 @@ internal sealed class ConversationView : ShellPanel
         Stop();
         (_document, _asset, _graph.Document) = (null, Guid.Empty, null);
         _graph.Select(null);
-        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
-        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, false);
     }
 
     public override bool WantsFront()
@@ -141,6 +142,7 @@ internal sealed class ConversationView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (_document is not { } document)
         {
             return;

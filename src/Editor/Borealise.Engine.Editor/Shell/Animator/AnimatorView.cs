@@ -31,10 +31,10 @@ internal sealed class AnimatorView : ShellPanel
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly EmptyState _empty;
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,320") };
     private readonly ComboBox _model = new() { PlaceholderText = "Where the clips are...", HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
     private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
-    private const string Hint = "Double-click a .brlsanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
     private const string SpriteAnimations = "Sprite animations";
     private AnimatorControllerDocument? _document;
     private Guid? _asset;
@@ -72,9 +72,11 @@ internal sealed class AnimatorView : ShellPanel
         _body.Children.AddRange([parameters, _graph, inspector]);
         SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = Hint;
+        _message.IsVisible = false;
         _body.IsVisible = false;
-        Children.AddRange([_toolbar, _message, _body]);
+        _empty = EmptyState.OfFiles(editor, Icons.Workflow, "No animator controller is open.", Borealise.Engine.Serialization.AssetTypes.AnimatorController, "New animator controller", (actions, folder) => actions.CreateAnimatorController(folder));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([_toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         _selection.Changed += _graph.InvalidateVisual;
         editor.ShellDrafts.Add(() => Drafts);
@@ -111,8 +113,7 @@ internal sealed class AnimatorView : ShellPanel
     {
         (_document, _asset, _graph.Document) = (null, null, null);
         _selection.Select(null, false, null);
-        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
-        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, false);
     }
 
     private void ChooseModel(int index)
@@ -136,6 +137,7 @@ internal sealed class AnimatorView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (_document is not { } document)
         {
             return;

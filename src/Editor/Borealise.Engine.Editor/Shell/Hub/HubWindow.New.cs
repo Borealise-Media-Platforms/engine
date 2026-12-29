@@ -44,12 +44,13 @@ internal sealed partial class HubWindow
         var location = new TextBox { Text = DefaultLocation() };
         var browse = new Button { Content = "Browse..." };
         browse.Click += async (_, _) => location.Text = await PickFolder("Where the project's folder goes", location.Text).ConfigureAwait(true) ?? location.Text;
-        var template = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var template = new ListBox { ItemsPanel = new Avalonia.Controls.Templates.FuncTemplate<Panel?>(() => new WrapPanel()), Padding = new Thickness(0) };
+        ScrollViewer.SetHorizontalScrollBarVisibility(template, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled); // the tiles go on in the next row
         var about = ShellDialog.Note("");
         var target = ShellDialog.Note("");
         void Describe()
         {
-            about.Text = (template.SelectedItem as ComboBoxItem)?.Tag is ProjectTemplate chosen ? chosen.Description : "";
+            about.Text = (template.SelectedItem as ListBoxItem)?.Tag is ProjectTemplate chosen ? chosen.Description : "";
             target.Text = $"Makes {Path.Combine(Clean(location.Text), GamePackage.ExecutableNameFor(name.Text ?? ""))}";
         }
 
@@ -58,7 +59,7 @@ internal sealed partial class HubWindow
             template.Items.Clear();
             foreach (var t in templates.Where(t => t.Profile == profile))
             {
-                template.Items.Add(new ComboBoxItem { Content = t.Name, Tag = t, IsSelected = t.Id == ProjectTemplates.DefaultTemplateId(profile) });
+                template.Items.Add(new ListBoxItem { Content = Tile(t), Tag = t, Width = 108, Height = 76, Padding = new Thickness(4), CornerRadius = new CornerRadius(4), IsSelected = t.Id == ProjectTemplates.DefaultTemplateId(profile) });
             }
 
             template.SelectedIndex = Math.Max(template.SelectedIndex, 0);
@@ -80,13 +81,37 @@ internal sealed partial class HubWindow
         }
 
         var create = new Button { Content = "Create", Background = ShellTheme.AccentSoft };
-        create.Click += (_, _) => Create((template.SelectedItem as ComboBoxItem)?.Tag as ProjectTemplate, (name.Text ?? "").Trim(), Clean(location.Text), engine);
+        create.Click += (_, _) => Create((template.SelectedItem as ListBoxItem)?.Tag as ProjectTemplate, (name.Text ?? "").Trim(), Clean(location.Text), engine);
         section.Children.AddRange([Label("Name"), name, Label("Location"), Row(location, browse), profiles, template, about, target, create]);
         Fill(ProjectProfile.TwoD);
         name.TextChanged += (_, _) => Describe();
         location.TextChanged += (_, _) => Describe();
         template.SelectionChanged += (_, _) => Describe();
         return section;
+    }
+
+    private static StackPanel Tile(ProjectTemplate template)
+    {
+        var icon = template.Id switch
+        {
+            "basic-2d" => Icons.Gamepad2,
+            "blocks-2d" => Icons.Puzzle,
+            "tasks-app" => Icons.ListChecks,
+            _ when template.Name.Contains("Empty", StringComparison.OrdinalIgnoreCase) => Icons.File,
+            _ when template.Id.Contains("platformer", StringComparison.Ordinal) => Icons.Layers,
+            _ when template.Id.Contains("rpg", StringComparison.Ordinal) => Icons.Map,
+            _ when template.Id.Contains("island", StringComparison.Ordinal) => Icons.Mountain,
+            _ => template.Profile == ProjectProfile.App ? Icons.AppWindow : template.Profile == ProjectProfile.TwoD ? Icons.Gamepad2 : Icons.Box,
+        };
+        return new StackPanel
+        {
+            Spacing = 6, VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = icon, FontFamily = ShellTheme.IconFont, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = template.Name.Split(" (")[0], FontSize = 12, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap },
+            },
+        };
     }
 
     private static TextBlock Label(string text) => new() { Text = text, Foreground = ShellTheme.Muted, FontSize = 12 };

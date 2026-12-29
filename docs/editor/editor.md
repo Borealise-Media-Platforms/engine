@@ -53,6 +53,12 @@ Click a panel to give the keys back to the editor.
 | X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
 
+**Ctrl+K: type what you want to do.** One field finds commands of all menus, components to add, objects of the scene, files and panels; a few letters are enough (`rb2` finds Rigidbody 2D) and one wrong letter does no harm. `>`, `@`, `#` and `?` in front look only among commands, objects, files and help. Beside a result stand its menu and its shortcut. While a game has the keyboard, Ctrl+K is the game's.
+
+**What is this component for?** The question mark in its header, or F1, opens its help: what it does, each field, and how a script uses it. It works without the internet. Your own components are there too, with the `/// <summary>` above their class and fields; `[HelpUrl("https://...")]` on the class adds a button to a page of yours.
+
+**In a 2D project** Transform shows X and Y, one rotation and the scale of both. The rest shows by itself when it is not zero (a scale: not one), and always with **Show 3D values** in Transform's menu.
+
 **Properties, in short.** Drag a number's name to change it, or type it. A number field takes sums too: `1920/2`, `5*3+1`, `(7-1)*0.5`.
 Escape gives up what was typed. In a text of several lines Enter makes a new line, and Ctrl+Enter or leaving the box applies it. Rest the mouse on a name to read what its author wrote about
 it. An object, a component or a file is chosen from a list, or dragged onto its field. A component's dots hold Copy, Paste, Move,

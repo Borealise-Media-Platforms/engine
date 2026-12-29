@@ -26,6 +26,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
     private readonly HashSet<Guid> _open = [];
     private readonly StructureActions _actions;
     private readonly StructureDrag _drag;
+    private readonly EmptyState _nothing, _empty;
     private const int PlayingEvery = 250;
     private int _shown;
     private long _builtAt;
@@ -47,6 +48,9 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
             editor.ShellToggleLocked,
             editor.ShellTogglePinned,
             Menu);
+        _nothing = new EmptyState(Icons.Search, "") { IsVisible = false }.With("Clear the search", () => _search.Text = "");
+        _empty = new EmptyState(Icons.Box, "The scene is empty.") { IsVisible = false };
+        _empty.With("Add an object", () => ShellMenu.Open(_empty.Buttons.First(), _editor.ShellCreateEntries(null), _editor.Shell));
         var header = new StackPanel();
         var columns = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{StructureRow.ColumnWidth},{StructureRow.ColumnWidth},{StructureRow.ColumnWidth}") };
         columns.Children.Add(new TextBlock { Text = "Structure", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text });
@@ -63,7 +67,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         var edge = new Border { Width = 1, Background = ShellTheme.Line };
         SetDock(edge, Dock.Right);
         var landing = new Border { BorderBrush = ShellTheme.Accent, BorderThickness = new Thickness(0, 2, 0, 0), Height = 2, IsVisible = false, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Top };
-        var scroll = new ScrollViewer { Content = new Grid { Children = { _rows, landing } }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
+        var scroll = new ScrollViewer { Content = new StackPanel { Children = { new Grid { Children = { _rows, landing } }, _nothing, _empty } }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
         scroll.ContextMenu = EmptyMenu();
         _drag = new StructureDrag(scroll, _rows, landing, Put, Released, id => _editor.ShellScene?.FindById(id), id =>
@@ -204,6 +208,13 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
                 Add(rows, root, 0, visibility, matches);
             }
         }
+
+        _nothing.Show(matches?.Count == 0);
+        _nothing.Words = $"Nothing here is called \"{search}\".";
+        var playing = _editor.ShellContext.PlayMode.IsPlaying;
+        _empty.Show(matches is null && !scene.GameObjects.Any(o => !o.IsDestroyed));
+        _empty.Words = playing ? "The scene is empty. What is added while the game plays goes away with Stop." : "The scene is empty.";
+        _empty.Buttons.First().IsEnabled = !playing;
 
         RowChanges.Apply(_rows.Children, rows, row => row is StructureRow one ? one.Look : row.Tag, look => look switch
         {

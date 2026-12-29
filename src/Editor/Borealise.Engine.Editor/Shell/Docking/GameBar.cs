@@ -22,6 +22,7 @@ internal sealed class GameBar : Border
     private readonly Button _screen = new() { FontSize = 12, Padding = new Thickness(8, 2), MinHeight = 24, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _turn;
     private readonly ToggleButton _mute;
+    private readonly Button _camera;
     private readonly TextBox _width = Field(), _height = Field();
     private readonly StackPanel _own;
     private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
@@ -53,8 +54,11 @@ internal sealed class GameBar : Border
             };
         }
 
+        _camera = new Button { Content = "No camera in the scene: add one", FontSize = 12, Padding = new Thickness(8, 2), MinHeight = 24, Focusable = false, Foreground = ShellTheme.Warning, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        ToolTip.SetTip(_camera, "Without a camera the game shows only its interface");
+        _camera.Click += (_, _) => _editor.Shell(() => _editor.ShellContext.CreateGameObject("Main Camera", null).AddComponent<Camera>());
         var row = new ToolBar(4) { Margin = new Thickness(2, 2, 6, 2) }
-            .Add(_screen, ToolFit.Always).Add(_own, ToolFit.Always).Add(_turn, rank: 2).Add(_mute, rank: 3).Add(_label, rank: 1, least: 60);
+            .Add(_screen, ToolFit.Always).Add(_own, ToolFit.Always).Add(_turn, rank: 2).Add(_mute, rank: 3).Add(_camera, rank: 4).Add(_label, rank: 1, least: 60);
         (Background, BorderBrush, BorderThickness, Child, IsVisible) = (ShellTheme.Chrome, ShellTheme.Line, new Thickness(0, 0, 0, 1), row, false);
     }
 
@@ -79,6 +83,7 @@ internal sealed class GameBar : Border
         _turn.IsEnabled = !ReferenceEquals(screen.Turned, screen);
         _mute.Show(_editor.ShellContext.Preferences.MuteGame);
         _own.IsVisible = IsOwn(screen);
+        _camera.IsVisible = !_editor.ShellContext.PlayMode.IsPlaying && _editor.ShellContext.Session.Project.Profile != Modules.ProjectProfile.App && _editor.ShellScene is { MainCamera: null };
         if (_own.IsVisible && !_width.IsFocused && !_height.IsFocused)
         {
             (_width.Text, _height.Text) = (screen.Width.ToString(CultureInfo.InvariantCulture), screen.Height.ToString(CultureInfo.InvariantCulture));

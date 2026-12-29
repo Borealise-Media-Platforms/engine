@@ -32,7 +32,7 @@ internal sealed class ProjectView : ShellPanel
     private readonly FolderTree _tree = new() { Width = double.NaN };
     private readonly TileGrid _grid;
     private readonly Border _files;
-    private readonly TextBlock _empty = new() { Foreground = ShellTheme.Muted, FontSize = 12, Margin = new Thickness(8), IsHitTestVisible = false };
+    private readonly EmptyState _empty = new(Icons.FolderOpen, ""); // without a background: a right click and a drop reach the list
     private readonly TextBlock _note = new() { Foreground = ShellTheme.Warning, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly DockPanel _noteBar = new() { IsVisible = false, Margin = new Thickness(8, 2) };
     private readonly TextBox _search = new() { PlaceholderText = "Search the project", FontSize = 12, MinHeight = 24, MinWidth = 0, Padding = new Thickness(6, 2), VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
@@ -136,6 +136,17 @@ internal sealed class ProjectView : ShellPanel
         Grid.SetColumn(_files, 2);
         body.Children.AddRange([new ScrollViewer { Content = _tree }, splitter, _files]);
         Children.AddRange([bar, _noteBar, body]);
+        _empty.With("Import files...", () => _ = PickFilesAsync()).With("New...", () => _menus.Background().Open(_grid));
+        editor.ShellProjectFolder = () => _folder.InScripts ? "" : _folder.Relative;
+        editor.ShellOpenFile = entry =>
+        {
+            if (entry.Guid is { } guid)
+            {
+                editor.ShellContext.Session.Selection.SelectAsset(guid); // a picture has no editor: Properties show it
+            }
+
+            Open(entry);
+        };
         _drag = new AssetDrag(body, editor, view, Dragged, OverFolder);
         DragDrop.SetAllowDrop(body, true);
         DragDrop.AddDragOverHandler(body, (_, e) => e.DragEffects = FromDesktop(e) is not null ? DragDropEffects.Copy : DragDropEffects.None);
@@ -187,8 +198,13 @@ internal sealed class ProjectView : ShellPanel
             ShowPath(scripts);
         }
 
-        _empty.Text = Searching ? "Nothing in the project is called that." : _folder.InScripts ? "Empty folder. Create a C# component from the Script Editor." : "Empty folder. Drop files here, or right-click to create an asset.";
-        _empty.IsVisible = _grid.Entries.Count == 0;
+        _empty.Words = Searching ? "Nothing in the project is called that." : _folder.InScripts ? "Empty folder. Create a C# component from the Script Editor." : "Drop files here.";
+        _empty.Show(_grid.Entries.Count == 0);
+        foreach (var button in _empty.Buttons)
+        {
+            button.IsVisible = !Searching && !_folder.InScripts;
+        }
+
         PickNewFiles();
         var asset = context.Session.Selection.Asset;
         if (asset != _seen)

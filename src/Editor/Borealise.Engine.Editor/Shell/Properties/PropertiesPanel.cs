@@ -210,7 +210,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         if (_shown is not { } shown)
         {
             _name.Text = "";
-            _categories.Children.Add(new TextBlock { Text = "Select an object in Structure or in the scene, or a file in Project.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10) });
+            _categories.Children.Add(new EmptyState(Icons.MousePointerClick, "Select an object in Structure or in the scene, or a file in Project."));
             return;
         }
 
@@ -263,6 +263,10 @@ internal sealed partial class PropertiesPanel : DockPanel
             header.Children.Add(more);
             if (component is not MissingComponent)
             {
+                var help = ShellTheme.IconButton(Icons.CircleHelp, "What it is for, and each of its fields (F1)", () => _editor.ShellHelp(component.GetType()), 22);
+                help.Foreground = ShellTheme.Muted;
+                DockPanel.SetDock(help, Dock.Right);
+                header.Children.Add(help);
                 header.Children.Add(KeepButton(component));
             }
 
@@ -310,6 +314,9 @@ internal sealed partial class PropertiesPanel : DockPanel
 
     /// <summary>In a 2D project the depth, the two other turns and the scale into the depth are left out, unless one of them is set: nothing works in hiding.</summary>
     private bool IsFlat(IReadOnlyList<GameObject> all) => _editor.ShellIs2D && !_editor.ShellShows3D && all.All(o => TransformAxes.IsFlat(o.Transform));
+
+    /// <summary>The type of the component a control of the panel belongs to.</summary>
+    public Type? ComponentAt(Visual? source) => source?.GetSelfAndVisualAncestors().OfType<Expander>().Select(e => _components.FirstOrDefault(c => c is not MissingComponent && InspectableMember.Nicify(c.GetType().Name) == e.Tag as string)?.GetType()).FirstOrDefault(t => t is not null);
 
     private PropertyRow[] TransformRows(Transform t) => _flat ?
     [

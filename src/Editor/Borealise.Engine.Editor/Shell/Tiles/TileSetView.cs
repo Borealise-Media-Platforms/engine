@@ -33,9 +33,9 @@ internal sealed class TileSetView : ShellPanel
     private readonly ScrollViewer _room;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
+    private readonly EmptyState _empty;
     private readonly TextBlock _noSheet = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,340"), IsVisible = false };
-    private const string Hint = "Double-click a .brlstiles file in the Project panel, or right-click a folder there: Create > Tile Set. A tilemap's palette makes one of the map's own settings.";
     private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private TileSetDocument? _document;
     private bool _front;
@@ -59,8 +59,10 @@ internal sealed class TileSetView : ShellPanel
         _body.Children.AddRange([_room, splitter, settings]);
         SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = Hint;
-        Children.AddRange([_toolbar, _message, _body]);
+        _message.IsVisible = false;
+        _empty = EmptyState.OfFiles(editor, Icons.Grid3x3, "No tile set is open. A tilemap's palette also makes one of the map's own settings.", Borealise.Engine.Serialization.AssetTypes.TileSet, "New tile set", (actions, folder) => actions.CreateTileSet(folder));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([_toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
         editor.ShellDiskChecks.Add(() =>
@@ -97,8 +99,7 @@ internal sealed class TileSetView : ShellPanel
     public override void CloseFiles()
     {
         _document = null;
-        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
-        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, false);
     }
 
     public override bool WantsFront()
@@ -116,6 +117,7 @@ internal sealed class TileSetView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (_document is not { } document)
         {
             return;

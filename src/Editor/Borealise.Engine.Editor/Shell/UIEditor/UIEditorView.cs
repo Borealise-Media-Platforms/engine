@@ -36,6 +36,7 @@ internal sealed class UIEditorView : ShellPanel
     private readonly UIWiringView _wiring;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
+    private readonly EmptyState _empty;
     private readonly ComboBox _type = new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("174,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
@@ -45,7 +46,6 @@ internal sealed class UIEditorView : ShellPanel
     private readonly UIWarnings _warnings;
     private readonly UIThemeView _themes;
     private readonly Avalonia.Controls.Primitives.ToggleButton _theme;
-    private const string Hint = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
     private List<UIElement> _rows = [];
     private string? _treeShown;
     private UILayoutDocument? _document;
@@ -142,8 +142,10 @@ internal sealed class UIEditorView : ShellPanel
         _body.Children.AddRange([left, middle, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = Hint;
-        Children.AddRange([toolbar, _message, _body]);
+        _message.IsVisible = false;
+        _empty = EmptyState.OfFiles(editor, Icons.LayoutTemplate, "No screen is open.", Borealise.Engine.Serialization.AssetTypes.UILayout, "New screen", (actions, folder) => actions.CreateUILayout(folder));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Panel.Drafts);
     }
@@ -168,8 +170,6 @@ internal sealed class UIEditorView : ShellPanel
     {
         Panel.Close();
         _document = null;
-        _message.Foreground = ShellTheme.Muted;
-        _message.Text = Hint;
     }
 
     public override bool WantsFront()
@@ -208,13 +208,14 @@ internal sealed class UIEditorView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (Panel.Error is { } error)
         {
             (_message.Text, _message.Foreground, _message.IsVisible) = (error, ShellTheme.Error, true);
         }
         else
         {
-            _message.IsVisible = _document is null;
+            _message.IsVisible = false;
         }
 
         _body.IsVisible = _toolbar.IsVisible = _document is not null;

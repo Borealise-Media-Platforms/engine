@@ -88,6 +88,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             Opened += (_, _) => ShowDialog(focus);
         }
 
+        game.ShellPanels = () => [.. _bottom.Panels.Select(p => (p.Title, p.Icon, (Action)(() => _bottom.Focus(p.Title)))), .. _side.Panels.Select(p => (p.Title, p.Icon, (Action)(() => _side.Focus(p.Title))))];
         game.ShellTools = () => _center.Tools(all: true);
         game.ShellResetLayout = ResetLayout;
         game.ShellWindows = ShowDialog;
@@ -124,6 +125,14 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         SizeChanged += (_, _) => FitPanels();
         KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts || e.Key == Avalonia.Input.Key.P) && // Play, Pause and Next Frame also while the game has the keyboard
              e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
+        KeyDown += (_, e) =>
+        {
+            if (!e.Handled && e is { Key: Avalonia.Input.Key.F1, KeyModifiers: KeyModifiers.None } && (!_view.IsFocused || game.ShellTakesShortcuts))
+            {
+                game.ShellHelp(_properties.ComponentAt(e.Source as Avalonia.Visual));
+                e.Handled = true;
+            }
+        };
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
         _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
         _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
@@ -298,12 +307,15 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         if (_dialogs.TryGetValue(name, out var open))
         {
             open.Activate();
+            (open as Dialogs.HelpDialog)?.ShowAsked();
             return true;
         }
 
         Window? dialog = name switch
         {
             "About" => new Dialogs.AboutDialog(),
+            "Search" => new Dialogs.CommandPalette(_game),
+            "Help" => new Dialogs.HelpDialog(_game),
             "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
             "Project Settings" => Dialogs.ProjectSettingsDialog.For(_game),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),

@@ -788,6 +788,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         ]),
         new("Help", () =>
         [
+            new("Search Everything...", "Ctrl+K", () => ShellWindows?.Invoke("Search"), ShellWindows is not null),
+            new("Component Help", "F1", () => ShellHelp(), ShellWindows is not null),
+            MenuEntry.Separator,
             new("About Borealise.Engine", Action: () => OpenWindow("About", () => _about.Open = true)),
         ]),
     ];

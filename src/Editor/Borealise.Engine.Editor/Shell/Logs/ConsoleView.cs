@@ -34,6 +34,7 @@ internal sealed class ConsoleView : ShellPanel
     private readonly ToggleButton _collapse, _clearOnPlay, _pauseOnError;
     private readonly AvaloniaList<ConsoleLine> _shown = [];
     private readonly TextBlock _hint = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly EmptyState _none; // every message is hidden by what the bar filters
     private ConsoleLog? _log;
     private bool _follows = true; // until the user scrolls up
     private (int, int, int) _counted = (-1, -1, -1);
@@ -88,7 +89,12 @@ internal sealed class ConsoleView : ShellPanel
         var open = new MenuItem { Header = "Open" };
         _lines.ContextMenu = new ContextMenu { Items = { open, new Separator(), copy, Item("Copy All", () => Copy(selected: false)), new Separator(), Item("Clear", () => Context.Logs.Clear()) } };
         _lines.ContextMenu.Opening += (_, _) => OfferPlaces(open);
-        Children.AddRange([bar, _lines]);
+        _none = new EmptyState(Icons.Filter, "") { IsVisible = false }.With("Show all", () =>
+        {
+            _filter.Text = "";
+            Set(p => (p.Console.Info, p.Console.Warnings, p.Console.Errors) = (true, true, true));
+        });
+        Children.AddRange([bar, new Grid { Children = { _lines, _none } }]);
     }
 
     public override string Title => "Console";
@@ -123,6 +129,7 @@ internal sealed class ConsoleView : ShellPanel
 
         if (news is { All: false, Gone: 0, Added.Count: 0 })
         {
+            ShowNone();
             Follow();
             return;
         }
@@ -137,7 +144,15 @@ internal sealed class ConsoleView : ShellPanel
         }
 
         _shown.AddRange(news.Added);
+        ShowNone();
         Follow();
+    }
+
+    private void ShowNone()
+    {
+        var hidden = _shown.Count > 0 || _log is null ? 0 : _log.Infos + _log.Warnings + _log.Errors;
+        _none.Show(hidden > 0);
+        _none.Words = $"{Words.Count(hidden, "message")} hidden by the filter.";
     }
 
     private bool AtEnd => _lines.Scroll is not { } scroll || scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 4;

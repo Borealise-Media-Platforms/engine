@@ -98,7 +98,13 @@ internal sealed partial class HubWindow : Window
 
     private void ShowStart()
     {
-        var right = new ScrollViewer { Content = new StackPanel { Spacing = 22, Margin = new Thickness(24, 4, 28, 8), Children = { OpenSection(), NewSection() } } };
+        var right = new ScrollViewer { Content = new StackPanel { Spacing = 22, Margin = new Thickness(24, 4, 28, 8), Children = { NewSection(), OpenSection() } } };
+        if (_recent.Load().Count == 0)
+        {
+            _body.Content = right; // the first start: nothing to go back to
+            return;
+        }
+
         var left = Recents();
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,1,*") };
         var line = new Border { Background = ShellTheme.Line };

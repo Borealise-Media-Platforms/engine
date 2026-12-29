@@ -33,6 +33,9 @@ internal static class ShellTheme
     public static readonly Color AccentColor = Color.FromRgb(0x2F, 0x8F, 0xE0);
     public static readonly IBrush Accent = new SolidColorBrush(AccentColor);
 
+    /// <summary>The accent behind white words.</summary>
+    public static readonly IBrush AccentDeep = Brush(0x25, 0x6D, 0xAD);
+
     /// <summary>A header inside a panel, a little lighter than the panel.</summary>
     public static readonly IBrush Card = Brush(0x25, 0x27, 0x2D);
     public static readonly IBrush CardOver = Brush(0x2D, 0x30, 0x37);
@@ -47,7 +50,7 @@ internal static class ShellTheme
     public static readonly IBrush Playing = Brush(0xE0, 0x86, 0x2F);
     public static readonly IBrush PlayingSoft = Brush(0x3A, 0x2A, 0x1B);
     public static readonly IBrush Warning = Brush(0xF0, 0xC0, 0x5A);
-    public static readonly IBrush Error = Brush(0xF0, 0x6A, 0x6A);
+    public static readonly IBrush Error = Brush(0xF2, 0x72, 0x72);
     public static readonly IBrush Success = Brush(0x7F, 0xE0, 0x7F);
 
     /// <summary>A square icon button of the toolbar; <paramref name="toggle"/> makes it one that shows on/off.</summary>
@@ -91,7 +94,9 @@ internal static class ShellTheme
         ("ExpanderHeaderBackground", Card), ("ExpanderHeaderBackgroundPointerOver", CardOver), ("ExpanderHeaderBackgroundPressed", CardOver), ("ExpanderContentBackground", Brushes.Transparent),
         ("ExpanderHeaderBorderBrush", Brushes.Transparent), ("ExpanderHeaderBorderBrushPointerOver", Brushes.Transparent), ("ExpanderHeaderBorderBrushPressed", Brushes.Transparent), ("ExpanderContentBorderBrush", Brushes.Transparent),
         ("TextControlBackground", ChromeDark), ("TextControlBackgroundPointerOver", ChromeDark), ("TextControlBackgroundFocused", ChromeDark), ("TextControlBorderBrush", Line), ("TextControlBorderBrushPointerOver", Muted),
-        ("ComboBoxBackground", ChromeDark), ("ComboBoxBorderBrush", Line), ("ComboBoxBorderBrushPointerOver", Muted), ("CheckBoxMinHeight", 22d), ("TextControlThemeMinHeight", 24d), ("ComboBoxMinHeight", 24d),
+        ("ComboBoxBackground", ChromeDark), ("ComboBoxBorderBrush", Line), ("ComboBoxBorderBrushPointerOver", Muted), ("CheckBoxMinHeight", 22d),
+        ("ToggleButtonBackgroundChecked", AccentDeep), ("ToggleButtonBackgroundCheckedPointerOver", AccentDeep), ("ToggleButtonBackgroundCheckedPressed", AccentSoft),
+        ("AccentButtonBackground", AccentDeep), ("AccentButtonBackgroundPointerOver", AccentSoft), ("AccentButtonBackgroundPressed", AccentSoft), ("TextControlThemeMinHeight", 24d), ("ComboBoxMinHeight", 24d),
         ("TreeViewItemBackgroundSelected", AccentSoft), ("TreeViewItemBackgroundSelectedPointerOver", AccentSoft), ("TreeViewItemBackgroundSelectedPressed", AccentSoft),
         ("SystemControlHighlightListAccentLowBrush", AccentSoft), ("SystemControlHighlightListAccentMediumBrush", AccentSoft), ("SystemControlHighlightListAccentHighBrush", AccentSoft),
     ];

@@ -41,12 +41,12 @@ internal sealed class SpriteAnimationView : ShellPanel
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Error, Margin = new Thickness(8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
+    private readonly EmptyState _empty;
     private readonly TextBlock _noSheet = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,340"), IsVisible = false };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _clock = new();
     private float _played;
-    private const string Hint = "Double-click a .brlsanim file in the Project panel, or right-click a folder there: Create > Sprite Animation.";
     private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private SpriteAnimationDocument? _document;
     private bool _front;
@@ -107,8 +107,10 @@ internal sealed class SpriteAnimationView : ShellPanel
         _body.Children.AddRange([left, splitter, settings]);
         SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = Hint;
-        Children.AddRange([_toolbar, _message, _body]);
+        _message.IsVisible = false;
+        _empty = EmptyState.OfFiles(editor, Icons.Clapperboard, "No sprite animation is open.", Borealise.Engine.Serialization.AssetTypes.Animation, "New sprite animation", (actions, folder) => actions.CreateSpriteAnimation(folder));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([_toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
         editor.ShellDiskChecks.Add(() =>
@@ -146,8 +148,7 @@ internal sealed class SpriteAnimationView : ShellPanel
     {
         Play(false);
         (_document, _strip.Document, _preview.Document) = (null, null, null);
-        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
-        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, false);
     }
 
     public override bool WantsFront()
@@ -165,6 +166,7 @@ internal sealed class SpriteAnimationView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (_document is not { } document)
         {
             return;
