@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -194,6 +194,30 @@ internal sealed partial class SceneViewPanel : IDisposable
     public float Zoom => _camera.Zoom;
 
     public SceneView3D View3D => _view3D;
+
+    /// <summary>Where the scene is looked at from, to be there again the next time.</summary>
+    public SceneCamera Place
+    {
+        get
+        {
+            var camera = _view3D.Camera;
+            return Is3D
+                ? new SceneCamera { X = camera.Pivot.X, Y = camera.Pivot.Y, Z = camera.Pivot.Z, Distance = camera.Distance, Yaw = camera.Yaw, Pitch = camera.Pitch, Orthographic = camera.Orthographic }
+                : new SceneCamera { X = _camera.Position.X, Y = _camera.Position.Y, Zoom = _camera.Zoom };
+        }
+
+        set
+        {
+            if (Is3D)
+            {
+                _view3D.Camera.Restore(new Vector3(value.X, value.Y, value.Z), value.Distance, value.Yaw, value.Pitch, value.Orthographic);
+            }
+            else
+            {
+                (_camera.Position, _camera.Zoom) = (new Vector2(value.X, value.Y), Mathf.Clamp(value.Zoom, 0.02f, 50f));
+            }
+        }
+    }
 
     /// <summary>Renders the scene and overlays. Call during the render phase.</summary>
     public void Render()

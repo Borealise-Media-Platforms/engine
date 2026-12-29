@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -34,6 +34,16 @@ internal sealed class SideTabs : DockPanel
 
     /// <summary>The width the window would give it.</summary>
     public void Fit(double width) => _grip.Fit(width);
+
+    /// <summary>The width chosen by hand, if one was.</summary>
+    public double? Chosen
+    {
+        get => _grip.Chosen;
+        set => _grip.Chosen = value;
+    }
+
+    /// <summary>The title of the tab shown.</summary>
+    public string? Front => _selected >= 0 ? _panels[_selected].Panel.Title : null;
 
     public IEnumerable<ShellPanel> Panels => _panels.Select(p => p.Panel);
 

@@ -19,13 +19,13 @@ How the editor is built, for people who change it, is in [internals](internals.m
 
 | Place | What it is for |
 |---|---|
-| **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
+| **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
-| **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
+| **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
 | **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
-| **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
+| **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
 
 The toolbar has saving, undo, the scene tools and Play. Its layout switch leaves only Scene, Game and Play, for trying the game;
 a second click brings the rest back.
@@ -105,7 +105,30 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **What is kept:** restoring keeps the scene file and the selection (by object id), and the history holds the last 100 steps.
 - **Unsaved state:** undoing back to the saved state clears the unsaved `*` mark.
 - **When it is cleared:** opening or creating a scene clears the history.
-- **Play Mode:** undo is off while playing, because Play Mode edits are discarded on Stop anyway.
+- **Play Mode:** undo is off while playing, because Play Mode edits are discarded on Stop anyway. What you [keep](#keeping-changes) is one step after Stop.
+
+## Structure
+
+- **Order and parents.** Drag a row, or several selected ones. On the middle of a row they go inside it, last. Between two rows a line shows where they land, as far in as the objects around it. Under the last child of something, move the pointer left to come out of it. Below all rows is the end of the scene.
+- **While dragging**, the tree scrolls near its edges, a closed row opens when the pointer rests on it, and Escape puts everything back. Objects stay where they are in the world. One drag is one undo step.
+- **Order matters** for UI: later is drawn on top.
+- **Selecting in the scene** opens what the object is in and scrolls to its row.
+- **Keys:** up and down select, right and left open and close, F2 renames, Delete deletes.
+
+## Console
+
+- **Double-click** a message (or press Enter) to open the file and line it is about: your script in a call stack, a compiler's error, or the line that logged it. Right-click > **Open** lists the whole stack. The preferences say whether it opens here or in your own editor.
+- **Collapse** keeps a message that repeats on one line, with a count.
+- **Clear on Play** and **Pause on error** are switches in its bar. Both are off at first, and remembered. Without Pause on error the game goes on when a script fails.
+- **Finding:** Info, Warnings and Errors show or hide a level, and the field finds text in the message, the error, the class or the namespace.
+- The last 10 000 messages are kept.
+
+## The editor comes back as you left it
+
+For each project the editor remembers the open scene, the files open in the tabs and the tab in front, the size and place of its window, the
+sizes of the panels, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
+start afresh. A file that is gone is left out, a scene that is gone gives way to the project's first one, and on a screen that is
+not connected the window opens in the middle of the main one.
 
 ## Runtime diagnostics in Play Mode
 
@@ -354,8 +377,38 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
 ## Play Mode
 
 1. **Play** saves the edit scene to JSON in memory and loads it back into a new scene. The copy is exactly what a build would load, shares no objects with the edit scene, and keeps object ids, so the selection follows into the copy.
-2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. Keys, mouse and a gamepad reach it; the gamepad is read through GLFW beside the shell's window (`HostedWindow.ReadsGamepad`). `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy, and the toolbar says so.
-3. **Stop** unloads the copy, running `OnDisable` and `OnDestroy`. The edit scene was never started, so nothing needs restoring and the unsaved-changes flag is unchanged.
+2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. Keys, mouse and a gamepad reach it; the gamepad is read through GLFW beside the shell's window (`HostedWindow.ReadsGamepad`). `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy; the orange frame, the toolbar and Properties say so. An error in a script is logged, and the game goes on.
+3. **Stop** unloads the copy, running `OnDisable` and `OnDestroy`. The edit scene was never started, so nothing needs restoring and the unsaved-changes flag is unchanged, unless you kept something.
+
+| Keys | |
+|---|---|
+| Ctrl+P | Play, Stop |
+| Ctrl+Shift+P | Pause, go on |
+| Ctrl+Alt+P | One frame forward; pauses a running game |
+
+They work while the game has the keyboard too.
+
+### Keeping changes
+
+While the game plays, each component in Properties has a **Keep** button. At Stop the kept components go into the edited scene as they were, in one undo step; everything else goes back.
+
+- A component is kept as it is when you press Keep. What you change on it afterwards is kept as well; what the game does to it is not.
+- **An object made while playing** is kept whole, with what is under it, under the same parent. When that parent is not kept, it goes to the top of the scene, in the same place.
+- **An object the game destroys** after Keep still gets its changes.
+- **A reference** to something made while playing and not kept goes back to what it was before Play. The Console names it.
+- In another scene the game went on to, Keep is off: that scene is not the one being edited.
+- Closing the editor stops the game first, and asks about the kept changes like any others. When the editor crashes while playing, they are lost.
+
+### The game's screen
+
+The button at the left of the bar over the game chooses what it is shown on:
+
+- **Free size** fills the view.
+- **A ratio** (16:9, 21:9, 9:16...) is as large as fits.
+- **A resolution** draws exactly those pixels and makes them fit. **Own size** has two fields for yours.
+- **A phone or a tablet**, upright or on its side, has the size a game's window has there in points, so the UI is as large as on the device. The picture is as sharp as the view allows.
+
+The arrow turns the screen. The speaker mutes the game in the editor only.
 
 ## Limitations
 

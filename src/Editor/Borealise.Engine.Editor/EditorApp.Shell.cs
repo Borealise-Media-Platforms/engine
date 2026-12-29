@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -30,7 +30,8 @@ internal sealed record ShellState(
     string Scripts,
     ScriptState ScriptState,
     string? Build,
-    LogEntry? LastLog);
+    LogEntry? LastLog,
+    int Kept);
 
 /// <summary>
 /// The editor's side of the Avalonia shell: its menus, its state and the commands the shell's toolbar gives. The shell
@@ -130,14 +131,15 @@ internal sealed partial class EditorApp
         }
     }
 
-    /// <summary>The shell's Scene or Game tab: its view drawn over the whole back buffer.</summary>
-    private void PresentView(RenderTarget2D target)
+    /// <summary>The shell's Scene or Game tab: its view drawn over the back buffer, the game's where its screen is.</summary>
+    private void PresentView(RenderTarget2D target, Rect? place = null)
     {
         var (width, height) = (_context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
         var camera = new Camera2D(width, height);
         camera.UsePixelUnits();
         camera.Position = new Vector2(width * 0.5f, height * 0.5f);
-        _context.Renderer.Begin(camera).Draw(target, Vector2.Zero, new Vector2(width, height), Color.White, pivot: Vector2.Zero);
+        var (at, size) = place is { } p ? (p.Position, p.Size) : (Vector2.Zero, new Vector2(width, height));
+        _context.Renderer.Begin(camera).Draw(target, at, size, Color.White, pivot: Vector2.Zero);
         _context.Renderer.End();
     }
 
@@ -302,7 +304,8 @@ internal sealed partial class EditorApp
         _scripts.StatusText,
         _scripts.State,
         _build.Status,
-        Volatile.Read(ref _lastLog));
+        Volatile.Read(ref _lastLog),
+        _context.PlayMode.IsPlaying ? _context.PlayMode.Kept.Count : 0);
 
     /// <summary>Runs <paramref name="command"/> at the start of the next frame.</summary>
     public void Shell(Action command) => _shellCommands.Enqueue(command);

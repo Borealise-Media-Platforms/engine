@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -25,15 +25,15 @@ internal sealed class CenterTabs : DockPanel
     private readonly List<ShellPanel> _panels = [];
     private readonly IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> _surfaces;
     private readonly Action<ShellSurface> _show;
-    private readonly Control? _sceneBar;
+    private readonly Control? _sceneBar, _gameBar;
     private bool _surfacesOnly;
     private int? _beforePlay;
     private int _back; // the tab shown last, for when one is chosen that is a window
     private readonly Dictionary<ShellPanel, PanelWindow> _windows = [];
 
-    public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null)
+    public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null, Control? gameBar = null)
     {
-        (_engine, _surfaces, _show, _sceneBar) = (engine, surfaces, show, sceneBar);
+        (_engine, _surfaces, _show, _sceneBar, _gameBar) = (engine, surfaces, show, sceneBar, gameBar);
         foreach (var (icon, title, _) in surfaces)
         {
             _strip.Items.Add(Header(icon, title));
@@ -45,10 +45,10 @@ internal sealed class CenterTabs : DockPanel
         SetDock(row, Avalonia.Controls.Dock.Top);
         _pages.Children.Add(engine);
         Children.Add(row);
-        if (sceneBar is not null)
+        foreach (var bar in new[] { sceneBar, gameBar }.OfType<Control>())
         {
-            SetDock(sceneBar, Avalonia.Controls.Dock.Top);
-            Children.Add(sceneBar);
+            SetDock(bar, Avalonia.Controls.Dock.Top);
+            Children.Add(bar);
         }
 
         Children.Add(_pages);
@@ -196,12 +196,49 @@ internal sealed class CenterTabs : DockPanel
         }
     }
 
+    /// <summary>While the files of the last time open, the tools that open them do not come forward.</summary>
+    public bool Quiet { get; set; }
+
+    /// <summary>The title of the tab to be in front the next time: while playing the one Stop goes back to.</summary>
+    public string? Front => (_beforePlay ?? _strip.SelectedIndex) switch
+    {
+        < 0 => null,
+        var at when at < _surfaces.Count => _surfaces[at].Title,
+        var at => _panels[at - _surfaces.Count].Title,
+    };
+
+    /// <summary>The tools open in windows of their own.</summary>
+    public IEnumerable<string> OpenWindows => _windows.Where(w => w.Value.IsVisible).Select(w => w.Key.Title);
+
+    /// <summary>Opens a tool's own window again, if it still has one.</summary>
+    public void OpenWindow(string name)
+    {
+        if (_panels.Find(p => p.Title == name) is { } panel && HasOwnWindow(panel))
+        {
+            Open(panel);
+        }
+    }
+
+    /// <summary>Shows the tab with this title, the Scene and the Game too.</summary>
+    public void BringBack(string name)
+    {
+        var surface = _surfaces.ToList().FindIndex(s => s.Title == name);
+        if (surface >= 0)
+        {
+            _strip.SelectedIndex = surface;
+        }
+        else if (_panels.Find(p => p.Title == name) is { } panel && !HasOwnWindow(panel))
+        {
+            Focus(name);
+        }
+    }
+
     /// <summary>Brings forward an editor that asks to be (a script opened), then refreshes those shown.</summary>
     public void Refresh()
     {
         foreach (var (panel, index) in _panels.Select((p, i) => (p, i)))
         {
-            if (!panel.WantsFront())
+            if (!panel.WantsFront() || Quiet)
             {
                 continue;
             }
@@ -285,6 +322,11 @@ internal sealed class CenterTabs : DockPanel
         if (_sceneBar is not null)
         {
             _sceneBar.IsVisible = selected < 0 && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Scene;
+        }
+
+        if (_gameBar is not null)
+        {
+            _gameBar.IsVisible = selected < 0 && _surfaces[_strip.SelectedIndex].Surface == ShellSurface.Game;
         }
 
         for (var i = 0; i < _panels.Count; i++)

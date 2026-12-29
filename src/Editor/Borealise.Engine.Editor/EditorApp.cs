@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics.CodeAnalysis;
 using ImGuiNET;
@@ -189,7 +189,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _scripts = new ScriptReloadController(session, _context.PlayMode, loggerFactory.CreateLogger("Scripts"));
 
         // Opened once the first script load settles, so components resolve to real types instead of MissingComponent.
-        _startupScene = project.StartupScene;
+        _startupScene = FirstScene();
         _recovery = new RecoveryStore(project.RootDirectory);
         _scripts.Reloaded += _inspector.ClearCaches;
         _extensions = new ExtensionHost(_context);
@@ -259,7 +259,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         {
             var startup = _startupScene;
             _startupScene = null;
-            TryOpenScene(startup);
+            if (!TryOpenScene(startup) && startup != project.StartupScene)
+            {
+                TryOpenScene(project.StartupScene); // the one that was open last does not open any more
+            }
+
             if (_selectOnStart is { } name)
             {
                 SelectByName(name);
@@ -300,6 +304,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         else
         {
             _context.ScriptDebugger.Reset();
+        }
+
+        if (_context.PlayMode.Audio is { } audio)
+        {
+            audio.Muted = _context.Preferences.MuteGame && _context.PlayMode.IsPlaying; // the scene's own preview is still heard
         }
 
         if (_context.ScriptDebugger.Break is null)
@@ -417,6 +426,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             GuardUnsaved(() => TryOpenScene(request));
         }
 
+        FollowSceneCamera();
+
         ImGui.Render();
 
         var io = ImGui.GetIO();
@@ -453,7 +464,14 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _context.Device.Clear(new Color(0.08f, 0.08f, 0.09f));
         if (ShellSurfaceView != Borealise.Engine.Editor.Shell.ShellSurface.Workspace)
         {
-            PresentView(ShellSurfaceView == Borealise.Engine.Editor.Shell.ShellSurface.Game ? _gameView.Target : _sceneView.Target);
+            if (ShellSurfaceView == Borealise.Engine.Editor.Shell.ShellSurface.Game)
+            {
+                PresentView(_gameView.Target, _gameView.Frame.Place);
+            }
+            else
+            {
+                PresentView(_sceneView.Target);
+            }
         }
         else
         {
@@ -708,7 +726,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Select All", "Ctrl+A", _context.SelectAll),
                 MenuEntry.Separator,
                 new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
-                new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", Action: () => _context.PlayMode.TogglePause(), Enabled: _context.PlayMode.IsPlaying),
+                new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", "Ctrl+Shift+P", () => _context.PlayMode.TogglePause(), _context.PlayMode.IsPlaying),
+                new("Next Frame", "Ctrl+Alt+P", () => _context.PlayMode.Step(), _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
                 new("Clear Saved Game", Action: _context.PlayMode.ClearSaves, Enabled: !_context.PlayMode.IsPlaying && _context.PlayMode.HasSaves),
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
@@ -1047,7 +1066,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         {
             OpenWindow("Open Scene", () => _openScenePicker = true);
         }
-        else if (ImGui.IsKeyPressed(ImGuiKey.P, false))
+        else if (ShellWindows is null && ImGui.IsKeyPressed(ImGuiKey.P, false)) // the shell runs Play, Pause and Next Frame also while the game has the keyboard
         {
             TogglePlay();
         }
@@ -1174,6 +1193,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     private bool OnCloseRequested()
     {
+        if (_context.PlayMode is { IsPlaying: true, Kept.Count: > 0 })
+        {
+            _context.PlayMode.Stop(); // what was marked to be kept is a change of the scene, to be asked about like any other
+        }
+
         if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0)
         {
             ForgetUnsavedWork();
@@ -1210,7 +1234,8 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
     }
 
-    private void TryOpenScene(string path)
+    /// <summary>False when the scene is not there or is damaged; the Console says why.</summary>
+    private bool TryOpenScene(string path)
     {
         try
         {
@@ -1229,10 +1254,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             }
 
             LogOpened(_logger, path, result.Scene.GameObjects.Count);
+            return true;
         }
         catch (SerializationException ex)
         {
             LogOpenFailed(_logger, ex, path);
+            return false;
         }
     }
 

@@ -34,6 +34,12 @@ internal sealed partial class EditorApp
             ]);
         }
 
+        if (!missing && _context.PlayMode.CanKeep(gameObject))
+        {
+            var kept = _context.PlayMode.Kept.IsKept(component);
+            entries.AddRange([new("Keep after Stop", Action: () => Keep(all, !kept), Checked: kept), MenuEntry.Separator]);
+        }
+
         if (component is not Transform)
         {
             entries.AddRange([

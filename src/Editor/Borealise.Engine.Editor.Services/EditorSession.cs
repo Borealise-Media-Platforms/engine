@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -225,6 +225,9 @@ public sealed class EditorSession
         Restore(json);
         Edited(label);
     }
+
+    /// <summary>After a <see cref="Rewrite"/> that came to the same scene: it is as saved or as changed as it was.</summary>
+    internal void NothingChanged(string snapshot) => IsDirty = snapshot != _savedSnapshot;
 
     /// <summary>Undo/redo: rebuilds the scene from a snapshot; file and selection (by id) are kept.</summary>
     private void Restore(string snapshot)

@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.DebugUI;
 using Borealise.Engine.DebugUI.ImGuiBackend;
+using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Runtime;
 
@@ -21,6 +22,8 @@ internal sealed class GameViewPanel : IDisposable
     private readonly EditorContext _context;
     private readonly ViewTarget _view;
     private Vector2 _origin;
+    private float _scale = 1f; // the surface's pixels to a unit of its mouse
+    private GameFrame _frame = GameScreen.Free.Fit(1, 1);
     private bool _focused;
     private bool _hovered;
     private bool _visible;
@@ -34,6 +37,12 @@ internal sealed class GameViewPanel : IDisposable
         _view = new ViewTarget(context, "GameView");
     }
 
+    /// <summary>The screen the game is shown on.</summary>
+    public GameScreen Screen { get; set; } = GameScreen.Free;
+
+    /// <summary>How it fits into the view now.</summary>
+    public GameFrame Frame => _frame;
+
     public void Draw()
     {
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, System.Numerics.Vector2.Zero);
@@ -46,6 +55,7 @@ internal sealed class GameViewPanel : IDisposable
         {
             var size = ImGui.GetContentRegionAvail();
             _view.Request((int)size.X, (int)size.Y);
+            (_frame, _scale) = (GameScreen.Free.Fit((int)size.X, (int)size.Y), 1f);
             _origin = ImGui.GetCursorScreenPos().ToEngine();
             Gui.Image(_view.Id, _view.Target, size);
             _hovered = ImGui.IsItemHovered();
@@ -65,7 +75,9 @@ internal sealed class GameViewPanel : IDisposable
     public void DrawDirect(int width, int height, bool focused)
     {
         (_visible, _focused, _hovered, _origin) = (true, focused, focused, Vector2.Zero);
-        _view.Request(width, height);
+        _scale = _context.Window.WindowWidth > 0 ? (float)width / _context.Window.WindowWidth : 1f;
+        _frame = Screen.Fit(width, height, _scale);
+        _view.Request(_frame.Width, _frame.Height, smooth: !_frame.IsExact);
     }
 
     /// <summary>Another shell tab is shown: the view is not rendered and the game gets no input.</summary>
@@ -87,7 +99,16 @@ internal sealed class GameViewPanel : IDisposable
     {
         var game = _context.PlayMode.Input;
         game.BeginFrame();
-        _context.PlayMode.ViewportSize = new Vector2(_view.Target.Width, _view.Target.Height);
+        _context.PlayMode.ViewportSize = _frame.Window;
+        _context.PlayMode.PixelsPerPoint = _frame.PixelsPerPoint;
+        if (_context.PlayMode.PlayScene is { } scene)
+        {
+            foreach (var camera in scene.World.Pool<Borealise.Engine.Camera>().Components)
+            {
+                camera.PixelsPerPoint = _frame.PixelsPerPoint; // as the game's own window does
+            }
+        }
+
         UpdateOverlay();
         if (!_context.PlayMode.IsPlaying || !_focused)
         {
@@ -117,7 +138,7 @@ internal sealed class GameViewPanel : IDisposable
             _overlay = new DebugOverlay(_context.Logger);
             _overlay.Load(new RuntimeOverlayContext(
                 _context.Device, _context.Renderer, diagnostics, _context.PlayMode.Input,
-                () => new OverlayDisplay(Math.Max(1, _view.Target.Width), Math.Max(1, _view.Target.Height), 1f),
+                () => new OverlayDisplay(Math.Max(1, (int)_frame.Window.X), Math.Max(1, (int)_frame.Window.Y), _frame.PixelsPerPoint),
                 () => _context.PlayMode.PlayScene,
                 Platform.SystemFonts.Text,
                 _context.Logs,
@@ -149,7 +170,7 @@ internal sealed class GameViewPanel : IDisposable
         }
 
         game.SetGamepads(window.GamepadReadings);
-        game.SetMousePosition(window.MousePosition - _origin);
+        game.SetMousePosition(_frame.ToGame((window.MousePosition - _origin) * _scale));
         if (_hovered)
         {
             game.AddScroll(window.ScrollDelta);

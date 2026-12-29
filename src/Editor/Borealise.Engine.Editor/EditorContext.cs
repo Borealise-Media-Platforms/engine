@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Assets;
 using Microsoft.Extensions.Logging;
@@ -101,13 +101,23 @@ internal sealed partial class EditorContext
     /// <summary>The selected tilemap while tile painting is on.</summary>
     public Tilemap? PaintedTilemap => Tiles.Active ? Selected?.GetComponent<Tilemap>() : null;
 
-    /// <summary>Records an edit for undo. Edits made during Play Mode change only the copy and are discarded on Stop.</summary>
+    /// <summary>Records an edit for undo. Edits made during Play Mode change only the copy and are discarded on Stop, but for what is marked to be kept (<see cref="KeptChanges"/>).</summary>
     public void Changed(string label = "Edit")
     {
         _justGrouped = null;
         if (!PlayMode.IsPlaying)
         {
             Session.Edited(label);
+            return;
+        }
+
+        try
+        {
+            PlayMode.Kept.Changed(SelectedAll);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Serialization.SerializationException)
+        {
+            EditorLog.ActionFailed(Logger, ex, "Keep the change after Stop");
         }
     }
 
@@ -340,6 +350,7 @@ internal sealed class ViewTarget : IDisposable
     private readonly string _name;
     private int _requestedWidth = 1;
     private int _requestedHeight = 1;
+    private bool _smooth, _requestedSmooth;
 
     public ViewTarget(EditorContext context, string name)
     {
@@ -353,8 +364,10 @@ internal sealed class ViewTarget : IDisposable
 
     public nint Id { get; }
 
-    public void Request(int width, int height)
+    /// <param name="smooth">It is shown smaller or larger than it is.</param>
+    public void Request(int width, int height, bool smooth = false)
     {
+        _requestedSmooth = smooth;
         _requestedWidth = Math.Max(1, width);
         _requestedHeight = Math.Max(1, height);
     }
@@ -362,13 +375,14 @@ internal sealed class ViewTarget : IDisposable
     /// <summary>Recreates the target if the panel changed size. Call during rendering, before drawing into it.</summary>
     public void EnsureSize()
     {
-        if (Target.Width == _requestedWidth && Target.Height == _requestedHeight)
+        if (Target.Width == _requestedWidth && Target.Height == _requestedHeight && _smooth == _requestedSmooth)
         {
             return;
         }
 
         var old = Target;
-        Target = _context.Device.CreateRenderTarget(_requestedWidth, _requestedHeight, SamplerState.PointClamp, _name, depth: true); // 3D views depth-test
+        Target = _context.Device.CreateRenderTarget(_requestedWidth, _requestedHeight, _requestedSmooth ? SamplerState.LinearClamp : SamplerState.PointClamp, _name, depth: true); // 3D views depth-test
+        _smooth = _requestedSmooth;
         _context.ImGui.Rebind(Id, Target);
         old.Dispose();
     }

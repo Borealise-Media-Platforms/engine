@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -138,14 +138,27 @@ internal sealed class ScriptEditorView : ShellPanel
         ShowTabs();
     }
 
-    private int? _goTo;
+    private readonly Dictionary<CodeDocumentView, int> _goTo = []; // each when its tab is shown
     private bool _followsPreferences;
 
     /// <summary>Opens a file with the cursor at a line.</summary>
     public void Open(string fullPath, int line)
     {
         Open(fullPath);
-        _goTo = line;
+        if (Active is { } view && string.Equals(view.Document.FullPath, Path.GetFullPath(fullPath), StringComparison.OrdinalIgnoreCase)) // it may not have opened
+        {
+            _goTo[view] = line;
+        }
+    }
+
+    public override IReadOnlyList<OpenFile> OpenFiles => [.. Views.OrderBy(v => v == Active).Select(v => new OpenFile(v.Document.FullPath, _goTo.GetValueOrDefault(v, v.Line)))];
+
+    public override void Reopen(IReadOnlyList<OpenFile> files)
+    {
+        foreach (var file in files)
+        {
+            Open(file.File, Math.Max(1, file.Line));
+        }
     }
 
     public override bool WantsFront()
@@ -157,9 +170,9 @@ internal sealed class ScriptEditorView : ShellPanel
 
     public override void Show()
     {
-        if (_goTo is { } line && Active is { IsEffectivelyVisible: true } shown && shown.GoTo(line, 1))
+        if (Active is { IsEffectivelyVisible: true } shown && _goTo.TryGetValue(shown, out var line) && shown.GoTo(line, 1))
         {
-            _goTo = null; // not before: a tab not shown yet, or a menu still closing over the window, keeps the keyboard from it
+            _goTo.Remove(shown); // not before: a tab not shown yet, or a menu still closing over the window, keeps the keyboard from it
         }
 
         foreach (var view in Views)
@@ -244,6 +257,7 @@ internal sealed class ScriptEditorView : ShellPanel
     {
         void Remove()
         {
+            _goTo.Remove(view);
             _tabs.Items.Remove(_tabs.Items.OfType<TabItem>().First(t => t.Content == view));
             ShowTabs();
         }

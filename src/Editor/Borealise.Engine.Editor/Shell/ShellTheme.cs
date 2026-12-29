@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -29,6 +29,10 @@ internal static class ShellTheme
     public static readonly IBrush Muted = Brush(0x8A, 0x8E, 0x98);
     public static readonly IBrush Accent = Brush(0x2F, 0x8F, 0xE0);
     public static readonly IBrush AccentSoft = Brush(0x1D, 0x4F, 0x7C);
+
+    /// <summary>Around the view while a game plays, and behind what then changes only the game.</summary>
+    public static readonly IBrush Playing = Brush(0xE0, 0x86, 0x2F);
+    public static readonly IBrush PlayingSoft = Brush(0x3A, 0x2A, 0x1B);
     public static readonly IBrush Warning = Brush(0xF0, 0xC0, 0x5A);
     public static readonly IBrush Error = Brush(0xF0, 0x6A, 0x6A);
     public static readonly IBrush Success = Brush(0x7F, 0xE0, 0x7F);

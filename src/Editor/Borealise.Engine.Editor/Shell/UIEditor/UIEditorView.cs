@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -135,6 +135,10 @@ internal sealed class UIEditorView : ShellPanel
     public override string Icon => Icons.PanelTop;
 
     private UIEditorPanel Panel => _editor.ShellUIEditor;
+
+    public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
+
+    public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => _editor.ShellContext.OpenUILayoutRequest = files[^1].File;
 
     public override bool WantsFront()
     {

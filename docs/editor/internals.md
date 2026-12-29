@@ -64,8 +64,9 @@ frame):
   saved with the scene visibility in `Library/Editor`, and never change the scene. The search keeps the matching
   objects and the parents that lead to them. A click selects (when the button comes up, so that a row can be dragged to Properties), Ctrl+click adds or takes out,
   Shift+click selects every row in between; dragging one of several selected rows moves all of them. A right click offers the Hierarchy's Create entries (as a
-  child) and everything the Scene view's menu has (`EditorApp.ObjectMenu.cs` builds both); Delete deletes the selection while the tree has focus. Dragging a row onto another makes it that object's child, below the rows moves it to the root
-  (one undo step; never under itself or its children).
+  child) and everything the Scene view's menu has (`EditorApp.ObjectMenu.cs` builds both); Delete deletes the selection while the tree has focus. Dragging (`StructureDrag`) changes parent and order: the middle quarters of a row are "into it", its ends "between", with a line
+  at the depth it lands in; `TreeOrder` (Editor.Services) does the move, for several objects in tree order (one undo step; never under itself or its children, and no step when nothing
+  changed). A selection made elsewhere is revealed when `Selection.Version` changes.
 
 - **Assets in Properties** (`Shell/Properties/AssetView`): a selected asset shows its identity, import status,
   facts, a texture's image and import settings (Apply / Revert), Open / Instantiate / Edit by type, and its references
@@ -113,7 +114,8 @@ frame):
   Avalonia's animation frames (which with that present ran every other vblank); the shell renders on the GPU.
   **Console** (`Shell/Logs`): clear, Info / Warnings / Errors with their counts, the filter, the levels per
   logger (saved to `Settings/logging.json`); lines in JetBrains Mono, details on hover, following new lines while
-  scrolled to the bottom; Ctrl+C copies the selected lines with their exceptions, right-click copies all. **Profiler** (`Shell/Diagnostics`, a side tab): Pause, Save, the summary, the frame graph and each
+  scrolled to the bottom. The lines are `ConsoleLog`'s (Editor.Services): messages wait in a queue, and a refresh adds only what is new to the
+  list, collapses what repeats within the last 100 lines and drops the oldest a tenth at a time. `LogPlaces` finds the files and lines of a message; Ctrl+C copies the selected lines with their exceptions, right-click copies all. **Profiler** (`Shell/Diagnostics`, a side tab): Pause, Save, the summary, the frame graph and each
   region's times. **Mixer** (`Shell/Mixing`): a strip per AudioMixer group and Master, as the ImGui mixer had them:
   effects (on switch, parameters on click, Move up, Remove, "+ FX"), mute, the fader (double-click for 0 dB), the peak
   hold (red after clipping, click to reset) and the stereo meter, which moves every frame in Play mode. **Script
@@ -127,7 +129,14 @@ frame):
 - **Keys.** The engine's view hears its own; in a panel the menus' shortcuts run through `ShellMenu.RunShortcut`, except that
   undo and the clipboard keys belong to a text field while it has the keyboard. A value typed and not yet entered is applied
   before a shortcut or a toolbar button runs (`ShellWindow.CommitTyped`), so Ctrl+S saves it. In Structure, F2 renames, the
-  arrows select and Delete deletes.
+  arrows select and fold, and Delete deletes. Play, Pause and Next Frame (the P keys) always run in the window, never in the engine's view.
+- **The last time** (`ShellWindow.Memory.cs`, `EditorApp.Workspace.cs`, `WorkspaceMemory` in Editor.Services): the window's place and the
+  panels' sizes are set before it shows; the files open once the first scene is there, with the tabs held still
+  (`CenterTabs.Quiet`), and only then is anything written, every three seconds when it changed and at the end. A tool
+  that opens files says which with `ShellPanel.OpenFiles` and takes them back in `Reopen`. Nothing is read or written for `--frames` runs; `--edit` and `--focus` leave the tabs alone.
+- **Playing.** The view is a native window, so the sign is a frame around it. `KeptChanges` (Editor.Services) holds the kept components as saved
+  values and rewrites the scene with them at Stop. `GameScreen.Fit` says how the game is drawn into the view, and turns the mouse
+  into the game's window; a phone sets `Camera.PixelsPerPoint` and the UI's scale as the device would.
 - **Unsaved files.** Scripts, animators and layouts open in the tabs are not part of the scene: closing their tab, opening
   another document in it, Play, a build and closing the editor ask about them first (`EditorApp.Drafts.cs`; a new tab that
   holds files adds itself to `ShellDrafts`), then about the scene. Enter saves. Play after such a save waits until the

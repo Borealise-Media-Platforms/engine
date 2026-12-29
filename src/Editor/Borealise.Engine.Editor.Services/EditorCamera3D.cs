@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -133,6 +133,13 @@ public sealed class EditorCamera3D
         Yaw = yaw;
         Pitch = Math.Clamp(pitch, -90f, 90f);
         Apply();
+    }
+
+    /// <summary>Puts it where it was before (the editor remembers it for each scene).</summary>
+    public void Restore(Vector3 pivot, float distance, float yaw, float pitch, bool orthographic)
+    {
+        (_pivot, Distance, Yaw, Pitch) = (pivot, Math.Clamp(distance, 0.05f, 5000f), yaw, Math.Clamp(pitch, -90f, 90f));
+        Orthographic = orthographic;
     }
 
     /// <summary>Takes another camera's position and direction (the pivot stays <see cref="Distance"/> in front).</summary>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -51,9 +51,10 @@ internal sealed partial class PropertiesPanel : DockPanel
         _header.Children.AddRange([title, nameRow, _search]);
         var top = new Border { Child = _header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
         SetDock(top, Dock.Top);
+        SetDock(_playing, Dock.Top);
         _asset = new AssetView(editor);
         _scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        Children.AddRange([top, _scroll]);
+        Children.AddRange([_playing, top, _scroll]);
         _grip = new Docking.SideGrip(this, Dock.Left);
         SetDock(_grip, Dock.Left);
         Children.Insert(0, _grip);
@@ -106,9 +107,17 @@ internal sealed partial class PropertiesPanel : DockPanel
     /// <summary>The width the window would give it.</summary>
     public void Fit(double width) => _grip.Fit(width);
 
+    /// <summary>The width chosen by hand, if one was.</summary>
+    public double? Chosen
+    {
+        get => _grip.Chosen;
+        set => _grip.Chosen = value;
+    }
+
     /// <summary>Follows the selection: rebuilds the rows when it or its components changed, else refreshes their values.</summary>
     public void Show()
     {
+        _playing.IsVisible = _editor.ShellContext?.PlayMode.IsPlaying == true && _editor.ShellSelectedAsset is null; // an asset is a file, and is changed for good
         if (_editor.ShellSelectedAsset is { } asset)
         {
             _scroll.Content = _asset;
@@ -152,6 +161,7 @@ internal sealed partial class PropertiesPanel : DockPanel
             toggle.IsChecked = component.Enabled; // undo and Play Mode change it too
         }
 
+        RefreshKeeps();
         RefreshMissing();
         foreach (var row in _rows)
         {
@@ -174,6 +184,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         _tools.Clear();
         _switches.Clear();
         _missing.Clear();
+        _keeps.Clear();
         _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
         if (_shown is not { } shown)
         {
@@ -229,6 +240,11 @@ internal sealed partial class PropertiesPanel : DockPanel
             more = ShellTheme.IconButton(Icons.EllipsisVertical, "Copy, paste, move, reset, remove", () => ShellMenu.Open(more, _editor.ShellComponentEntries(component), _editor.Shell), 22);
             DockPanel.SetDock(more, Dock.Right);
             header.Children.Add(more);
+            if (component is not MissingComponent)
+            {
+                header.Children.Add(KeepButton(component));
+            }
+
             header.ContextRequested += (_, e) =>
             {
                 ShellMenu.Open(header, _editor.ShellComponentEntries(component), _editor.Shell, atPointer: true);
