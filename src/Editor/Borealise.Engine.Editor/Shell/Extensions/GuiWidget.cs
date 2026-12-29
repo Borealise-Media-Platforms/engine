@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -38,7 +38,7 @@ internal sealed class GuiWidget
             Kind.Paragraph => new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap },
             Kind.Button => Clickable(new Button { Content = shown, FontSize = 12, Padding = new Thickness(8, 2) }),
             Kind.Selectable => Clickable(new ToggleButton { Content = shown, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, Padding = new Thickness(6, 2) }),
-            Kind.Section => Toggle(new ToggleButton { FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) }),
+            Kind.Section => Toggle(new ToggleButton { IsChecked = null, FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) }),
             Kind.Checkbox => Toggle(new CheckBox { Content = shown, FontSize = 12, MinHeight = 0 }),
             Kind.TextField => Field(shown),
             Kind.Progress => new Grid { Children = { new ProgressBar { Minimum = 0, Maximum = 1, Height = 18 }, new TextBlock { FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } } },
@@ -59,8 +59,15 @@ internal sealed class GuiWidget
 
     public Control Control { get; }
 
+    /// <summary>What has the keyboard when the user is in this widget.</summary>
+    public Control Focusable => Control is DockPanel row ? row.Children[^1] : Control;
+
     public static string KeyOf(Kind kind, string label) =>
-        kind is Kind.Heading or Kind.Text or Kind.Muted or Kind.Error or Kind.Success or Kind.Paragraph or Kind.Separator or Kind.Space or Kind.Progress ? kind.ToString() : $"{kind}:{label}";
+        HasLabel(kind) ? $"{kind}:{label}" : kind.ToString();
+
+    /// <summary>Whether its label tells it from others of its kind; the texts' change from pass to pass.</summary>
+    public static bool HasLabel(Kind kind) =>
+        kind is not (Kind.Heading or Kind.Text or Kind.Muted or Kind.Error or Kind.Success or Kind.Paragraph or Kind.Separator or Kind.Space or Kind.Progress);
 
     /// <summary>The text shown for a label: what comes before "##" (the rest only keeps labels apart).</summary>
     public static string Shown(string label) => label.IndexOf("##", StringComparison.Ordinal) is var cut and >= 0 ? label[..cut] : label;
