@@ -42,6 +42,7 @@ internal sealed class UIEditorView : ShellPanel
     private readonly ToolBar _toolbar;
     private readonly ComboBox _resolution;
     private readonly UIDevices _devices;
+    private readonly UIWarnings _warnings;
     private readonly UIThemeView _themes;
     private readonly Avalonia.Controls.Primitives.ToggleButton _theme;
     private const string Hint = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
@@ -94,7 +95,8 @@ internal sealed class UIEditorView : ShellPanel
             .Add(Child("Duplicate", d => d.Duplicate()), rank: 1).Add(Child("Delete", d => d.Delete()), rank: 1).Add(Child("Up", d => d.Move(-1)), rank: 1).Add(Child("Down", d => d.Move(1)), rank: 1) // keys do these too
             .Add(resolution, rank: 4, full: 190, least: 110, word: "Screen")
             .Add(devices, rank: 2)
-            .Add(theme, rank: 3);
+            .Add(theme, rank: 3)
+            .Add(_warnings = new UIWarnings(Warned, Cure, w => Act(_ => w.Element.WithoutWarnings = true)), rank: ToolFit.Always);
         _tree.SelectionChanged += (_, _) =>
         {
             if (!_selecting && _document is { } document && _tree.Selection.SelectedIndexes.Where(i => i < _rows.Count).Select(i => _rows[i]).ToList() is { Count: > 0 } chosen)
@@ -225,6 +227,7 @@ internal sealed class UIEditorView : ShellPanel
         var isChild = document.Selected is { } s && s != document.Root;
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);
+        _warnings.Show(Panel.ShowDevices ? Panel.Warnings : []);
         _themes.IsVisible = _theme.IsChecked == true;
         _wiring.IsVisible = _inspector.IsVisible = !_themes.IsVisible;
         if (_themes.IsVisible)
@@ -353,6 +356,35 @@ internal sealed class UIEditorView : ShellPanel
     {
         Act(d => d.Ungroup());
         _preview.Focus();
+    }
+
+    /// <summary>Shows what a warning is about, on a screen where it happens.</summary>
+    private void Warned(UIWarning warning)
+    {
+        if (_document is { } document)
+        {
+            document.Select(warning.Other is { } other && UILayoutDocument.HolderOfChild(other) is not null ? [warning.Element, other] : [warning.Element]);
+            if (!warning.Screens.Contains(_resolution.SelectedItem as string))
+            {
+                _resolution.SelectedItem = warning.Screens[0];
+            }
+
+            _preview.InvalidateVisual();
+        }
+    }
+
+    private void Cure(UIWarning warning)
+    {
+        if (warning.Problem != UIProblem.SmallForFinger)
+        {
+            Act(_ => UIChecks.Fix(warning, Panel.LayoutSize));
+        }
+        else if (_document is { } document && !_wiring.FitFingers(document))
+        {
+            Fail("Put this layout into the open scene first: how large things are for fingers is kept there.");
+        }
+
+        Panel.CaptureSoon();
     }
 
     private void Paste(Action<UILayoutDocument, UIClip> paste)

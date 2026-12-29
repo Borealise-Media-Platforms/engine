@@ -29,10 +29,11 @@ namespace Borealise.Engine.Editor.Panels;
 internal sealed partial class UIEditorPanel : IDisposable
 {
     // In the units a game's window has: on a phone density-independent pixels, not those of its screen.
-    private static readonly (string Name, int Width, int Height, bool Beside)[] Resolutions =
+    private static readonly (string Name, int Width, int Height, bool Beside, bool Touch)[] Resolutions =
     [
-        ("Computer 1280 x 720", 1280, 720, true), ("Computer 1920 x 1080", 1920, 1080, false), ("Window 800 x 600", 800, 600, false),
-        ("Phone on its side", 915, 412, true), ("Phone upright", 412, 915, true), ("Tablet", 1024, 768, true),
+        ("Computer 1280 x 720", 1280, 720, true, false), ("Computer 1920 x 1080", 1920, 1080, false, false), ("Window 800 x 600", 800, 600, false, false),
+        ("Phone on its side", 915, 412, true, true), ("Phone upright", 412, 915, true, true), ("Tablet", 1024, 768, true, true),
+        ("Small phone on its side", 640, 360, false, true), ("Small phone upright", 360, 640, false, true),
     ];
     private static readonly SysVector4 ErrorColor = new(1f, 0.45f, 0.45f, 1f);
     private readonly EditorContext _context;
@@ -44,7 +45,7 @@ internal sealed partial class UIEditorPanel : IDisposable
     private UILayoutDocument? _document;
     private UIElement? _shown;
     private int _resolution;
-    private Vector2 _design;
+    private UIDesign _design;
     private string _addType = "Button";
     private UIState _stateStyle = UIState.Hover;
     private string? _error;
@@ -210,12 +211,13 @@ internal sealed partial class UIEditorPanel : IDisposable
         if (_design != Design)
         {
             _design = Design;
-            _preview.FitDesign(Design);
+            _preview.FitDesign(Design.Size, Design.Fit);
             CaptureSoon();
         }
 
         var others = DrawDevices(_document);
         var changed = DrawOn(_view, _resolution, deltaSeconds); // last: the edited one's places are what the mouse works with
+        Check(_document);
         _moves |= changed && !others;
         _copies.Note(changed);
         LayoutScale = _preview.Scale;
@@ -323,7 +325,7 @@ internal sealed partial class UIEditorPanel : IDisposable
 
     private void DrawPreview(UILayoutDocument document)
     {
-        var (_, width, height, _) = Resolutions[_resolution];
+        var (_, width, height, _, _) = Resolutions[_resolution];
         var avail = ImGui.GetContentRegionAvail();
         var scale = Math.Min(avail.X / width, avail.Y / height);
         if (scale <= 0f)

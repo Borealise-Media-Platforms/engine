@@ -72,7 +72,11 @@ internal sealed class ToolBar : Panel
         Children.Insert(Children.Count - 1, place);
         control.PropertyChanged += (_, e) =>
         {
-            if (e.Property == IsVisibleProperty)
+            if (e.Property == ContentControl.ContentProperty)
+            {
+                InvalidateMeasure(); // a longer text than the width it was given
+            }
+            else if (e.Property == IsVisibleProperty)
             {
                 separator.IsVisible = control.IsVisible;
                 InvalidateMeasure(); // also of one in the menu, which else tells nobody

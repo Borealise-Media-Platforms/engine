@@ -24,11 +24,29 @@ internal sealed partial class UIEditorPanel
 
     public bool ShowDevices { get; set; } = true;
 
-    /// <summary>The screen the layout is made for, from its object in the scene (<see cref="UI.UIDocument.DesignedFor"/>).</summary>
-    public Vector2 Design { get; set; }
+    /// <summary>How the layout is shown in the game, from its object in the scene.</summary>
+    public UIDesign Design { get; set; }
 
     /// <summary>Pixels of the preview for one of the layout.</summary>
     public float LayoutScale { get; private set; } = 1f;
+
+    /// <summary>What <see cref="UIChecks"/> found on the screens that are shown, the edited one first.</summary>
+    public IReadOnlyList<UIWarning> Warnings { get; private set; } = [];
+
+    /// <summary>The size of the edited screen in the layout's pixels.</summary>
+    public Vector2 LayoutSize => _preview.Size;
+
+    private List<UIWarning>? _found;
+
+    /// <summary>After the edited screen was laid out, as the last.</summary>
+    private void Check(UILayoutDocument document)
+    {
+        if (_found is { } others)
+        {
+            Warnings = UIChecks.Together([.. UIChecks.Look(document.Root, _preview, Resolutions[_resolution].Name, Resolutions[_resolution].Touch), .. others]);
+            _found = null;
+        }
+    }
 
     public IReadOnlyList<DeviceShot>? TakeDevices()
     {
@@ -47,6 +65,7 @@ internal sealed partial class UIEditorPanel
 
         (_lastDevices, _devicesAsked, _moves) = (DateTime.UtcNow, false, false);
         List<DeviceShot> shots = [];
+        List<UIWarning> warnings = [];
         foreach (var index in Devices.Where(i => i != _resolution))
         {
             if (!_deviceViews.TryGetValue(index, out var view))
@@ -59,17 +78,20 @@ internal sealed partial class UIEditorPanel
             var pixels = new byte[width * height * 4];
             _context.Device.ReadPixels(pixels);
             var scale = _preview.Scale;
+            warnings.AddRange(UIChecks.Look(document.Root, _preview, Resolutions[index].Name, Resolutions[index].Touch));
             shots.Add(new DeviceShot(index, pixels, width, height, [.. UIPlacement.OffScreen(document.Root, _preview.Size).Select(e => new Rect(e.Bounds.X * scale, e.Bounds.Y * scale, e.Bounds.Width * scale, e.Bounds.Height * scale))]));
         }
 
         _devices = shots;
+        _found = warnings;
         return true;
     }
 
     /// <returns>Whether it is another picture than the last time.</returns>
     private bool DrawOn(ViewTarget view, int resolution, float deltaSeconds)
     {
-        var (_, width, height, _) = Resolutions[resolution];
+        var (_, width, height, _, touch) = Resolutions[resolution];
+        _preview.FingerSize = touch ? Design.Finger : 0f;
         view.Request(width, height);
         view.EnsureSize();
         _noInput.BeginFrame();
