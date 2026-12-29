@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Bundles;
@@ -59,6 +59,20 @@ public sealed class BundleBuilderTests : IDisposable
         using var bundle = ContentBundleFile.Open(result.File, new ContentBundlePolicy { Kind = "game.world" });
         Assert.Equal(["Art/Sheet.png", "Art/Walk.brlsanim", "Lounge.brlsprefab"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
         Assert.Equal(Guid.Parse(Prefab), bundle.Manifest.Root);
+    }
+
+    [Fact]
+    public void ALayoutsPictures_ComeWithIt()
+    {
+        const string Screen = "8c1d0000-0000-4000-8000-000000000007";
+        var project = Project(PrefabReferencing(Screen));
+        Write("Assets/Shop.brlsui", $$"""{ "schemaVersion": 1, "root": { "type": "Image", "properties": { "texture": "asset:{{Sheet}}" } } }""", Screen);
+        var policy = new ContentBundlePolicy { Kind = "game.world", AllowedAssetTypes = new HashSet<string> { AssetTypes.Prefab, AssetTypes.Texture, AssetTypes.UILayout } };
+        var result = BundleBuilder.Build(project, new BundleRequest("Assets/Lounge.brlsprefab", "game.world", "Lounge", Path.Combine(_root, "out"), Policy: policy));
+
+        Assert.NotNull(result.File);
+        using var bundle = ContentBundleFile.Open(result.File, policy);
+        Assert.Equal(["Art/Sheet.png", "Lounge.brlsprefab", "Shop.brlsui"], bundle.Assets.Select(a => a.Path).Order(StringComparer.Ordinal));
     }
 
     [Fact]

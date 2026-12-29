@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -132,7 +132,7 @@ public static class BundleBuilder
 
     private static readonly HashSet<string> Documents = new(StringComparer.Ordinal)
     {
-        AssetTypes.Prefab, AssetTypes.Scene, AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem, AssetTypes.TileSet, AssetTypes.CameraPicture, AssetTypes.Json,
+        AssetTypes.Prefab, AssetTypes.Scene, AssetTypes.Animation, AssetTypes.Material, AssetTypes.AnimatorController, AssetTypes.ParticleSystem, AssetTypes.TileSet, AssetTypes.CameraPicture, AssetTypes.Json, AssetTypes.UILayout,
     };
 
     /// <summary>
