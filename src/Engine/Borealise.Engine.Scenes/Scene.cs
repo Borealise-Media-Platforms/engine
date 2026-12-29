@@ -155,10 +155,24 @@ public sealed partial class Scene
 
 
     /// <summary>All live GameObjects in creation order.</summary>
-    public IReadOnlyList<GameObject> GameObjects => _gameObjects;
+    public IReadOnlyList<GameObject> GameObjects
+    {
+        get
+        {
+            PruneDestroyed();
+            return _gameObjects;
+        }
+    }
 
     /// <summary>Top-level GameObjects in sibling order.</summary>
-    public IReadOnlyList<GameObject> RootObjects => _roots;
+    public IReadOnlyList<GameObject> RootObjects
+    {
+        get
+        {
+            PruneDestroyed();
+            return _roots;
+        }
+    }
 
     /// <summary>
     /// The enabled <see cref="Camera"/> that fills the screen; of several with the same <see cref="Camera.Order"/> the first, in
@@ -200,14 +214,14 @@ public sealed partial class Scene
         return provider.Instantiate(this, prefab, parent);
     }
 
-    public GameObject? Find(string name) => _gameObjects.FirstOrDefault(g => g.Name == name);
+    public GameObject? Find(string name) => GameObjects.FirstOrDefault(g => g.Name == name);
 
     public GameObject? FindById(Guid id) => _byId.GetValueOrDefault(id);
 
     public IEnumerable<T> FindObjectsOfType<T>()
         where T : class
     {
-        foreach (var gameObject in _gameObjects) // loops, not LINQ: that made two iterators for every object of the scene
+        foreach (var gameObject in GameObjects) // loops, not LINQ: that made two iterators for every object of the scene
         {
             foreach (var component in gameObject.ComponentList)
             {
@@ -249,7 +263,7 @@ public sealed partial class Scene
             }
         }
 
-        foreach (var gameObject in _gameObjects)
+        foreach (var gameObject in GameObjects)
         {
             foreach (var component in gameObject.ComponentList)
             {
@@ -279,6 +293,7 @@ public sealed partial class Scene
         else
         {
             DestroyNow(gameObject);
+            PruneDestroyed();
         }
     }
 
@@ -332,6 +347,7 @@ public sealed partial class Scene
         else
         {
             DestroyComponentNow(component);
+            PruneDestroyed();
         }
     }
 
@@ -473,6 +489,7 @@ public sealed partial class Scene
                 DestroyNow(root);
             }
 
+            PruneDestroyed();
             Waits?.Clear();
             Synchronization.Clear(); // what ended with the objects has said so there
             _startedAt = null;
@@ -503,10 +520,15 @@ public sealed partial class Scene
         return gameObject;
     }
 
-    internal int RootIndexOf(GameObject gameObject) => _roots.IndexOf(gameObject);
+    internal int RootIndexOf(GameObject gameObject)
+    {
+        PruneDestroyed();
+        return _roots.IndexOf(gameObject);
+    }
 
     internal void MoveRoot(GameObject gameObject, int index)
     {
+        PruneDestroyed();
         if (_roots.Remove(gameObject))
         {
             _roots.Insert(Math.Min(index, _roots.Count), gameObject);
@@ -792,6 +814,8 @@ public sealed partial class Scene
                     DestroyComponentNow((Component)item);
                 }
             }
+
+            PruneDestroyed();
         }
     }
 
@@ -817,11 +841,9 @@ public sealed partial class Scene
         Systems.Get<TweenSystem>()?.End(gameObject);
         gameObject.Transform.Parent?.DetachChild(gameObject.Transform);
         gameObject.Transform.ClearParentForDestroy();
-        _roots.Remove(gameObject);
-        _gameObjects.Remove(gameObject);
         _byId.Remove(gameObject.Id);
         World.DestroyEntity(gameObject.Entity);
-        PruneDestroyed();
+        _hasDestroyed = true;
     }
 
     private void DestroyComponentNow(Component component)
@@ -838,7 +860,7 @@ public sealed partial class Scene
             World.Remove(component.GameObject.Entity, component.GetType());
         }
 
-        PruneDestroyed();
+        _hasDestroyed = true;
     }
 
     private void TearDown(Component component)
@@ -855,11 +877,28 @@ public sealed partial class Scene
         }
 
         component.IsDestroyed = true;
-        Waits?.End(component);
+        if (component.Waits)
+        {
+            Waits?.End(component);
+        }
     }
 
+    private bool _hasDestroyed;
+
+    /// <summary>
+    /// Takes what is destroyed out of the lists: once after many, or before somebody looks at them. Going through all of them for each object
+    /// made a large scene take seconds to end.
+    /// </summary>
     private void PruneDestroyed()
     {
+        if (!_hasDestroyed)
+        {
+            return;
+        }
+
+        _hasDestroyed = false;
+        _roots.RemoveAll(static o => o.IsDestroyed);
+        _gameObjects.RemoveAll(static o => o.IsDestroyed);
         _allComponents.RemoveAll(static c => c.IsDestroyed);
         _updateList.RemoveAll(static c => c.IsDestroyed);
         _fixedUpdateList.RemoveAll(static c => c.IsDestroyed);

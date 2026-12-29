@@ -73,7 +73,18 @@ public sealed class SystemScheduler
     public IReadOnlyList<GameSystem> All => _systems;
 
     public T? Get<T>()
-        where T : GameSystem => _systems.OfType<T>().FirstOrDefault();
+        where T : GameSystem
+    {
+        foreach (var system in _systems) // a loop, not LINQ: every question to the physics comes here
+        {
+            if (system is T found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
 
     public void BeginFixedUpdate(World world)
     {

@@ -13,16 +13,26 @@ namespace Borealise.Engine.Scenes;
 /// <summary>
 /// Component members follow <see cref="ComponentTypeInfo.SerializableMembers"/>. Members typed as
 /// <see cref="GameObject"/> or a component (or collections of them) are written as ids and resolved on load.
-/// One instance per load/save, so contract caches never outlive the operation.
+/// One instance per load/save. What it learns about the engine's types is shared: finding that out again took longer than all the rest of making a
+/// prefab. What it learns about code that can be unloaded (hot reload) ends with the operation.
 /// </summary>
 internal sealed class ComponentContractResolver : DefaultContractResolver
 {
-    private readonly SceneReferenceConverter _references;
+    private static readonly ComponentContractResolver Shared = new(null);
 
-    public ComponentContractResolver(SceneReferenceConverter references)
+    public ComponentContractResolver(SceneReferenceConverter? references)
     {
-        _references = references;
+        References = references;
         NamingStrategy = new CamelCaseNamingStrategy();
+    }
+
+    /// <summary>Those of this load or save.</summary>
+    public SceneReferenceConverter? References { get; }
+
+    public override JsonContract ResolveContract(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return this != Shared && !type.IsCollectible ? Shared.ResolveContract(type) : base.ResolveContract(type);
     }
 
     public static bool IsReferenceType(Type type) => type == typeof(GameObject) || typeof(Component).IsAssignableFrom(type);
@@ -56,11 +66,11 @@ internal sealed class ComponentContractResolver : DefaultContractResolver
         var type = property.PropertyType!;
         if (IsReferenceType(type))
         {
-            property.Converter = _references;
+            property.Converter = CurrentReferences.Instance;
         }
         else if (ElementType(type) is { } element && IsReferenceType(element))
         {
-            property.ItemConverter = _references;
+            property.ItemConverter = CurrentReferences.Instance;
         }
 
         return property;
@@ -72,7 +82,25 @@ internal sealed class ComponentContractResolver : DefaultContractResolver
         : null;
 }
 
-/// <summary>Writes scene object references as id strings; on read, resolves them against the scene being loaded.</summary>
+/// <summary>In shared contracts: hands over to the references of the load or save that is going on.</summary>
+internal sealed class CurrentReferences : JsonConverter
+{
+    public static readonly CurrentReferences Instance = new();
+
+    public override bool CanConvert(Type objectType) => ComponentContractResolver.IsReferenceType(objectType);
+
+    public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer) => Of(serializer).WriteJson(writer, value, serializer);
+
+    public override object? ReadJson(JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer) => Of(serializer).ReadJson(reader, objectType, existingValue, serializer);
+
+    private static SceneReferenceConverter Of(JsonSerializer serializer) =>
+        (serializer.ContractResolver as ComponentContractResolver)?.References ?? throw new InvalidOperationException("Objects of a scene are written and read by SceneSerializer only.");
+}
+
+/// <summary>
+/// Writes scene object references as id strings; on read, resolves them against the scene being loaded: first what is in <c>componentsById</c>,
+/// then the rest of the scene.
+/// </summary>
 internal sealed class SceneReferenceConverter(Scene? scene, Dictionary<Guid, Component>? componentsById, List<SerializationDiagnostic>? diagnostics) : JsonConverter
 {
     public override bool CanConvert(Type objectType) => ComponentContractResolver.IsReferenceType(objectType);
@@ -115,7 +143,7 @@ internal sealed class SceneReferenceConverter(Scene? scene, Dictionary<Guid, Com
         {
             resolved = objectType == typeof(GameObject) ? gameObject : gameObject.Components.FirstOrDefault(objectType.IsInstanceOfType);
         }
-        else if (componentsById?.GetValueOrDefault(id) is { } component && objectType.IsInstanceOfType(component))
+        else if ((componentsById?.GetValueOrDefault(id) ?? InScene(id)) is { } component && objectType.IsInstanceOfType(component))
         {
             resolved = component;
         }
@@ -126,6 +154,22 @@ internal sealed class SceneReferenceConverter(Scene? scene, Dictionary<Guid, Com
         }
 
         return resolved;
+    }
+
+    private Component? InScene(Guid id)
+    {
+        foreach (var gameObject in scene?.GameObjects ?? [])
+        {
+            foreach (var component in gameObject.Components)
+            {
+                if (component.Id == id)
+                {
+                    return component;
+                }
+            }
+        }
+
+        return null;
     }
 
     private void Report(JsonReader reader, string message) =>

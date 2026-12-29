@@ -570,9 +570,13 @@ public sealed partial class PhysicsWorld2D : GameSystem
     }
 
     /// <summary>Applies transform changes made by game code: a kinematic body moves there over the step and pushes, others are teleported, scale changes rebuild it.</summary>
+    private readonly List<Binding> _synced = [];
+
     private void SyncToPhysics(float step)
     {
-        foreach (var binding in _bindings.Values.ToList())
+        _synced.Clear();
+        _synced.AddRange(_bindings.Values); // building one again changes the table
+        foreach (var binding in _synced)
         {
             var transform = binding.Owner.Transform;
             if (transform.Parent != binding.Parent)
@@ -607,6 +611,7 @@ public sealed partial class PhysicsWorld2D : GameSystem
             FollowParts(binding);
         }
 
+        _synced.Clear();
         Flush();
     }
 

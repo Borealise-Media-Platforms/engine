@@ -64,6 +64,9 @@ public abstract class Component
 
     internal bool StartQueued { get; set; }
 
+    /// <summary>It has waited for something (<see cref="Wait"/>), and may still.</summary>
+    internal bool Waits { get; set; }
+
     /// <summary>Once, when the object first becomes active; before Start. Look up other components here.</summary>
     public virtual void Awake()
     {

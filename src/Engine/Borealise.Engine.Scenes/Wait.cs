@@ -209,6 +209,7 @@ internal sealed class WaitSystem : GameSystem
     {
         (wait.Step, wait.SkipsFrame) = (_step, _scene.StepsBeforeFrame);
         _waits.Add(wait);
+        wait.Owner.Waits = true;
     }
 
     public void Doom(object target, float seconds) => _doomed.Add((target, seconds));
