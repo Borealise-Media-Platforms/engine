@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Box2D.NET;
 using Borealise.Engine.Mathematics;
@@ -477,6 +477,15 @@ public sealed class CapsuleCollider2D : Collider2D
         return [b2CreateCapsuleShape(body, in definition, in capsule)];
     }
 
+    /// <summary>The middles of its round ends in the world, and how round they are, if its object were at a place.</summary>
+    internal (Vector2 A, Vector2 B, float Radius) Around(Vector2 at)
+    {
+        var scale = (Vector2)Transform.LossyScale;
+        var (end, radius) = Ends(Vector2.Abs(scale));
+        var (middle, turned) = (at + Vector2.Rotate(Vector2.Scale(Offset, scale), Transform.Rotation2D), Vector2.Rotate(end, Transform.Rotation2D));
+        return (middle - turned, middle + turned, radius);
+    }
+
     /// <summary>From its middle to the middle of one round end, and how round that is, in units of the world.</summary>
     private (Vector2 End, float Radius) Ends(Vector2 scale)
     {
@@ -855,7 +864,7 @@ public static class Physics2DComponents
     {
         ArgumentNullException.ThrowIfNull(registry);
         return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<CapsuleCollider2D>().Register<PolygonCollider2D>().Register<TilemapCollider2D>()
-            .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>()
+            .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>().Register<CharacterController2D>().Register<Walker2D>().Register<Ladder2D>()
             .Register<Door2D>().Register<Trigger2D>().Register<Pickup2D>().Register<Inventory2D>();
     }
 }

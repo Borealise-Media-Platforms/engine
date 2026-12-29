@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -10,7 +10,8 @@ namespace Borealise.Engine;
 
 /// <summary>
 /// Somebody who finds the way in a level seen from above: around the walls of the tilemaps with a <see cref="TilemapCollider2D"/>, to a place, after
-/// the player, from point to point. With a <see cref="Rigidbody2D"/> it walks by its velocity, without one it is just moved.
+/// the player, from point to point. With a <see cref="Walker2D"/> it walks as that does, with a <see cref="Rigidbody2D"/> by its velocity, and
+/// without either it is just moved.
 /// </summary>
 [ComponentId("Borealise.Engine.Agent2D")]
 public sealed class Agent2D : Component, IGivesWay
@@ -393,7 +394,11 @@ public sealed class Agent2D : Component, IGivesWay
     private void Walk(Vector2 direction)
     {
         Direction = direction;
-        if (GetComponent<Rigidbody2D>() is { } body)
+        if (GetComponent<Walker2D>() is { } walker)
+        {
+            (walker.UsesControls, walker.Runs, walker.WalkSpeed, walker.Direction) = (false, false, Speed, direction);
+        }
+        else if (GetComponent<Rigidbody2D>() is { } body)
         {
             body.Velocity = direction * Speed;
         }

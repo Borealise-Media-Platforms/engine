@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Graphics;
@@ -304,6 +304,7 @@ internal sealed partial class SceneViewPanel
 
         DrawPolygons(batch, selected, upp);
         DrawOneWay(batch, selected, upp);
+        DrawJumps(batch, selected, upp);
         if (!_hand)
         {
             foreach (var (collider, box, space) in Boxes(selected))

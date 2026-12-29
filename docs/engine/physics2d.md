@@ -71,6 +71,30 @@ on a 144 Hz screen, at most one step late. In `Update` and `LateUpdate` its tran
 A kinematic body whose transform is changed goes there over the next step and pushes and carries what is in its way, up to 2 units a step.
 Farther is a jump, past everything between. `Door2D` pushes the same way. Say it outright with `MoveTo` and `Teleport`.
 
+## Characters moved by code
+
+`CharacterController2D` moves an object by a script and keeps it out of walls. Its shape and layer are those of the `CapsuleCollider2D` beside it.
+[`Walker2D`](game-2d.md#somebody-who-walks-walker2d) uses it for walking and jumping; this is for a movement of your own:
+
+```csharp
+public override void FixedUpdate()
+{
+    var body = GetComponent<CharacterController2D>()!;
+    _fall = body.IsGrounded ? 0f : _fall - 40f * Time.DeltaTime;
+    var touched = body.Move(new Vector2(Input.GetAxis("Horizontal") * 6f, _fall) * Time.DeltaTime);
+    if ((touched & CharacterCollision2D.Above) != 0) _fall = 0f;
+}
+```
+
+- `Move(motion)`: seen from the side. It follows slopes up to **Slope Limit**, takes steps up to **Step Offset** and stays on the ground down both.
+  `Slide(motion)`: seen from above, along what is in the way. Both take units, not units per second, and belong in FixedUpdate.
+- `IsGrounded`, `Ground`, `GroundNormal`, `GroundVelocity`. What moves under it carries it along by itself.
+- **Push Force**: how hard it pushes loose bodies, in newtons. With 0 they stop it like a wall.
+- `DropThrough(seconds)`: down through one-way platforms. `Squeezed`: a door or a press leaves it no room.
+
+It gets a kinematic `Rigidbody2D` when the scene starts, so triggers and `Pickup2D` notice it. Two characters are walls to each other but get no
+`OnCollisionEnter2D`: for an enemy that hurts, give it a trigger, or put both on layers that pass through each other.
+
 ## Callbacks
 
 Implement the interfaces on any component of a GameObject that has a collider. Each interface method has a default implementation, so implement only what you need.
@@ -135,6 +159,8 @@ Physics2D.RaycastAll(from, Vector2.Right, 20f);              // everything along
 - **Threading.** Box2D.NET keeps worlds in a process-wide table, so creating and destroying worlds is serialized with a lock. Stepping different scenes' worlds is independent.
 
 ## In the Scene view
+
+A selected `Walker2D` shows how high and how far it jumps.
 
 - **Points of a polygon.** "Edit points" in Properties, or the collider shapes button above the scene. Drag a point, click an edge to add one,
   Alt+click a point to remove it. Edges that cross are red. Works on the active object.
