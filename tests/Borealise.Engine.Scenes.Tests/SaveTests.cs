@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Xunit;
 
@@ -61,6 +61,27 @@ public sealed class SaveTests : IDisposable
         Assert.Empty(Save.Slots);
         Assert.Empty(Directory.GetFiles(_folder, "Game 1*"));
         Assert.All(new[] { "../x", "a/b", " x", "", new string('a', 65) }, name => Assert.ThrowsAny<ArgumentException>(() => Save.Slot(name)));
+    }
+
+    [Fact]
+    public void AGameCanKnow_ThatWhatItSavesIsNotKept()
+    {
+        Save.Set("best", 1);
+        Save.Flush();
+        Assert.True(Save.Persists);
+
+        Directory.CreateDirectory(Path.Combine(_folder, "main.save.json.tmp")); // nothing can be written there now
+        Save.Set("best", 2);
+        Save.Flush();
+        Assert.False(Save.Persists);
+        Directory.Delete(Path.Combine(_folder, "main.save.json.tmp"));
+        Save.Set("best", 3);
+        Save.Flush();
+        Assert.True(Save.Persists);
+
+        Save.SetPersists(false); // a browser's page with no room
+        Assert.False(Save.Persists);
+        Save.SetPersists(true);
     }
 
     [Fact]

@@ -3,6 +3,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The host itself builds for WebAssembly only; which files it stores is plain C#. -->
+    <Compile Include="..\..\src\Engine\Borealise.Engine.WebHost\StoredFiles.cs" Link="StoredFiles.cs" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.Audio\Borealise.Engine.Browser.Audio.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.World2D\Borealise.Engine.Browser.World2D.csproj" />
     <ProjectReference Include="..\..\src\Engine\Borealise.Engine.Browser.World3D\Borealise.Engine.Browser.World3D.csproj" />
