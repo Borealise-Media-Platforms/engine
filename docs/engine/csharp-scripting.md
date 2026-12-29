@@ -128,6 +128,7 @@ Rules:
   - Kept: serialized fields (public fields and `[SerializeField]`), transforms, objects spawned at runtime, the game clock, and mission progress.
   - Reset: private fields and statics. Components run `Awake`/`Start` again, and sounds restart.
   - The edit scene is reloaded too, but Play Mode changes still never reach it.
+  - **Edit > Preferences > Scripts** can make the game start over instead, or keep the old code until Stop. **Start Over** in the toolbar and the Edit menu begins the game again at any time.
 - **On editor startup**, the scene is opened after the first script load, so its components resolve directly.
 
 ### Why unloading needs care
@@ -137,6 +138,18 @@ A collectible load context is only freed when nothing references its types. The 
 Newtonsoft.Json is the hard case. It keeps process-wide reflection caches (`ThreadSafeStore`) keyed by `Type` and `MemberInfo`, and has no API to clear them. Investigation showed these caches alone kept every serialized generation alive. `ReflectionCacheCleaner` clears them by reflection on unload; they repopulate on demand. A test fails if a Newtonsoft upgrade moves those internals, and the reload tests verify actual collection with a `WeakReference`.
 
 Editor code that inspects game types must drop its per-type caches on `Reloaded`; the editor's Properties do this. Tests must not keep old-generation objects in locals of an `async` method, because those live in the state machine.
+
+## Debugging
+
+**Tools > Debug C#** shows the editor's process number and sets up VS Code (it adds an entry to the project's `.vscode/launch.json`, beside what is there).
+
+1. Attach the debugger to the editor: **Debug > Attach to Process** in Visual Studio, **Run > Attach to Process** in Rider, F5 in VS Code with the C# extension.
+2. Set breakpoints in the scripts and press Play.
+
+A breakpoint stops the whole editor, because the game runs inside it. To keep the editor going, start the game apart: `brls run <project> --wait-for-debugger`
+names its process and waits until a debugger is there, so breakpoints in `Awake` and `Start` are hit too.
+
+Mission scripts (`.brlss`) have a debugger of their own in the editor; see the [language reference](../scripting/language.md#debugging).
 
 ## Running outside the editor
 

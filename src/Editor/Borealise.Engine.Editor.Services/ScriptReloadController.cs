@@ -101,11 +101,17 @@ public sealed partial class ScriptReloadController : IDisposable
         ScriptState.None => "No C# scripts",
         ScriptState.Compiling => "Compiling scripts...",
         ScriptState.Failed => $"Scripts: {Words.Count(Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error), "error")}",
-        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
+        _ when _readyAssembly is not null => InPlay == ReloadInPlay.WaitForStop && _playMode.IsPlaying ? "New code waits for Stop" : "Scripts compiled; reloading",
+        _ => _reloadedInPlay && _playMode.IsPlaying ? "New code runs; private fields started anew" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
     };
 
     /// <summary>Changed sources are compiled at once; off: with <see cref="Rebuild"/> only.</summary>
     public bool CompilesOnSave { get; set; } = true;
+
+    /// <summary>What a reload does to a running game.</summary>
+    public ReloadInPlay InPlay { get; set; }
+
+    private bool _reloadedInPlay;
 
     /// <summary>Raised after game code was (re)loaded and the edit scene rebuilt with the new types.</summary>
     public event Action? Reloaded;
@@ -136,10 +142,22 @@ public sealed partial class ScriptReloadController : IDisposable
             Complete(build);
         }
 
-        if (_readyAssembly is { } assembly)
+        _reloadedInPlay &= _playMode.IsPlaying;
+        if (_readyAssembly is { } assembly && !(_playMode.IsPlaying && InPlay == ReloadInPlay.WaitForStop))
         {
             _readyAssembly = null;
+            var startOver = _playMode.IsPlaying && InPlay == ReloadInPlay.StartOver;
+            if (startOver)
+            {
+                _playMode.Stop();
+            }
+
             Reload(assembly);
+            _reloadedInPlay = _playMode.IsPlaying;
+            if (startOver && State == ScriptState.Ready)
+            {
+                _playMode.Play();
+            }
         }
 
         if (CompilesOnSave && utcNow >= _nextPoll)
@@ -378,6 +396,6 @@ public sealed partial class ScriptReloadController : IDisposable
     [LoggerMessage(EventId = 4103, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, object diagnostic);
 
-    [LoggerMessage(EventId = 4104, Level = LogLevel.Warning, Message = "The previous script generation was not unloaded; something still references its types (memory is not reclaimed until restart)")]
+    [LoggerMessage(EventId = 4104, Level = LogLevel.Warning, Message = "The code from before the last reload is still in memory, and stays there until the editor is restarted. Something holds on to its types: usually a static event of the engine or .NET that a component did not leave in OnDestroy, a console command it did not take back, or a timer, thread or task that still runs")]
     private static partial void LogNotCollected(ILogger logger);
 }

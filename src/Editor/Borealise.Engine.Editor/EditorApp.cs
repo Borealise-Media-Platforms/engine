@@ -726,6 +726,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Select All", "Ctrl+A", _context.SelectAll),
                 MenuEntry.Separator,
                 new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
+                new("Start Over", Action: StartOver, Enabled: _context.PlayMode.IsPlaying),
                 new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", "Ctrl+Shift+P", () => _context.PlayMode.TogglePause(), _context.PlayMode.IsPlaying),
                 new("Next Frame", "Ctrl+Alt+P", () => _context.PlayMode.Step(), _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
@@ -776,7 +777,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             new("Open Blocks...", Action: () => OpenBlocks(null)),
             .. BlockPage.Names(_context.Session.Project) is { Count: > 0 } names ? (MenuEntry[])[MenuEntry.Separator, .. names.Select(n => new MenuEntry(n, Action: () => OpenBlocks(n)))] : [],
         ]),
-        new("Tools", () => _extensions.MenuEntries()),
+        new("Tools", () =>
+        [
+            new("Debug C#...", Action: () => ShellWindows?.Invoke("Debug C#"), Enabled: ShellWindows is not null && _context.Session.Project.Scripts is not null),
+            MenuEntry.Separator,
+            .. _extensions.MenuEntries(),
+        ]),
         new("Window", () =>
         [
             .. ShellTools?.Invoke() is { Count: > 0 } tools ? (MenuEntry[])[.. tools, MenuEntry.Separator] : [],
@@ -1168,6 +1174,17 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         PreparePlay();
         _context.PlayMode.Play();
         _gameView.Focus();
+    }
+
+    /// <summary>The game begins again without a way through Stop and Play.</summary>
+    private void StartOver()
+    {
+        if (_context.PlayMode.IsPlaying)
+        {
+            PreparePlay();
+            _context.PlayMode.StartOver();
+            _gameView.Focus();
+        }
     }
 
     /// <summary>Compiles scripts that were just saved, then plays; at once when none of them is C#.</summary>

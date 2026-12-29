@@ -19,7 +19,7 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 |---|---|
 | `new <Name> [--template id] [--path dir]` | Copies a template from `templates/` into `<dir>/<Name>`, writes a `.sln`, and checks that the new project loads. `--list` shows templates. |
 | `sln <project>` | Writes (or rewrites) a Visual Studio solution for the project, so it opens from a double-click. |
-| `run <project> [--frames N] [--screenshot f]` | Plays the project from its sources. Same as `Borealise.Engine.Player`: stale C# scripts are compiled first. |
+| `run <project> [--frames N] [--screenshot f] [--wait-for-debugger]` | Plays the project from its sources. Same as `Borealise.Engine.Player`: stale C# scripts are compiled first. |
 | `editor <project> [--frames N]` | Starts the editor from the engine sources and waits for it to close. |
 | `validate <project>` | Runs every check a build runs (project, profiles, C# scripts, imports, strict `.brlss` compile, scenes, prefabs, references) and writes nothing. |
 | `validate <exported game> [--run [N]]` | Checks an exported game (see [Validation](#validation)). `--run` also starts it for N frames (default 120). This needs a GPU. |

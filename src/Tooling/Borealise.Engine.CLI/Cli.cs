@@ -54,7 +54,7 @@ public static class Cli
           import <project> [file...]
                                 Turn Aseprite files, Tiled maps and LDtk worlds in Assets into sprites, animations and
                                 prefabs (all of them, or the files named; the editor does it by itself)
-          run <project> [--frames N] [--screenshot file.png] [--profile report.txt]
+          run <project> [--frames N] [--screenshot file.png] [--profile report.txt] [--wait-for-debugger]
                                 Play the project from its sources
           server <project> [--port N] [--tick-rate N]
                                 Run the project's startup scene as a headless dedicated server (no window), hosting a
@@ -126,7 +126,7 @@ public static class Cli
                 "migrate" => CommandLine.Parse(args, ["--profile"], []),
                 "modules" => CommandLine.Parse(args, [], []),
                 "editor" => CommandLine.Parse(args, ["--frames"], []),
-                "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation"]),
+                "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation", "--wait-for-debugger"]),
                 "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
                 "import" or "texts" => CommandLine.Parse(args, [], []),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
@@ -450,7 +450,7 @@ public static class Cli
     {
         var project = command.Single("project");
         return DevelopmentRun.Run(
-            [project, .. command.Passthrough("--frames", "--screenshot", "--profile", "--gpu-validation")],
+            [project, .. command.Passthrough("--frames", "--screenshot", "--profile", "--gpu-validation", "--wait-for-debugger")],
             loggerFactory,
             (window, log) => VulkanGraphicsDevice.Create(((Borealise.Engine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
             Audio.OpenAL.OpenALAudioDevice.Create) == 0 ? Ok : Failed;

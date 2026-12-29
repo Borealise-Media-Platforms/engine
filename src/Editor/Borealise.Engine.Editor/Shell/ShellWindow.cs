@@ -326,6 +326,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
             "Recover" => new Dialogs.RecoverDialog(_game),
+            "Debug C#" => new Dialogs.DebugCodeDialog(_game),
             "Build Running" => new Dialogs.BuildRunningDialog(_game),
             "Unsaved Files" => new Dialogs.UnsavedFilesDialog(_game),
             "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),

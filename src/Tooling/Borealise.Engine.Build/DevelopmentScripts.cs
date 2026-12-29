@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
@@ -87,9 +87,21 @@ public static partial class DevelopmentRun
     /// <returns>The <see cref="GameApplication.Run"/> exit code.</returns>
     public static int Run(string[] args, ILoggerFactory loggerFactory, GraphicsDeviceFactory createDevice, Audio.AudioDeviceFactory? createAudio = null, DevelopmentTools? tools = null)
     {
+        ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(loggerFactory);
         LoadNativeLibraries();
         var logger = loggerFactory.CreateLogger("Player");
+        if (args.Contains("--wait-for-debugger"))
+        {
+            LogWaiting(logger, Environment.ProcessId);
+            while (!System.Diagnostics.Debugger.IsAttached)
+            {
+                Thread.Sleep(100);
+            }
+
+            args = [.. args.Where(a => a != "--wait-for-debugger")];
+        }
+
         var openGL = VulkanSupport.PrefersOpenGL(logger) && GameWindow.SupportsOpenGL(); // as an exported game does
         IGraphicsDevice Device(IGameWindow window, ILogger log)
         {
@@ -133,6 +145,9 @@ public static partial class DevelopmentRun
             NativeLibrary.TryLoad(file, out _); // one that does not load is reported by what needs it
         }
     }
+
+    [LoggerMessage(EventId = 6003, Level = LogLevel.Information, Message = "Waiting for a debugger: attach it to process {Process}. Ctrl+C gives up")]
+    private static partial void LogWaiting(ILogger logger, int process);
 
     [LoggerMessage(EventId = 6000, Level = LogLevel.Information, Message = "Compiling scripts {Project}...")]
     private static partial void LogCompiling(ILogger logger, string project);

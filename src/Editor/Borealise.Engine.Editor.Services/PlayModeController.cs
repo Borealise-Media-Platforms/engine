@@ -105,6 +105,16 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         LogEntered(_logger, copy.Scene.Name);
     }
 
+    /// <summary>The running game begins again, from the scene as it is in the editor now.</summary>
+    public void StartOver()
+    {
+        if (IsPlaying)
+        {
+            Stop();
+            Play();
+        }
+    }
+
     public void Stop()
     {
         if (!IsPlaying)

@@ -385,6 +385,8 @@ internal sealed partial class EditorApp
 
     public void ShellTogglePlay() => Shell(TogglePlay);
 
+    public void ShellStartOver() => Shell(StartOver);
+
     public void ShellTogglePause() => Shell(() => _context.PlayMode.TogglePause());
 
     public void ShellStep() => Shell(() => _context.PlayMode.Step());
