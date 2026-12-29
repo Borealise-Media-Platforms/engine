@@ -72,6 +72,19 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         return true;
     }
 
+    private IEnumerable<string> InputNames()
+    {
+        try
+        {
+            return editor.ShellContext.Session.Project.LoadInput()?.Actions.Select(a => a.Name) ?? [];
+        }
+        catch (Serialization.SerializationException ex)
+        {
+            EditorLog.ActionFailed(editor.ShellContext.Logger, ex, "Read the input actions");
+            return [];
+        }
+    }
+
     private UIDocument? Screen => UIWiring.Find(editor.ShellContext.Session.Scene, _layout);
 
     private void Build(UILayoutDocument document, UIElement element, UIDocument? screen, bool playing)
@@ -113,6 +126,16 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
                 v => OnScreen(document, document.Steps, s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));
             Row(PropertyEditors.Switch("Pauses The Game", () => Screen?.PausesGame == true, v => OnScreen(document, document.Steps, s => s.PausesGame = v)));
+            Row(PropertyEditors.Pick("Or Action", () => [("No action", ""), .. InputNames().Select(n => (n, (object?)n))], () => Screen?.ToggleAction is { Length: > 0 } action ? action : "No action",
+                v => OnScreen(document, document.Steps, s => s.ToggleAction = v as string ?? ""))
+                .About(() => "An action of the Input tool, such as Pause: the screen opens with everything it is bound to, a gamepad's Start as well."));
+            Row(PropertyEditors.Switch("Gamepad", () => Screen is { } s && (s.TakesGamepad || s.PausesGame), v => OnScreen(document, document.Steps, s => s.TakesGamepad = v))
+                .About(() => "Arrows, the D-pad and the stick go over the buttons, A presses and B goes back; the character does not get them. A screen that pauses the game always does it."));
+            Row(PropertyEditors.Pick("First Selected", () => [("The first one", ""), .. UIFocusWays.Names(document.Root).Select(n => (n, (object?)n))],
+                () => Screen?.FirstSelected is { Length: > 0 } first ? document.Root.Find(first) is null ? $"{first} (missing)" : first : "The first one", v => OnScreen(document, document.Steps, s => s.FirstSelected = v as string ?? ""))
+                .About(() => "Where a gamepad starts when the screen opens."));
+            Row(PropertyEditors.Switch("Back Hides It", () => Screen?.BackHides == true, v => OnScreen(document, document.Steps, s => s.BackHides = v))
+                .About(() => "Escape, B and Android's back close it before anything under it: for settings over a menu."));
             return;
         }
 

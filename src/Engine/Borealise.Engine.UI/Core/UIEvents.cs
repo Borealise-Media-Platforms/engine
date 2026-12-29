@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -68,6 +68,12 @@ public sealed class KeyEventArgs : UIEventArgs
 
     /// <summary>True for automatic repeats while the key is held.</summary>
     public bool Repeat { get; internal set; }
+
+    /// <summary>
+    /// Arrows this element leaves alone go on to the next one that way (<see cref="UIContext.TakesGamepad"/>). A slider then keeps only
+    /// left and right, and a closed dropdown neither up nor down.
+    /// </summary>
+    public bool MovesFocus { get; internal set; }
 }
 
 public sealed class TextInputEventArgs : UIEventArgs

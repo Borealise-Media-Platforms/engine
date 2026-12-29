@@ -29,6 +29,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     private static readonly string[] Free = [nameof(UIElement.Left), nameof(UIElement.Right), nameof(UIElement.Top), nameof(UIElement.Bottom), nameof(UIElement.Anchor), nameof(UIElement.Pivot)];
     private static readonly string[] Lined = [nameof(UIElement.FlexGrow), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(UIElement.AlignSelf)];
     private static readonly string[] InPlace = [nameof(UIElement.Width), nameof(UIElement.Height), .. Sizes, .. Free, .. Lined];
+    private static readonly string[] Ways = [nameof(UIElement.FocusUp), nameof(UIElement.FocusDown), nameof(UIElement.FocusLeft), nameof(UIElement.FocusRight)];
     private static readonly Dictionary<string, PropertyInfo> ResolvedColors = typeof(ResolvedStyle).GetProperties().Where(p => p.PropertyType == typeof(Mathematics.Color)).ToDictionary(p => p.Name);
     private readonly List<Action> _refreshes = [];
     private UIState _state = UIState.Hover;
@@ -71,7 +72,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         }
         else
         {
-            Add(PropertyEditors.Text("Name", () => element.Name, v => Edit(() => element.Name = v)));
+            Add(PropertyEditors.Text("Name", () => element.Name, v => Edit(() => UIFocusWays.Rename(document.Root, element, v))));
         }
 
         foreach (var text in new[] { UILayoutSerializer.TextPropertyOf(type), UILayoutSerializer.PlaceholderPropertyOf(type) }.OfType<PropertyInfo>())
@@ -115,7 +116,12 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             Children.Add(Section("Place", true, Place(elements, type)));
         }
 
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name) && !Ways.Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        if (!several && !root && element.Focusable)
+        {
+            Children.Add(Section("Gamepad and arrows", Ways.Any(w => Way(w, element).Length > 0), [.. Ways.Select(w => Track(WayRow(document, element, w)))]));
+        }
+
         if (!several)
         {
             Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Shows, above, does it from lists; game code can set the names with UIDocument.Data.Set.")]));
@@ -124,6 +130,14 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         Children.Add(Section("Style", true, Style(elements, [.. elements.Select(e => e.Style)])));
         Children.Add(Section("State styles", false, StateStyles(elements)));
     }
+
+    private static string Way(string property, UIElement element) => (string)typeof(UIElement).GetProperty(property)!.GetValue(element)!;
+
+    private PropertyRow WayRow(UILayoutDocument document, UIElement element, string property) =>
+        PropertyEditors.Pick(property["Focus".Length..], () => [("The nearest", ""), .. UIFocusWays.Names(document.Root).Where(n => n != element.Name).Select(n => (n, (object?)n))],
+            () => Way(property, element) is { Length: > 0 } name ? document.Root.Find(name) is null ? $"{name} (missing)" : name : "The nearest",
+            v => Edit(() => typeof(UIElement).GetProperty(property)!.SetValue(element, v as string ?? "")))
+        .About(() => "Where an arrow or a gamepad goes from here. Elements with a name of their own can be chosen.");
 
     /// <summary>Only what does something there: a free element has edges, one in a row or a column has a share of it.</summary>
     private List<Control> Place(IReadOnlyList<UIElement> elements, Type type)

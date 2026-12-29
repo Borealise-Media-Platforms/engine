@@ -82,11 +82,11 @@ public class Slider : UIElement
         var step = Step > 0 ? Step : (Maximum - Minimum) / 20f;
         switch (e.Key)
         {
-            case Key.Left or Key.Down:
+            case Key.Left or Key.Down when e.Key == Key.Left || !e.MovesFocus:
                 Value -= step;
                 e.Handled = true;
                 break;
-            case Key.Right or Key.Up:
+            case Key.Right or Key.Up when e.Key == Key.Right || !e.MovesFocus:
                 Value += step;
                 e.Handled = true;
                 break;
@@ -577,11 +577,11 @@ public class Dropdown : UIElement
         base.OnKeyDown(e);
         switch (e.Key)
         {
-            case Key.Up:
+            case Key.Up when IsOpen || !e.MovesFocus:
                 Move(Math.Max(0, SelectedIndex - 1));
                 e.Handled = true;
                 break;
-            case Key.Down:
+            case Key.Down when IsOpen || !e.MovesFocus:
                 Move(Math.Min(Options.Count - 1, SelectedIndex + 1));
                 e.Handled = true;
                 break;

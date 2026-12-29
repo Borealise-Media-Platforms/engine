@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Input;
@@ -27,6 +27,7 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
     private static readonly Pen Outline = new(Accent, 1.5), Guide = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0x9D)), 1), HoverPen = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x90, 0x3B, 0x9C, 0xFF)), 1);
     private static readonly Pen Place = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0xC8, 0x3D)), 3);
     private static readonly IBrush Ghost = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x40, 0x3B, 0x9C, 0xFF));
+    private static readonly Pen WayPen = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x4A, 0xD6, 0x8C)), 2), FaintWay = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x70, 0x4A, 0xD6, 0x8C)), 1);
     private static readonly Pen HeldPen = new(Place.Brush, 1, DashStyle.Dash);
     private static readonly (UIEdges Edges, double X, double Y, StandardCursorType Cursor)[] Handles =
     [
@@ -137,6 +138,42 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         return (rect, scale * LayoutScale);
     }
 
+    /// <summary>Draws where a gamepad goes from each element; the selected one's in full, the others faint.</summary>
+    public bool ShowsWays
+    {
+        get;
+        set
+        {
+            field = value;
+            FindWays();
+        }
+    }
+
+    private IReadOnlyList<UIFocusWay> _ways = [];
+
+    /// <summary>After the layout moved.</summary>
+    public void FindWays()
+    {
+        _ways = ShowsWays && Document is { } document ? UIFocusWays.All(document.Root) : [];
+        InvalidateVisual();
+    }
+
+    private static void DrawWay(DrawingContext context, UIFocusWay way, Rect from, Rect to, bool strong)
+    {
+        var (dx, dy) = way.Direction switch { Key.Up => (0, -1), Key.Down => (0, 1), Key.Left => (-1, 0), _ => (1, 0) };
+        // Beside the middle, so that the way back is another line.
+        var aside = new Point(dy * 5, -dx * 5);
+        var start = from.Center + new Point(dx * from.Width / 2, dy * from.Height / 2) + aside;
+        var end = to.Center - new Point(dx * to.Width / 2, dy * to.Height / 2) + aside;
+        var pen = strong ? way.IsChosen ? Place : WayPen : FaintWay;
+        context.DrawLine(pen, start, end);
+        var length = Math.Max(1, Point.Distance(start, end));
+        var back = (start - end) * (8 / length);
+        var across = new Point(-back.Y, back.X) * 0.6;
+        context.DrawLine(pen, end, end + back + across);
+        context.DrawLine(pen, end, end + back - across);
+    }
+
     /// <summary>Something moved: the picture is out of date.</summary>
     public event Action? Changing;
 
@@ -198,6 +235,11 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         if (_hover is { } hover && _drag is null && !document.Selection.Contains(hover) && IsInside(hover, document.Root)) // gone after an undo or a delete
         {
             context.DrawRectangle(HoverPen, On(hover.Bounds));
+        }
+
+        foreach (var way in _ways)
+        {
+            DrawWay(context, way, On(way.From.Bounds), On(way.To.Bounds), document.Selection.Contains(way.From));
         }
 
         foreach (var element in document.Selection)

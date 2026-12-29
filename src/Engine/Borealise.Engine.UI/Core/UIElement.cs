@@ -161,6 +161,20 @@ public partial class UIElement
     /// <summary>Tab order; elements with equal values follow tree order.</summary>
     public int TabIndex { get; set; }
 
+    /// <summary>
+    /// The <see cref="Name"/> of the element an arrow or a gamepad goes to from here (<see cref="UIContext.TakesGamepad"/>). Empty: the nearest one that way.
+    /// </summary>
+    public string FocusUp { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusDown { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusLeft { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusRight { get; set; } = "";
+
     /// <summary>Shown after the pointer rests on the element for <see cref="UIContext.TooltipDelay"/>.</summary>
     public string? Tooltip { get; set; }
 

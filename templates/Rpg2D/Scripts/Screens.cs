@@ -79,6 +79,7 @@ public sealed class Screens : Component
     {
         GetComponent<TouchControls>()!.Enabled = state == GameState.Playing; // the stick and button of a phone
         _cover.Visible = state is not (GameState.Playing or GameState.Talking or GameState.Watching);
+        _cover.Context?.TakesGamepad = _cover.Visible; // arrows and a gamepad go over its buttons
         _top.Visible = state is not (GameState.Title or GameState.Watching);
         _language.Visible = state is GameState.Title or GameState.Paused && Language.All.Count > 1;
         _second.Visible = state == GameState.Title && Journey.HasSave;

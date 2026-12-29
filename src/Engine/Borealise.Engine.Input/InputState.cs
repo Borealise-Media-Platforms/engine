@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -331,4 +331,15 @@ public readonly struct InputView(InputState state)
     public bool WasMouseButtonPressed(MouseButton button) => MouseAvailable && state.RawButton(button, 1);
 
     public bool WasMouseButtonReleased(MouseButton button) => MouseAvailable && state.RawButton(button, 2);
+
+    /// <summary>The left stick of whichever gamepad pushes it most, past the dead zone; +Y up.</summary>
+    public Vector2 LeftStick => KeyboardAvailable ? state.RawPadStick : Vector2.Zero;
+
+    /// <summary>A button of any gamepad.</summary>
+    public bool IsGamepadButtonDown(GamepadButton button) => KeyboardAvailable && state.RawPadButton(button, 0);
+
+    public bool WasGamepadButtonPressed(GamepadButton button) => KeyboardAvailable && state.RawPadButton(button, 1);
+
+    /// <inheritdoc cref="InputState.LastDevice"/>
+    public InputDevice LastDevice => state.LastDevice;
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.Graphics;
@@ -198,6 +198,12 @@ public sealed class UIRenderer : IDisposable
 
         PushOwnClip(element, painter, transformed);
         element.PaintOver(painter, style);
+        if (element.Context is { TakesGamepad: true, FocusVisible: true } context && context.Focused == element)
+        {
+            var box = element.Bounds; // a style of the game's own may not show which one is chosen
+            painter.StrokeRect(new Rect(box.X - 4f, box.Y - 4f, box.Width + 8f, box.Height + 8f), style.Accent, 2f, style.CornerRadius + 4f);
+        }
+
         PopOwnClip(painter, transformed);
         if (transformed)
         {

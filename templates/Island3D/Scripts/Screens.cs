@@ -54,6 +54,7 @@ public sealed class Screens : Component
 
         _shown = game.State;
         _cover.Visible = game.State != GameState.Playing;
+        _cover.Context?.TakesGamepad = _cover.Visible; // arrows and a gamepad go over its buttons
         _top.Visible = game.State != GameState.Title;
         (_heading.Text, _text.Text, _button.Text, _hint.Text) = game.State switch
         {

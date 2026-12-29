@@ -24,6 +24,8 @@ public sealed class UIDocument : Component, ISwitched
     private Scene? _held; // the scene whose time it holds
     private bool? _asked;
     private float _size; // of the player, as the context has it
+    private (bool Takes, string First) _steers = (false, "");
+    private bool _checked;
     private bool _answered; // the key is down, and another screen took it
 
     [SerializeField]
@@ -76,6 +78,31 @@ public sealed class UIDocument : Component, ISwitched
     [SerializeField]
     public bool PausesGame { get; set; }
 
+    /// <summary>
+    /// The same as <see cref="ToggleKey"/> with an action of the input map, such as "Pause": then it opens with everything the action is
+    /// bound to, a gamepad's Start as well.
+    /// </summary>
+    [SerializeField]
+    public string ToggleAction { get; set; } = "";
+
+    /// <summary>
+    /// Arrows, the D-pad and the left stick go over its buttons, A presses and B goes back; the game does not get them meanwhile. A screen
+    /// that <see cref="PausesGame"/> does it anyway. For a main menu, not for what shows during play.
+    /// </summary>
+    [SerializeField]
+    public bool TakesGamepad { get; set; }
+
+    /// <summary>The name of the element a gamepad starts at; empty: the first one.</summary>
+    [SerializeField]
+    public string FirstSelected { get; set; } = "";
+
+    /// <summary>
+    /// Escape, a gamepad's B and Android's back hide it, before they do anything in the game or a screen under it: for settings over a menu.
+    /// A screen with a <see cref="ToggleKey"/> or a <see cref="ToggleAction"/> goes away with B without it.
+    /// </summary>
+    [SerializeField]
+    public bool BackHides { get; set; }
+
     /// <summary>Where the layout's data names get their values from.</summary>
     [SerializeField]
     public List<UIValueLink> Values { get; set; } = [];
@@ -108,6 +135,7 @@ public sealed class UIDocument : Component, ISwitched
         Context = system.CreateContext();
         Context.Visible = IsShown;
         Context.ActionInvoked += (_, action) => Do(action);
+        Context.Back = GoBack;
         Context.SortOrder = SortOrder;
         Context.FitDesign(DesignedFor, Fit);
         FitPlayer(Context);
@@ -157,6 +185,12 @@ public sealed class UIDocument : Component, ISwitched
     /// <summary>What the player and the device ask for. A slider that is being dragged does not grow under the finger.</summary>
     private void FitPlayer(UIContext context)
     {
+        if (_steers != (TakesGamepad || PausesGame, FirstSelected))
+        {
+            _steers = (TakesGamepad || PausesGame, FirstSelected); // only a change: code may have set the context's own
+            (context.TakesGamepad, context.FirstFocus) = _steers;
+        }
+
         context.FingerSize = Application.TouchScreen ? FingerSize : 0f;
         if (_size != InterfaceSize && context.Pressed is null)
         {
@@ -172,11 +206,20 @@ public sealed class UIDocument : Component, ISwitched
             FitPlayer(context);
         }
 
-        var isPressed = ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey);
+        if (!_checked)
+        {
+            _checked = true; // after every Start, which may add actions
+            if (ToggleAction.Length > 0 && Input.Actions is { } actions && actions.Find(ToggleAction) is null)
+            {
+                Log.Warn($"'{GameObject.Name}' opens with the action '{ToggleAction}', which the game does not have: add it in the Input tool.");
+            }
+        }
+
+        var isPressed = IsAskedFor;
         if (isPressed && !_answered)
         {
             // the first to see the press decides for all of them
-            var screens = GameObject.Scene.FindObjectsOfType<UIDocument>().Where(d => d.ToggleKey == ToggleKey && d.Enabled && d.GameObject.ActiveInHierarchy).Reverse().ToList();
+            var screens = GameObject.Scene.FindObjectsOfType<UIDocument>().Where(d => d.IsAskedFor && d.Enabled && d.GameObject.ActiveInHierarchy).Reverse().ToList();
             foreach (var other in screens)
             {
                 other._answered = other != this;
@@ -188,6 +231,19 @@ public sealed class UIDocument : Component, ISwitched
         }
 
         _answered = false;
+    }
+
+    private bool IsAskedFor => (ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey)) || (ToggleAction.Length > 0 && Input.Actions?.Find(ToggleAction)?.WasPressed == true);
+
+    private bool GoBack(bool gamepad)
+    {
+        if (!BackHides && !(gamepad && (ToggleKey != Key.Unknown || ToggleAction.Length > 0)))
+        {
+            return false;
+        }
+
+        Hide();
+        return true;
     }
 
     /// <summary>After the frame's scripts, so the screen shows what they did.</summary>

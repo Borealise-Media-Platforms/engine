@@ -88,6 +88,9 @@ internal sealed class UIEditorView : ShellPanel
             Panel.ShowDevices = strip.IsVisible = devices.IsChecked == true;
             Panel.CaptureSoon();
         };
+        var ways = new CheckBox { Content = "Gamepad", FontSize = 12, Focusable = false, Margin = new Thickness(6, 0) };
+        ToolTip.SetTip(ways, "Draws where a gamepad and the arrow keys go from each element");
+        ways.IsCheckedChanged += (_, _) => _preview.ShowsWays = ways.IsChecked == true;
         var toolbar = _toolbar = new ToolBar { Margin = new Thickness(4, 3) }
             .AddFile(_file, Save, Undo, Redo)
             .Add(_type, rank: 5, full: 130, least: 90, word: "What Add adds")
@@ -95,6 +98,7 @@ internal sealed class UIEditorView : ShellPanel
             .Add(Child("Duplicate", d => d.Duplicate()), rank: 1).Add(Child("Delete", d => d.Delete()), rank: 1).Add(Child("Up", d => d.Move(-1)), rank: 1).Add(Child("Down", d => d.Move(1)), rank: 1) // keys do these too
             .Add(resolution, rank: 4, full: 190, least: 110, word: "Screen")
             .Add(devices, rank: 2)
+            .Add(ways, rank: 2)
             .Add(theme, rank: 3)
             .Add(_warnings = new UIWarnings(Warned, Cure, w => Act(_ => w.Element.WithoutWarnings = true)), rank: ToolFit.Always);
         _tree.SelectionChanged += (_, _) =>
@@ -198,6 +202,7 @@ internal sealed class UIEditorView : ShellPanel
             _preview.Document = _document;
             _preview.LayoutScale = Panel.LayoutScale;
             _preview.Show(capture.Pixels, capture.Width, capture.Height);
+            _preview.FindWays();
         }
 
         if (Panel.TakeDevices() is { } shots)

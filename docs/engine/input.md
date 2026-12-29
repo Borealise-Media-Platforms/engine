@@ -171,6 +171,7 @@ gamepad as it is. The rest is on the facade: `Input.GetGamepadButtonDown(Gamepad
 
 - **Which one:** these read the first connected one; `Input.Gamepads` has all, up to four. A gamepad needs a known layout (GLFW's database on Windows and Linux, the browser's
   "standard" mapping on the web). Buttons are named by place, as on an Xbox one; sticks have +Y up and a dead zone of 0.2.
+- **Menus** of the game's UI can take the left stick, the D-pad, A and B while they are open ([UI](../ui/ui-system.md)): the game then reads them as let go (`InputState.TakeForUI(GamepadButton)`, `TakeStickForUI`).
 - **Browsers** show a gamepad to the page only after one of its buttons was pressed.
 - **Android** takes gamepads by Bluetooth or cable; the D-pad may come as buttons or as a stick, both work.
 

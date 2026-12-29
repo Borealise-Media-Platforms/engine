@@ -371,7 +371,7 @@ public class Toggle : Checkbox
         var knob = track.Height - 4f;
         var x = track.X + 2f + ((track.Width - knob - 4f) * eased);
         painter.FillRect(new Rect(x, track.Y + 2f, knob, knob), Color.White, knob / 2f);
-        if ((State & UIState.Focused) != 0 && Context is { FocusVisible: true })
+        if ((State & UIState.Focused) != 0 && Context is { FocusVisible: true, TakesGamepad: false })
         {
             painter.StrokeRect(new Rect(track.X - 2f, track.Y - 2f, track.Width + 4f, track.Height + 4f), style.Accent, 1.5f, (track.Height / 2f) + 2f);
         }

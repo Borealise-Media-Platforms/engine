@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -23,6 +23,8 @@ public sealed class GamepadState
     private readonly bool[] _released = new bool[ButtonCount];
     private readonly bool[] _pressedForStep = new bool[ButtonCount];
     private readonly bool[] _releasedForStep = new bool[ButtonCount];
+    private readonly bool[] _takenByUI = new bool[ButtonCount];
+    private bool _stickTakenByUI;
     private GamepadReading _shaped;
     private GamepadReading _raw;
     private float _low;
@@ -62,7 +64,7 @@ public sealed class GamepadState
     }
 
     /// <summary>+X right, +Y up, length 0 to 1 past the dead zone.</summary>
-    public Vector2 LeftStick => Hidden ? Vector2.Zero : _shaped.LeftStick;
+    public Vector2 LeftStick => Hidden || _stickTakenByUI ? Vector2.Zero : _shaped.LeftStick;
 
     public Vector2 RightStick => Hidden ? Vector2.Zero : _shaped.RightStick;
 
@@ -72,7 +74,7 @@ public sealed class GamepadState
     public float RightTrigger => Hidden ? 0f : _shaped.RightTrigger;
 
     /// <summary>The reading as it came, without a dead zone.</summary>
-    internal GamepadReading Raw => Hidden ? default : _raw;
+    internal GamepadReading Raw => Hidden ? default : _stickTakenByUI ? _raw with { LeftStick = Vector2.Zero } : _raw;
 
     /// <summary>The same for a rebinding screen, which hides it from everybody else.</summary>
     internal GamepadReading Unhidden => _raw;
@@ -82,11 +84,24 @@ public sealed class GamepadState
 
     private bool Hidden => _owner.GamepadsHidden;
 
-    public bool IsDown(GamepadButton button) => !Hidden && _down[(int)button];
+    private bool Visible(GamepadButton button) => !Hidden && !_takenByUI[(int)button];
 
-    public bool WasPressed(GamepadButton button) => !Hidden && (_owner.InStep ? _pressedForStep : _pressed)[(int)button];
+    internal Vector2 RawLeftStick => _shaped.LeftStick;
 
-    public bool WasReleased(GamepadButton button) => !Hidden && (_owner.InStep ? _releasedForStep : _released)[(int)button];
+    /// <param name="kind">0 down, 1 pressed.</param>
+    internal bool RawButton(GamepadButton button, int kind) => (kind == 0 ? _down : _pressed)[(int)button];
+
+    /// <summary>The game UI used it: the game reads it as let go until it is.</summary>
+    internal void TakeForUI(GamepadButton button) => _takenByUI[(int)button] = true;
+
+    /// <summary>The left stick moves the focus this frame, and nothing else.</summary>
+    internal void TakeStickForUI() => _stickTakenByUI = true;
+
+    public bool IsDown(GamepadButton button) => Visible(button) && _down[(int)button];
+
+    public bool WasPressed(GamepadButton button) => Visible(button) && (_owner.InStep ? _pressedForStep : _pressed)[(int)button];
+
+    public bool WasReleased(GamepadButton button) => Visible(button) && (_owner.InStep ? _releasedForStep : _released)[(int)button];
 
     internal bool RawPressed(GamepadButton button) => _pressed[(int)button];
 
@@ -115,14 +130,19 @@ public sealed class GamepadState
     {
         Array.Clear(_pressed);
         Array.Clear(_released);
+        _stickTakenByUI = false;
+        for (var i = 0; i < ButtonCount; i++)
+        {
+            _takenByUI[i] &= _down[i];
+        }
     }
 
     internal void KeepForStep()
     {
         for (var i = 0; i < ButtonCount && !Hidden; i++)
         {
-            _pressedForStep[i] |= _pressed[i];
-            _releasedForStep[i] |= _released[i];
+            _pressedForStep[i] |= _pressed[i] && !_takenByUI[i];
+            _releasedForStep[i] |= _released[i] && !_takenByUI[i];
         }
     }
 

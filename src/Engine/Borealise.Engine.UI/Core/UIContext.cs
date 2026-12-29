@@ -129,6 +129,7 @@ public sealed partial class UIContext : IDisposable
             if (!value)
             {
                 SetFocus(null);
+                _input.StopNavigating();
             }
         }
     } = true;
@@ -161,6 +162,21 @@ public sealed partial class UIContext : IDisposable
     /// </summary>
     public UIElement? FocusScope { get; set; }
 
+    /// <summary>
+    /// Arrows, the D-pad and the left stick move the focus from element to element here, A presses the focused one and B goes back. The
+    /// game does not get what is used so. Of several such contexts only the top one listens. Off by default: the game keeps its stick.
+    /// </summary>
+    public bool TakesGamepad { get; set; }
+
+    /// <summary>The <see cref="UIElement.Name"/> of the element a gamepad starts at; empty or not there: the first one.</summary>
+    public string FirstFocus { get; set; } = "";
+
+    /// <summary>
+    /// Escape (<c>false</c>) or a gamepad's B (<c>true</c>) that nothing here had a use for: true when it was used to leave the screen, and
+    /// the game does not get it then.
+    /// </summary>
+    public Func<bool, bool>? Back { get; set; }
+
     public UIElement? Hovered { get; internal set; }
 
     /// <summary>The element pressed and holding the pointer capture until release.</summary>
@@ -171,6 +187,12 @@ public sealed partial class UIContext : IDisposable
 
     /// <summary>The key presses this context used in its last frame (<see cref="InputState.TakeForUI"/>).</summary>
     public IReadOnlyList<Key> TakenKeys => _input.Taken;
+
+    /// <summary>The same for the buttons of a gamepad.</summary>
+    public IReadOnlyList<GamepadButton> TakenButtons => _input.TakenButtons;
+
+    /// <summary>The left stick moved the focus, or could have, in the last frame.</summary>
+    public bool TakesStick => _input.TakesStick;
 
     /// <summary>True while a focused element takes the keyboard (text input).</summary>
     public bool WantsKeyboard => Focused is { WantsKeyboard: true };
@@ -205,6 +227,25 @@ public sealed partial class UIContext : IDisposable
 
     /// <summary>Whether Tab moves the focus here this frame (<see cref="UISystem"/> picks one context).</summary>
     internal bool MovesFocusOnTab { get; set; } = true;
+
+    /// <summary>Where an arrow key (<see cref="Key.Up"/>, <see cref="Key.Down"/>, <see cref="Key.Left"/> or <see cref="Key.Right"/>) or a gamepad goes from an element; null at the edge.</summary>
+    public UIElement? NextFocus(UIElement from, Key direction)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        return direction is Key.Up or Key.Down or Key.Left or Key.Right ? _input.Next(from, direction) : throw new ArgumentOutOfRangeException(nameof(direction), direction, "Not an arrow key.");
+    }
+
+    /// <summary>Whether it is the one a gamepad steers, of those that let it (<see cref="UISystem"/> picks one context).</summary>
+    internal bool IsSteered { get; set; } = true;
+
+    /// <summary>The screen before this one was walked by keys or a gamepad: this one shows its focus at once.</summary>
+    internal bool FollowsWalking { get; set; }
+
+    /// <summary>Escape was not used by a context above.</summary>
+    internal bool MayGoBack { get; set; } = true;
+
+    /// <summary>It is no longer the one that is steered.</summary>
+    internal void StopNavigating() => _input.StopNavigating();
 
     internal bool HasFocusable => _input.HasFocusable;
 

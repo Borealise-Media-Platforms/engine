@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
@@ -33,6 +33,7 @@ public sealed class UISystem : GameSystem
 {
     private readonly List<UIContext> _contexts = [];
     private readonly List<(UIContext Context, bool Modal, int Order)> _updating = [], _drawing = []; // this frame's order, kept as lists to fill again
+    private bool _walking; // the last steered screen showed its focus
     private bool _worldHoldsPointer;
     private bool _controlsHoldPointer;
     private Vector2 _windowSize = Vector2.One; // the last with an area
@@ -189,10 +190,13 @@ public sealed class UISystem : GameSystem
 
         SortForDrawing(_updating);
         var tabOwner = view.WasKeyPressed(Key.Tab) ? TabOwner() : null;
+        var steered = SteeredOne();
+        var escapeUsed = false;
         for (var i = _updating.Count - 1; i >= 0; i--) // the last drawn first: of two contexts with one order, the one seen on top gets the click
         {
             var context = _updating[i].Context;
             context.MovesFocusOnTab = tabOwner is null || tabOwner == context;
+            (context.IsSteered, context.FollowsWalking, context.MayGoBack) = (context == steered, _walking, !escapeUsed);
             context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
@@ -205,10 +209,22 @@ public sealed class UISystem : GameSystem
             foreach (var key in context.TakenKeys)
             {
                 input.TakeForUI(key);
+                escapeUsed |= key == Key.Escape;
+            }
+
+            foreach (var button in context.TakenButtons)
+            {
+                input.TakeForUI(button);
+            }
+
+            if (context.TakesStick)
+            {
+                input.TakeStickForUI();
             }
         }
 
         _updating.Clear(); // let disposed contexts go
+        _walking = steered?.FocusVisible ?? _walking;
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
     }
 
@@ -249,6 +265,20 @@ public sealed class UISystem : GameSystem
 
         _controlsHoldPointer = pointer;
         input.SetScreenGamepad(reading);
+    }
+
+    /// <summary>The topmost context that lets a gamepad steer it; none under a dialog of one that does not.</summary>
+    private UIContext? SteeredOne()
+    {
+        for (var i = _updating.Count - 1; i >= 0; i--)
+        {
+            if (_updating[i].Context.TakesGamepad || _updating[i].Modal)
+            {
+                return _updating[i].Context.TakesGamepad ? _updating[i].Context : null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
