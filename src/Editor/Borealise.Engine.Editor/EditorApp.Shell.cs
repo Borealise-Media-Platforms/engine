@@ -58,6 +58,9 @@ internal sealed partial class EditorApp
     /// <summary>Gives the keyboard to the engine's view: after a click in a palette its keys are for the scene.</summary>
     internal Action? ShellFocusScene { get; set; }
 
+    /// <summary>Brings the Scene tab to the front.</summary>
+    internal Action? ShellShowScene { get; set; }
+
     internal ScriptReloadController ShellScripts => _scripts;
 
     private void OpenScriptInEditor(string path)

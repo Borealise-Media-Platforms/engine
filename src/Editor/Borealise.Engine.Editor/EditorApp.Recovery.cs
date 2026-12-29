@@ -106,6 +106,7 @@ internal sealed partial class EditorApp
             files.Add(new UnsavedText(Relative(Path.Combine(session.Project.AssetsDirectory, session.ScenePath ?? "Scenes/Recovered.brls")), session.History.Snapshot));
         }
 
+        files.AddRange(session.Below.Where(b => b.IsDirty).Select(b => new UnsavedText(Relative(Path.Combine(session.Project.AssetsDirectory, b.Path ?? "Scenes/Recovered.brls")), b.Text)));
         files.AddRange(ShellOpenDrafts.Select(d => new UnsavedText(Relative(d.File), d.Text())));
         try
         {
@@ -144,7 +145,17 @@ internal sealed partial class EditorApp
                 }
                 else
                 {
-                    TryOpenScene(scene);
+                    if (session.InPrefab)
+                    {
+                        var prefab = session.PrefabGuid;
+                        session.LeavePrefab();
+                        TryOpenPrefab(prefab);
+                    }
+                    else
+                    {
+                        TryOpenScene(scene);
+                    }
+
                     Tell(scene, OutsideChange.Reloaded);
                 }
             }

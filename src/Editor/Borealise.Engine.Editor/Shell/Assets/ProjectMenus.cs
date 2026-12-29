@@ -71,6 +71,14 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         if (entry.Type == Borealise.Engine.Serialization.AssetTypes.Prefab)
         {
             items.Add(new Separator());
+            items.Add(Item(Icons.Plus, "Create Variant", () =>
+            {
+                if (entry.Guid is { } of && actions.CreateVariant(of) is { } made)
+                {
+                    Context.Session.Selection.SelectAsset(made);
+                    changed();
+                }
+            }));
             items.Add(Item(Icons.Package, "Build content bundle...", () => BuildBundle(entry.Path)));
         }
 

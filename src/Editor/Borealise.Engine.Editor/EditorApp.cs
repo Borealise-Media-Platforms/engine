@@ -423,8 +423,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_context.OpenSceneRequest is { } request)
         {
             _context.OpenSceneRequest = null;
-            GuardUnsaved(() => TryOpenScene(request));
+            GuardUnsaved(() => TryOpenScene(request), leaves: true);
         }
+
+        FollowPrefabs();
 
         FollowSceneCamera();
 
@@ -697,10 +699,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     [
         new("File", () =>
         [
-            new("New Scene", "Ctrl+N", () => GuardUnsaved(() => _context.Session.NewScene())),
+            new("New Scene", "Ctrl+N", () => GuardUnsaved(() => _context.Session.NewScene(), leaves: true)),
             new("Open Scene...", "Ctrl+O", () => OpenWindow("Open Scene", () => _openScenePicker = true)),
             new("Save Scene", "Ctrl+S", () => Save(), Enabled: !_context.PlayMode.IsPlaying),
-            new("Save Scene As...", Action: () => OpenWindow("Save Scene As", () => _openSaveAs = true), Enabled: !_context.PlayMode.IsPlaying),
+            new("Save Scene As...", Action: () => OpenWindow("Save Scene As", () => _openSaveAs = true), Enabled: !_context.PlayMode.IsPlaying && !_context.Session.InPrefab),
             MenuEntry.Separator,
             new("Import Package...", Action: () => OpenWindow("Import Package", _packageImport.Open), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
@@ -1089,7 +1091,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.N, false))
         {
-            GuardUnsaved(() => _context.Session.NewScene());
+            GuardUnsaved(() => _context.Session.NewScene(), leaves: true);
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.O, false))
         {
@@ -1175,6 +1177,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        if (!PlayFromPrefab())
+        {
+            return;
+        }
+
         KeepUnsavedWork(); // a script may hang or take the editor down
         PreparePlay();
         _context.PlayMode.Play();
@@ -1211,16 +1218,35 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     }
 
     /// <summary>Runs <paramref name="action"/> now, or after the user resolves unsaved changes.</summary>
-    private void GuardUnsaved(Action action)
+    /// <param name="leaves">Afterwards the scene, or the prefab that is open, is no longer there: a new scene, another one, the end.</param>
+    private void GuardUnsaved(Action action, bool leaves = false)
     {
         _context.PlayMode.Stop();
-        if (!_context.Session.IsDirty)
+        var session = _context.Session;
+        if (!session.IsDirty && !session.Below.Any(b => b.IsDirty))
         {
             action();
             return;
         }
 
-        _afterUnsavedPrompt = action;
+        if (!session.IsDirty)
+        {
+            session.LeavePrefab(); // the scene under it is what has changes
+            GuardUnsaved(action, leaves);
+            return;
+        }
+
+        _afterUnsavedPrompt = !session.InPrefab ? action : () =>
+        {
+            if (session.IsDirty && !leaves)
+            {
+                action(); // not saved: it stays open as it is
+                return;
+            }
+
+            session.LeavePrefab();
+            GuardUnsaved(action, leaves);
+        };
         OpenWindow("Unsaved Changes", () => _openUnsavedPrompt = true);
     }
 
@@ -1238,7 +1264,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             _context.PlayMode.Stop(); // what was marked to be kept is a change of the scene, to be asked about like any other
         }
 
-        if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0 && !_build.IsBuilding)
+        if (!_context.Session.IsDirty && !_context.Session.Below.Any(b => b.IsDirty) && ShellOpenDrafts.Count == 0 && !_build.IsBuilding)
         {
             ForgetUnsavedWork();
             return true;
@@ -1265,9 +1291,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
             _context.Session.SaveScene(path);
             LogSaved(_logger, _context.Session.ScenePath!);
+            if (_context.Session.InPrefab)
+            {
+                var (copies, files) = _context.Session.LastSaved;
+                EditorLog.PrefabSaved(_logger, _context.Session.ScenePath!, copies, files);
+            }
+
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or SerializationException or Newtonsoft.Json.JsonException)
         {
             LogSaveFailed(_logger, ex, path ?? _context.Session.ScenePath ?? "?");
             return false;
@@ -1279,6 +1311,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         try
         {
+            _prefabAfterPlay = null;
             var result = _context.Session.OpenScene(path);
             // While the scripts do not compile, every one of the project's components is "unknown": that is one problem, not twenty.
             var broken = _scripts.State == ScriptState.Failed;

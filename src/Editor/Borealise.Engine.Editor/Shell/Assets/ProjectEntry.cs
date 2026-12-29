@@ -34,7 +34,7 @@ internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, boo
     /// <summary>Text assets the Script Editor opens (and the external editor, from the menu).</summary>
     public bool IsText => InScripts || Type is AssetTypes.Script or AssetTypes.Text or AssetTypes.Json or AssetTypes.Shader or AssetTypes.Web;
 
-    /// <summary>Opens a file where it is edited: scenes, UI layouts, animators, terrains, text in the Script Editor.</summary>
+    /// <summary>Opens a file where it is edited: scenes, prefabs by themselves, UI layouts, animators, terrains, text in the Script Editor.</summary>
     public void Open(EditorContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -53,6 +53,7 @@ internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, boo
         switch (Type)
         {
             case AssetTypes.Scene: context.OpenSceneRequest = Path; break;
+            case AssetTypes.Prefab: context.OpenPrefabRequest = guid; break;
             case AssetTypes.UILayout: context.OpenUILayoutRequest = full; break;
             case AssetTypes.TileSet: context.OpenTileSetRequest = full; break;
             case AssetTypes.Animation: context.OpenSpriteAnimationRequest = full; break;

@@ -37,7 +37,7 @@ internal sealed class StructureRow : Grid
         (Look, Id, Depth, Open, Pinned) = (look, gameObject.Id, depth, open, look.PinnedCopy);
         _on = [flags.Hidden, flags.Locked, flags.Pinned];
         var (icon, color) = (look.Icon, look.IconColor);
-        var name = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), Margin = new Thickness(Inset(depth), 0, 0, 0), Opacity = flags.Active ? 1 : 0.45 };
+        var name = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), Margin = new Thickness(Inset(depth), 0, 0, 0), Opacity = flags.Active ? 1 : 0.45 };
         var arrow = _arrow = Glyph(open switch { true => Icons.ChevronDown, false => Icons.ChevronRight, null => "" }, ShellTheme.Muted, 16);
         arrow.PointerPressed += (_, e) =>
         {
@@ -51,6 +51,20 @@ internal sealed class StructureRow : Grid
         SetColumn(picture, 1);
         SetColumn(words, 2);
         name.Children.AddRange([arrow, picture, words]);
+        if (look.PrefabCopy)
+        {
+            var into = Glyph(Icons.ChevronRight, PrefabCopy, 18);
+            into.Cursor = new Cursor(StandardCursorType.Hand);
+            ToolTip.SetTip(into, "Open the prefab by itself");
+            into.PointerPressed += (_, e) =>
+            {
+                actions.OpenPrefab(gameObject);
+                e.Handled = true;
+            };
+            SetColumn(into, 3);
+            name.Children.Add(into);
+        }
+
         Children.Add(name);
         Room(hovered: false);
         PointerEntered += (_, _) => Room(hovered: true);
@@ -172,4 +186,4 @@ internal sealed record StructureLook(GameObject Object, string Name, int Depth, 
 internal readonly record struct StructureFlags(bool Active, bool Hidden, bool Locked, bool Pinned);
 
 /// <summary>What the Structure tree's rows do when clicked.</summary>
-internal sealed record StructureActions(Action<GameObject, PointerPressedEventArgs> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin, Func<GameObject, ContextMenu> Menu);
+internal sealed record StructureActions(Action<GameObject, PointerPressedEventArgs> Select, Action<GameObject> Fold, Action<GameObject> Hide, Action<GameObject> Lock, Action<GameObject> Pin, Func<GameObject, ContextMenu> Menu, Action<GameObject> OpenPrefab);

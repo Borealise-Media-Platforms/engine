@@ -198,14 +198,28 @@ internal sealed class ProjectActions(EditorContext context)
         return guid;
     }
 
-    public void CreatePrefab(GameObject gameObject, string folder)
+    /// <summary>A prefab that follows <paramref name="prefab"/> wherever nothing else is chosen in it, beside it.</summary>
+    public Guid? CreateVariant(Guid prefab)
+    {
+        Guid? made = null;
+        if (Assets.Get(prefab) is { } of)
+        {
+            var path = FreePath(Path.GetDirectoryName(of.Path)?.Replace('\\', '/') ?? "", Path.GetFileNameWithoutExtension(of.Path) + " Variant", ".brlsprefab");
+            Try($"Create variant {path}", () => made = context.Session.CreateVariant(prefab, path));
+        }
+
+        return made;
+    }
+
+    /// <param name="variant">It goes on following the prefab the object is a copy of.</param>
+    public void CreatePrefab(GameObject gameObject, string folder, bool variant = false)
     {
         ArgumentNullException.ThrowIfNull(gameObject);
         var path = FreePath(folder, string.Concat(gameObject.Name.Split(Path.GetInvalidFileNameChars())), ".brlsprefab");
         Try($"Create prefab {path}", () =>
         {
             var outside = PrefabLinks.PointsOutside(context.Session, gameObject);
-            context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path));
+            context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path, variant));
             context.Changed("Create Prefab"); // the object is the prefab's copy now
             EditorLog.PrefabCreated(context.Logger, path, gameObject.Name);
             if (outside.Count > 0)

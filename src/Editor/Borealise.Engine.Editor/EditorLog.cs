@@ -33,6 +33,9 @@ internal static partial class EditorLog
     [LoggerMessage(EventId = 5290, Level = LogLevel.Information, Message = "Applied '{GameObject}' to its prefab: {Copies} other copies updated, {Files} other files changed")]
     public static partial void PrefabApplied(ILogger logger, string gameObject, int copies, int files);
 
+    [LoggerMessage(EventId = 5292, Level = LogLevel.Information, Message = "'{Path}' is saved. Copies updated: {Copies}, other files changed: {Files}")]
+    public static partial void PrefabSaved(ILogger logger, string path, int copies, int files);
+
     [LoggerMessage(EventId = 5291, Level = LogLevel.Warning, Message = "The prefab of '{GameObject}' cannot point at objects of this scene, so these are empty in it, and only this copy keeps them: {Members}")]
     public static partial void PrefabLeftOutside(ILogger logger, string gameObject, string members);
 

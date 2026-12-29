@@ -205,7 +205,15 @@ internal sealed class GameViewPanel : IDisposable
         diagnostics?.SceneRendering();
         using (new Graphics.GpuScope(gpu, "Scene"))
         {
-            _context.SceneRenderer.Render(_context.ActiveScene, _view.Target.Width, _view.Target.Height, _view.Target);
+            if (_context.PlayMode.IsPlaying || !_context.Session.InPrefab) // a prefab open by itself has no camera to be seen by
+            {
+                _context.SceneRenderer.Render(_context.ActiveScene, _view.Target.Width, _view.Target.Height, _view.Target);
+            }
+            else
+            {
+                _context.Device.SetRenderTarget(_view.Target);
+                _context.Device.Clear(Color.Black);
+            }
         }
 
         if (_context.PlayMode.PlayScene is { } playing && UI.UISystem.For(playing) is { } ui)

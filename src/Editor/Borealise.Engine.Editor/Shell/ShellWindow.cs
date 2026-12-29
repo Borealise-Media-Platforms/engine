@@ -73,6 +73,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         _center.Add(new Sprites.SpriteAnimationView(game));
         _center.Add(new InputMaps.InputActionsView(game));
         game.ShellFocusScene = () => _view.Focus();
+        game.ShellShowScene = () => _center.Focus(ShellSurface.Scene);
         game.ShellOpenScript = scripts.Open;
         game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));

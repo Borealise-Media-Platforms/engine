@@ -46,6 +46,10 @@ internal sealed partial class EditorApp
         {
             _sceneView.Place = camera;
         }
+        else if (_context.Session.InPrefab)
+        {
+            _sceneView.ShowAll();
+        }
     }
 
     /// <summary>Writes down how the editor is now; the shell has filled in its own part.</summary>
@@ -56,13 +60,14 @@ internal sealed partial class EditorApp
             return;
         }
 
-        if (_context.Session.ScenePath is { } scene)
+        if (_context.Session.SceneBelow is { } scene)
         {
             memory.Scene = scene;
-            if (scene == _cameraOf)
-            {
-                memory.Remember(scene, _sceneView.Place);
-            }
+        }
+
+        if (_context.Session.ScenePath is { } open && open == _cameraOf)
+        {
+            memory.Remember(open, _sceneView.Place);
         }
 
         try

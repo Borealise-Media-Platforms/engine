@@ -22,7 +22,10 @@ namespace Borealise.Engine.Editor.Panels;
 /// </summary>
 internal sealed partial class SceneViewPanel : IDisposable
 {
-    private static readonly Color Background = new(0.18f, 0.19f, 0.21f);
+    private static readonly Color Background = new(0.18f, 0.19f, 0.21f), PrefabBackground = new(0.12f, 0.17f, 0.25f);
+
+    /// <summary>Another one while a prefab is open by itself: it is not the scene.</summary>
+    private Color Ground => _context.Session.InPrefab && !_context.PlayMode.IsPlaying ? PrefabBackground : Background;
 
     private readonly EditorContext _context;
     private readonly ViewTarget _view;
@@ -236,7 +239,7 @@ internal sealed partial class SceneViewPanel : IDisposable
         _view.EnsureSize();
         if (Is3D)
         {
-            _view3D.Render(scene, _view.Target, Background);
+            _view3D.Render(scene, _view.Target, Ground);
             if (_direct)
             {
                 // No ImGui window to draw the overlays on: they go into the view's own target.
@@ -260,7 +263,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private void Render2D(Scene scene)
     {
-        _context.SceneRenderer.RenderView(scene, _camera, Background, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible, SceneLighting = SceneLighting });
+        _context.SceneRenderer.RenderView(scene, _camera, Ground, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible, SceneLighting = SceneLighting });
 
         var batch = _context.Renderer.Begin(_camera, SpriteSortMode.BackToFront, target: _view.Target);
         var upp = _camera.UnitsPerPixel;
@@ -520,6 +523,25 @@ internal sealed partial class SceneViewPanel : IDisposable
 
     /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
     private static GameObject? HandleTarget(IReadOnlyList<GameObject> selected) => GroupDrag.TopLevel(selected) is [.., var last] ? last : null;
+
+    /// <summary>Shows everything there is, from the front.</summary>
+    public void ShowAll()
+    {
+        var all = _context.ActiveScene.RootObjects;
+        if (all.Count == 0)
+        {
+            return;
+        }
+
+        if (Is3D)
+        {
+            _view3D.ShowWhole(all[0]);
+        }
+        else
+        {
+            Frame(all);
+        }
+    }
 
     /// <summary>Shows all of these: moves there, and zooms so that they fill a good part of the view.</summary>
     private void Frame(IReadOnlyList<GameObject> objects)

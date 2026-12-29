@@ -66,7 +66,7 @@ internal sealed partial class EditorApp
         {
             ShellCloseNow();
         }
-    }));
+    }, leaves: true));
 
     /// <summary>Closes the editor, and with it a build that still runs.</summary>
     internal void ShellCloseNow()
