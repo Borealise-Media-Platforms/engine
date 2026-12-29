@@ -24,9 +24,9 @@ on:
         options: [release, beta, preview, nightly]
         default: release
 
+# Actions are named by commit: a tag can be moved to other code.
 permissions:
   contents: read
-  statuses: write
 
 concurrency:
   group: build-${{ github.ref }}
@@ -47,7 +47,7 @@ jobs:
         id: time
         run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event_name == 'push'
         with:
           fetch-depth: 2 # the merge and its parents
@@ -70,15 +70,18 @@ jobs:
     needs: seen
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      statuses: write # "Remember what passed"
     env:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # PATCH is the commit count: a shallow clone cannot count it
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
 
@@ -87,7 +90,7 @@ jobs:
         run: dotnet workload install wasm-tools
 
       # The browser host's script: TypeScript in web/src, bundled by the web host's build (docs/build-system/web-export.md).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -151,7 +154,23 @@ jobs:
           $zip = Get-ChildItem "$env:RUNNER_TEMP/release" -Filter *.zip | Select-Object -First 1
           "ZIP=$($zip.FullName)" >> $env:GITHUB_ENV
 
-      - uses: actions/upload-artifact@v4
+      # The packed engine, not the sources. Without a graphics card there is nothing on Windows to draw with, so the
+      # game is checked and not started; the Linux job starts one.
+      - name: Try it
+        if: env.ZIP != ''
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $try = "$env:RUNNER_TEMP/try"
+          Expand-Archive $env:ZIP $try
+          $brls = (Get-ChildItem $try -Recurse -Filter brls.exe | Select-Object -First 1).FullName
+          Set-Location $try
+          & $brls version
+          & $brls new Game --template basic-2d
+          & $brls build Game --configuration release
+          & $brls validate Game/Builds/release
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: env.ZIP != ''
         with:
           name: engine
@@ -184,11 +203,11 @@ jobs:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
 
@@ -220,8 +239,11 @@ jobs:
     needs: exports
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write # "Remember what passed"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Remember what passed
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -237,22 +259,25 @@ jobs:
     needs: seen
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      statuses: write # "Remember what passed"
     env:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
 
       - name: Workloads
         run: dotnet workload install wasm-tools
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -292,9 +317,24 @@ jobs:
           "$brls" build Game --target web --output "$PWD/web"
           test -x Game/Builds/release/Game && test -f win/Game.exe && test -f web/index.html
 
-      # Before a release only: .NET's android workload is a download of its own. The runner has the Android SDK and a JDK.
+      # Both are started: files that are all there can still make a game that ends at once. The processor draws.
+      - name: Play what it made
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy xvfb libgl1-mesa-dri libegl-mesa0 libgles2
+          brls=$(ls -d "$RUNNER_TEMP"/try/Borealise.Engine-*)/CLI/brls
+          xvfb-run -a -s "-screen 0 1280x720x24" "$brls" validate "$RUNNER_TEMP/try/Game/Builds/release" --run 300
+          node scripts/try-web.mjs "$RUNNER_TEMP/try/web"
+
+      - name: Does this change Android?
+        id: android
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --name-only "HEAD^1" HEAD | grep -E 'Android|^src/Tooling/|^src/Engine/[^/]*(GameHost|OpenGL|Platform)|^scripts/Package|^Directory\.|^global\.json|^\.github/'; then echo "touched=true" >> "$GITHUB_OUTPUT"; fi
+
+      # .NET's android workload is a download of its own, so only before a release and when something of it changed.
+      # The runner has the Android SDK and a JDK.
       - name: Try it on Android
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || steps.android.outputs.touched == 'true'
         run: |
           cd "$RUNNER_TEMP/try" && brls=$(ls -d "$PWD"/Borealise.Engine-*)/CLI/brls
           "$brls" tools android --accept-licenses
@@ -308,7 +348,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=success -f context="tested/linux" -f description="$(git rev-parse 'HEAD^{tree}')" --silent
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
         with:
           name: engine-linux
@@ -325,11 +365,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # the changelog walks back to the previous release's tag
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: engine*
           merge-multiple: true
