@@ -1,0 +1,645 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "type": "Panel",
+    "name": "Root",
+    "properties": {
+      "height": "100%",
+      "width": "100%"
+    },
+    "children": [
+      {
+        "type": "Label",
+        "name": "Text",
+        "text": "Text",
+        "properties": {
+          "alignment": "center",
+          "top": "0px"
+        },
+        "style": {
+          "fontSize": 24.0
+        }
+      },
+      {
+        "type": "Button",
+        "name": "Button",
+        "text": "Button",
+        "properties": {
+          "action": "press",
+          "height": "48px",
+          "top": "30px",
+          "width": "240px"
+        }
+      },
+      {
+        "type": "Image",
+        "name": "Image",
+        "properties": {
+          "height": "128px",
+          "top": "60px",
+          "width": "128px"
+        }
+      },
+      {
+        "type": "ProgressBar",
+        "name": "Bar",
+        "properties": {
+          "height": "20px",
+          "maximum": 100.0,
+          "top": "90px",
+          "value": 70.0,
+          "width": "260px"
+        },
+        "bind": {
+          "value": "health"
+        }
+      },
+      {
+        "type": "Panel",
+        "name": "Counter",
+        "properties": {
+          "alignItems": "center",
+          "gap": 10.0,
+          "justify": "center",
+          "layout": "row",
+          "styleClass": "plate",
+          "top": "120px"
+        },
+        "style": {
+          "padding": [
+            10.0,
+            10.0,
+            10.0,
+            10.0
+          ]
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Caption",
+            "text": "Points",
+            "properties": {
+              "alignment": "center"
+            },
+            "style": {
+              "fontSize": 18.0
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Number",
+            "text": "0",
+            "properties": {
+              "alignment": "center"
+            },
+            "bind": {
+              "text": "points"
+            },
+            "style": {
+              "fontSize": 24.0
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Window",
+        "properties": {
+          "gap": 12.0,
+          "height": "260px",
+          "layout": "column",
+          "styleClass": "window",
+          "top": "150px",
+          "width": "360px"
+        },
+        "style": {
+          "padding": [
+            20.0,
+            20.0,
+            20.0,
+            20.0
+          ]
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Title",
+            "text": "Title",
+            "properties": {
+              "alignment": "center"
+            },
+            "style": {
+              "fontSize": 26.0
+            }
+          }
+        ]
+      },
+      {
+        "type": "ScrollView",
+        "name": "List",
+        "properties": {
+          "height": "220px",
+          "top": "180px",
+          "width": "320px"
+        },
+        "children": [
+          {
+            "type": "Button",
+            "name": "Item1",
+            "text": "Item 1",
+            "properties": {
+              "action": "item1",
+              "height": "48px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Item2",
+            "text": "Item 2",
+            "properties": {
+              "action": "item2",
+              "height": "48px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Item3",
+            "text": "Item 3",
+            "properties": {
+              "action": "item3",
+              "height": "48px"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Toggle",
+        "name": "Switch",
+        "text": "Switch",
+        "properties": {
+          "top": "210px"
+        }
+      },
+      {
+        "type": "Slider",
+        "name": "Slider",
+        "properties": {
+          "top": "240px",
+          "value": 0.5,
+          "width": "240px"
+        }
+      },
+      {
+        "type": "TextField",
+        "name": "Input",
+        "placeholder": "Type here",
+        "properties": {
+          "top": "270px",
+          "width": "260px"
+        }
+      },
+      {
+        "type": "Panel",
+        "name": "MainMenu",
+        "properties": {
+          "alignItems": "center",
+          "gap": 14.0,
+          "height": "100%",
+          "justify": "center",
+          "layout": "column",
+          "width": "100%"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Title",
+            "text": "My game",
+            "properties": {
+              "alignment": "center"
+            },
+            "style": {
+              "fontSize": 56.0
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Play",
+            "text": "Play",
+            "properties": {
+              "action": "play",
+              "height": "48px",
+              "width": "240px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Settings",
+            "text": "Settings",
+            "properties": {
+              "action": "settings",
+              "height": "48px",
+              "width": "240px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Quit",
+            "text": "Quit",
+            "properties": {
+              "action": "quit",
+              "height": "48px",
+              "width": "240px"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Pause",
+        "properties": {
+          "alignItems": "center",
+          "gap": 14.0,
+          "height": "100%",
+          "justify": "center",
+          "layout": "column",
+          "styleClass": "shade",
+          "width": "100%"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Title",
+            "text": "Paused",
+            "properties": {
+              "alignment": "center"
+            },
+            "style": {
+              "fontSize": 44.0
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Resume",
+            "text": "Resume",
+            "properties": {
+              "action": "resume",
+              "height": "48px",
+              "width": "240px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Restart",
+            "text": "Restart",
+            "properties": {
+              "action": "restart",
+              "height": "48px",
+              "width": "240px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Menu",
+            "text": "Main menu",
+            "properties": {
+              "action": "menu",
+              "height": "48px",
+              "width": "240px"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "GameOver",
+        "properties": {
+          "alignItems": "center",
+          "gap": 14.0,
+          "height": "100%",
+          "justify": "center",
+          "layout": "column",
+          "styleClass": "shade",
+          "width": "100%"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Title",
+            "text": "Game over",
+            "properties": {
+              "alignment": "center"
+            },
+            "style": {
+              "fontSize": 52.0
+            }
+          },
+          {
+            "type": "Panel",
+            "name": "Result",
+            "properties": {
+              "alignItems": "center",
+              "gap": 10.0,
+              "justify": "center",
+              "layout": "row",
+              "styleClass": "plate"
+            },
+            "style": {
+              "padding": [
+                10.0,
+                10.0,
+                10.0,
+                10.0
+              ]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "name": "Caption",
+                "text": "Points",
+                "properties": {
+                  "alignment": "center"
+                },
+                "style": {
+                  "fontSize": 18.0
+                }
+              },
+              {
+                "type": "Label",
+                "name": "Number",
+                "text": "0",
+                "properties": {
+                  "alignment": "center"
+                },
+                "bind": {
+                  "text": "points"
+                },
+                "style": {
+                  "fontSize": 24.0
+                }
+              }
+            ]
+          },
+          {
+            "type": "Button",
+            "name": "Restart",
+            "text": "Try again",
+            "properties": {
+              "action": "restart",
+              "height": "48px",
+              "width": "240px"
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Menu",
+            "text": "Main menu",
+            "properties": {
+              "action": "menu",
+              "height": "48px",
+              "width": "240px"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Hud",
+        "properties": {
+          "height": "100%",
+          "hitTestVisible": false,
+          "width": "100%"
+        },
+        "children": [
+          {
+            "type": "Panel",
+            "name": "Points",
+            "properties": {
+              "alignItems": "center",
+              "gap": 10.0,
+              "justify": "center",
+              "layout": "row",
+              "left": "16px",
+              "styleClass": "plate",
+              "top": "16px"
+            },
+            "style": {
+              "padding": [
+                10.0,
+                10.0,
+                10.0,
+                10.0
+              ]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "name": "Caption",
+                "text": "Points",
+                "properties": {
+                  "alignment": "center"
+                },
+                "style": {
+                  "fontSize": 18.0
+                }
+              },
+              {
+                "type": "Label",
+                "name": "Number",
+                "text": "0",
+                "properties": {
+                  "alignment": "center"
+                },
+                "bind": {
+                  "text": "points"
+                },
+                "style": {
+                  "fontSize": 24.0
+                }
+              }
+            ]
+          },
+          {
+            "type": "ProgressBar",
+            "name": "Health",
+            "properties": {
+              "anchor": {
+                "x": 0.5,
+                "y": 0.0
+              },
+              "height": "20px",
+              "maximum": 100.0,
+              "pivot": {
+                "x": 0.5,
+                "y": 0.0
+              },
+              "top": "16px",
+              "value": 70.0,
+              "width": "360px"
+            },
+            "bind": {
+              "value": "health"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Row",
+        "properties": {
+          "alignItems": "start",
+          "gap": 8.0,
+          "layout": "row",
+          "width": "60%"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Fixed",
+            "text": "Name",
+            "properties": {
+              "width": "90px"
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Grows",
+            "text": "Some words that go on over several lines when there is little room for them",
+            "properties": {
+              "flexGrow": 1.0,
+              "wrap": true
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Based",
+            "text": "Some words that go on over several lines when there is little room for them",
+            "properties": {
+              "flexGrow": 2.0,
+              "maxWidth": 300.0,
+              "width": "100px",
+              "wrap": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Auto",
+        "properties": {
+          "gap": 4.0,
+          "layout": "column",
+          "width": "300px"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Part",
+            "text": "Part",
+            "properties": {
+              "height": "25%"
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Last",
+            "text": "Last",
+            "properties": {
+              "width": "50%"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ScrollView",
+        "name": "Sideways",
+        "properties": {
+          "height": "100px",
+          "horizontal": true,
+          "width": "300px"
+        },
+        "children": [
+          {
+            "type": "Button",
+            "name": "One",
+            "text": "One",
+            "properties": {
+              "height": "80%",
+              "margin": [
+                4.0,
+                2.0,
+                4.0,
+                2.0
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "name": "Two",
+            "text": "Two",
+            "properties": {
+              "height": "80%",
+              "margin": [
+                4.0,
+                2.0,
+                4.0,
+                2.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "name": "Grid",
+        "properties": {
+          "gap": 5.0,
+          "gridColumns": 3,
+          "layout": "grid",
+          "width": "400px"
+        },
+        "children": [
+          {
+            "type": "Label",
+            "name": "Cell0",
+            "text": "Some words",
+            "properties": {
+              "wrap": true
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Cell1",
+            "text": "Some words that go o",
+            "properties": {
+              "wrap": true
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Cell2",
+            "text": "Some words that go on over sev",
+            "properties": {
+              "wrap": true
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Cell3",
+            "text": "Some words that go on over several lines",
+            "properties": {
+              "wrap": true
+            }
+          },
+          {
+            "type": "Label",
+            "name": "Cell4",
+            "text": "Some words that go on over several lines when ther",
+            "properties": {
+              "wrap": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

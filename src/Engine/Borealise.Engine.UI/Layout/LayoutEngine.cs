@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -87,6 +87,7 @@ public static class LayoutEngine
             {
                 // Growing children get the width the others leave, so wrapping text in them is as tall as it will be.
                 float fixedWidth = 0f, grow = 0f, tallest = 0f;
+                var shares = false;
                 foreach (var child in children)
                 {
                     if (!child.Visible)
@@ -97,6 +98,7 @@ public static class LayoutEngine
                     if (child.FlexGrow > 0)
                     {
                         grow += child.FlexGrow;
+                        shares |= IsShare(child, availableWidth);
                         continue;
                     }
 
@@ -106,9 +108,16 @@ public static class LayoutEngine
 
                 var left = availableWidth - fixedWidth - gaps;
                 var width = fixedWidth;
+                var free = shares && float.IsFinite(left) ? left - GrowingWidth(children, availableWidth, availableHeight) : 0f;
                 foreach (var child in children)
                 {
-                    if (child.Visible && child.FlexGrow > 0)
+                    if (child.Visible && child.FlexGrow > 0 && float.IsFinite(left) && IsShare(child, availableWidth))
+                    {
+                        var share = Math.Max(0f, free) * child.FlexGrow / grow;
+                        width += child.LeastWidth + child.Margin.Horizontal; // it asks for no more than that
+                        tallest = MathF.Max(tallest, Size(child, share + child.Margin.Horizontal, availableHeight, true, false).Y + child.Margin.Vertical);
+                    }
+                    else if (child.Visible && child.FlexGrow > 0)
                     {
                         var size = MeasureOuter(child, float.IsFinite(left) ? Math.Max(0f, left * child.FlexGrow / grow) : availableWidth, availableHeight);
                         (width, tallest) = (width + size.X, MathF.Max(tallest, size.Y));
@@ -178,6 +187,27 @@ public static class LayoutEngine
         }
     }
 
+    /// <summary>A growing child of a row with a width of 0: only the row's free space makes it as wide as it is (equal columns).</summary>
+    private static bool IsShare(UIElement child, float rowWidth) => child.FlexGrow > 0f && child.Width.Resolve(rowWidth) == 0f;
+
+    /// <summary>What the growing children of a row take before its free space is given out, as <see cref="ArrangeFlex"/> counts it.</summary>
+    private static float GrowingWidth(List<UIElement> children, float availableWidth, float availableHeight)
+    {
+        var width = 0f;
+        foreach (var child in children)
+        {
+            if (child.Visible && child.FlexGrow > 0)
+            {
+                width += (IsShare(child, availableWidth) ? child.LeastWidth : Size(child, availableWidth, availableHeight, false, false).X) + child.Margin.Horizontal;
+            }
+        }
+
+        return width;
+    }
+
+    /// <summary>What a percentage of the parent is of: nothing in a list that scrolls that way (<see cref="UIElement.EndlessHeight"/>), as when it was measured.</summary>
+    private static float Whole(UIUnit length, bool endless, float size) => endless && length.Kind == UIUnitKind.Percent ? float.PositiveInfinity : size;
+
     /// <summary>The default <see cref="UIElement.ArrangeChildren"/>: places children by the element's layout mode.</summary>
     public static void ArrangeChildren(UIElement element)
     {
@@ -202,11 +232,12 @@ public static class LayoutEngine
                 ArrangeGrid(element, content, children);
                 break;
             default:
+                var (endlessWidth, endlessHeight) = (element.EndlessWidth, element.EndlessHeight);
                 foreach (var child in children)
                 {
-                    var size = Size(child, content.Width, content.Height, false, false);
+                    var size = Size(child, Whole(child.Width, endlessWidth, content.Width), Whole(child.Height, endlessHeight, content.Height), false, false);
                     var anchor = new Vector2(content.X + (content.Width * child.Anchor.X), content.Y + (content.Height * child.Anchor.Y));
-                    var offset = new Vector2(child.Left.Resolve(content.Width) ?? 0f, child.Top.Resolve(content.Height) ?? 0f);
+                    var offset = new Vector2(child.Left.Resolve(Whole(child.Left, endlessWidth, content.Width)) ?? 0f, child.Top.Resolve(Whole(child.Top, endlessHeight, content.Height)) ?? 0f);
                     var position = anchor + offset - new Vector2(size.X * child.Pivot.X, size.Y * child.Pivot.Y) + new Vector2(child.Margin.Left, child.Margin.Top);
                     Arrange(child, new Rect(position.X, position.Y, size.X, size.Y), element.ChildClip);
                 }
@@ -244,7 +275,13 @@ public static class LayoutEngine
 
         var style = element.ResolveStyle();
         var chrome = new Vector2(style.Padding.Horizontal + (2 * style.BorderWidth), style.Padding.Vertical + (2 * style.BorderWidth));
-        var width = element.Width.Resolve(parentWidth) ?? (stretchWidth && float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : (float?)null);
+        var ownWidth = element.Width.Resolve(parentWidth);
+        if (stretchWidth && element.FlexGrow > 0f && ownWidth == 0f)
+        {
+            ownWidth = null; // a share of a row, at the width it gets (IsShare)
+        }
+
+        var width = ownWidth ?? (stretchWidth && float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : (float?)null);
         var height = element.Height.Resolve(parentHeight) ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
         // Clamped before the content is measured: wrapped text laid out at 100% and then capped by MaxWidth kept the
         // line count of the wider box and lost the lines that did not fit.
@@ -337,12 +374,13 @@ public static class LayoutEngine
         Span<Vector2> sizes = n <= 64 ? stackalloc Vector2[n] : new Vector2[n];
         Span<Vector2> measured = n <= 64 ? stackalloc Vector2[n] : new Vector2[n];
         var used = element.Gap * Math.Max(0, n - 1);
+        var (endlessWidth, endlessHeight) = (element.EndlessWidth, element.EndlessHeight);
         var grow = 0f;
         for (var i = 0; i < n; i++)
         {
             var c = children[i];
             stretch[i] = (c.AlignSelf ?? element.AlignItems) == Align.Stretch && (row ? c.Height : c.Width).IsAuto;
-            sizes[i] = measured[i] = Size(c, content.Width, content.Height, !row && stretch[i], row && stretch[i]);
+            sizes[i] = measured[i] = Size(c, Whole(c.Width, endlessWidth, content.Width), Whole(c.Height, endlessHeight, content.Height), !row && stretch[i], row && stretch[i]);
             used += Main(sizes[i]) + (row ? c.Margin.Horizontal : c.Margin.Vertical);
             grow += c.FlexGrow;
         }
@@ -355,7 +393,8 @@ public static class LayoutEngine
                 if (children[i].FlexGrow > 0)
                 {
                     var extra = free * children[i].FlexGrow / grow;
-                    var main = Math.Clamp(Main(sizes[i]) + extra, row ? children[i].MinWidth : children[i].MinHeight, row ? children[i].MaxWidth : children[i].MaxHeight);
+                    var (least, most) = row ? (children[i].LeastWidth, children[i].MaxWidth) : (children[i].LeastHeight, children[i].MaxHeight);
+                    var main = Math.Clamp(Main(sizes[i]) + extra, least, Math.Max(least, most));
                     sizes[i] = row ? new Vector2(main, sizes[i].Y) : new Vector2(sizes[i].X, main);
                 }
             }
@@ -430,6 +469,7 @@ public static class LayoutEngine
         var columns = element.GridColumns;
         var cellWidth = (content.Width - (element.Gap * (columns - 1))) / columns;
         var y = content.Y;
+        var endlessHeight = element.EndlessHeight;
         Span<Vector2> sizes = columns <= 64 ? stackalloc Vector2[columns] : new Vector2[columns];
         for (var start = 0; start < children.Count; start += columns)
         {
@@ -438,7 +478,7 @@ public static class LayoutEngine
             for (var i = 0; i < inRow; i++)
             {
                 var child = children[start + i];
-                sizes[i] = Size(child, cellWidth, content.Height, child.Width.IsAuto, false);
+                sizes[i] = Size(child, cellWidth, Whole(child.Height, endlessHeight, content.Height), child.Width.IsAuto, false);
                 rowHeight = MathF.Max(rowHeight, sizes[i].Y + child.Margin.Vertical);
             }
 

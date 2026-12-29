@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -69,6 +69,15 @@ public partial class UIElement
     internal float LeastWidth => MathF.Max(_minWidth, TouchTarget);
 
     internal float LeastHeight => MathF.Max(_minHeight, TouchTarget);
+
+    /// <summary>
+    /// Inside a list that scrolls there is no end to that side to be a part of: a percentage of it is as good as <see cref="UIUnit.Auto"/>,
+    /// down to the first element with a length of its own.
+    /// </summary>
+    internal virtual bool EndlessWidth => _width.Kind != UIUnitKind.Pixels && Parent is { EndlessWidth: true };
+
+    /// <inheritdoc cref="EndlessWidth"/>
+    internal virtual bool EndlessHeight => _height.Kind != UIUnitKind.Pixels && Parent is { EndlessHeight: true };
 
     private float TouchTarget => Context is { TouchTarget: > 0f and var target } && Focusable ? target : 0f;
 
@@ -149,8 +158,8 @@ public partial class UIElement
 
     // Style
 
-    /// <summary>Space-separated theme classes, e.g. "primary large" (theme selectors ".primary").</summary>
-    public string? StyleClass { get => _styleClass; set => SetVisual(ref _styleClass, value); }
+    /// <summary>Space-separated theme classes, e.g. "primary large" (theme selectors ".primary"). They may change its size.</summary>
+    public string? StyleClass { get => _styleClass; set => SetLayout(ref _styleClass, value); }
 
     /// <summary>This element's own style, over the theme.</summary>
     public UIStyle Style { get; } = UIStyle.OfElement();

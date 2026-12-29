@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -23,6 +23,7 @@ public sealed class UIDocument : Component, ISwitched
     private UIValueFeed? _feed;
     private Scene? _held; // the scene whose time it holds
     private bool? _asked;
+    private bool _answered; // the key is down, and another screen took it
 
     [SerializeField]
     [AssetType(AssetTypes.UILayout)]
@@ -44,7 +45,7 @@ public sealed class UIDocument : Component, ISwitched
     [SerializeField]
     public bool StartsHidden { get; set; }
 
-    /// <summary>Shows and hides it, such as Escape for a pause menu.</summary>
+    /// <summary>Shows and hides it, such as Escape for a pause menu. Of several screens with the same key one press turns only one: the one on top of those that show, else the one with the highest <see cref="SortOrder"/>.</summary>
     [SerializeField]
     public Key ToggleKey { get; set; }
 
@@ -132,10 +133,22 @@ public sealed class UIDocument : Component, ISwitched
 
     public override void Update()
     {
-        if (ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey))
+        var isPressed = ToggleKey != Key.Unknown && Input.GetKeyDown(ToggleKey);
+        if (isPressed && !_answered)
         {
-            Switch(!IsShown);
+            // the first to see the press decides for all of them
+            var screens = GameObject.Scene.FindObjectsOfType<UIDocument>().Where(d => d.ToggleKey == ToggleKey && d.Enabled && d.GameObject.ActiveInHierarchy).Reverse().ToList();
+            foreach (var other in screens)
+            {
+                other._answered = other != this;
+            }
+
+            var top = screens.OrderByDescending(d => d.IsShown).ThenByDescending(d => d.Context?.SortOrder ?? d.SortOrder).First();
+            top.Switch(!top.IsShown);
+            return;
         }
+
+        _answered = false;
     }
 
     /// <summary>After the frame's scripts, so the screen shows what they did.</summary>
@@ -165,7 +178,11 @@ public sealed class UIDocument : Component, ISwitched
         Apply(isOn && GameObject.ActiveInHierarchy);
     }
 
-    public override void OnEnable() => Apply(IsShown);
+    public override void OnEnable()
+    {
+        _answered = false;
+        Apply(IsShown);
+    }
 
     public override void OnDisable() => Apply(false);
 
