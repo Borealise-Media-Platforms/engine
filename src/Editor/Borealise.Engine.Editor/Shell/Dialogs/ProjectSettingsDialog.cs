@@ -43,7 +43,7 @@ internal sealed class ProjectSettingsDialog : ShellDialog
         : base("Project Settings", 780)
     {
         (_editor, _document) = (editor, document);
-        _pages = [("Game", Game), ("Window", WindowPage), ("Splash screen", Splash), ("Loading screen", Loading), ("Physics", PhysicsPage), ("Builds", Builds), ("Advanced", Advanced)];
+        _pages = [("Game", Game), ("Window", WindowPage), ("Splash screen", Splash), ("Loading screen", Loading), ("Drawing layers", SortingPage), ("Physics", PhysicsPage), ("Builds", Builds), ("Advanced", Advanced)];
         _list = new ListBox { ItemsSource = _pages.Select(p => p.Name).ToArray(), Width = 150, Background = ShellTheme.ChromeDark, VerticalAlignment = VerticalAlignment.Stretch };
         _list.SelectionChanged += (_, _) => ShowPage();
         _save = new Button { Content = "Save", MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -215,7 +215,7 @@ internal sealed class ProjectSettingsDialog : ShellDialog
     private string PageOf(string path)
     {
         var page = path.StartsWith("window", StringComparison.Ordinal) ? "Window" : path.StartsWith("splashScreen", StringComparison.Ordinal) ? "Splash screen" : path.StartsWith("loadingScreen", StringComparison.Ordinal) ? "Loading screen"
-            : path.StartsWith("physics", StringComparison.Ordinal) ? "Physics" : path.StartsWith("buildProfiles", StringComparison.Ordinal) ? "Builds" : path is "name" or "version" or "startupScene" ? "Game" : "Advanced";
+            : path.StartsWith("sorting", StringComparison.Ordinal) ? "Drawing layers" : path.StartsWith("physics", StringComparison.Ordinal) ? "Physics" : path.StartsWith("buildProfiles", StringComparison.Ordinal) ? "Builds" : path is "name" or "version" or "startupScene" ? "Game" : "Advanced";
         return page == _pages[Math.Max(0, _list.SelectedIndex)].Name ? "" : page + ": ";
     }
 
@@ -317,6 +317,84 @@ internal sealed class ProjectSettingsDialog : ShellDialog
             Number("Next tip after (s)", "loadingScreen.tipSeconds", 0, 120, 0.5),
             Text("Made by", "loadingScreen.credits", "", "The people who made the game, over the engine's credits", emptyIsNull: false),
         ];
+    }
+
+    /// <summary>The layers 2D things are drawn on, in their order.</summary>
+    private Control[] SortingPage()
+    {
+        var layers = _document.SortingLayers;
+        var entries = new StackPanel { Spacing = 4 };
+        var held = new Properties.EntryDrag(entries, (from, to) => Change(all => ListEdits.Move(all, from, to), again: true));
+        for (var i = 0; i < layers.Count; i++)
+        {
+            var layer = layers[i];
+            var box = new TextBox { Text = layer.Name, Width = 200 };
+            box.TextChanged += (_, _) => Alter(layer.Id, l => l with { Name = (box.Text ?? "").Trim() });
+            var byY = SettingsRows.Check("Sort by Y", layer.SortByY, on => Alter(layer.Id, l => l with { SortByY = on }));
+            ToolTip.SetTip(byY, "Of things with the same order, what stands lower is drawn over what stands higher: for games seen from above");
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { box, byY } };
+            if (layer.Id != 0)
+            {
+                row.Children.Add(ShellTheme.IconButton(Icons.X, "Take the layer away. What is on it counts as on Default.", () => _ = RemoveSortingAsync(layer), 24));
+            }
+
+            var line = new DockPanel();
+            line.Children.AddRange([held.Grip(i, line), row]);
+            entries.Children.Add(line);
+        }
+
+        var add = Button("Add a layer", () => Change(all => all.Add(new SortingLayer(_document.NewSortingLayerId(), FreeLayerName([.. all.Select(l => l.Name)]))), again: true));
+        (add.IsEnabled, add.HorizontalAlignment) = (layers.Count < SortingLayers.Most, HorizontalAlignment.Left);
+        return
+        [
+            Note("What sprites, tilemaps and 2D particles are drawn on: the first in the list is the farthest away, the last lies over all others. The layer decides before the Sorting Order. Drag a layer by its grip; it may be renamed at any time."),
+            held,
+            add,
+        ];
+
+        void Alter(int id, Func<SortingLayer, SortingLayer> alter) => Change(all =>
+        {
+            if (all.FindIndex(l => l.Id == id) is var at and >= 0)
+            {
+                all[at] = alter(all[at]);
+            }
+        }, again: false);
+
+        void Change(Action<List<SortingLayer>> change, bool again)
+        {
+            _document.ChangeSortingLayers(change);
+            _failed = null;
+            if (again)
+            {
+                ShowPage();
+            }
+            else
+            {
+                ShowState();
+            }
+        }
+    }
+
+    private async Task RemoveSortingAsync(SortingLayer layer)
+    {
+        IReadOnlyList<(string File, int Count)> uses = [];
+        try
+        {
+            uses = SortingLayerUses.Find(_editor.ShellContext.Session, layer.Id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _failed = $"Where the layer is used cannot be read: {ex.Message}";
+            ShowState();
+            return;
+        }
+
+        if (uses.Count == 0 || await new LayerInUseDialog(layer.Name, uses).AskAsync(this).ConfigureAwait(true))
+        {
+            _document.ChangeSortingLayers(all => all.RemoveAll(l => l.Id == layer.Id));
+            _failed = null;
+            ShowPage();
+        }
     }
 
     /// <summary>The names of the collision layers, and a table of which of them collide.</summary>

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Particles;
@@ -17,7 +17,7 @@ public enum OrderStep
 
 /// <summary>
 /// Which of the 2D things is drawn over which: their sorting orders. Only the chosen objects change, never the rest of the scene,
-/// whose numbers a game's scripts may count on; an object and all below it move together and keep their order among themselves.
+/// whose numbers a game's scripts may count on, and only within their layer; an object and all below it move together and keep their order among themselves.
 /// </summary>
 public static class DrawOrder
 {
@@ -25,7 +25,7 @@ public static class DrawOrder
     public static bool Draws(GameObject gameObject)
     {
         ArgumentNullException.ThrowIfNull(gameObject);
-        return SceneEditing.Tree(gameObject).Any(o => o.Components.Any(c => OrderOf(c) is not null));
+        return SceneEditing.Tree(gameObject).Any(o => o.Components.Any(IsDrawn));
     }
 
     /// <summary>
@@ -38,41 +38,56 @@ public static class DrawOrder
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(objects);
         var moving = objects.SelectMany(SceneEditing.Tree).Distinct().ToHashSet();
-        var mine = moving.SelectMany(o => o.Components).Where(c => OrderOf(c) is not null).ToArray();
-        if (mine.Length == 0)
+        var others = scene.GameObjects.Where(o => o.ActiveInHierarchy && !moving.Contains(o)).ToArray();
+        int LayerOf(Component thing) => scene.SortingLayers.Place(Get(thing)!.Value.Layer, 0);
+
+        // A part of a group moves inside it, a whole group moves itself; and everything only among what is on its layer.
+        var mine = moving.SelectMany(o => o.Components).Where(IsDrawn)
+            .Select(c => SortingGroup2D.Of(c.GameObject) is not { } group ? (Thing: c, Inside: null) : moving.Contains(group.GameObject) ? (Thing: group, Inside: null) : (Thing: c, Inside: group))
+            .Distinct().GroupBy(m => (m.Inside, Layer: LayerOf(m.Thing))).ToArray();
+        var moved = false;
+        foreach (var together in mine)
         {
-            return false;
+            var inside = together.Key.Inside;
+            int[] Orders(IEnumerable<GameObject> of) => [.. of.SelectMany(o => o.Components).Where(IsDrawn)
+                .Select(c => SortingGroup2D.Of(c.GameObject) is var group && group == inside ? c : inside is null ? group : null)
+                .OfType<Component>().Distinct().Where(c => LayerOf(c) == together.Key.Layer).Select(c => OrderOf(c)!.Value)];
+            Component[] things = [.. together.Select(m => m.Thing)];
+            var by = By(things, Orders, others, objects, step);
+            foreach (var thing in things)
+            {
+                Set(thing, OrderOf(thing)!.Value + by);
+            }
+
+            moved |= by != 0;
         }
 
+        return moved;
+    }
+
+    private static int By(Component[] mine, Func<IEnumerable<GameObject>, int[]> orders, GameObject[] others, IReadOnlyList<GameObject> objects, OrderStep step)
+    {
         var (low, high) = (mine.Min(c => OrderOf(c)!.Value), mine.Max(c => OrderOf(c)!.Value));
-        var others = scene.GameObjects.Where(o => o.ActiveInHierarchy && !moving.Contains(o)).ToArray();
-        int[] Orders(IEnumerable<GameObject> of) => [.. of.SelectMany(o => o.Components).Select(OrderOf).OfType<int>()];
-        var all = Orders(others);
+        var all = orders(others);
         if (all.Length == 0)
         {
-            return false;
+            return 0;
         }
 
         if (step is OrderStep.Forward or OrderStep.Backward)
         {
             var places = objects.Select(SceneEditing.TreeBounds).OfType<Rect>().ToArray();
-            var near = Orders(others.Where(o => SceneEditing.OwnBounds(o) is { } bounds && places.Any(p => p.Overlaps(bounds))));
+            var near = orders(others.Where(o => SceneEditing.OwnBounds(o) is { } bounds && places.Any(p => p.Overlaps(bounds))));
             all = near.Length > 0 ? near : all;
         }
 
-        var by = step switch
+        return step switch
         {
             OrderStep.Front => low > all.Max() ? 0 : all.Max() + 1 - low,
             OrderStep.Back => high < all.Min() ? 0 : all.Min() - 1 - high,
             OrderStep.Forward => Past(all, low, high),
             _ => -Past([.. all.Select(o => -o)], -high, -low),
         };
-        foreach (var component in mine)
-        {
-            Set(component, OrderOf(component)!.Value + by);
-        }
-
-        return by != 0;
     }
 
     private static int Past(int[] others, int low, int high)
@@ -92,11 +107,16 @@ public static class DrawOrder
         return to - low;
     }
 
-    private static int? OrderOf(Component component) => component switch
+    private static bool IsDrawn(Component component) => component is not SortingGroup2D && Get(component) is not null;
+
+    private static int? OrderOf(Component component) => Get(component)?.Order;
+
+    private static (int Layer, int Order)? Get(Component component) => component switch
     {
-        SpriteRenderer sprite => sprite.SortingOrder,
-        Tilemap tilemap => tilemap.SortingOrder,
-        ParticleSystem particles => particles.Settings.Renderer.SortingOrder,
+        SpriteRenderer sprite => (sprite.SortingLayer, sprite.SortingOrder),
+        Tilemap tilemap => (tilemap.SortingLayer, tilemap.SortingOrder),
+        ParticleSystem particles => (particles.Settings.Renderer.SortingLayer, particles.Settings.Renderer.SortingOrder),
+        SortingGroup2D group => (group.SortingLayer, group.SortingOrder),
         _ => null,
     };
 
@@ -109,6 +129,9 @@ public static class DrawOrder
                 break;
             case Tilemap tilemap:
                 tilemap.SortingOrder = order;
+                break;
+            case SortingGroup2D group:
+                group.SortingOrder = order;
                 break;
             case ParticleSystem particles:
                 particles.Settings.Renderer.SortingOrder = order;

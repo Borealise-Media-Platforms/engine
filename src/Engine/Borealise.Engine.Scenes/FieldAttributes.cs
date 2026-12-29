@@ -64,6 +64,10 @@ public sealed class HelpUrlAttribute(string url) : Attribute
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
 public sealed class PhysicsLayerAttribute : Attribute;
 
+/// <summary>A number that is a layer for drawing: the editor shows the project's names for it (<see cref="SortingLayers"/>).</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class SortingLayerAttribute : Attribute;
+
 /// <summary>
 /// The editor shows a field only while another one has this value, or one of these: <c>[ShowWhen(nameof(Explodes), true)] public float Radius;</c>.
 /// With several of them all have to be so.

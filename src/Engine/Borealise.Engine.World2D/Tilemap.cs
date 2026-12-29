@@ -115,6 +115,15 @@ public sealed partial class Tilemap : Component, IFades
     [AssetType(AssetTypes.Texture, WholeOnly = true)]
     public AssetRef NormalMap { get; set; }
 
+    /// <summary>The project's layer it is drawn on. On one sorted by Y each row of tiles stands where its bottom is, so things walk behind walls and before them.</summary>
+    [SerializeField]
+    [SortingLayer]
+    public int SortingLayer { get; set; }
+
+    /// <summary>On a layer sorted by Y: how far above the bottom of a row it counts as standing.</summary>
+    [SerializeField]
+    public float SortingOffset { get; set; }
+
     /// <summary>Higher values draw on top (same scale as <see cref="SpriteRenderer.SortingOrder"/>).</summary>
     [SerializeField]
     public int SortingOrder { get; set; }

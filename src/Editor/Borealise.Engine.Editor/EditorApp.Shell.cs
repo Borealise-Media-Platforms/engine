@@ -221,6 +221,7 @@ internal sealed partial class EditorApp
             _build.Profile = (profiles.FirstOrDefault(p => p.Name == "release") ?? profiles[0]).Name;
         }
 
+        _context.Session.Scene.SortingLayers = _context.ActiveScene.SortingLayers = project.Sorting.ToLayers();
         ShellProjectChanged?.Invoke();
     }
 

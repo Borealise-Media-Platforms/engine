@@ -61,7 +61,7 @@ public static class MemberChanges
             case MemberKind.Object:
                 value = CopyOf(member, after);
                 return true;
-            case MemberKind.Vector2 or MemberKind.Vector3 or MemberKind.Rect:
+            case MemberKind.Vector2 or MemberKind.Vector3 or MemberKind.Vector4 or MemberKind.Rect:
                 var (from, to, mine) = (Numbers(before), Numbers(after), Numbers(own));
                 for (var i = 0; i < mine.Length; i++)
                 {
@@ -72,6 +72,7 @@ public static class MemberChanges
                 {
                     MemberKind.Vector2 => new Mathematics.Vector2(mine[0], mine[1]),
                     MemberKind.Vector3 => new Mathematics.Vector3(mine[0], mine[1], mine[2]),
+                    MemberKind.Vector4 => new Mathematics.Vector4(mine[0], mine[1], mine[2], mine[3]),
                     _ => new Mathematics.Rect(mine[0], mine[1], mine[2], mine[3]),
                 };
                 return true;
@@ -112,6 +113,7 @@ public static class MemberChanges
     {
         Mathematics.Vector2 v => [v.X, v.Y],
         Mathematics.Vector3 v => [v.X, v.Y, v.Z],
+        Mathematics.Vector4 v => [v.X, v.Y, v.Z, v.W],
         Mathematics.Rect r => [r.X, r.Y, r.Width, r.Height],
         _ => [],
     };

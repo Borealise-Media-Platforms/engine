@@ -26,6 +26,9 @@ public enum MemberKind
     ComponentReference,
     Rect,
 
+    /// <summary>Four numbers: left, top, right, bottom.</summary>
+    Vector4,
+
     /// <summary>A whole or real number of another size than Int and Float.</summary>
     Number,
 
@@ -55,6 +58,7 @@ public sealed class InspectableMember
         (Header, Tooltip) = (member.GetCustomAttribute<HeaderAttribute>()?.Text, member.GetCustomAttribute<TooltipAttribute>()?.Text);
         Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
         IsPhysicsLayer = Type == typeof(int) && member.GetCustomAttribute<PhysicsLayerAttribute>() is not null;
+        IsSortingLayer = Type == typeof(int) && member.GetCustomAttribute<SortingLayerAttribute>() is not null;
         (Range, Lines) = Limits(member);
         _when = [.. member.GetCustomAttributes<ShowWhenAttribute>()];
         var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
@@ -80,6 +84,9 @@ public sealed class InspectableMember
 
     /// <summary>The number of a collision layer (<see cref="PhysicsLayerAttribute"/>), shown by its name.</summary>
     public bool IsPhysicsLayer { get; }
+
+    /// <summary>The number of a layer for drawing (<see cref="SortingLayerAttribute"/>), shown by its name.</summary>
+    public bool IsSortingLayer { get; }
 
     /// <summary>What its author says about it (<see cref="TooltipAttribute"/>).</summary>
     public string? Tooltip { get; }
@@ -248,6 +255,7 @@ public sealed class InspectableMember
         _ when type == typeof(AssetRef) => MemberKind.AssetReference,
         _ when type == typeof(Vector2) => MemberKind.Vector2,
         _ when type == typeof(Vector3) => MemberKind.Vector3,
+        _ when type == typeof(Vector4) => MemberKind.Vector4,
         _ when type == typeof(Color) => MemberKind.Color,
         _ when type == typeof(Rect) => MemberKind.Rect,
         _ when type.IsEnum => MemberKind.Enum,

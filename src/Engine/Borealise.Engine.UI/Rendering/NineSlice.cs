@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
+using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.UI;
@@ -21,32 +22,21 @@ public static class NineSlice
     /// </summary>
     public static IReadOnlyList<(Rect Dest, Rect Source)> Pieces(Rect dest, float textureWidth, float textureHeight, Thickness slice, float scale = 1f)
     {
-        var (left, right) = Fit(slice.Left * scale, slice.Right * scale, dest.Width);
-        var (top, bottom) = Fit(slice.Top * scale, slice.Bottom * scale, dest.Height);
-        float[] dx = [dest.X, dest.X + left, dest.X + dest.Width - right, dest.X + dest.Width];
-        float[] dy = [dest.Y, dest.Y + top, dest.Y + dest.Height - bottom, dest.Y + dest.Height];
-        float[] sx = [0f, slice.Left, textureWidth - slice.Right, textureWidth];
-        float[] sy = [0f, slice.Top, textureHeight - slice.Bottom, textureHeight];
+        Span<AxisPiece> across = stackalloc AxisPiece[3], down = stackalloc AxisPiece[3];
+        across = across[..SliceAxis.Cut(across, dest.Width, textureWidth, slice.Left, slice.Right, scale)];
+        down = down[..SliceAxis.Cut(down, dest.Height, textureHeight, slice.Top, slice.Bottom, scale)];
         var pieces = new List<(Rect, Rect)>(9);
-        for (var row = 0; row < 3; row++)
+        foreach (var y in down)
         {
-            for (var column = 0; column < 3; column++)
+            foreach (var x in across)
             {
-                var target = new Rect(dx[column], dy[row], dx[column + 1] - dx[column], dy[row + 1] - dy[row]);
-                var source = new Rect(sx[column], sy[row], sx[column + 1] - sx[column], sy[row + 1] - sy[row]);
-                if (target.Width > 0f && target.Height > 0f && source.Width > 0f && source.Height > 0f)
-                {
-                    pieces.Add((target, source));
-                }
+                pieces.Add(Piece(dest, x, y));
             }
         }
 
         return pieces;
     }
 
-    private static (float Start, float End) Fit(float start, float end, float length)
-    {
-        var total = start + end;
-        return total <= length || total <= 0f ? (start, end) : (start / total * length, end / total * length);
-    }
+    internal static (Rect Dest, Rect Source) Piece(Rect dest, in AxisPiece x, in AxisPiece y) =>
+        (new Rect(dest.X + x.From, dest.Y + y.From, x.To - x.From, y.To - y.From), new Rect(x.SourceFrom, y.SourceFrom, x.SourceTo - x.SourceFrom, y.SourceTo - y.SourceFrom));
 }

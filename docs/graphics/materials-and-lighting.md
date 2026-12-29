@@ -143,8 +143,8 @@ renderer.ClearMaterialOverride("_Roughness");                 // back to the mat
 
 | Component | Settings |
 |---|---|
-| `Light2D` | `Kind` (Point, Spot), `Color`, `Intensity`, `Radius` (world units, scaled by the transform), `Core` (how much of the radius is fully bright), `Falloff`, a spot's `Angle` and `SoftCone`, `Shadows`, `ShadowStrength`, `ShadowSoftness`, `Height` (normal maps), and which sorting orders it lights |
-| `GlobalLight2D` | Ambient `Color` and `Intensity` (default when absent: dark blue-grey 0.15), and for which sorting orders |
+| `Light2D` | `Kind` (Point, Spot), `Color`, `Intensity`, `Radius` (world units, scaled by the transform), `Core` (how much of the radius is fully bright), `Falloff`, a spot's `Angle` and `SoftCone`, `Shadows`, `ShadowStrength`, `ShadowSoftness`, `Height` (normal maps), and which sorting layers and orders it lights |
+| `GlobalLight2D` | Ambient `Color` and `Intensity` (default when absent: dark blue-grey 0.15), and for which sorting layers and orders |
 | `ShadowCaster2D` | `Shape` (Auto, Collider, Tiles, Sprite, Own), `Points` of its own shape, `LightInside` |
 
 **Hierarchy > Create > 2D Light** makes them, and the [Scene view](../editor/editor.md#the-2d-scene) has handles for radius, cone and shape.
@@ -161,6 +161,7 @@ A scene without an enabled `Light2D` is unlit: none of what follows runs. With l
 - **Coverage.** Sprites and tiles are lit with any material, because their own shaders have no part in it. The number of lights is unlimited.
 - **Spots** shine along the object's own X (the red arrow), so a mirrored character's torch turns round with it.
 - **Sorting orders.** With **All Orders** off a light reaches only the orders from **From Order** to **To Order**. The same for a global light; orders that no global light covers, when there is one, are not lit at all and keep their own colors: signs that glow, things in front. The view is then drawn in slices, one more picture of the view's size for each, at most 8.
+- **Layers.** With **Whole Layers** on, a light reaches everything on the [layers](../engine/game-2d.md#what-is-drawn-over-what) from **From Layer** to **To Layer**, whatever its order. Name the same layer twice for one alone.
 - **Saturation.** Light adds up and saturates at the sprite's own color: 8-bit buffer, no HDR.
 - **Buffers** are kept per view size (the editor's Scene and Game views), and are released with the renderer.
 

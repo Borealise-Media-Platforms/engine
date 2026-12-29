@@ -5,6 +5,7 @@
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Runtime;
+using Microsoft.Extensions.Logging;
 
 namespace Borealise.Engine.World2D.Rendering;
 
@@ -12,10 +13,15 @@ namespace Borealise.Engine.World2D.Rendering;
 /// Draws a scene's sprites and tilemaps with their materials. Scenes with an enabled <see cref="Light2D"/> are lit
 /// (<see cref="Lights2D"/>), and the camera of a <see cref="Minimap2D"/> gets its markers.
 /// </summary>
-public sealed class SpriteScenePass(RenderServices services) : IScenePass
+public sealed partial class SpriteScenePass(RenderServices services) : IScenePass
 {
     private readonly Lights2D _lights = new(services);
     private readonly SpriteEffectMaterials _spriteEffects = new();
+    private const int MostCopies = 1024;
+    private readonly AxisPiece[] _across = new AxisPiece[MostCopies + 2];
+    private readonly AxisPiece[] _down = new AxisPiece[MostCopies + 2];
+    private readonly ILogger _logger = services.LoggerFactory.CreateLogger("Sprites");
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Component, object> _warned = [];
     private Shader? _postShader;
     private Material? _post;
 
@@ -43,10 +49,9 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             var size = Vector2.Scale(sprite.Size, Vector2.Abs((Vector2)scale));
             var position = (Vector2)transform.Position;
 
-            // Conservative bounding circle: covers any pivot and rotation.
-            var radius = size.Magnitude;
-            if (position.X + radius < visible.Min.X || position.X - radius > visible.Max.X
-                || position.Y + radius < visible.Min.Y || position.Y - radius > visible.Max.Y)
+            // A circle to the farthest corner covers any rotation, and a pivot far outside the picture. An effect may glow beyond it.
+            var radius = Vector2.Scale(size, new Vector2(MathF.Max(MathF.Abs(sprite.Pivot.X), MathF.Abs(1f - sprite.Pivot.X)), MathF.Max(MathF.Abs(sprite.Pivot.Y), MathF.Abs(1f - sprite.Pivot.Y)))).Magnitude;
+            if (IsBeside(visible, position, radius) && (_spriteEffects.Of(sprite.GameObject) is null || IsBeside(visible, position, radius + size.Magnitude)))
             {
                 culled++;
                 continue;
@@ -66,6 +71,16 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
             var part = resources.GetSprite(sprite.Texture);
             var source = part.Source(sprite.SourceRect);
             var (texture, material, pivot) = (part.Texture, resources.GetMaterial(sprite.Material), sprite.Pivot);
+            var sorting = Sorting2D.Of(sprite);
+            var place = sorting.PlaceIn(context);
+            WarnOfOrder(context.Scene, sprite, sprite.SortingOrder);
+            if (sprite.DrawMode != SpriteDrawMode.Simple && size is { X: > 0f, Y: > 0f })
+            {
+                DrawPieces(batch, sprite, part, source ?? new Rect(0f, 0f, texture.Width, texture.Height), position, size, Vector2.Abs((Vector2)scale), flip, material, -sorting.Order, place, visible);
+                drawn++;
+                continue;
+            }
+
             if (material is null && _spriteEffects.Of(sprite.GameObject) is { } effects)
             {
                 var frame = source ?? new Rect(0f, 0f, texture.Width, texture.Height);
@@ -81,10 +96,11 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 }
             }
 
-            batch.Draw(texture, position, size, sprite.Color, transform.Rotation2D, pivot, source, flip, -sprite.SortingOrder, material);
+            batch.Draw(texture, position, size, sprite.Color, transform.Rotation2D, pivot, source, flip, -sorting.Order, material, place);
             if (_lights.WantsBumps)
             {
-                _lights.Add(texture, sprite.NormalMap, position, size, transform.Rotation2D, pivot, source, flip, -sprite.SortingOrder, sprite.Color.A);
+                var from = -Vector2.Scale(pivot, size);
+                _lights.Add(texture, sprite.NormalMap, position, from, from + size, transform.Rotation2D, source, flip, -sorting.Order, place, sprite.Color.A);
             }
 
             drawn++;
@@ -94,13 +110,81 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
         {
             if (tilemap.IsActiveAndEnabled && tilemap.Count > 0 && !tilemap.Tiles.Texture.IsNone && !context.IsHidden(tilemap.GameObject))
             {
-                DrawTilemap(batch, tilemap, visible, ref drawn, ref culled);
+                DrawTilemap(context, tilemap, visible, ref drawn, ref culled);
             }
         }
 
         context.Count(RenderStatistics.SpritesDrawn, drawn);
         context.Count(RenderStatistics.SpritesCulled, culled);
     }
+
+    private static bool IsBeside(Rect visible, Vector2 position, float radius) =>
+        position.X + radius < visible.Min.X || position.X - radius > visible.Max.X || position.Y + radius < visible.Min.Y || position.Y - radius > visible.Max.Y;
+
+    /// <summary>A sprite cut by its border, or repeated: only the copies in view, and not too many of them.</summary>
+    /// <param name="frame">What it shows of the texture.</param>
+    private void DrawPieces(SpriteBatch batch, SpriteRenderer sprite, in TexturePart part, Rect frame, Vector2 position, Vector2 size, Vector2 scale, SpriteFlip flip, Material? material, float depth, SpritePlace place, Rect visible)
+    {
+        var texel = scale / services.Resources.PixelsPerUnit(sprite.Texture);
+        var border = sprite.Border == default ? part.Border : sprite.Border;
+        var (tiled, rotation) = (sprite.DrawMode == SpriteDrawMode.Tiled, sprite.Transform.Rotation2D);
+        var (flipX, flipY) = ((flip & SpriteFlip.Horizontal) != 0, (flip & SpriteFlip.Vertical) != 0);
+        var corner = -Vector2.Scale(sprite.Pivot, size);
+        var (from, to) = (new Vector2(float.NegativeInfinity, float.NegativeInfinity), new Vector2(float.PositiveInfinity, float.PositiveInfinity));
+        if (rotation == 0f)
+        {
+            (from, to) = (visible.Min - position - corner, visible.Max - position - corner);
+            (from.X, to.X) = flipX ? (size.X - to.X, size.X - from.X) : (from.X, to.X);
+            (from.Y, to.Y) = flipY ? (size.Y - to.Y, size.Y - from.Y) : (from.Y, to.Y);
+        }
+
+        var moved = sprite.Scroll * services.Resources.Time;
+        var across = SliceAxis.Cut(_across, size.X, frame.Width, border.X, border.Z, texel.X, tiled, flipX ? -moved.X : moved.X, from.X, to.X);
+        var down = SliceAxis.Cut(_down, size.Y, frame.Height, border.W, border.Y, texel.Y, tiled, flipY ? -moved.Y : moved.Y, from.Y, to.Y); // from the bottom
+        if (across < 0 || down < 0 || (tiled && across * down > MostCopies))
+        {
+            if (_warned.TryAdd(sprite, sprite))
+            {
+                LogTooManyCopies(_logger, sprite.GameObject.Name, MostCopies);
+            }
+
+            tiled = false;
+            across = SliceAxis.Cut(_across, size.X, frame.Width, border.X, border.Z, texel.X);
+            down = SliceAxis.Cut(_down, size.Y, frame.Height, border.W, border.Y, texel.Y);
+        }
+
+        var sliver = tiled ? 0.02f : 0f; // of a repeated piece: rounding must not ask for the texel beside it
+        foreach (ref readonly var y in _down.AsSpan(0, down))
+        {
+            foreach (ref readonly var x in _across.AsSpan(0, across))
+            {
+                var low = corner + new Vector2(flipX ? size.X - x.To : x.From, flipY ? size.Y - y.To : y.From);
+                var high = corner + new Vector2(flipX ? size.X - x.From : x.To, flipY ? size.Y - y.From : y.To);
+                var source = Rect.FromMinMax(
+                    new Vector2(frame.X + x.SourceFrom + sliver, frame.Y + frame.Height - y.SourceTo + sliver),
+                    new Vector2(frame.X + x.SourceTo - sliver, frame.Y + frame.Height - y.SourceFrom - sliver));
+                batch.DrawBox(part.Texture, position, low, high, sprite.Color, rotation, source, flip, depth, material, place);
+                if (_lights.WantsBumps)
+                {
+                    _lights.Add(part.Texture, sprite.NormalMap, position, low, high, rotation, source, flip, depth, place, sprite.Color.A);
+                }
+            }
+        }
+    }
+
+    private void WarnOfOrder(Scene scene, Component thing, int order)
+    {
+        if (order is < -SortingLayers.MostOrder or > SortingLayers.MostOrder && scene.SortingLayers.All.Count > 1 && _warned.TryAdd(thing, thing))
+        {
+            LogOrderTooFar(_logger, thing.GameObject.Name, order, SortingLayers.MostOrder);
+        }
+    }
+
+    [LoggerMessage(EventId = 3017, Level = LogLevel.Warning, Message = "{Object} would repeat its picture more than {Most} times in view; it is stretched instead. Give it a larger picture or fewer pixels per unit")]
+    private static partial void LogTooManyCopies(ILogger logger, string @object, int most);
+
+    [LoggerMessage(EventId = 3018, Level = LogLevel.Warning, Message = "The sorting order {Order} of {Object} counts as {Most}: with drawing layers in the project it can go no further")]
+    private static partial void LogOrderTooFar(ILogger logger, string @object, int order, int most);
 
     /// <summary>2D lighting: multiplies the light buffer over what the view drew.</summary>
     public void Composite(ScenePassContext context)
@@ -212,9 +296,15 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
     }
 
     /// <summary>Draws the painted cells that overlap the view; each cell is culled by a bounding circle like sprites.</summary>
-    private void DrawTilemap(SpriteBatch batch, Tilemap tilemap, Rect visible, ref int drawn, ref int culled)
+    private void DrawTilemap(ScenePassContext context, Tilemap tilemap, Rect visible, ref int drawn, ref int culled)
     {
+        var batch = context.Batch;
         var tiles = tilemap.Tiles;
+        WarnOfOrder(context.Scene, tilemap, tilemap.SortingOrder);
+        var byRows = context.Scene.SortingLayers.SortsByY(tilemap.SortingLayer) && SortingGroup2D.Of(tilemap.GameObject) is null;
+        var sorting = Sorting2D.Of(tilemap, tilemap.SortingLayer, tilemap.SortingOrder, tilemap.SortingOffset);
+        var among = sorting.PlaceIn(context);
+        var offset = tilemap.SortingOffset * MathF.Abs(tilemap.Transform.LossyScale.Y);
         var texture = services.Resources.GetTexture(tiles.Texture);
         var material = services.Resources.GetMaterial(tilemap.Material);
         var effects = material is null ? _spriteEffects.Of(tilemap.GameObject) : null;
@@ -232,11 +322,12 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
 
             var tile = tiles.SourceRect(tiles.Shown(cell.Tile, services.Resources.Time));
             var look = effects is null ? material : _spriteEffects.Get(services.Renderer.Device, effects, texture, tile, tile: true, services.Resources.Time);
-            place.Draw(batch, texture, cell, tile, tilemap.Color, -tilemap.SortingOrder, look);
+            var at = byRows ? among with { Y = corner.Y + offset } : among;
+            place.Draw(batch, texture, cell, tile, tilemap.Color, -sorting.Order, look, at);
             if (_lights.WantsBumps)
             {
                 var (position, extent, rotation, source, flip) = place.At(cell, tile);
-                _lights.Add(texture, tilemap.NormalMap, position, extent, rotation, Vector2.Zero, source, flip, -tilemap.SortingOrder, tilemap.Color.A);
+                _lights.Add(texture, tilemap.NormalMap, position, Vector2.Zero, extent, rotation, source, flip, -sorting.Order, at, tilemap.Color.A);
             }
 
             drawn++;

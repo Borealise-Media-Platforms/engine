@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -21,7 +21,7 @@ public static class SceneEditing
     public static IReadOnlyList<GameObject> PickAll(Scene scene, Vector2 world, float pickRadius, Func<GameObject, bool>? isVisible = null, bool tiles = true)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        var found = new List<(GameObject Object, int Order)>();
+        var found = new List<(GameObject Object, Sorting2D Place)>();
         foreach (var gameObject in scene.GameObjects)
         {
             if (!gameObject.ActiveInHierarchy || (isVisible is not null && !isVisible(gameObject)))
@@ -33,21 +33,32 @@ public static class SceneEditing
             {
                 if (SpriteContains(sprite, world))
                 {
-                    found.Add((gameObject, sprite.SortingOrder));
+                    found.Add((gameObject, Sorting2D.Of(sprite)));
                 }
             }
             else if (Vector2.Distance((Vector2)gameObject.Transform.Position, world) <= pickRadius)
             {
-                found.Add((gameObject, int.MaxValue)); // markers for empty objects sit above sprites
+                found.Add((gameObject, new Sorting2D(int.MaxValue, float.NegativeInfinity, null, 0))); // markers for empty objects sit above sprites
             }
             else if (tiles && gameObject.GetComponent<Tilemap>() is { } tilemap && HasSize(gameObject.Transform) && tilemap.WorldToCell(world) is var (x, y) && tilemap.GetTile(x, y) >= 0)
             {
-                found.Add((gameObject, tilemap.SortingOrder));
+                found.Add((gameObject, Sorting2D.Of(tilemap, new TileCell(x, y, 0))));
             }
         }
 
         found.Reverse(); // of equals the most recently created first; the sort below keeps that
-        return [.. found.OrderByDescending(f => f.Order).Select(f => f.Object)];
+        var ages = new Dictionary<Guid, int>();
+        if (found.Exists(f => f.Place.Group is not null))
+        {
+            foreach (var gameObject in scene.GameObjects)
+            {
+                ages[gameObject.Id] = ages.Count;
+            }
+        }
+
+        // The parts of a group stay together, as they are drawn.
+        return [.. found.OrderByDescending(f => f.Place.Order).ThenBy(f => f.Place.Y)
+            .ThenByDescending(f => ages.GetValueOrDefault((f.Place.Group?.GameObject ?? f.Object).Id)).ThenByDescending(f => f.Place.Inner).Select(f => f.Object)];
     }
 
     /// <summary>The object and everything below it.</summary>

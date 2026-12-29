@@ -44,10 +44,11 @@ public sealed partial class EditorSession
     /// <summary>Animation clips of imported models for scenes of a 3D project (lives as long as the session's asset database).</summary>
     public ModelAnimationProvider ModelAnimations => (ModelAnimationProvider)(_modelAnimations ??= new ModelAnimationProvider(Assets, _logger));
 
-    /// <summary>Gives a scene the services of the project's world: model animations and mesh data in 3D projects.</summary>
+    /// <summary>Gives a scene the services of the project's world: its layers for drawing, and model animations and mesh data in 3D projects.</summary>
     public void AttachWorldServices(Scene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
+        scene.SortingLayers = Project.Sorting.ToLayers();
         if (Project.Profile == Modules.ProjectProfile.ThreeD)
         {
             AttachModelServices(scene);

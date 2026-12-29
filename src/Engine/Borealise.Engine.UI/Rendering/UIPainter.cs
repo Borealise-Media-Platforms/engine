@@ -204,19 +204,23 @@ public sealed partial class UIPainter
     public void DrawNineSlice(Texture2D texture, Rect logical, Thickness slice, float scale, Color tint)
     {
         ArgumentNullException.ThrowIfNull(texture);
-        foreach (var (dest, source) in NineSlice.Pieces(logical, texture.Width, texture.Height, slice, scale))
-        {
-            DrawImage(texture, dest, tint, source);
-        }
+        DrawNineSlice(TexturePart.Whole(texture), logical, slice, scale, tint);
     }
 
     /// <summary>The same for a picture that may be cut out of a texture; without a <paramref name="slice"/> its own border is used.</summary>
     public void DrawNineSlice(in TexturePart picture, Rect logical, Thickness slice, float scale, Color tint)
     {
         var frame = slice == default ? new Thickness(picture.Border.X, picture.Border.Y, picture.Border.Z, picture.Border.W) : slice;
-        foreach (var (dest, source) in NineSlice.Pieces(logical, picture.Rect.Width, picture.Rect.Height, frame, scale))
+        Span<AxisPiece> across = stackalloc AxisPiece[3], down = stackalloc AxisPiece[3]; // no list for every frame that is drawn
+        across = across[..SliceAxis.Cut(across, logical.Width, picture.Rect.Width, frame.Left, frame.Right, scale)];
+        down = down[..SliceAxis.Cut(down, logical.Height, picture.Rect.Height, frame.Top, frame.Bottom, scale)];
+        foreach (var y in down)
         {
-            DrawImage(picture.Texture, dest, tint, picture.Source(source));
+            foreach (var x in across)
+            {
+                var (dest, source) = NineSlice.Piece(logical, x, y);
+                DrawImage(picture.Texture, dest, tint, picture.Source(source));
+            }
         }
     }
 

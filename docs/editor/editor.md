@@ -81,7 +81,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Groups:** Ctrl+G puts the selection in a new group in its middle and asks for a name; nothing moves. Ctrl+Shift+G dissolves it. A click takes the whole group, a double-click goes one level in, Escape comes out one level. Parts can still be selected in Structure. A group can hold components, so "a door" is a group with a script. An ordinary parent is not a group: a click there takes the part, as before. A group that was stretched and turned gives its parts back as near as a turn and a scale can; the Console says so when something slants.
 - **Rectangle tool (T):** drag a corner or an edge. A sprite changes its Size, with the box and circle colliders on the same object; an object that is only a collider changes the collider; a group, a tilemap or a parent changes its scale. Shift keeps the proportions, Alt keeps the middle in place. Several objects share one box. The Scene bar shows the size.
 - **Snapping to objects:** a dragged object, corner or edge holds to the edges and middles of what is around it and of the main camera's frame, and pink lines show to what. The Scene bar switches it; Alt lets go while held. Shift moves along one axis. The grid has the word while it is on.
-- **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, and a group's parts keep their order.
+- **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, within their layer, and a group's parts keep their order.
 - **Align and Distribute** (menu, or the Scene bar) go by outlines. Align works from two objects, Distribute from three.
 - **Collider shapes:** the button in the Scene bar, or "Edit collider shape" in the menu, puts the handles on the selected objects' Box, Circle, Capsule and Polygon Collider 2D ([points of a polygon](../engine/physics2d.md#in-the-scene-view)). A tilemap's collider comes from its tiles.
 - **Lights:** a selected Light 2D has handles for its radius, core and the sides of a spot's cone. A Shadow Caster 2D shows its outline; with the shape Own its corners can be dragged, a small square between two makes a new corner, Alt and a click takes one away. The sun in the Scene bar shows the scene without its lights.
@@ -260,6 +260,8 @@ sprite of a prefab, the sheet of a tile set. The slider makes them larger or sma
 **Edit > Project Settings** holds what belongs to the game and is shared with the team through the project file (`.brlsproj`): the name,
 version, icon and start scene, the window, the splash and loading screens, the build profiles, and a few advanced values. Nothing is
 written before **Save** (Ctrl+S). **Revert** goes back to the file.
+
+**Drawing layers** lists the [layers](../engine/game-2d.md#what-is-drawn-over-what) sprites, tilemaps and particles are on, from the farthest to the nearest: drag them by their grips. Taking away a layer that is used says in which scenes first.
 
 - A wrong value is told at the bottom, and cannot be saved.
 - When something else changed the file meanwhile (Git, a text editor) it is not written over. **Read again** takes the new file and puts your changes on top.

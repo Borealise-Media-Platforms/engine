@@ -178,6 +178,19 @@ public sealed partial class ResourceCache : IDisposable
         return cut is { } found ? new TexturePart(texture, found.Rect, found.Pivot, found.Border, IsWhole: false) : TexturePart.Whole(MissingTexture);
     }
 
+    private readonly Dictionary<Guid, float> _pixelsPerUnit = [];
+
+    /// <summary>How many texels of a picture make a unit of the world, by its import settings.</summary>
+    public float PixelsPerUnit(AssetRef asset)
+    {
+        if (!_pixelsPerUnit.TryGetValue(asset.Guid, out var pixels))
+        {
+            _pixelsPerUnit[asset.Guid] = pixels = _assets.Get(asset.Guid) is null ? 100f : MathF.Max(0.001f, _assets.GetTextureSettings(asset.Guid).PixelsPerUnit);
+        }
+
+        return pixels;
+    }
+
     /// <summary>Where a cut is in the loaded texture; null, logged, when the texture has no such cut.</summary>
     private (Rect Rect, Vector2 Pivot, Vector4 Border)? FindCut(AssetRef asset)
     {
@@ -461,6 +474,7 @@ public sealed partial class ResourceCache : IDisposable
         Revision++;
         _unreadPictures.Clear();
         _cuts.Clear();
+        _pixelsPerUnit.Clear();
         var evicted = new List<Guid>();
         foreach (var guid in changed)
         {

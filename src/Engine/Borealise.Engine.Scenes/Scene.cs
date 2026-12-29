@@ -62,6 +62,9 @@ public sealed partial class Scene
     /// <summary>The collision layers of the running game: their names, and which of them collide.</summary>
     public PhysicsLayers PhysicsLayers { get; set; } = new();
 
+    /// <summary>The layers 2D things are drawn on, from the farthest to the nearest.</summary>
+    public SortingLayers SortingLayers { get; set; } = new();
+
     /// <summary>Host service for <see cref="SceneManager.LoadScene(string)"/>.</summary>
     public ISceneLoader? Loader { get; set; }
 

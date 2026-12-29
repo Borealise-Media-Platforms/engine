@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
@@ -56,6 +56,29 @@ public sealed class SceneToolsTests
         Assert.Equal((0, 1), (Order(frame), Order(knob)));
         Assert.False(DrawOrder.Draws(_scene.CreateGameObject("Empty")));
         Assert.False(DrawOrder.Move(_scene, [_scene.Find("Empty")!], OrderStep.Front));
+    }
+
+    [Fact]
+    public void TheOrder_IsChangedWithinTheLayer_AndPickingGoesByWhatIsDrawn()
+    {
+        _scene.SortingLayers = new SortingLayers([new(0, "Default"), new(5, "Actors", SortByY: true)]);
+        var (a, b, actor) = (Sprite("A", 0, 0), Sprite("B", 0, 0, order: 3), Sprite("Actor", 0, 0));
+        actor.GetComponent<SpriteRenderer>()!.SortingLayer = 5;
+        Assert.True(DrawOrder.Move(_scene, [a], OrderStep.Front));
+        Assert.Equal((4, 0), (Order(a), Order(actor)));
+        Assert.False(DrawOrder.Move(_scene, [actor], OrderStep.Back)); // alone on its layer
+
+        var hero = _scene.CreateGameObject("Hero");
+        hero.Transform.Position = new Vector2(0f, 0.2f);
+        var group = hero.AddComponent<SortingGroup2D>();
+        group.SortingLayer = 5;
+        var (body, hat) = (Sprite("Body", 0, 0, order: 1, parent: hero.Transform), Sprite("Hat", 0, 0, order: 2, parent: hero.Transform));
+        Assert.Equal([actor, hat, body, a, b], SceneEditing.PickAll(_scene, Vector2.Zero, 0f)); // the actor stands lower
+        Assert.True(DrawOrder.Move(_scene, [hero], OrderStep.Front));
+        Assert.Equal((1, 1, 2), (group.SortingOrder, Order(body), Order(hat)));
+        Assert.True(DrawOrder.Move(_scene, [body], OrderStep.Front)); // inside the group
+        Assert.Equal((1, 3), (group.SortingOrder, Order(body)));
+        Assert.Equal([body, hat, actor, a, b], SceneEditing.PickAll(_scene, Vector2.Zero, 0f));
     }
 
     [Fact]

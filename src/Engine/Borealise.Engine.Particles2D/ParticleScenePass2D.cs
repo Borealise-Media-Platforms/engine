@@ -6,6 +6,7 @@ using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Particles;
 using Borealise.Engine.Runtime;
+using Borealise.Engine.World2D.Rendering;
 
 namespace Borealise.Engine.Particles2D;
 
@@ -72,7 +73,8 @@ public sealed class ParticleScenePass2D(RenderServices services) : IScenePass
         var toWorld = system.Transform.LocalToWorldMatrix;
         var scale = local ? Vector2.Abs((Vector2)system.Transform.LossyScale) : Vector2.One;
         var stretched = renderer.RenderMode == ParticleRenderMode.Stretched;
-        var depth = -renderer.SortingOrder;
+        var sorting = Sorting2D.Of(system, renderer.SortingLayer, renderer.SortingOrder);
+        var (depth, place) = (-sorting.Order, sorting.PlaceIn(context));
         var visible = context.View.VisibleWorldBounds;
 
         var count = particles.Count;
@@ -108,7 +110,7 @@ public sealed class ParticleScenePass2D(RenderServices services) : IScenePass
                 source = part.Source(new Rect(frame % columns * frameSize.X, frame / columns * frameSize.Y, frameSize.X, frameSize.Y));
             }
 
-            batch.Draw(texture, position, size, particles.Color[i], rotation, null, source, SpriteFlip.None, depth, material);
+            batch.Draw(texture, position, size, particles.Color[i], rotation, null, source, SpriteFlip.None, depth, material, place);
             drawn++;
         }
     }

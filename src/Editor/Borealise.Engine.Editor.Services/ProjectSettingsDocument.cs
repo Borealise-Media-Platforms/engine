@@ -174,6 +174,45 @@ public sealed class ProjectSettingsDocument
     }
 
     private const string PhysicsPath = "physics";
+    private const string SortingPath = "sorting";
+
+    /// <summary>The layers for drawing as they are now, from the farthest to the nearest, with Default among them.</summary>
+    public IReadOnlyList<SortingLayer> SortingLayers => new SortingLayers(Get<SortingSettings>(SortingPath)?.Layers ?? []).All;
+
+    /// <summary>
+    /// Changes the layers for drawing. With Default alone, as it always was, the file says nothing of them and an older engine opens the project.
+    /// </summary>
+    public void ChangeSortingLayers(Action<List<SortingLayer>> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var layers = SortingLayers.ToList();
+        change(layers);
+        Set(SortingPath, layers is [{ Id: 0, Name: "Default", SortByY: false }] ? null : new JObject
+        {
+            ["layers"] = new JArray(layers.Select(l =>
+            {
+                var json = new JObject { ["id"] = l.Id, ["name"] = l.Name };
+                if (l.SortByY)
+                {
+                    json["sortByY"] = true;
+                }
+
+                return json;
+            })),
+        });
+    }
+
+    /// <summary>A number no layer has had: a counter would give that of a removed one again, and what is still on that one would be on the new layer.</summary>
+    public int NewSortingLayerId()
+    {
+        int id;
+        do
+        {
+            id = Random.Shared.Next(1000, int.MaxValue);
+        }
+        while (SortingLayers.Any(l => l.Id == id));
+        return id;
+    }
 
     /// <summary>A name no profile has yet.</summary>
     public string FreeProfileName(string name)

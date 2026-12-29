@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -208,6 +208,24 @@ public sealed class ScenePassContext
     public SpriteBatch Batch { get; }
 
     public SceneViewOptions Options { get; }
+
+    private Dictionary<object, int>? _firsts;
+
+    /// <summary>
+    /// The place among equals (<see cref="SpritePlace.Tie"/>) of a thing drawn in several parts (a sorting group), taken when it is first asked
+    /// about in this view. All its parts have it, so nothing gets between them.
+    /// </summary>
+    public int FirstOf(object thing)
+    {
+        ArgumentNullException.ThrowIfNull(thing);
+        _firsts ??= new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+        if (!_firsts.TryGetValue(thing, out var first))
+        {
+            _firsts[thing] = first = Batch.NextTie();
+        }
+
+        return first;
+    }
 
     /// <summary>Hidden in the Scene view (the Hierarchy's eye); games draw everything.</summary>
     public bool IsHidden(GameObject gameObject) => Options.IsVisible is { } visible && !visible(gameObject);
