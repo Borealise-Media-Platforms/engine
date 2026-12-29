@@ -44,6 +44,7 @@ public sealed class TileInfo
 {
     private Vector2[] _points = [];
     private string[] _tags = [];
+    private Vector2[][] _more = [];
 
     /// <summary>Sheet index.</summary>
     public int Tile { get; init; }
@@ -54,6 +55,9 @@ public sealed class TileInfo
     /// <summary>The corners of a <see cref="TileShape.Polygon"/> in order, in cells: (0, 0) is the tile's bottom-left corner, (1, 1) the top-right one.</summary>
     public Vector2[] Points { get => _points; init => _points = value ?? []; }
 
+    /// <summary>More polygons, for a tile that is solid in several places: two posts with a gap between them.</summary>
+    public Vector2[][] More { get => _more; init => _more = value ?? []; }
+
     /// <summary>Words for the game: "ice", "ladder", "hurts".</summary>
     public string[] Tags { get => _tags; init => _tags = value ?? []; }
 
@@ -63,10 +67,16 @@ public sealed class TileInfo
 
     public bool HasTag(string tag) => _tags.Contains(tag, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The corners of the solid part, counter-clockwise, in cells; empty when nothing of it is solid.</summary>
-    public IReadOnlyList<Vector2> Outline(TileTurn turn = TileTurn.None)
+    /// <summary>The corners of the solid part, counter-clockwise, in cells; empty when nothing of it is solid. Of several parts the first.</summary>
+    public IReadOnlyList<Vector2> Outline(TileTurn turn = TileTurn.None) => Turned(Shape == TileShape.Polygon ? _points : Corners(Shape), turn);
+
+    /// <summary>Every solid part as <see cref="Outline"/> has the first; none when nothing of it is solid.</summary>
+    public IEnumerable<IReadOnlyList<Vector2>> Outlines(TileTurn turn = TileTurn.None) =>
+        Shape == TileShape.None ? [] : Shape == TileShape.Polygon ? _more.Prepend(_points).Select(p => Turned(p, turn)) : [Outline(turn)];
+
+    private static Vector2[] Turned(Vector2[] corners, TileTurn turn)
     {
-        var points = (Shape == TileShape.Polygon ? _points : Corners(Shape)).Select(p => turn.Apply(p)).ToArray();
+        var points = corners.Select(p => turn.Apply(p)).ToArray();
         if (Area(points) < 0f)
         {
             Array.Reverse(points); // drawn the other way round, or mirrored
@@ -77,16 +87,20 @@ public sealed class TileInfo
 
     public bool ShouldSerializePoints() => _points.Length > 0;
 
+    public bool ShouldSerializeMore() => _more.Length > 0;
+
     public bool ShouldSerializeTags() => _tags.Length > 0;
 
     /// <summary>Why it cannot be used; null when it can.</summary>
     [JsonIgnore]
     public string? Problem => Tile < 0 ? "'tile' is a sheet index: 0 or more."
         : Shape != TileShape.Polygon ? null
-        : _points.Length < 3 ? "A polygon needs at least 3 points."
-        : !Array.TrueForAll(_points, p => p.X is >= 0f and <= 1f && p.Y is >= 0f and <= 1f) ? "The points of a polygon are inside the tile: from 0 to 1."
-        : MathF.Abs(Area(_points)) < 0.001f ? "The polygon has no inside."
-        : Crosses(_points) ? "The sides of the polygon cross each other." : null;
+        : _more.Prepend(_points).Select(Fault).FirstOrDefault(f => f is not null);
+
+    private static string? Fault(Vector2[]? points) => points is not { Length: >= 3 } ? "A polygon needs at least 3 points."
+        : !Array.TrueForAll(points, p => p.X is >= 0f and <= 1f && p.Y is >= 0f and <= 1f) ? "The points of a polygon are inside the tile: from 0 to 1."
+        : MathF.Abs(Area(points)) < 0.001f ? "The polygon has no inside."
+        : Crosses(points) ? "The sides of the polygon cross each other." : null;
 
     /// <summary>Whether two sides of a closed line cross or touch, other than neighbours at their corner.</summary>
     public static bool Crosses(IReadOnlyList<Vector2> points)

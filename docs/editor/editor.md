@@ -242,6 +242,7 @@ The project's [input actions](../engine/input.md#the-projects-actions): what the
 - **Several controls** for one action are added below. A direction takes four keys, or a stick, or the mouse's movement; an axis takes two keys.
 - **Sensitivity and dead zone** are shown for sticks, triggers and movements.
 - **A yellow sign** marks an action without controls, or one whose key another action has as well.
+- **Changed in the game:** what a player of the game rebound is remembered there and goes before what is set here. The tool says so while the game plays, and **Reset in the game** ends it.
 - **In Play Mode** a lit dot shows what is pressed, with its value, and a change here counts in the game at once. Put the tool in its own window to see it beside the game.
 
 Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo here.

@@ -17,6 +17,10 @@ public sealed partial class InputState
     /// <inheritdoc cref="GamepadState.StickDeadZone"/>
     public const float StickDeadZone = GamepadState.StickDeadZone;
 
+    /// <summary>Seconds one <see cref="GamepadState.Rumble"/> lasts at most.</summary>
+    public const float LongestRumble = 5f;
+
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly GamepadReading?[] _readings = new GamepadReading?[MaxGamepads];
     private readonly GamepadState[] _pads;
     private GamepadReading _onScreen;
@@ -33,6 +37,17 @@ public sealed partial class InputState
 
     /// <summary>The first connected gamepad and the on-screen controls as one.</summary>
     public GamepadState MainGamepad { get; }
+
+    /// <summary>How strong every rumble is, 0 to 1: for a game's options, where 0 turns it off.</summary>
+    public float RumbleStrength { get => _rumbleStrength; set => _rumbleStrength = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f; }
+
+    private float _rumbleStrength = 1f;
+
+    /// <summary>The time rumbles end by; a game that is paused does not hold it.</summary>
+    internal TimeSpan Now() => _clock.Elapsed;
+
+    /// <summary>The one a call for <see cref="MainGamepad"/> is meant for.</summary>
+    internal GamepadState Real(GamepadState pad) => ReferenceEquals(pad, MainGamepad) ? _pads[_first] : pad;
 
     public bool GamepadConnected => _readings[_first] is not null;
 

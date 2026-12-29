@@ -172,7 +172,21 @@ gamepad as it is. The rest is on the facade: `Input.GetGamepadButtonDown(Gamepad
 - **Which one:** these read the first connected one; `Input.Gamepads` has all, up to four. A gamepad needs a known layout (GLFW's database on Windows and Linux, the browser's
   "standard" mapping on the web). Buttons are named by place, as on an Xbox one; sticks have +Y up and a dead zone of 0.2.
 - **Browsers** show a gamepad to the page only after one of its buttons was pressed.
-- **Not yet:** gamepads on Android and rumble.
+- **Android** takes gamepads by Bluetooth or cable; the D-pad may come as buttons or as a stick, both work.
+
+### Rumble
+
+```csharp
+Input.Rumble(0.6f);                 // a hit: both motors for 0.2 seconds
+Input.Rumble(0.2f, 0f, 1.5f);       // an engine: the heavy one only, for 1.5 seconds
+Input.Actions!.Player(1).Rumble(1f, 1f);
+```
+
+- `Input.Rumble` shakes the gamepad only while it is what the player uses, not one that lies on the table beside a keyboard.
+- A new call takes the place of the last. One lasts 5 seconds at most; losing the focus ends it.
+- **`Input.RumbleStrength`**, 0 to 1, is for the game's options. Give the players a way to turn it off.
+- **Where:** Xbox gamepads on Windows, those the kernel can shake on Linux (when the player may open the device), Chrome, Edge and Safari, and Android
+  (with one strength for both motors). Everywhere else nothing happens.
 
 To add a source, write a class that derives from `InputProcessor` and add the attribute. Nothing else needs editing.
 At start, the host calls `SceneInputActions.Create`, which does the following once per run (or once per Play Mode

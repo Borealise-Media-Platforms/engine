@@ -123,12 +123,21 @@ public sealed partial class SceneRenderer(Renderer2D renderer, ResourceCache res
     public static Camera2D CreateView(Camera camera, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(camera);
-        return new Camera2D(width, height)
+        var view = new Camera2D(width, height)
         {
             Position = (Vector2)camera.Transform.Position,
             Rotation = camera.Transform.Rotation2D,
-            OrthographicSize = camera.OrthographicSize,
+            OrthographicSize = camera.VisibleSize(height),
         };
+        if (camera.PixelsPerUnit > 0f && view.Rotation == 0f)
+        {
+            // The view's corner on a whole screen pixel: between two of them the art's pixels would shimmer as it moves.
+            var (half, pixel) = (view.HalfExtents, view.UnitsPerPixel);
+            var corner = (view.Position - half) / pixel;
+            view.Position = (new Vector2(MathF.Round(corner.X), MathF.Round(corner.Y)) * pixel) + half;
+        }
+
+        return view;
     }
 
     /// <summary>

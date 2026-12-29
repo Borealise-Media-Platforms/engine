@@ -81,7 +81,7 @@ public sealed class TileSetDocument
         {
             Set.Set(new TileInfo
             {
-                Tile = old.Tile, Shape = old.Shape, Points = old.Points,
+                Tile = old.Tile, Shape = old.Shape, Points = old.Points, More = old.More,
                 Tags = on ? [.. old.Tags, tag.Trim()] : [.. old.Tags.Where(t => !t.Equals(tag, StringComparison.OrdinalIgnoreCase))],
             });
         }
@@ -118,7 +118,7 @@ public sealed class TileSetDocument
             points[corner] = new Vector2(Snap(place.X), Snap(place.Y));
         }
 
-        var info = new TileInfo { Tile = tile, Shape = TileShape.Polygon, Points = [.. points], Tags = Set.Info(tile).Tags };
+        var info = new TileInfo { Tile = tile, Shape = TileShape.Polygon, Points = [.. points], More = Set.Info(tile).More, Tags = Set.Info(tile).Tags };
         if (info.Problem is not null || points.Distinct().Count() < points.Count)
         {
             return false;

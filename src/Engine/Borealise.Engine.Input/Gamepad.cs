@@ -34,3 +34,13 @@ public readonly record struct GamepadReading(Vector2 LeftStick, Vector2 RightSti
 {
     public static uint Bit(GamepadButton button) => 1u << (int)button;
 }
+
+/// <summary>How strongly a gamepad shakes, 0 to 1 for each motor, and for how many seconds more. All 0 is still.</summary>
+public readonly record struct GamepadMotors(float Low, float High, float Seconds)
+{
+    /// <summary>
+    /// Whether a host that told the gamepad <paramref name="told"/> some time ago (<paramref name="passed"/> seconds) has to tell it
+    /// anew: another strength, or an end more than a frame or two away from the one it knows.
+    /// </summary>
+    public bool DiffersFrom(GamepadMotors told, float passed) => Low != told.Low || High != told.High || (Seconds > 0f && MathF.Abs(told.Seconds - passed - Seconds) > 0.05f);
+}

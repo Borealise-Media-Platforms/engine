@@ -139,7 +139,7 @@ internal sealed partial class MapWriter(ArtMap map, Func<string, Image> images, 
         foreach (var (tile, shape) in shapes)
         {
             var at = sheet.Index[tile];
-            set.Set(new TileInfo { Tile = at, Shape = shape.Shape, Points = shape.Points, Tags = set.Info(at).Tags });
+            set.Set(new TileInfo { Tile = at, Shape = shape.Shape, Points = shape.Points, More = shape.More, Tags = set.Info(at).Tags });
         }
 
         return _sets[size] = set;

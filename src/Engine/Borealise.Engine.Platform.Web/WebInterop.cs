@@ -44,10 +44,13 @@ internal static partial class WebInterop
     [JSImport("web.setTextEntry", Module)]
     public static partial void SetTextEntry(bool on, string name, bool password, float bottom);
 
-    /// <summary>The <c>(pointer: coarse)</c> media query: the main pointer is a finger. Unlike the user agent it also knows an iPad, which says it is a Mac.</summary>
     [JSImport("web.holdMouse", Module)]
     public static partial void HoldMouse(bool on);
 
+    [JSImport("web.rumble", Module)]
+    public static partial void Rumble(int place, float low, float high, float milliseconds);
+
+    /// <summary>The <c>(pointer: coarse)</c> media query: the main pointer is a finger. Unlike the user agent it also knows an iPad, which says it is a Mac.</summary>
     [JSImport("web.touchScreen", Module)]
     public static partial bool TouchScreen();
 

@@ -305,6 +305,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
 
                 // X11 leaves a minimized window its size, so the framebuffer alone does not tell.
                 hidden = !frames.Run(Now(), visible: _window.WindowState != WindowState.Minimized);
+                _gamepad?.Rumble(Input);
                 FrameWorkSeconds = hidden ? 0d : stopwatch.Elapsed.TotalSeconds - began;
             }
         }
@@ -315,6 +316,7 @@ public sealed partial class GameWindow : IVulkanWindow, IDisposable
                 WindowsMoveLoop.Detach();
             }
 
+            _gamepad?.Dispose();
             game.Unload();
             _running = false;
         }

@@ -126,7 +126,7 @@ internal sealed class TiledMap
                 art.Walls.Add(look);
             }
 
-            if (tile.Element("objectgroup") is { } drawn && Shape(drawn, look, art.Name, id) is { } solid)
+            if (tile.Element("objectgroup") is { } drawn && Shape(drawn, look) is { } solid)
             {
                 art.Shapes[look] = solid;
             }
@@ -144,7 +144,7 @@ internal sealed class TiledMap
     }
 
     /// <summary>What Tiled's collision editor says of a tile; null when all of it is solid, or nothing usable was drawn.</summary>
-    private TileInfo? Shape(XElement drawn, ArtTile look, string set, uint id)
+    private TileInfo? Shape(XElement drawn, ArtTile look)
     {
         if (look.Width < 1 || look.Height < 1)
         {
@@ -183,12 +183,11 @@ internal sealed class TiledMap
             }
         }
 
-        if (shapes.Count > 1)
-        {
-            _map.Notes.Add($"Tile {id} of {set} has {shapes.Count} shapes in Tiled's collision editor; a tile has one here, so the largest is used.");
-        }
-
-        return shapes.MaxBy(s => Area(s.Outline())) is { Shape: not TileShape.Full } shape ? shape : null;
+        // The largest first: it is the one the Tile Set editor changes.
+        var parts = shapes.OrderByDescending(s => Area(s.Outline())).ToList();
+        return parts.Count == 0 || parts[0].Shape == TileShape.Full ? null
+            : parts.Count == 1 ? parts[0]
+            : new TileInfo { Shape = TileShape.Polygon, Points = [.. parts[0].Outline()], More = [.. parts.Skip(1).Select(p => p.Outline().ToArray())] };
     }
 
     /// <summary>The ready shape with the same corners, or the polygon as it is.</summary>

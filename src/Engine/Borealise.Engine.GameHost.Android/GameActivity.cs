@@ -106,12 +106,18 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 
     public override bool DispatchKeyEvent(KeyEvent? e) => (e is not null && _input.OnKey(e)) || base.DispatchKeyEvent(e);
 
+    public override bool DispatchGenericMotionEvent(MotionEvent? ev) => (ev is not null && _input.OnMotion(ev)) || base.DispatchGenericMotionEvent(ev);
+
     public override void OnWindowFocusChanged(bool hasFocus)
     {
         base.OnWindowFocusChanged(hasFocus);
         if (hasFocus)
         {
             HideSystemBars();
+        }
+        else
+        {
+            _input.ReleasePads();
         }
     }
 

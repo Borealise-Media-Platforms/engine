@@ -11,7 +11,7 @@ namespace Borealise.Engine.Platform;
 /// Reads the gamepads GLFW knows the layout of (its built-in database holds the common ones), up to four. Asked once a frame on the
 /// window's thread, after its events; new ones are looked for once a second only. Each keeps its place while it is connected.
 /// </summary>
-internal sealed class GlfwGamepad(Glfw glfw)
+internal sealed class GlfwGamepad : IDisposable
 {
     private const int Slots = 16, LookEvery = 60;
 
@@ -24,7 +24,32 @@ internal sealed class GlfwGamepad(Glfw glfw)
 
     private readonly int[] _slots = [.. Enumerable.Repeat(-1, InputState.MaxGamepads)];
     private readonly GamepadReading?[] _readings = new GamepadReading?[InputState.MaxGamepads];
+    private readonly Glfw _glfw;
+    private readonly DesktopRumble _rumble;
+    private readonly GamepadRumbler _rumbler;
     private int _look;
+
+    public GlfwGamepad(Glfw glfw)
+    {
+        (_glfw, _rumble) = (glfw, new DesktopRumble(glfw));
+        _rumbler = new GamepadRumbler((place, motors) =>
+        {
+            if (_slots[place] >= 0)
+            {
+                _rumble.Tell(_slots[place], motors);
+            }
+        });
+    }
+
+    /// <summary>Shakes them as the game wants, after its frame.</summary>
+    public void Rumble(InputState input) => _rumbler.Frame(input);
+
+    /// <summary>Stops them.</summary>
+    public void Dispose()
+    {
+        _rumbler.Stop();
+        _rumble.Dispose();
+    }
 
     /// <summary>The readings by place; the same list every frame.</summary>
     public IReadOnlyList<GamepadReading?> Read()
@@ -73,7 +98,7 @@ internal sealed class GlfwGamepad(Glfw glfw)
 
     private unsafe GamepadReading? Read(int slot)
     {
-        if (!glfw.JoystickIsGamepad(slot) || !glfw.GetGamepadState(slot, out var state))
+        if (!_glfw.JoystickIsGamepad(slot) || !_glfw.GetGamepadState(slot, out var state))
         {
             return null;
         }

@@ -32,7 +32,7 @@ A file with frames but no tags becomes one animation, `hero.brlsanim`. Play them
 Walls: a layer with the property `solid`, tiles with that property or with a shape in Tiled's collision editor, and everything called
 *wall*, *solid* or *collision*: a layer, a tile's type, a rectangle. 
 Shapes from the collision editor come along in a [tile set](tilemaps.md#tile-sets-brlstiles) next to the map, `level-tiles.brlstiles`:
-rectangles, polygons and ellipses, turned ones too. A tile has one shape, so of several the largest is taken, and the console says so. Other
+rectangles, polygons and ellipses, turned ones too, and several in one tile. Other
 tiles collide as whole cells. Tags, auto tiles and shapes of other tiles that you add to that file stay when the map is imported again.
 
 Maps have to have square or rectangular cells (no isometric or hexagonal ones). Layers may be stored as CSV, or Base64 plain, zlib or gzip.

@@ -25,6 +25,9 @@ public sealed class InputManager : IDisposable
     private InputListening? _listening;
     private InputState? _state;
 
+    internal InputState? State => _state;
+
+
     public InputManager(InputProcessorRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -192,6 +195,9 @@ public sealed class InputManager : IDisposable
 
     /// <summary>Back to every action's default bindings and every source's default state.</summary>
     public void ResetToDefaults() => Apply(new InputConfiguration());
+
+    /// <summary>The player chose controls of their own for this action, so its default ones do not count.</summary>
+    public bool IsRebound(string action) => Configuration.Bindings.Exists(b => b.Action == action);
 
     /// <summary>One action back to its default bindings.</summary>
     public void ResetToDefaults(string action) => Apply(new InputConfiguration { Bindings = [.. _wanted.Bindings.Where(b => b.Action != action)], Processors = new(_wanted.Processors) });

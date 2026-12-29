@@ -153,6 +153,24 @@ public static class Input
 
     public static bool GamepadConnected => State.GamepadConnected;
 
+    /// <summary>
+    /// Shakes the gamepad: <c>Input.Rumble(0.6f)</c> for a hit. Only when it is what the player plays with, not one that lies on the
+    /// table; <c>Input.Gamepads[1].Rumble(...)</c> and <c>Input.Actions.Player(1).Rumble(...)</c> are for a certain one.
+    /// </summary>
+    public static void Rumble(float strength, float seconds = 0.2f) => Rumble(strength, strength, seconds);
+
+    /// <inheritdoc cref="GamepadState.Rumble"/>
+    public static void Rumble(float low, float high, float seconds)
+    {
+        if (State.LastDevice == InputDevice.Gamepad)
+        {
+            State.MainGamepad.Rumble(low, high, seconds);
+        }
+    }
+
+    /// <summary>How strong every rumble is, 0 to 1: for the game's options, where 0 turns it off.</summary>
+    public static float RumbleStrength { get => State.RumbleStrength; set => State.RumbleStrength = value; }
+
     public static bool GetGamepadButton(GamepadButton button) => State.IsGamepadButtonDown(button);
 
     public static bool GetGamepadButtonDown(GamepadButton button) => State.WasGamepadButtonPressed(button);

@@ -100,6 +100,6 @@ Clips are read through the scene's text asset reader, so exported games load the
 
 ## Limitations
 
-- Sprites do not blend from one clip to another.
+- One picture changes for the next at once: sprites do not fade into each other between clips.
 - A controller has one layer.
 - Clips cannot animate properties other than the sprite (position, color, ...).

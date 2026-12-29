@@ -208,6 +208,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
 
             input.Drain(hosted);
             hosted.Frame(clock.Elapsed.TotalSeconds);
+            input.Rumble(hosted.Input);
             view.ShowKeyboard(hosted.Input.TextEntry, hosted.Input.TextEntryPassword, (hosted.Input.TextEntryBounds.Y + hosted.Input.TextEntryBounds.Height) * input.Density);
         }
     }

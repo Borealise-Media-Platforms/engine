@@ -25,6 +25,7 @@ public sealed class WebWindow : IGameWindow
     private string _title;
     private bool _fullscreen;
     private bool _mouseHeld;
+    private readonly GamepadRumbler _rumbler = new((place, motors) => WebInterop.Rumble(place, motors.Low, motors.High, motors.Seconds * 1000f));
 
     /// <summary>Hooks the canvas's events; brls.js must be imported (<see cref="ImportAsync"/>).</summary>
     /// <exception cref="InvalidOperationException">The page has no element with id <paramref name="canvasId"/>.</exception>
@@ -168,6 +169,7 @@ public sealed class WebWindow : IGameWindow
             }
 
             _frames!.Run(nowMilliseconds / 1000.0);
+            _rumbler.Frame(Input);
             WebInterop.SetTextEntry(Input.TextEntry, Input.TextEntryName, Input.TextEntryPassword, Input.TextEntryBounds.Y + Input.TextEntryBounds.Height); // set after the UI decided this frame; a tap then opens the keyboard
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

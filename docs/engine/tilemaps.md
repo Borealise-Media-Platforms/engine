@@ -59,7 +59,8 @@ before; with one, its own texture, grid, auto tiles and animations are not looke
 
 **Shapes.** `Full` is what every tile starts as. `None` is walked through. `Bottom`, `Top`, `Left` and `Right` are halves. `SlopeUp` and
 `SlopeDown` rise and fall to the right over one tile, `SlopeUpLow` + `SlopeUpHigh` and `SlopeDownHigh` + `SlopeDownLow` over two.
-`CeilingUp` and `CeilingDown` hang from above. `Polygon` has its own corners, from (0, 0) at the tile's bottom left to (1, 1).
+`CeilingUp` and `CeilingDown` hang from above. `Polygon` has its own corners, from (0, 0) at the tile's bottom left to (1, 1); with `more` in the file it has further
+polygons, for a tile that is solid in several places. Maps from Tiled bring those along, and the editor changes the corners of the first.
 
 **Tags** are words of your own: ice, ladder, lava. Capital letters do not matter.
 

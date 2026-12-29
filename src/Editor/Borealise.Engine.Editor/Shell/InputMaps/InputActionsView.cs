@@ -227,7 +227,7 @@ internal sealed class InputActionsView : ShellPanel
     {
         var action = document.Find(_chosen);
         var wrong = document.Map.Problems().Where(p => p.Action == _chosen).Select(p => p.Message).ToList();
-        var built = action is null ? "" : $"{action.Kind}|{string.Join('\n', action.Bindings.Select(b => $"{b.Shape} {string.Join(',', b.Controls)}"))}|{_asks?.Place} {(_asks is { } asks ? action.Bindings.IndexOf(asks.Binding) : -1)}|{string.Join('\n', wrong)}";
+        var built = action is null ? "" : $"{action.Kind}|{string.Join('\n', action.Bindings.Select(b => $"{b.Shape} {string.Join(',', b.Controls)}"))}|{_asks?.Place} {(_asks is { } asks ? action.Bindings.IndexOf(asks.Binding) : -1)}|{Playing?.IsRebound(action.Name)}|{string.Join('\n', wrong)}";
         if (built == _built && action == _builtFor)
         {
             return;
@@ -265,6 +265,16 @@ internal sealed class InputActionsView : ShellPanel
         foreach (var message in wrong)
         {
             _settings.Children.Add(new TextBlock { Text = message, Foreground = ShellTheme.Warning, FontSize = 12, Margin = new Thickness(18, 3, 6, 0), TextWrapping = TextWrapping.Wrap });
+        }
+
+        if (Playing is { } playing && playing.IsRebound(action.Name))
+        {
+            _settings.Children.Add(new TextBlock
+            {
+                Text = "The game that plays has other controls for this action: they were changed in it and are remembered. What is set here counts once they are reset.",
+                Foreground = ShellTheme.Warning, FontSize = 12, Margin = new Thickness(18, 3, 6, 0), TextWrapping = TextWrapping.Wrap,
+            });
+            _settings.Children.Add(new WrapPanel { Margin = new Thickness(14, 4, 0, 0), Children = { Wide("Reset in the game", () => playing.ResetToDefaults(action.Name)) } });
         }
 
         _settings.Children.Add(new TextBlock { Text = "Controls", FontSize = 12, FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 14, 0, 4) });
