@@ -395,6 +395,95 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void ABar_HoldsBothEdges_AndIsPulledByOne()
+    {
+        var document = Create();
+        var bar = document.Add("Panel");
+        Arrange(document);
+        UIPlacement.Stretch(bar, wide: true, tall: false, keepPlace: false);
+        UIPlacement.Stretch(bar, wide: true, tall: false, keepPlace: false); // the second click leaves a gap
+        Arrange(document);
+        Assert.Equal((16f, 1248f), (bar.Bounds.X, bar.Bounds.Width));
+        Arrange(document, 412f, 915f);
+        Assert.Equal((16f, 380f), (bar.Bounds.X, bar.Bounds.Width));
+
+        Arrange(document);
+        var was = bar.Bounds;
+        UIPlacement.SetRect(bar, UIPlacement.Pull(was, 100f, 0f, UIEdges.Left));
+        Assert.Equal((UIUnit.Pixels(116f), UIUnit.Pixels(16f), UIUnit.Auto), (bar.Left, bar.Right, bar.Width)); // only the pulled one
+        Arrange(document);
+        UIPlacement.SetRect(bar, new Rect(bar.Bounds.X - 50f, bar.Bounds.Y, bar.Bounds.Width, bar.Bounds.Height));
+        Assert.Equal((UIUnit.Pixels(66f), UIUnit.Pixels(66f)), (bar.Left, bar.Right)); // moved whole
+
+        (bar.Left, bar.Right, bar.MaxWidth) = (16f, 16f, 720f);
+        Arrange(document);
+        Assert.Equal((280f, 720f), (bar.Bounds.X, bar.Bounds.Width));
+        UIPlacement.SetRect(bar, new Rect(290f, bar.Bounds.Y, 720f, bar.Bounds.Height));
+        Arrange(document);
+        Assert.Equal((290f, 720f), (bar.Bounds.X, bar.Bounds.Width)); // and it still holds the edges of a phone
+        Assert.Equal((UIUnit.Pixels(26f), UIUnit.Pixels(6f)), (bar.Left, bar.Right));
+
+        UIPlacement.SetAnchor(bar, new Vector2(1f, 1f), keepPlace: true);
+        Arrange(document);
+        Assert.Equal((290f, 720f), (bar.Bounds.X, bar.Bounds.Width));
+        Assert.Equal((UIUnit.Auto, UIUnit.Auto), (bar.Right, bar.Bottom));
+    }
+
+    [Fact]
+    public void ADroppedPicture_IsANewImage_OrTakesThePlaceOfTheOneThere()
+    {
+        var document = Create();
+        var (first, second) = (new AssetRef(Guid.NewGuid()), new AssetRef(Guid.NewGuid()));
+        Arrange(document);
+        var image = Assert.IsType<UI.Widgets.Image>(document.AddPicture(first, "Coin", new Vector2(100f, 80f)));
+        (image.Width, image.Height) = (40f, 40f);
+        Arrange(document);
+        Assert.Equal((first, "Coin", new Rect(80f, 60f, 40f, 40f)), (image.Asset, image.Name, Rounded(image)));
+        Assert.Same(image, document.AddPicture(second, "Other", new Vector2(100f, 80f)));
+        Assert.Equal((second, "Coin"), (image.Asset, image.Name));
+
+        var frame = document.AddAt("Panel", new Vector2(700f, 400f));
+        Arrange(document);
+        Assert.Same(frame, document.AddPicture(first, "In", new Vector2(700f, 400f)).Parent); // a plain panel holds it
+        frame.ClearChildren();
+        frame.BackgroundAsset = first;
+        Assert.Same(frame, document.AddPicture(second, "Behind", new Vector2(700f, 400f)));
+        Assert.Equal(second, frame.BackgroundAsset);
+    }
+
+    [Fact]
+    public void HowWideItIs_IsOneChoice()
+    {
+        var document = Create();
+        var row = document.Add("Panel");
+        (row.Layout, row.Width) = (LayoutMode.Row, 600f);
+        var (a, b) = (row.AddChild(new UI.Widgets.Button { Text = "OK", Font = _font }), row.AddChild(new UI.Widgets.Button { Text = "Restore the default settings", Font = _font }));
+        Arrange(document);
+        Assert.Equal([UISizing.Pixels, UISizing.Percent, UISizing.FitsContent, UISizing.RestOfSpace, UISizing.EqualParts], UISizes.Choices(a, width: true));
+        Assert.DoesNotContain(UISizing.EqualParts, UISizes.Choices(a, width: false));
+        UISizes.Set(a, width: true, UISizing.EqualParts);
+        UISizes.Set(b, width: true, UISizing.EqualParts);
+        Arrange(document);
+        Assert.Equal(a.Bounds.Width, b.Bounds.Width);
+        var wide = a.Bounds.Width;
+        foreach (var sizing in new[] { UISizing.Pixels, UISizing.RestOfSpace, UISizing.Percent, UISizing.EqualParts, UISizing.FitsContent })
+        {
+            UISizes.Set(a, width: true, sizing);
+            Assert.Equal(sizing, UISizes.Of(a, width: true));
+        }
+
+        UISizes.Set(b, width: true, UISizing.Pixels);
+        Assert.Equal((UIUnit.Pixels(MathF.Round(wide)), 0f), (b.Width, b.FlexGrow));
+
+        UISizes.Set(row, width: true, UISizing.BetweenEdges);
+        Arrange(document);
+        Assert.Equal((UISizing.BetweenEdges, 600f), (UISizes.Of(row, width: true), row.Bounds.Width));
+        UISizes.SetLength(row, width: true, UIUnit.Percent(50f));
+        Arrange(document);
+        Assert.Equal((UISizing.Percent, 640f, 340f), (UISizes.Of(row, width: true), row.Bounds.Width, row.Bounds.X)); // its left edge stays
+    }
+
+    [Fact]
     public void AColumnsChildren_ChangeOrder_OrBecomeFreeWhereTheyAre()
     {
         var document = Create();

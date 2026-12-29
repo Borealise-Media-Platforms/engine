@@ -45,10 +45,16 @@ public static class UIPlacement
     /// <summary>Whether it may be anywhere: its parent does not line its children up.</summary>
     public static bool IsFree(UIElement element) => element?.Parent is { Layout: LayoutMode.Absolute };
 
+    /// <summary>Whether it is as wide as its left and right edges leave it (<see cref="UIElement.Right"/>).</summary>
+    public static bool HoldsWidth(UIElement element) => IsFree(element) && !element.Left.IsAuto && !element.Right.IsAuto;
+
+    /// <summary>Whether it is as tall as its top and bottom edges leave it.</summary>
+    public static bool HoldsHeight(UIElement element) => IsFree(element) && !element.Top.IsAuto && !element.Bottom.IsAuto;
+
     /// <summary>Whether an element is made to hold others; a button could, but nobody wants a label in it by accident.</summary>
     public static bool IsContainer(UIElement element) => element is Panel or ScrollView || element?.GetType() == typeof(UIElement);
 
-    /// <summary>Moves and resizes a free element; its anchor stays, so it still follows that point of its parent.</summary>
+    /// <summary>Moves and resizes a free element; its anchor and the edges it holds stay, so it still follows them.</summary>
     public static void SetRect(UIElement element, Rect to)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -57,12 +63,30 @@ public static class UIPlacement
             return;
         }
 
+        var (area, was, margin) = (parent.ContentBounds, element.Bounds, element.Margin);
         Resize(element, to.Width, to.Height);
-        var area = parent.ContentBounds;
         // A size that content or a limit decides is not the one asked for: the edge that was held is kept by the caller's next move.
-        element.Left = Length(element.Left, to.X - element.Margin.Left - area.X - (area.Width * element.Anchor.X) + (to.Width * element.Pivot.X), area.Width);
-        element.Top = Length(element.Top, to.Y - element.Margin.Top - area.Y - (area.Height * element.Anchor.Y) + (to.Height * element.Pivot.Y), area.Height);
+        (element.Left, element.Right) = Along(element.Left, element.Right, to.X - area.X, to.Width, was.Width, area.Width, element.Anchor.X, element.Pivot.X, margin.Left, margin.Right);
+        (element.Top, element.Bottom) = Along(element.Top, element.Bottom, to.Y - area.Y, to.Height, was.Height, area.Height, element.Anchor.Y, element.Pivot.Y, margin.Top, margin.Bottom);
         element.InvalidateLayout();
+    }
+
+    /// <summary>The distances on one axis of an element that is to be <paramref name="to"/> from its parent's first edge.</summary>
+    private static (UIUnit Start, UIUnit End) Along(UIUnit start, UIUnit end, float to, float length, float was, float area, float anchor, float pivot, float before, float after)
+    {
+        if (end.Resolve(area) is not { } right)
+        {
+            return (Length(start, to - before - (area * anchor) + (length * pivot), area), end);
+        }
+
+        if (start.Resolve(area) is not { } left)
+        {
+            return (start, Length(end, area - to - length - after, area));
+        }
+
+        // A largest size leaves some room around it, which goes along when it is only moved.
+        var spare = MathF.Abs(length - was) > 0.01f ? 0f : Math.Max(0f, area - left - right - before - after - length);
+        return (Length(start, to - before - (spare * pivot), area), Length(end, area - to - length - after - (spare * (1f - pivot)), area));
     }
 
     /// <summary>Sets the sides that differ from what it has now; a side that fits its content goes on doing so until it is pulled.</summary>
@@ -70,12 +94,12 @@ public static class UIPlacement
     {
         ArgumentNullException.ThrowIfNull(element);
         var area = element.Parent?.ContentBounds ?? element.Bounds;
-        if (MathF.Abs(width - element.Bounds.Width) > 0.01f)
+        if (MathF.Abs(width - element.Bounds.Width) > 0.01f && !HoldsWidth(element))
         {
             element.Width = Length(element.Width, MathF.Max(1f, width), area.Width);
         }
 
-        if (MathF.Abs(height - element.Bounds.Height) > 0.01f)
+        if (MathF.Abs(height - element.Bounds.Height) > 0.01f && !HoldsHeight(element))
         {
             element.Height = Length(element.Height, MathF.Max(1f, height), area.Height);
         }
@@ -92,7 +116,8 @@ public static class UIPlacement
         ArgumentNullException.ThrowIfNull(element);
         var bounds = element.Bounds;
         (element.Anchor, element.Pivot) = (anchor, anchor);
-        (element.Width, element.Height) = (Unstretched(element.Width, bounds.Width), Unstretched(element.Height, bounds.Height));
+        (element.Width, element.Height) = (Unstretched(element.Width, bounds.Width, HoldsWidth(element)), Unstretched(element.Height, bounds.Height, HoldsHeight(element)));
+        (element.Right, element.Bottom) = (UIUnit.Auto, UIUnit.Auto);
         if (keepPlace)
         {
             (element.Left, element.Top) = (UIUnit.Pixels(0f), UIUnit.Pixels(0f));
@@ -105,7 +130,10 @@ public static class UIPlacement
         element.InvalidateLayout();
     }
 
-    /// <summary>Makes a side grow with its parent: over all of it, or over the share it takes now.</summary>
+    /// <summary>
+    /// Makes a side grow with its parent, by holding both edges: at the very edge, or, when it is there already, <see cref="EdgeGap"/> away from it.
+    /// </summary>
+    /// <param name="keepPlace">It stays as far from both edges as it is now.</param>
     public static void Stretch(UIElement element, bool wide, bool tall, bool keepPlace)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -115,22 +143,27 @@ public static class UIPlacement
         }
 
         var (bounds, area) = (element.Bounds, parent.ContentBounds);
-        static float Share(float length, float of) => of > 0f ? MathF.Round(length / of * 100f, 2) : 0f;
         if (wide)
         {
-            (element.Anchor, element.Pivot) = (new Vector2(0f, element.Anchor.Y), new Vector2(0f, element.Pivot.Y));
-            element.Left = UIUnit.Percent(keepPlace ? Share(bounds.X - element.Margin.Left - area.X, area.Width) : 0f);
-            element.Width = UIUnit.Percent(keepPlace ? Share(bounds.Width, area.Width) : 100f);
+            (element.Anchor, element.Pivot) = (new Vector2(0f, element.Anchor.Y), new Vector2(0.5f, element.Pivot.Y)); // in the middle of the room when it has a largest width
+            (element.Left, element.Right) = Edges(bounds.X - area.X - element.Margin.Left, area.X + area.Width - bounds.X - bounds.Width - element.Margin.Right, element.Left, element.Right);
+            element.Width = UIUnit.Auto;
         }
 
         if (tall)
         {
-            (element.Anchor, element.Pivot) = (new Vector2(element.Anchor.X, 0f), new Vector2(element.Pivot.X, 0f));
-            element.Top = UIUnit.Percent(keepPlace ? Share(bounds.Y - element.Margin.Top - area.Y, area.Height) : 0f);
-            element.Height = UIUnit.Percent(keepPlace ? Share(bounds.Height, area.Height) : 100f);
+            (element.Anchor, element.Pivot) = (new Vector2(element.Anchor.X, 0f), new Vector2(element.Pivot.X, 0.5f));
+            (element.Top, element.Bottom) = Edges(bounds.Y - area.Y - element.Margin.Top, area.Y + area.Height - bounds.Y - bounds.Height - element.Margin.Bottom, element.Top, element.Bottom);
+            element.Height = UIUnit.Auto;
         }
 
         element.InvalidateLayout();
+
+        (UIUnit Start, UIUnit End) Edges(float start, float end, UIUnit first, UIUnit last)
+        {
+            var gap = first == UIUnit.Pixels(0f) && last == first ? EdgeGap : 0f;
+            return keepPlace ? (UIUnit.Pixels(MathF.Round(start)), UIUnit.Pixels(MathF.Round(end))) : (UIUnit.Pixels(gap), UIUnit.Pixels(gap));
+        }
     }
 
     /// <summary>Lets the children of a row, a column or a grid be anywhere; each stays where it is.</summary>
@@ -142,6 +175,7 @@ public static class UIPlacement
         foreach (var (child, bounds) in places)
         {
             (child.Anchor, child.Pivot, child.FlexGrow, child.AlignSelf) = (Vector2.Zero, Vector2.Zero, 0f, null);
+            (child.Right, child.Bottom, child.FlexShrink, child.FlexFrom) = (UIUnit.Auto, UIUnit.Auto, 0f, FlexFrom.Content);
             (child.Left, child.Top, child.Width, child.Height) = (UIUnit.Pixels(0f), UIUnit.Pixels(0f), Kept(child.Width, bounds.Width), Kept(child.Height, bounds.Height));
             SetRect(child, bounds);
         }
@@ -231,10 +265,10 @@ public static class UIPlacement
         return new Rect(left, top, right - left, bottom - top);
     }
 
-    private static UIUnit Unstretched(UIUnit was, float now) => was.Kind == UIUnitKind.Percent ? UIUnit.Pixels(MathF.Round(now)) : was;
+    private static UIUnit Unstretched(UIUnit was, float now, bool held) => held || was.Kind == UIUnitKind.Percent ? UIUnit.Pixels(MathF.Round(now)) : was;
 
     private static UIUnit Length(UIUnit was, float pixels, float of) =>
-        was.Kind == UIUnitKind.Percent && of > 0f ? UIUnit.Percent(MathF.Round(pixels / of * 100f, 2)) : UIUnit.Pixels(MathF.Round(pixels));
+        was.Resolve(of) is { } same && MathF.Abs(same - pixels) < 0.01f ? was : was.Kind == UIUnitKind.Percent && of > 0f ? UIUnit.Percent(MathF.Round(pixels / of * 100f, 2)) : UIUnit.Pixels(MathF.Round(pixels));
 }
 
 /// <summary>The sides of a rectangle that a drag moves.</summary>

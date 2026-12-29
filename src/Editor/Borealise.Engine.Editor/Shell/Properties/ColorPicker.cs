@@ -28,7 +28,8 @@ internal sealed class ColorPicker : StackPanel
     private Hsv _now;
     private float _alpha = 1f;
 
-    public ColorPicker(Action<Color> set)
+    /// <param name="more">Colors offered over the usual ones, such as a theme's, with their names.</param>
+    public ColorPicker(Action<Color> set, IReadOnlyList<(string Name, Color Color)>? more = null)
     {
         _set = set;
         (Width, Spacing) = (Side, 6);
@@ -54,20 +55,36 @@ internal sealed class ColorPicker : StackPanel
         Drag(alpha, (x, _) => _alpha = x);
         ToolTip.SetTip(hue, "Hue");
         ToolTip.SetTip(alpha, "Opacity");
-        var ready = new WrapPanel();
+        var (own, ready) = (new WrapPanel(), new WrapPanel());
+        foreach (var (name, color) in more ?? [])
+        {
+            Offer(own, color, name);
+        }
+
         foreach (var hex in new[] { "#FFFFFFFF", "#9AA0A6FF", "#000000FF", "#E5484DFF", "#F5A524FF", "#F7D84BFF", "#46A758FF", "#3E9BFFFF", "#8E5CF0FF", "#7A4A24FF" })
         {
-            var color = PropertyEditors.TryHex(hex)!.Value;
+            Offer(ready, PropertyEditors.TryHex(hex)!.Value, null);
+        }
+
+        Children.AddRange([field, hue, alpha]);
+        if (own.Children.Count > 0)
+        {
+            Children.Add(own);
+        }
+
+        Children.Add(ready);
+
+        void Offer(WrapPanel to, Color color, string? name)
+        {
             var button = new Button { Width = 18, Height = 18, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(0, 0, 2, 0), Background = new SolidColorBrush(Paint(color)), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1), Focusable = false };
             button.Click += (_, _) =>
             {
                 Show(color);
                 _set(color);
             };
-            ready.Children.Add(button);
+            ToolTip.SetTip(button, name);
+            to.Children.Add(button);
         }
-
-        Children.AddRange([field, hue, alpha, ready]);
     }
 
     /// <summary>Shows a color without setting it.</summary>

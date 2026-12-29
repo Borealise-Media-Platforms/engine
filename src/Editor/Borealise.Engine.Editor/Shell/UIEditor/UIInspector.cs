@@ -25,7 +25,11 @@ namespace Borealise.Engine.Editor.Shell.UIEditor;
 internal sealed class UIInspector(UIValueRows values, Action edited, Action<string> fail) : StackPanel
 {
     private static readonly UIState[] States = [UIState.Hover, UIState.Pressed, UIState.Focused, UIState.Disabled, UIState.Checked];
-    private static readonly string[] InPlace = [nameof(UIElement.Left), nameof(UIElement.Top), nameof(UIElement.Width), nameof(UIElement.Height), nameof(UIElement.Margin), nameof(UIElement.Anchor), nameof(UIElement.Pivot)];
+    private static readonly string[] Sizes = [nameof(UIElement.MinWidth), nameof(UIElement.MaxWidth), nameof(UIElement.MinHeight), nameof(UIElement.MaxHeight), nameof(UIElement.Margin)];
+    private static readonly string[] Free = [nameof(UIElement.Left), nameof(UIElement.Right), nameof(UIElement.Top), nameof(UIElement.Bottom), nameof(UIElement.Anchor), nameof(UIElement.Pivot)];
+    private static readonly string[] Lined = [nameof(UIElement.FlexGrow), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(UIElement.AlignSelf)];
+    private static readonly string[] InPlace = [nameof(UIElement.Width), nameof(UIElement.Height), .. Sizes, .. Free, .. Lined];
+    private static readonly Dictionary<string, PropertyInfo> ResolvedColors = typeof(ResolvedStyle).GetProperties().Where(p => p.PropertyType == typeof(Mathematics.Color)).ToDictionary(p => p.Name);
     private readonly List<Action> _refreshes = [];
     private UIState _state = UIState.Hover;
     private object? _shown;
@@ -34,7 +38,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     {
         ArgumentNullException.ThrowIfNull(document);
         var elements = document.Selection;
-        var key = string.Join(';', elements.Select(e => $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e)} {e.StateStyles.ContainsKey(_state)} {e.Parent?.Layout} {e.Anchor} {e.Width.Kind} {e.Height.Kind}")) + _state;
+        var key = string.Join(';', elements.Select(e => $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e)} {e.StateStyles.ContainsKey(_state)} {e.Parent?.Layout} {e.Anchor} {UISizes.Of(e, true)} {UISizes.Of(e, false)}")) + _state;
         if (!Equals(key, _shown))
         {
             _shown = key;
@@ -75,7 +79,17 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             Add(Value(text, elements));
         }
 
-        Add(PropertyEditors.Text("Font", () => FontText(document, element), v =>
+        Add(values.AssetRow is { } field ? field("Font", Assets.AssetWish.Of(Serialization.AssetTypes.Font, "The theme's"), () => document.FontOf(element) ?? AssetRef.None, v =>
+        {
+            if (SetFont(document, elements, v.IsNone ? null : v))
+            {
+                edited();
+            }
+            else
+            {
+                fail("This font cannot be loaded.");
+            }
+        }, () => element.MissingFont, several ? _ => elements.Any(e => FontText(document, e) != FontText(document, element)) : null) : PropertyEditors.Text("Font", () => FontText(document, element), v =>
         {
             if (element.MissingFont is { } still && v == $"{still} (missing)")
             {
@@ -98,10 +112,10 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         var root = element == document.Root;
         if (!root && elements.All(e => e.Parent is not null))
         {
-            Children.Add(Section("Place", true, [new AnchorPicker(elements, edited), .. UILayoutSerializer.EditableProperties(type).Where(p => InPlace.Contains(p.Name)).OrderBy(p => Array.IndexOf(InPlace, p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+            Children.Add(Section("Place", true, Place(elements, type)));
         }
 
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => root || !InPlace.Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
         if (!several)
         {
             Children.Add(Section("Data bindings", false, [Bindings(element), Note("One per line: property = data name (text = playerName). Shows, above, does it from lists; game code can set the names with UIDocument.Data.Set.")]));
@@ -109,6 +123,91 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
 
         Children.Add(Section("Style", true, Style(elements, [.. elements.Select(e => e.Style)])));
         Children.Add(Section("State styles", false, StateStyles(elements)));
+    }
+
+    /// <summary>Only what does something there: a free element has edges, one in a row or a column has a share of it.</summary>
+    private List<Control> Place(IReadOnlyList<UIElement> elements, Type type)
+    {
+        IEnumerable<Control> Rows(IEnumerable<string> names) => names.Select(n => type.GetProperty(n)).OfType<PropertyInfo>().Select(p => Value(p, elements)).OfType<Control>();
+        List<Control> controls = [new AnchorPicker(elements, edited), Track(Size(elements, width: true)), Track(Size(elements, width: false))];
+        if (elements.All(UIPlacement.IsFree))
+        {
+            controls.AddRange(Rows(Free));
+        }
+        else if (elements.All(e => e.Parent!.Layout is LayoutMode.Row or LayoutMode.Column))
+        {
+            if (elements.All(e => UISizes.Of(e, e.Parent!.Layout == LayoutMode.Row) is UISizing.RestOfSpace or UISizing.EqualParts))
+            {
+                controls.Add(Track(PropertyEditors.Number("Share", () => elements[0].FlexGrow, v => Edit(() => Each(e => e.FlexGrow = (float)Math.Max(0.01, v))), 0.1, differs: _ => elements.Any(e => e.FlexGrow != elements[0].FlexGrow))
+                    .About(() => "How much of the free space it gets: 2 is twice as much as 1.")));
+            }
+
+            controls.Add(Track(PropertyEditors.Switch("Can Shrink", () => elements[0].FlexShrink > 0f, v => Edit(() => Each(e => e.FlexShrink = v ? 1f : 0f)), _ => elements.Any(e => e.FlexShrink > 0f != elements[0].FlexShrink > 0f))
+                .About(() => "When there is too little room it gets smaller, down to its smallest size. Otherwise what does not fit sticks out.")));
+            controls.AddRange(Rows([nameof(UIElement.AlignSelf)]));
+        }
+
+        controls.AddRange(Rows(Sizes));
+        return controls;
+
+        void Each(Action<UIElement> set)
+        {
+            foreach (var element in elements)
+            {
+                set(element);
+            }
+        }
+    }
+
+    /// <summary>"How wide?": the choice, and beside it the number, which can be typed as the other kind too (240, 50%, auto).</summary>
+    private PropertyRow Size(IReadOnlyList<UIElement> elements, bool width)
+    {
+        var first = elements[0];
+        var choices = UISizes.Choices(first, width).Where(c => elements.All(e => UISizes.Choices(e, width).Contains(c))).ToList();
+        UIUnit Length(UIElement e) => width ? e.Width : e.Height;
+        string Typed(UIElement e) => UISizes.Of(e, width) switch
+        {
+            UISizing.Pixels => values.Format(Length(e)).Replace("px", "", StringComparison.Ordinal),
+            UISizing.Percent => values.Format(Length(e)),
+            _ => "",
+        };
+        var label = width ? "Width" : "Height";
+        var choice = PropertyEditors.Choice("", [.. choices.Select(c => InspectableMember.Nicify(c.ToString()))], () => InspectableMember.Nicify(UISizes.Of(first, width).ToString()), name => Edit(() =>
+        {
+            foreach (var element in elements)
+            {
+                UISizes.Set(element, width, choices.First(c => InspectableMember.Nicify(c.ToString()) == name));
+            }
+        }), _ => elements.Any(e => UISizes.Of(e, width) != UISizes.Of(first, width)));
+        var number = PropertyEditors.Text("", () => Typed(first), text =>
+        {
+            if (values.Parse(typeof(UIUnit), text.Trim()) is UIUnit unit)
+            {
+                Edit(() =>
+                {
+                    foreach (var element in elements)
+                    {
+                        UISizes.SetLength(element, width, unit);
+                    }
+                });
+            }
+            else
+            {
+                fail($"{label}: '{text}' is not a length (240, 50% or auto).");
+            }
+        }, differs: _ => elements.Any(e => Typed(e) != Typed(first)));
+        var (list, box) = (choice.TakeEditor(), number.TakeEditor());
+        ToolTip.SetTip(box, "Pixels (240, 1920/2), a part of the parent (50%) or auto");
+        Grid.SetColumn(list, 0);
+        Grid.SetColumn(box, 2);
+        return new PropertyRow(label, new Grid { ColumnDefinitions = new ColumnDefinitions("3*,3,2*"), Children = { list, box } }, () =>
+        {
+            choice.Refresh();
+            number.Refresh();
+            var length = elements.Any(e => UISizes.Of(e, width) is UISizing.Pixels or UISizing.Percent);
+            box.IsVisible = length; // the other choices have no number, and longer names
+            Grid.SetColumnSpan(list, length ? 1 : 3);
+        });
     }
 
     private string FontText(UILayoutDocument document, UIElement element) =>
@@ -159,7 +258,8 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             {
                 element.InvalidateLayout();
             }
-        }), targets.Count > 1 ? part => UIChanges.Differs(targets, property, part) : null, UIValueRows.EmptyOf(property.Name));
+        }), targets.Count > 1 ? part => UIChanges.Differs(targets, property, part) : null, UIValueRows.EmptyOf(property.Name),
+            ResolvedColors.GetValueOrDefault(property.Name) is { } resolved && targets[0] is UIStyle ? () => (Mathematics.Color)resolved.GetValue(elements[0].ResolveStyle())! : null);
 
     private TextBox Bindings(UIElement element)
     {

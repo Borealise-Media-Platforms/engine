@@ -330,6 +330,41 @@ public sealed partial class UILayoutDocument
         return piece.IsScreen ? Add(piece) : MiddleAt(Add(piece), point);
     }
 
+    /// <summary>
+    /// Puts a picture where it is dropped: into the Image there, or behind the element there that has a picture already; else as a new
+    /// Image, as large as the picture but not larger than what holds it.
+    /// </summary>
+    public UIElement AddPicture(AssetRef picture, string name, Vector2 point)
+    {
+        switch (ElementAt(point))
+        {
+            case Image there:
+                there.Asset = picture;
+                return Selected = there;
+            case { BackgroundAsset: not null } framed:
+                framed.BackgroundAsset = picture;
+                return Selected = framed;
+            default:
+                break;
+        }
+
+        Selected = ElementAt(point) ?? Root;
+        var image = new Image { Name = name, Asset = picture };
+        Put(image);
+        MiddleAt(image, point);
+        if (image.Resolved is { Width: > 0, Height: > 0 } texture && image.Parent is { } holder)
+        {
+            var room = holder.ContentBounds;
+            var scale = MathF.Min(1f, MathF.Min(room.Width / texture.Width, room.Height / texture.Height));
+            if (scale is > 0f and < 1f)
+            {
+                (image.Width, image.Height) = (UIUnit.Pixels(MathF.Round(texture.Width * scale)), UIUnit.Pixels(MathF.Round(texture.Height * scale)));
+            }
+        }
+
+        return image;
+    }
+
     /// <summary>What would hold a thing dropped at a point.</summary>
     public UIElement HolderAt(Vector2 point) => HolderOf(ElementAt(point) ?? Root);
 

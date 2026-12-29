@@ -114,7 +114,7 @@ public sealed partial class UILayoutDocument
     {
         bool Covered() => element.Parent!.Children.Any(o => o != element && o.GetType() == element.GetType() && o.Left == element.Left && o.Top == element.Top && o.Anchor == element.Anchor && o.Pivot == element.Pivot);
         static bool Fixed(UIUnit unit) => unit.Kind != UIUnitKind.Percent;
-        while (Fixed(element.Left) && Fixed(element.Top) && Fixed(element.Width) && Fixed(element.Height) && Covered()) // what fills its parent has nowhere to go
+        while (element.Right.IsAuto && element.Bottom.IsAuto && Fixed(element.Left) && Fixed(element.Top) && Fixed(element.Width) && Fixed(element.Height) && Covered()) // what fills its parent has nowhere to go
         {
             (element.Left, element.Top) = (UIUnit.Pixels(element.Left.Value + Aside), UIUnit.Pixels(element.Top.Value + Aside));
         }

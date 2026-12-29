@@ -22,6 +22,11 @@ internal interface IAssetTarget
     void Light(string? refusal);
 
     void Unlight();
+
+    /// <summary>Where the file is on the screen, told before the others: for a target that is more than one place.</summary>
+    void At(PixelPoint screen)
+    {
+    }
 }
 
 /// <summary>
@@ -46,6 +51,7 @@ internal static class AssetDrop
             return null;
         }
 
+        target.At(from.PointToScreen(e.GetPosition(from)));
         var refusal = target.Refuses(file);
         target.Light(refusal);
         _lit = target;
@@ -61,6 +67,7 @@ internal static class AssetDrop
             return false;
         }
 
+        target.At(from.PointToScreen(e.GetPosition(from)));
         if (target.Refuses(file) is null)
         {
             target.Take(file);

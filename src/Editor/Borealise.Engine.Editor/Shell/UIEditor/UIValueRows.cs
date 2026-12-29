@@ -26,10 +26,17 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 {
     private const string Default = "(default)";
 
+    /// <summary>Makes the field of an asset, with its picture and a list to choose from; without it an asset is typed as a path.</summary>
+    public Func<string, Assets.AssetWish, Func<AssetRef>, Action<AssetRef>, Func<string?>?, Func<int, bool>?, PropertyRow>? AssetRow { get; init; }
+
+    /// <summary>The colors of the game's theme, offered where one is chosen.</summary>
+    public Func<IReadOnlyList<(string Name, Color Color)>>? ThemeColors { get; init; }
+
     /// <param name="give">Takes the new value, and which part of it was typed when it is one side, X or Y.</param>
     /// <param name="differs">Whether a part of the value (a side, X or Y; 0 for the whole) is not the same on all the selected elements.</param>
     /// <param name="empty">What an empty number means, such as no limit; without it an empty field is a mistake.</param>
-    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?, int?> give, Func<int, bool>? differs = null, double? empty = null)
+    /// <param name="without">The color it has when it has none of its own.</param>
+    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?, int?> give, Func<int, bool>? differs = null, double? empty = null, Func<Color>? without = null)
     {
         ArgumentNullException.ThrowIfNull(type);
         void Set(object? given) => give(given, null);
@@ -40,6 +47,16 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
             var names = value == typeof(bool) ? ["true", "false"] : Enum.GetNames(value);
             return PropertyEditors.Choice(label, nullable is null ? names : [Default, .. names], () => Name(get()), v =>
                 Set(v == Default ? null : value == typeof(bool) ? v == "true" : Enum.Parse(value, v)), differs);
+        }
+
+        if (nullable == typeof(Color) && without is not null)
+        {
+            return PropertyEditors.ColorOrNone(label, () => get() as Color?, v => Set(v), without, ThemeColors, differs);
+        }
+
+        if (value == typeof(AssetRef) && AssetRow is { } field)
+        {
+            return field(label, Assets.AssetWish.Of(AssetTypes.Texture), () => get() is AssetRef asset ? asset : AssetRef.None, v => Set(v.IsNone && nullable is not null ? null : v), null, differs); // fonts are not among the properties
         }
 
         if (nullable is null)

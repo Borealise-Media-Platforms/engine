@@ -16,13 +16,17 @@ namespace Borealise.Engine.Editor.Shell.UIEditor;
 /// <summary>
 /// The layout's preview, edited with the mouse: a click selects (Shift: several), a drag moves, the handles resize. What moves meets
 /// the edges and middles of its neighbours (not with Alt held). In a row, a column or a grid a drag changes the order. Esc gives a drag up.
+/// Ctrl and the wheel go nearer, the middle button (or Space and a drag) moves the picture. A picture dropped from the Project panel becomes an element.
 /// </summary>
-internal sealed class UIPreview : CapturedImage
+internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
 {
-    private const double Handle = 8, StartsAfter = 4, Reach = 6;
+    private const double Handle = 8, StartsAfter = 4, Reach = 6, WheelStep = 60, GridFrom = 8;
+    private static readonly Pen PixelLine = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 1);
+    private static readonly IBrush Badge = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0xB0, 0, 0, 0));
     private static readonly IBrush Accent = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x3B, 0x9C, 0xFF));
     private static readonly Pen Outline = new(Accent, 1.5), Guide = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0x9D)), 1), HoverPen = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x90, 0x3B, 0x9C, 0xFF)), 1);
     private static readonly Pen Place = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0xC8, 0x3D)), 3);
+    private static readonly Pen HeldPen = new(Place.Brush, 1, DashStyle.Dash);
     private static readonly (UIEdges Edges, double X, double Y, StandardCursorType Cursor)[] Handles =
     [
         (UIEdges.Left | UIEdges.Top, 0, 0, StandardCursorType.TopLeftCorner), (UIEdges.Top, 0.5, 0, StandardCursorType.TopSide), (UIEdges.Right | UIEdges.Top, 1, 0, StandardCursorType.TopRightCorner),
@@ -31,6 +35,9 @@ internal sealed class UIPreview : CapturedImage
     ];
 
     private readonly Dictionary<StandardCursorType, Cursor> _cursors = [];
+    private readonly PictureZoom _zoom = new();
+    private Point? _pan;
+    private Point _file;
     private Drag? _drag;
     private UIElement? _hover;
     private (float? X, float? Y) _guides;
@@ -43,6 +50,69 @@ internal sealed class UIPreview : CapturedImage
     }
 
     public UIPreview() => Focusable = true;
+
+    /// <summary>Why a file cannot be dropped here; null: it can.</summary>
+    public Func<Assets.ProjectEntry, string?>? FileRefused { get; set; }
+
+    /// <summary>A file of the Project panel was dropped at a point of the layout.</summary>
+    public event Action<Assets.ProjectEntry, EnginePoint>? FileDropped;
+
+    /// <summary>Space is held: a drag moves the picture.</summary>
+    public bool Grabs
+    {
+        get;
+        set
+        {
+            field = value;
+            Cursor = value ? Shape(StandardCursorType.Hand) : Cursor.Default;
+        }
+    }
+
+    public void ShowAll() => Look(_zoom.Fit);
+
+    /// <summary>One pixel of the picture for one of the screen.</summary>
+    public void ShowActual() => Look(() => _zoom.To(1f, View / 2f, View, PictureSize));
+
+    public void ShowSelected()
+    {
+        if (Document?.Selected is { } selected)
+        {
+            var b = selected.Bounds;
+            Look(() => _zoom.Show(new EngineRect(b.X * LayoutScale, b.Y * LayoutScale, b.Width * LayoutScale, b.Height * LayoutScale), View, PictureSize));
+        }
+    }
+
+    private EnginePoint View => new((float)Bounds.Width, (float)Bounds.Height);
+
+    private EnginePoint PictureSize => Picture is { } size ? new EnginePoint(size.Width, size.Height) : EnginePoint.Zero;
+
+    private void Look(Action change)
+    {
+        change();
+        RenderOptions.SetBitmapInterpolationMode(this, Fit().Scale >= 2 ? Avalonia.Media.Imaging.BitmapInterpolationMode.None : Avalonia.Media.Imaging.BitmapInterpolationMode.Unspecified);
+        InvalidateVisual();
+    }
+
+    protected override (Rect Rect, double Scale) Fit()
+    {
+        if (Picture is null)
+        {
+            return base.Fit();
+        }
+
+        var (rect, scale) = _zoom.Place(View, PictureSize);
+        return (new Rect(rect.X, rect.Y, rect.Width, rect.Height), scale);
+    }
+
+    void Assets.IAssetTarget.At(PixelPoint screen) => _file = this.PointToClient(screen);
+
+    string? Assets.IAssetTarget.Refuses(Assets.ProjectEntry file) => !Holds(_file) ? "Drop it on the picture" : FileRefused?.Invoke(file);
+
+    void Assets.IAssetTarget.Take(Assets.ProjectEntry file) => FileDropped?.Invoke(file, ToLayout(_file));
+
+    void Assets.IAssetTarget.Light(string? refusal) => DropAt(_file, whole: false, refusal ?? "Image");
+
+    void Assets.IAssetTarget.Unlight() => DropAt(null, whole: false, "");
 
     public UILayoutDocument? Document { get; set; }
 
@@ -110,6 +180,7 @@ internal sealed class UIPreview : CapturedImage
             return;
         }
 
+        DrawPixels(context);
         var (image, scale) = OnPicture();
         Rect On(EngineRect r) => new(image.X + (r.X * scale), image.Y + (r.Y * scale), r.Width * scale, r.Height * scale);
         if (_hover is { } hover && _drag is null && !document.Selection.Contains(hover) && IsInside(hover, document.Root)) // gone after an undo or a delete
@@ -133,9 +204,33 @@ internal sealed class UIPreview : CapturedImage
             if (UIPlacement.IsFree(selected))
             {
                 var area = On(selected.Parent!.ContentBounds); // the point it is tied to
-                var at = new Point(area.X + (area.Width * selected.Anchor.X), area.Y + (area.Height * selected.Anchor.Y));
-                context.DrawLine(Place, at - new Point(6, 0), at + new Point(6, 0));
-                context.DrawLine(Place, at - new Point(0, 6), at + new Point(0, 6));
+                var middle = box.Center;
+                if (!selected.Right.IsAuto)
+                {
+                    HeldEdge(context, new Point(area.Right, middle.Y), new Point(box.Right, middle.Y));
+                }
+
+                if (UIPlacement.HoldsWidth(selected))
+                {
+                    HeldEdge(context, new Point(area.X, middle.Y), new Point(box.X, middle.Y));
+                }
+
+                if (!selected.Bottom.IsAuto)
+                {
+                    HeldEdge(context, new Point(middle.X, area.Bottom), new Point(middle.X, box.Bottom));
+                }
+
+                if (UIPlacement.HoldsHeight(selected))
+                {
+                    HeldEdge(context, new Point(middle.X, area.Y), new Point(middle.X, box.Y));
+                }
+
+                if (selected.Right.IsAuto && selected.Bottom.IsAuto)
+                {
+                    var at = new Point(area.X + (area.Width * selected.Anchor.X), area.Y + (area.Height * selected.Anchor.Y));
+                    context.DrawLine(Place, at - new Point(6, 0), at + new Point(6, 0));
+                    context.DrawLine(Place, at - new Point(0, 6), at + new Point(0, 6));
+                }
             }
         }
 
@@ -156,6 +251,80 @@ internal sealed class UIPreview : CapturedImage
         }
     }
 
+    /// <summary>From near the pixels of the picture have lines between them, and how near it is stands in the corner.</summary>
+    private void DrawPixels(DrawingContext context)
+    {
+        if (_zoom.IsFit)
+        {
+            return;
+        }
+
+        var (rect, scale) = Fit();
+        if (scale > GridFrom)
+        {
+            var seen = rect.Intersect(new Rect(Bounds.Size));
+            for (var x = rect.X + (Math.Ceiling((seen.X - rect.X) / scale) * scale); x <= seen.Right; x += scale)
+            {
+                context.DrawLine(PixelLine, new Point(x, seen.Y), new Point(x, seen.Bottom));
+            }
+
+            for (var y = rect.Y + (Math.Ceiling((seen.Y - rect.Y) / scale) * scale); y <= seen.Bottom; y += scale)
+            {
+                context.DrawLine(PixelLine, new Point(seen.X, y), new Point(seen.Right, y));
+            }
+        }
+
+        var text = new FormattedText($"{scale * 100:0}%   0: all of it", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 11, Brushes.White);
+        var at = new Point(6, Bounds.Height - text.Height - 8);
+        context.FillRectangle(Badge, new Rect(at.X - 4, at.Y - 2, text.Width + 8, text.Height + 4), 3);
+        context.DrawText(text, at);
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var at = e.GetPosition(this);
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            Look(() => _zoom.By(MathF.Pow(1.2f, (float)e.Delta.Y), new EnginePoint((float)at.X, (float)at.Y), View, PictureSize));
+            e.Handled = true;
+        }
+        else if (!_zoom.IsFit)
+        {
+            var by = new EnginePoint((float)(e.Delta.X * WheelStep), (float)(e.Delta.Y * WheelStep));
+            Look(() => _zoom.Pan(e.KeyModifiers.HasFlag(KeyModifiers.Shift) && by.X == 0f ? new EnginePoint(by.Y, 0f) : by, PictureSize));
+            e.Handled = true;
+        }
+        else
+        {
+            base.OnPointerWheelChanged(e);
+        }
+    }
+
+    protected override void OnKeyUp(Avalonia.Input.KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnKeyUp(e);
+        if (e.Key == Avalonia.Input.Key.Space)
+        {
+            Grabs = false;
+        }
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        Grabs = false;
+    }
+
+    /// <summary>A bar at an edge of the parent that the selected element keeps its distance from, and a line to it.</summary>
+    private static void HeldEdge(DrawingContext context, Point edge, Point element)
+    {
+        context.DrawLine(HeldPen, edge, element);
+        var across = Math.Abs(edge.Y - element.Y) < 0.01 ? new Point(0, 8) : new Point(8, 0);
+        context.DrawLine(Place, edge - across, edge + across);
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -168,6 +337,13 @@ internal sealed class UIPreview : CapturedImage
         e.Handled = true;
         var at = e.GetPosition(this);
         var button = e.GetCurrentPoint(this).Properties;
+        if (button.IsMiddleButtonPressed || (Grabs && button.IsLeftButtonPressed))
+        {
+            _pan = at;
+            e.Pointer.Capture(this);
+            return;
+        }
+
         var point = ToLayout(at);
         var edges = button.IsRightButtonPressed ? UIEdges.None : HandleAt(at)?.Edges ?? UIEdges.None;
         if (edges == UIEdges.None)
@@ -205,6 +381,18 @@ internal sealed class UIPreview : CapturedImage
         ArgumentNullException.ThrowIfNull(e);
         var at = e.GetPosition(this);
         if (Document is not { } document)
+        {
+            return;
+        }
+
+        if (_pan is { } from)
+        {
+            _pan = at;
+            Look(() => _zoom.Pan(new EnginePoint((float)(at.X - from.X), (float)(at.Y - from.Y)), PictureSize));
+            return;
+        }
+
+        if (Grabs)
         {
             return;
         }
@@ -258,6 +446,7 @@ internal sealed class UIPreview : CapturedImage
 
     private void End()
     {
+        _pan = null;
         if (_drag is not { } drag)
         {
             return;

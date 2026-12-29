@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Borealise.Engine.Assets;
 using Borealise.Engine.Editor.Panels;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Docking;
@@ -55,7 +56,15 @@ internal sealed class UIEditorView : ShellPanel
     public UIEditorView(EditorApp editor)
     {
         _editor = editor;
-        var values = new UIValueRows(ParseAsset, AssetText, Fail);
+        var values = new UIValueRows(ParseAsset, AssetText, Fail)
+        {
+            AssetRow = (label, wish, get, set, lost, differs) => Assets.AssetField.Row(editor, label, wish, get, set, lost, differs),
+            ThemeColors = () =>
+            {
+                var theme = Panel.Themes.Shown ?? UIThemeColors.Ready[0];
+                return [("Text", theme.Text), ("Faint text", theme.Muted), ("Accent", theme.Accent), ("Button", theme.Button), ("Window", theme.Window), ("Field", theme.Field), ("Border", theme.Border), ("Shade", theme.Shade)];
+            },
+        };
         _inspector = new UIInspector(values, Adjusted, Fail);
         _type.ItemsSource = UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal).ToList();
         _type.SelectedItem = "Button";
@@ -96,6 +105,15 @@ internal sealed class UIEditorView : ShellPanel
         };
         _preview.Changing += () => Panel.CaptureSoon();
         _preview.Changed += Edited;
+        _preview.FileRefused = file => PictureOf(file) is null ? "Only pictures can be put here" : null;
+        _preview.FileDropped += (file, at) =>
+        {
+            if (PictureOf(file) is { } picture)
+            {
+                Act(d => d.AddPicture(new AssetRef(picture.Guid), Path.GetFileNameWithoutExtension(picture.Path), at));
+                _preview.Focus();
+            }
+        };
         _preview.MenuAsked += at => Menu(at, here: true).Open(_preview);
         _wiring = new UIWiringView(editor, Edited);
         var inspector = new ScrollViewer { Content = new StackPanel { Children = { _themes, _wiring, _inspector } } };
@@ -287,6 +305,9 @@ internal sealed class UIEditorView : ShellPanel
         Panel.CaptureSoon();
     }
 
+    private AssetRecord? PictureOf(Assets.ProjectEntry file) =>
+        file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record && AssetTypes.Fits(record.Type, AssetTypes.Texture) ? record : null;
+
     private void Commit() => _document?.Commit();
 
     /// <summary>A value changed in the inspector: a number dragged by its name is one step when it is let go.</summary>
@@ -439,6 +460,18 @@ internal sealed class UIEditorView : ShellPanel
 
         switch (e.Key)
         {
+            case Avalonia.Input.Key.D1 or Avalonia.Input.Key.NumPad1:
+                _preview.ShowActual();
+                return true;
+            case Avalonia.Input.Key.D0 or Avalonia.Input.Key.NumPad0:
+                _preview.ShowAll();
+                return true;
+            case Avalonia.Input.Key.F:
+                _preview.ShowSelected();
+                return true;
+            case Avalonia.Input.Key.Space:
+                _preview.Grabs = true;
+                return true;
             case Avalonia.Input.Key.Delete:
                 Act(d => d.Delete());
                 return true;

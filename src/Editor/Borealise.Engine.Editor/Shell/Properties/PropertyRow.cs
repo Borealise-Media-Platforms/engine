@@ -73,6 +73,15 @@ internal sealed class PropertyRow : Grid
         Children.AddRange([nameCell, bar, editor]);
     }
 
+    /// <summary>Takes the editor out of the row, to stand beside another one in a row of its own; this row's <see cref="Refresh"/> still serves it.</summary>
+    public Control TakeEditor()
+    {
+        var editor = Children[^1];
+        Children.Remove(editor);
+        editor.Margin = new Thickness(0);
+        return editor;
+    }
+
     /// <summary>For an entry of a list: a narrow name.</summary>
     public PropertyRow Compact()
     {
