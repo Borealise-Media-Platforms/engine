@@ -31,6 +31,7 @@ public sealed partial class ScriptReloadController : IDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan CollectionCheckDelay = TimeSpan.FromSeconds(2);
+    private const int MostCollectionChecks = 10;
 
     private readonly EditorSession _session;
     private readonly PlayModeController _playMode;
@@ -39,11 +40,13 @@ public sealed partial class ScriptReloadController : IDisposable
     private readonly GameAssemblyHost _host = new();
     private readonly CancellationTokenSource _shutdown = new();
     private Task<ScriptBuildResult>? _build;
+    private CancellationTokenSource? _stopBuild;
     private string? _sourceStampOfLastBuild;
     private string? _readyAssembly;
     private DateTime _nextPoll;
     private WeakReference? _unloading;
     private DateTime _collectionCheckAt;
+    private int _collectionChecks;
 
     public ScriptReloadController(EditorSession session, PlayModeController playMode, ILogger logger)
     {
@@ -128,7 +131,8 @@ public sealed partial class ScriptReloadController : IDisposable
 
         if (_build is { IsCompleted: true } build)
         {
-            _build = null;
+            _stopBuild?.Dispose();
+            (_build, _stopBuild) = (null, null);
             Complete(build);
         }
 
@@ -138,25 +142,36 @@ public sealed partial class ScriptReloadController : IDisposable
             Reload(assembly);
         }
 
-        if (CompilesOnSave && _build is null && utcNow >= _nextPoll)
+        if (CompilesOnSave && utcNow >= _nextPoll)
         {
             _nextPoll = utcNow + PollInterval;
-            if (_project.ComputeSourceStamp() != _sourceStampOfLastBuild)
+            if (_project.ComputeSourceStamp() != _sourceStampOfLastBuild && (_build is null || _stopBuild is not null))
             {
-                StartBuild();
+                StartBuild(); // in place of one that compiles what is no longer there
             }
         }
 
-        if (_unloading is { } handle && utcNow >= _collectionCheckAt)
+        // A full collection stops the picture for a moment: one at a time, and none while a game runs.
+        if (_unloading is { } handle && utcNow >= _collectionCheckAt && !_playMode.IsPlaying)
         {
-            _unloading = null;
-            LastUnloadCollected = GameAssemblyHost.IsCollected(handle);
-            if (LastUnloadCollected == false)
+            var collected = GameAssemblyHost.IsCollected(handle, attempts: 1);
+            if (collected || ++_collectionChecks >= MostCollectionChecks)
             {
-                LogNotCollected(_logger);
+                (_unloading, LastUnloadCollected) = (null, collected);
+                if (!collected)
+                {
+                    LogNotCollected(_logger);
+                }
+            }
+            else
+            {
+                _collectionCheckAt = utcNow + PollInterval;
             }
         }
     }
+
+    /// <summary>A script was just saved here: it is looked at in the next frame instead of within a second.</summary>
+    public void Saved() => _nextPoll = default;
 
     /// <summary>
     /// Picks up changed script settings of the project (an editor project an imported package created) and builds with
@@ -202,6 +217,7 @@ public sealed partial class ScriptReloadController : IDisposable
             // The build was cancelled; nothing to report while shutting down.
         }
 
+        _stopBuild?.Dispose();
         _shutdown.Dispose();
     }
 
@@ -233,8 +249,22 @@ public sealed partial class ScriptReloadController : IDisposable
         State = ScriptState.Compiling;
         LogCompiling(_logger, _project.ProjectFile);
         var project = _project;
-        var token = _shutdown.Token;
-        _build = Task.Run(() => ScriptCompiler.BuildAsync(project, token), token);
+        var before = _build;
+        _stopBuild?.Cancel();
+        _stopBuild?.Dispose();
+        var stop = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        _stopBuild = project.ComputeRestoreStamp() is null ? null : stop; // with the engine's projects in it a stopped build costs more than it saves
+        var token = stop.Token;
+        _build = Task.Run(async () =>
+        {
+            if (before is not null)
+            {
+                await ((Task)before).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); // both write the same files
+            }
+
+            token.ThrowIfCancellationRequested();
+            return await ScriptCompiler.BuildAsync(project, before is not null, token).ConfigureAwait(false);
+        }, CancellationToken.None); // it waits for the one before even when it is stopped itself: the next one waits for it alone
     }
 
     private void Complete(Task<ScriptBuildResult> build)
@@ -317,7 +347,7 @@ public sealed partial class ScriptReloadController : IDisposable
         if (previous is not null)
         {
             _unloading = GameAssemblyHost.Unload(previous);
-            _collectionCheckAt = DateTime.UtcNow + CollectionCheckDelay;
+            (_collectionCheckAt, _collectionChecks) = (DateTime.UtcNow + CollectionCheckDelay, 0);
         }
 
         Diagnostics = diagnostics;

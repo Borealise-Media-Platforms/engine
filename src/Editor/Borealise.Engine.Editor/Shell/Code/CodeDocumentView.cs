@@ -144,6 +144,9 @@ internal sealed class CodeDocumentView : DockPanel
     /// <summary>F12 found where a name is declared: in this file or another of the project.</summary>
     public event Action<CodeSource>? SourceFound;
 
+    /// <summary>The file is on the disk as it is here.</summary>
+    public event Action? Saved;
+
     public int Offset => _editor.CaretOffset;
 
     public int Line => _editor.TextArea.Caret.Line;
@@ -154,6 +157,7 @@ internal sealed class CodeDocumentView : DockPanel
     {
         Document.Save();
         _savedAt = DateTime.UtcNow;
+        Saved?.Invoke();
         ShowStatus();
     }
 

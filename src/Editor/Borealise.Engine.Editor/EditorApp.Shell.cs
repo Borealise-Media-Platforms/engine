@@ -395,6 +395,9 @@ internal sealed partial class EditorApp
 
     public void ShellRedo() => Shell(() => _context.Redo());
 
+    /// <summary>A file was saved in the Script Editor: it compiles now, not when the disk is looked at next.</summary>
+    internal void ShellScriptSaved() => Shell(_scripts.Saved);
+
     public void ShellRecompile() => Shell(() => _scripts.Rebuild());
 
     public void ShellHand() => Shell(() => _sceneView.Hand = true);

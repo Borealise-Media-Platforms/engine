@@ -105,12 +105,19 @@ public override async void Start()
 
 ## Hot reload in the editor
 
-`ScriptReloadController` polls the source stamp every second and compiles in the background. When a build succeeds:
+`ScriptReloadController` compiles in the background: at once after a save in the Script Editor, within a second after one in another program.
+
+- A save during a build stops that build and starts one with the new text (not when the engine is built from its sources along with the scripts).
+- NuGet is asked about packages only when something that names them has changed: a project, `.props` or `.targets` file, `nuget.config` or `global.json`.
+  When a build without asking fails for another reason than the C# code, it is done again with asking.
+- Whether the old code has left the memory is looked at a little at a time, and not while the game plays.
+
+When a build succeeds:
 
 1. The edit scene is saved to JSON while the old types are still registered.
 2. The new generation is loaded and its components replace the old ones in the `ComponentRegistry`.
 3. The scene is loaded back from the JSON. Data, ids, references, the selection and the unsaved-changes flag all survive. Components whose class was removed become `MissingComponent`, and their data is kept.
-4. The old generation is unloaded. A couple of seconds later the controller checks that it was actually garbage-collected, and logs a warning if something still holds it.
+4. The old generation is unloaded. A couple of seconds later the controller starts to check that it was actually garbage-collected, and logs a warning if something still holds it.
 
 Rules:
 
