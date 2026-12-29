@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine.Versioning.Tests;
 
@@ -227,6 +227,17 @@ public sealed class VersionResolverTests
         Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_CHANNEL", "alpha"))));
         Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_ID", "not-a-guid"))));
         Assert.Throws<VersionConfigException>(() => VersionResolver.Resolve(repo.Request(true, ("BRLS_BUILD_TIMESTAMP", "yesterday"))));
+    }
+
+    [Fact]
+    public void JobsGivenOneTime_CarryOneVersion_AlsoAcrossMidnight()
+    {
+        using var repo = new TestRepository(commits: 3);
+        var before = new DateTimeOffset(2026, 11, 14, 23, 58, 0, TimeSpan.Zero);
+        (string, string)[] given = [("BRLS_BUILD_NUMBER", "7"), ("BRLS_CHANNEL", "release"), ("BRLS_BUILD_TIMESTAMP", "2026-11-14T23:58:00Z")]; // as the workflow writes it
+        string[] versions = [.. new[] { before, before.AddHours(1), before.AddDays(1) }.Select(now => VersionResolver.Resolve(repo.Request(true, given) with { Now = now }).Version)];
+        Assert.All(versions, v => Assert.Equal("1.1411.3.7", v));
+        Assert.Equal("1.1511.3.7", VersionResolver.Resolve(repo.Request(true, given[..2]) with { Now = before.AddHours(1) }).Version); // without it, each job its own day
     }
 
     [Fact]

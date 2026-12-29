@@ -248,7 +248,9 @@ The CI provider and run id are detected for GitHub Actions, Azure Pipelines, Git
 two values are recorded: no other environment variable, no secret and no path reaches the metadata.
 
 The repository's own CI is `.github/workflows/build.yml` (Windows and Linux; changes to documents alone do not run it). Every push to `main` and every pull
-request runs `scripts\build.cmd Release` with `BRLS_BUILD_NUMBER` set to the run number, then the test suite. The
+request runs `scripts\build.cmd Release` with `BRLS_BUILD_NUMBER` set to the run number and
+`BRLS_BUILD_TIMESTAMP` to one time taken when the run starts (so Windows and Linux carry the same version around midnight, and when one
+of them is run again the next day), then the test suite. The
 hosted runners have no Vulkan 1.3 GPU, so GPU tests and the export tests that launch the game skip there. Every push
 to `main` that builds and passes its tests is published as a GitHub release `v<version>` on the `release` channel,
 its notes the commits since the previous release (header refreshes left out). Running the workflow by hand
