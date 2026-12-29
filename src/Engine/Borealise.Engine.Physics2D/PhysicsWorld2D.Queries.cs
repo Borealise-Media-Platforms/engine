@@ -59,7 +59,7 @@ public sealed partial class PhysicsWorld2D
         if (collider.GameObject.Scene.Systems.Get<PhysicsWorld2D>() is { } world)
         {
             world.Flush();
-            if (world._bindings.TryGetValue(collider.GameObject, out var binding))
+            if (collider.BodyObject is { } body && world._bindings.TryGetValue(body, out var binding))
             {
                 _ = world.Touched(binding, other =>
                 {
@@ -107,7 +107,7 @@ public sealed partial class PhysicsWorld2D
                 continue;
             }
 
-            var (own, other) = a.GameObject == binding.Owner ? (a, b) : (b, a);
+            var (own, other) = binding.Colliders.Contains(a) ? (a, b) : (b, a);
             if ((only is null || own == only) && is_(other))
             {
                 return true;

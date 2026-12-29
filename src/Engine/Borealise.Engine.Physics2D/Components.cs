@@ -33,8 +33,8 @@ public enum ForceMode2D
 }
 
 /// <summary>
-/// Puts the GameObject under physics control. Colliders on the same GameObject give it its shape and mass (density ×
-/// area). After each fixed step the body's position and rotation are written to the transform; setting the transform
+/// Puts the GameObject under physics control. Its colliders, with <see cref="ChildColliders"/> also those of its children, give it its shape
+/// and mass (density × area). After each fixed step the body's position and rotation are written to the transform; setting the transform
 /// teleports the body.
 /// </summary>
 [ComponentId("Borealise.Engine.Rigidbody2D")]
@@ -48,6 +48,7 @@ public sealed class Rigidbody2D : Component, IGivesWay
     private float _angularDamping;
     private bool _fixedRotation;
     private bool _continuous;
+    private bool _childColliders = true;
     private Vector2 _velocity;
     private float _angularVelocity;
 
@@ -87,6 +88,27 @@ public sealed class Rigidbody2D : Component, IGivesWay
     /// <summary>Continuous collision against other dynamic bodies, for fast projectiles (costs more).</summary>
     [SerializeField]
     public bool Continuous { get => _continuous; set => Live(ref _continuous, value, b => b2Body_SetBullet(b, _continuous)); }
+
+    /// <summary>The colliders of its children belong to it and move with it: a sword in a hand. Off: they stand still, each on its own.</summary>
+    [SerializeField]
+    [WhenNotSaved(false)]
+    public bool ChildColliders { get => _childColliders; set => Set(ref _childColliders, value); }
+
+    /// <summary>
+    /// Shown between the last two steps of the physics, so it moves evenly on a screen of any speed, one step late at most. In Update the
+    /// transform is where it is shown; <see cref="Position"/> is where it is.
+    /// </summary>
+    [SerializeField]
+    [WhenNotSaved(false)]
+    public bool SmoothMotion { get; set; } = true;
+
+    /// <summary>Where the body really is, also while <see cref="SmoothMotion"/> shows it a little behind.</summary>
+    public Vector2 Position => PhysicsWorld2D.PlaceOf(this).Position;
+
+    /// <summary>How the body is really turned, in degrees.</summary>
+    public float Rotation => PhysicsWorld2D.PlaceOf(this).Rotation;
+
+    internal bool Smooth => SmoothMotion && _own is null; // what somebody else moves is smooth already
 
     /// <summary>Linear velocity in units per second. Before the scene runs, sets the initial velocity.</summary>
     public Vector2 Velocity
@@ -163,6 +185,16 @@ public sealed class Rigidbody2D : Component, IGivesWay
         PhysicsWorld2D.Teleported(this);
     }
 
+    /// <summary>
+    /// Moves a <see cref="RigidbodyType2D.Kinematic"/> body there over the next step, however far that is: it pushes and carries what is in
+    /// its way. Every step a little, from FixedUpdate, makes a lift.
+    /// </summary>
+    public void MoveTo(Vector2 position)
+    {
+        Transform.Position = new Vector3(position, Transform.Position.Z);
+        PhysicsWorld2D.Driving(this);
+    }
+
     /// <summary>Falls through the platforms that hold from one side only (<see cref="Collider2D.OneWay"/>) for that long.</summary>
     public void DropThrough(float seconds = 0.3f)
     {
@@ -231,7 +263,7 @@ public sealed class Rigidbody2D : Component, IGivesWay
     }
 }
 
-/// <summary>Shape of a GameObject for collisions. Without a <see cref="Rigidbody2D"/> on the same GameObject it is static.</summary>
+/// <summary>Shape of a GameObject for collisions. It is part of the <see cref="Rigidbody2D"/> on its GameObject or on one around it (<see cref="Rigidbody2D.ChildColliders"/>); without one it is static.</summary>
 public abstract class Collider2D : Component, IOutlined2D
 {
     private bool _isTrigger;
@@ -272,7 +304,11 @@ public abstract class Collider2D : Component, IOutlined2D
     /// <summary>What it touches now, triggers not counted, into a list that is emptied first.</summary>
     public void Contacts(List<Collider2D> into) => PhysicsWorld2D.ContactsOf(this, into);
 
-    public Rigidbody2D? AttachedRigidbody => GameObject.GetComponent<Rigidbody2D>() is { IsActiveAndEnabled: true } body ? body : null;
+    /// <summary>The body it is part of; null when it stands by itself.</summary>
+    public Rigidbody2D? AttachedRigidbody => PhysicsWorld2D.BodyOf(GameObject).GetComponent<Rigidbody2D>() is { IsActiveAndEnabled: true } body ? body : null;
+
+    /// <summary>The object whose body it was last built into.</summary>
+    internal GameObject? BodyObject { get; set; }
 
     public override void OnEnable() => PhysicsWorld2D.Refresh(this);
 
@@ -288,8 +324,7 @@ public abstract class Collider2D : Component, IOutlined2D
     /// <summary>Closed lines in local units, counter-clockwise.</summary>
     private protected virtual IEnumerable<IReadOnlyList<Vector2>> Shape2D() => [];
 
-    /// <param name="scale">Of the object, negative where it is mirrored: that moves the offset to the other side.</param>
-    internal abstract IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale);
+    internal abstract IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place);
 
     internal B2ShapeDef CreateDefinition()
     {
@@ -361,9 +396,10 @@ public sealed class BoxCollider2D : Collider2D
         return [[Offset - half, Offset + new Vector2(half.X, -half.Y), Offset + half, Offset + new Vector2(-half.X, half.Y)]];
     }
 
-    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
+    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place)
     {
-        var box = b2MakeOffsetBox(_size.X * MathF.Abs(scale.X) * 0.5f, _size.Y * MathF.Abs(scale.Y) * 0.5f, new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), B2MathFunction.b2MakeRot(0f));
+        var scale = place.Scale;
+        var box = b2MakeOffsetBox(_size.X * MathF.Abs(scale.X) * 0.5f, _size.Y * MathF.Abs(scale.Y) * 0.5f, place.At(Offset), B2MathFunction.b2MakeRot(place.Angle));
         return [b2CreatePolygonShape(body, in definition, in box)];
     }
 }
@@ -388,9 +424,10 @@ public sealed class CircleCollider2D : Collider2D
         return [[.. Enumerable.Range(0, Corners).Select(i => MathF.Tau * i / Corners).Select(a => Offset + new Vector2(MathF.Cos(a) * radius.X, MathF.Sin(a) * radius.Y))]];
     }
 
-    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
+    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place)
     {
-        var circle = new B2Circle { center = new B2Vec2(Offset.X * scale.X, Offset.Y * scale.Y), radius = _radius * Math.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y)) };
+        var scale = place.Scale;
+        var circle = new B2Circle { center = place.At(Offset), radius = _radius * Math.Max(MathF.Abs(scale.X), MathF.Abs(scale.Y)) };
         return [b2CreateCircleShape(body, in definition, in circle)];
     }
 }
@@ -425,16 +462,17 @@ public sealed class CapsuleCollider2D : Collider2D
         })]];
     }
 
-    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
+    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place)
     {
-        var (end, radius) = Ends(Vector2.Abs(scale));
-        var middle = Vector2.Scale(Offset, scale);
+        var (end, radius) = Ends(Vector2.Abs(place.Scale));
+        var middle = Rigidbody2D.Convert(place.At(Offset));
         if (end == Vector2.Zero)
         {
             var circle = new B2Circle { center = Rigidbody2D.Convert(middle), radius = radius };
             return [b2CreateCircleShape(body, in definition, in circle)];
         }
 
+        end = Vector2.Rotate(end, place.Angle * Mathf.Rad2Deg);
         var capsule = new B2Capsule { center1 = Rigidbody2D.Convert(middle - end), center2 = Rigidbody2D.Convert(middle + end), radius = radius };
         return [b2CreateCapsuleShape(body, in definition, in capsule)];
     }
@@ -446,6 +484,39 @@ public sealed class CapsuleCollider2D : Collider2D
         var radius = MathF.Min(half.X, half.Y);
         var end = new Vector2(half.X - radius, half.Y - radius);
         return (end.Magnitude < 0.006f ? Vector2.Zero : end, radius); // Box2D takes ends that close for one point
+    }
+}
+
+/// <summary>
+/// A solid shape of any corners, for what is neither a box nor round: slopes, rocks, ships. Its corners are a list of
+/// points in Properties. It may bend inwards; its edges must not cross.
+/// </summary>
+[ComponentId("Borealise.Engine.PolygonCollider2D")]
+public sealed class PolygonCollider2D : Collider2D
+{
+    private Vector2[] _points = [new(0f, 0.5f), new(-0.5f, 0.1f), new(-0.3f, -0.5f), new(0.3f, -0.5f), new(0.5f, 0.1f)];
+
+    /// <summary>The corners one after the other, in local units, either way around.</summary>
+    [SerializeField]
+    public Vector2[] Points { get => _points; set => Set(ref _points, value ?? []); }
+
+    private protected override IEnumerable<IReadOnlyList<Vector2>> Shape2D() =>
+        PolygonShapes2D.Solid(_points) is { Count: > 2 } solid ? [[.. solid.Select(p => p + Offset)]] : [];
+
+    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place)
+    {
+        var shapes = new List<B2ShapeId>();
+        foreach (var part in PolygonShapes2D.Parts(_points))
+        {
+            var hull = B2Hulls.b2ComputeHull([.. part.Select(p => place.At(p + Offset))], part.Count);
+            if (hull.count > 2)
+            {
+                var polygon = b2MakePolygon(in hull, 0f);
+                shapes.Add(b2CreatePolygonShape(body, in definition, in polygon));
+            }
+        }
+
+        return shapes;
     }
 }
 
@@ -592,21 +663,22 @@ public sealed class TilemapCollider2D : Collider2D, IOutlined2D
     /// little smaller than the tiles, which pushes out what got in. Triggers and dynamic bodies are plain boxes: an outline has
     /// no inside to be in and no mass. A map of <see cref="Collider2D.OneWay"/> platforms is boxes too: each row is one, without seams.
     /// </summary>
-    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Vector2 scale)
+    internal override IEnumerable<B2ShapeId> CreateShapes(B2BodyId body, B2ShapeDef definition, Placement2D place)
     {
         const float Inset = 0.2f;
+        var scale = place.Scale;
         var outlined = !IsTrigger && !OneWay && AttachedRigidbody is not { BodyType: RigidbodyType2D.Dynamic };
         _shapesFrom = GameObject.GetComponent<Tilemap>()?.Tiles;
         var cell = GameObject.GetComponent<Tilemap>()?.CellSize ?? Vector2.One;
         var shapes = new List<B2ShapeId>();
         foreach (var (x, y, width) in SolidRuns())
         {
-            var center = new B2Vec2(((x + (width * 0.5f)) * cell.X + Offset.X) * scale.X, ((y + 0.5f) * cell.Y + Offset.Y) * scale.Y);
-            var box = b2MakeOffsetBox((width - (outlined ? 2f * Inset : 0f)) * cell.X * MathF.Abs(scale.X) * 0.5f, (1f - (outlined ? 2f * Inset : 0f)) * cell.Y * MathF.Abs(scale.Y) * 0.5f, center, B2MathFunction.b2MakeRot(0f));
+            var center = At(new Vector2(x + (width * 0.5f), y + 0.5f));
+            var box = b2MakeOffsetBox((width - (outlined ? 2f * Inset : 0f)) * cell.X * MathF.Abs(scale.X) * 0.5f, (1f - (outlined ? 2f * Inset : 0f)) * cell.Y * MathF.Abs(scale.Y) * 0.5f, center, B2MathFunction.b2MakeRot(place.Angle));
             shapes.Add(b2CreatePolygonShape(body, in definition, in box));
         }
 
-        B2Vec2 At(Vector2 point) => new(((point.X * cell.X) + Offset.X) * scale.X, ((point.Y * cell.Y) + Offset.Y) * scale.Y);
+        B2Vec2 At(Vector2 point) => place.At(Vector2.Scale(point, cell) + Offset);
         foreach (var (x, y, shape) in Shaped())
         {
             foreach (var part in TileOutlines.Convex(shape))
@@ -782,7 +854,7 @@ public static class Physics2DComponents
     public static Scenes.ComponentRegistry Register(Scenes.ComponentRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<CapsuleCollider2D>().Register<TilemapCollider2D>()
+        return registry.Register<Rigidbody2D>().Register<BoxCollider2D>().Register<CircleCollider2D>().Register<CapsuleCollider2D>().Register<PolygonCollider2D>().Register<TilemapCollider2D>()
             .Register<HingeJoint2D>().Register<RopeJoint2D>().Register<SpringJoint2D>().Register<Agent2D>().Register<MovingPlatform2D>()
             .Register<Door2D>().Register<Trigger2D>().Register<Pickup2D>().Register<Inventory2D>();
     }
@@ -811,7 +883,22 @@ public sealed class Physics2DModule : Scenes.IEngineModule, Scenes.IDiagnosticsI
 
             metrics.Set(Diagnostics.Metrics.PhysicsBodies, current.Systems.Get<PhysicsWorld2D>()?.BodyCount ?? 0);
             metrics.Set(Diagnostics.Metrics.PhysicsColliders, current.World.Pool<BoxCollider2D>().Components.Length
-                + current.World.Pool<CircleCollider2D>().Components.Length + current.World.Pool<CapsuleCollider2D>().Components.Length + current.World.Pool<TilemapCollider2D>().Components.Length);
+                + current.World.Pool<CircleCollider2D>().Components.Length + current.World.Pool<CapsuleCollider2D>().Components.Length + current.World.Pool<PolygonCollider2D>().Components.Length + current.World.Pool<TilemapCollider2D>().Components.Length);
         }
     }
+}
+
+/// <summary>Where a collider's own space lies in the space of its body.</summary>
+/// <param name="Offset">Of its object from the body's.</param>
+/// <param name="Angle">In radians.</param>
+/// <param name="Scale">Negative where the object is mirrored: that moves an offset to the other side.</param>
+internal readonly record struct Placement2D(Vector2 Offset, float Angle, Vector2 Scale)
+{
+    public B2Vec2 At(Vector2 local)
+    {
+        var (at, (sin, cos)) = (Vector2.Scale(local, Scale), MathF.SinCos(Angle));
+        return new B2Vec2(Offset.X + (at.X * cos) - (at.Y * sin), Offset.Y + (at.X * sin) + (at.Y * cos));
+    }
+
+    public bool IsNear(Placement2D other) => Vector2.Distance(Offset, other.Offset) < 1e-4f && MathF.Abs(Mathf.DeltaAngle(Angle * Mathf.Rad2Deg, other.Angle * Mathf.Rad2Deg)) < 0.01f && Vector2.Distance(Scale, other.Scale) < 1e-4f;
 }

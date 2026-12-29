@@ -63,3 +63,13 @@ public sealed class HelpUrlAttribute(string url) : Attribute
 /// <summary>A number that is a collision layer: the editor shows the project's names for it (<see cref="PhysicsLayers"/>): <c>[PhysicsLayer] public int Bullets;</c>.</summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
 public sealed class PhysicsLayerAttribute : Attribute;
+
+/// <summary>
+/// The value a member gets from a scene or prefab that does not say it, made before the member was there. For a new setting that is on for new
+/// components and would change what old scenes do.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class WhenNotSavedAttribute(object value) : Attribute
+{
+    public object Value { get; } = value;
+}

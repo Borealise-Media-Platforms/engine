@@ -27,10 +27,18 @@ public sealed partial class PhysicsWorld2D
         }
     }
 
+    internal static void Driving(Rigidbody2D body)
+    {
+        if (body.GameObject.Scene.Systems.Get<PhysicsWorld2D>() is { } world && world._bindings.TryGetValue(body.GameObject, out var binding))
+        {
+            binding.Drives = true;
+        }
+    }
+
     /// <summary>Changes a collider's shapes as they are; false when it has none yet, or is about to be built again.</summary>
     internal static bool Change(Collider2D collider, Action<B2ShapeId> change)
     {
-        if (collider.GameObject is not { } owner || owner.Scene.Systems.Get<PhysicsWorld2D>() is not { } world || world._dirty.Contains(owner) || !world._bindings.TryGetValue(owner, out var binding) || !binding.Colliders.Contains(collider))
+        if (collider.BodyObject is not { IsDestroyed: false } owner || owner.Scene.Systems.Get<PhysicsWorld2D>() is not { } world || world._dirty.Contains(owner) || world._dirty.Contains(collider.GameObject) || !world._bindings.TryGetValue(owner, out var binding) || !binding.Colliders.Contains(collider))
         {
             return false;
         }

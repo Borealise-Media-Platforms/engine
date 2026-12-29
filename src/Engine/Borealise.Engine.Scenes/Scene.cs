@@ -340,6 +340,7 @@ public sealed partial class Scene
         try
         {
             FixedDeltaTime = fixedDeltaTime;
+            Systems.BeginFixedUpdate(World);
             RunPendingStarts();
             InFixedUpdate = true;
             Input?.BeginStep();
@@ -368,6 +369,7 @@ public sealed partial class Scene
         try
         {
             FrameTime = time;
+            Systems.BeginUpdate(World, time);
             if (Input is { } input)
             {
                 Actions?.Update(input); // one snapshot per frame: every script reads the same action state

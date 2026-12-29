@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Part of Borealise.Engine. Last modified 2026-12-29.
 
+using System.Reflection;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
@@ -512,7 +513,17 @@ public sealed class SceneSerializer
 
     private static void Populate(Component component, JObject data, JsonSerializer serializer, List<SerializationDiagnostic> diagnostics)
     {
-        var known = ComponentTypeInfo.Get(component.GetType()).SerializableMembers.Select(ComponentTypeInfo.JsonName).ToHashSet(StringComparer.Ordinal);
+        var members = ComponentTypeInfo.Get(component.GetType()).SerializableMembers;
+        foreach (var member in members)
+        {
+            if (member.GetCustomAttribute<WhenNotSavedAttribute>() is { } old && !data.ContainsKey(ComponentTypeInfo.JsonName(member)))
+            {
+                (member as PropertyInfo)?.SetValue(component, old.Value);
+                (member as FieldInfo)?.SetValue(component, old.Value);
+            }
+        }
+
+        var known = members.Select(ComponentTypeInfo.JsonName).ToHashSet(StringComparer.Ordinal);
         foreach (var property in data.Properties().Where(p => !known.Contains(p.Name)))
         {
             Warn(diagnostics, property, $"{component.GetType().Name} has no serialized member '{property.Name}'; value ignored.");

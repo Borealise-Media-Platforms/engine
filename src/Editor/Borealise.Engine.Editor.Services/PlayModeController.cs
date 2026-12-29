@@ -235,6 +235,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             _clock.TimeScale = PlayScene.TimeScale; // Time.TimeScale set by game code (pause menus, slow motion)
             time = _clock.Advance(elapsedSeconds);
             steps = _fixed.Accumulate(time.DeltaTime);
+            time = time with { BehindStep = 1f - _fixed.Alpha };
         }
 
         // The UI goes first and takes the keyboard and mouse it uses away from gameplay, as in the standalone runtime.

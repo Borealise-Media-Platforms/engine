@@ -15,4 +15,11 @@ public readonly record struct FrameTime(
     float UnscaledDeltaTime,
     double TotalTime,
     double UnscaledTotalTime,
-    long FrameCount);
+    long FrameCount)
+{
+    /// <summary>
+    /// How much of a fixed step this frame is behind the last one, from 0 to 1. What moves in fixed steps is shown that far back on its way, so
+    /// that it moves evenly on a screen of any speed.
+    /// </summary>
+    public float BehindStep { get; init; }
+}
