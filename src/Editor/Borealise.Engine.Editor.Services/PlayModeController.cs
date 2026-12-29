@@ -406,6 +406,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         scene.Logger = loggerFactory.CreateLogger($"Scene.{scene.Name}");
         scene.Input = Input;
         scene.Actions = carryFrom?.Actions ?? SceneInputActions.Create(loggerFactory.CreateLogger("Input"), session.Project.LoadInput); // a play session keeps one, scene to scene
+        scene.PhysicsLayers = carryFrom?.PhysicsLayers ?? session.Project.Physics.ToLayers();
         scene.Loader = this;
         scene.Prefabs = session.Prefabs;
         scene.TextAssets = session.Prefabs;

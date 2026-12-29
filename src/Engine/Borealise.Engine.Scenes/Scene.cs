@@ -59,6 +59,9 @@ public sealed partial class Scene
     /// <summary>The game's actions (<see cref="Borealise.Engine.Input.Actions"/>), updated from <see cref="Input"/> before scripts run.</summary>
     public InputActions.InputManager? Actions { get; set; }
 
+    /// <summary>The collision layers of the running game: their names, and which of them collide.</summary>
+    public PhysicsLayers PhysicsLayers { get; set; } = new();
+
     /// <summary>Host service for <see cref="SceneManager.LoadScene(string)"/>.</summary>
     public ISceneLoader? Loader { get; set; }
 

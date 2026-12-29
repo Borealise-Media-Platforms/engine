@@ -59,3 +59,7 @@ public sealed class HelpUrlAttribute(string url) : Attribute
     /// <summary>The address, or null when it is none that a browser should be sent to.</summary>
     public Uri? Address => Uri.TryCreate(Url, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) ? address : null;
 }
+
+/// <summary>A number that is a collision layer: the editor shows the project's names for it (<see cref="PhysicsLayers"/>): <c>[PhysicsLayer] public int Bullets;</c>.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class PhysicsLayerAttribute : Attribute;

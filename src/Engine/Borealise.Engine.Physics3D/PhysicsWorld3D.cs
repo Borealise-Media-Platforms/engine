@@ -41,7 +41,6 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
     private readonly List<(ConstraintHandle Constraint, BodyHandle? Anchor)> _joints = [];
     private readonly Dictionary<CharacterController, (BodyHandle Body, float Radius, float Height)> _characters = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<BodyHandle, CharacterController> _characterBodies = [];
-    private readonly uint[] _layerMasks = Enumerable.Repeat(uint.MaxValue, 32).ToArray(); // bit b of entry a: layers a and b collide
     private readonly Lock _eventLock = new();
     private BufferPool? _pool;
     private Simulation? _simulation;
@@ -94,19 +93,10 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
     public void IgnoreLayerCollision(int a, int b, bool ignore)
     {
         ArgumentOutOfRangeException.ThrowIfNotEqual((uint)a < 32 && (uint)b < 32, true);
-        if (ignore)
-        {
-            _layerMasks[a] &= ~(1u << b);
-            _layerMasks[b] &= ~(1u << a);
-        }
-        else
-        {
-            _layerMasks[a] |= 1u << b;
-            _layerMasks[b] |= 1u << a;
-        }
+        _scene.PhysicsLayers.Ignore(a, b, ignore);
     }
 
-    public bool LayersCollide(int a, int b) => (_layerMasks[a] & (1u << b)) != 0;
+    public bool LayersCollide(int a, int b) => _scene.PhysicsLayers.Collide(a, b);
 
     public static PhysicsWorld3D For(Scene scene)
     {
@@ -301,7 +291,7 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
 
         // A sweep does not see what it touches at its start: somebody placed exactly on the floor, or a little in it, would fall through.
         var toFeet = MathF.Max(controller.Radius, controller.Height * 0.5f);
-        if (Raycast(center, -Vector3.Up, toFeet + (skin * 0.5f), _layerMasks[controller.Layer]) is { } floor && floor.Normal.Y >= walkable && toFeet - floor.Distance <= MathF.Max(controller.StepOffset, skin))
+        if (Raycast(center, -Vector3.Up, toFeet + (skin * 0.5f), _scene.PhysicsLayers.MaskOf(controller.Layer)) is { } floor && floor.Normal.Y >= walkable && toFeet - floor.Distance <= MathF.Max(controller.StepOffset, skin))
         {
             center += new Vector3(0f, toFeet + skin - floor.Distance, 0f);
         }
@@ -394,7 +384,7 @@ public sealed partial class PhysicsWorld3D : GameSystem, IDisposable
 
         var outward = new Vector3(point.X - center.X, 0f, point.Z - center.Z);
         return normal.Y > 0f && point.Y < center.Y && outward.Magnitude > 1e-4f
-            && Raycast(point + (outward.Normalized * 0.02f) + new Vector3(0f, 0.05f, 0f), -Vector3.Up, 0.1f, _layerMasks[layer]) is { } top && top.Normal.Y >= walkable;
+            && Raycast(point + (outward.Normalized * 0.02f) + new Vector3(0f, 0.05f, 0f), -Vector3.Up, 0.1f, _scene.PhysicsLayers.MaskOf(layer)) is { } top && top.Normal.Y >= walkable;
     }
 
     /// <summary>The first solid hit when sweeping the capsule by <paramref name="motion"/>: fraction of the motion, the normal facing back and the contact point.</summary>

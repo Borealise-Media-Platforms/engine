@@ -43,7 +43,7 @@ internal sealed class ProjectSettingsDialog : ShellDialog
         : base("Project Settings", 780)
     {
         (_editor, _document) = (editor, document);
-        _pages = [("Game", Game), ("Window", WindowPage), ("Splash screen", Splash), ("Loading screen", Loading), ("Builds", Builds), ("Advanced", Advanced)];
+        _pages = [("Game", Game), ("Window", WindowPage), ("Splash screen", Splash), ("Loading screen", Loading), ("Physics", PhysicsPage), ("Builds", Builds), ("Advanced", Advanced)];
         _list = new ListBox { ItemsSource = _pages.Select(p => p.Name).ToArray(), Width = 150, Background = ShellTheme.ChromeDark, VerticalAlignment = VerticalAlignment.Stretch };
         _list.SelectionChanged += (_, _) => ShowPage();
         _save = new Button { Content = "Save", MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -215,7 +215,7 @@ internal sealed class ProjectSettingsDialog : ShellDialog
     private string PageOf(string path)
     {
         var page = path.StartsWith("window", StringComparison.Ordinal) ? "Window" : path.StartsWith("splashScreen", StringComparison.Ordinal) ? "Splash screen" : path.StartsWith("loadingScreen", StringComparison.Ordinal) ? "Loading screen"
-            : path.StartsWith("buildProfiles", StringComparison.Ordinal) ? "Builds" : path is "name" or "version" or "startupScene" ? "Game" : "Advanced";
+            : path.StartsWith("physics", StringComparison.Ordinal) ? "Physics" : path.StartsWith("buildProfiles", StringComparison.Ordinal) ? "Builds" : path is "name" or "version" or "startupScene" ? "Game" : "Advanced";
         return page == _pages[Math.Max(0, _list.SelectedIndex)].Name ? "" : page + ": ";
     }
 
@@ -317,6 +317,100 @@ internal sealed class ProjectSettingsDialog : ShellDialog
             Number("Next tip after (s)", "loadingScreen.tipSeconds", 0, 120, 0.5),
             Text("Made by", "loadingScreen.credits", "", "The people who made the game, over the engine's credits", emptyIsNull: false),
         ];
+    }
+
+    /// <summary>The names of the collision layers, and a table of which of them collide.</summary>
+    private Control[] PhysicsPage()
+    {
+        var layers = _document.Physics.ToLayers().Names;
+        int[] used = [.. Enumerable.Range(0, layers.Count).Where(i => layers[i].Length > 0)];
+        var names = new StackPanel { Spacing = 4 };
+        foreach (var layer in used)
+        {
+            var box = new TextBox { Text = layers[layer], Width = 200 };
+            box.TextChanged += (_, _) => Change(() => _document.NameLayer(layer, box.Text ?? ""));
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Children.AddRange([new TextBlock { Text = $"{layer}", Width = 24, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center }, box]);
+            if (layer > 0)
+            {
+                row.Children.Add(ShellTheme.IconButton(Icons.X, "Take the layer away. What is on it stays on its number and collides with everything.", () => Change(() => _document.RemoveLayer(layer), again: true), 24));
+            }
+
+            names.Children.Add(row);
+        }
+
+        var free = Enumerable.Range(1, layers.Count - 1).FirstOrDefault(i => layers[i].Length == 0);
+        var add = Button("Add a layer", () => Change(() => _document.NameLayer(free, FreeLayerName(layers)), again: true));
+        add.IsEnabled = free > 0;
+        add.HorizontalAlignment = HorizontalAlignment.Left;
+        return
+        [
+            Note("Every collider is on a layer. Name the ones you need, such as Ground, Player and Bullets, and say below which of them collide. Scenes keep the number, so a layer may be renamed at any time."),
+            names,
+            add,
+            SettingsRows.Section("Which collide"),
+            Table(used, Change),
+            Note("Without a tick they pass through each other, triggers too. The same table is for 2D and 3D."),
+        ];
+
+        void Change(Action change, bool again = false)
+        {
+            change();
+            _failed = null;
+            if (again)
+            {
+                ShowPage();
+                return;
+            }
+
+            _refreshes.ForEach(r => r());
+            ShowState();
+        }
+    }
+
+    private static string FreeLayerName(IReadOnlyList<string> names) => Enumerable.Range(1, PhysicsLayers.Count).Select(i => $"Layer {i}").First(n => !names.Contains(n));
+
+    /// <summary>A row for each layer, a column for each up to itself: every pair is there once.</summary>
+    private ScrollViewer Table(int[] used, Action<Action, bool> change)
+    {
+        var physics = _document.Physics.ToLayers();
+        var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
+        grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        for (var row = 0; row < used.Length; row++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            Put(Label(used[row], HorizontalAlignment.Right), row + 1, 0);
+            Put(Label(used[row], HorizontalAlignment.Center), 0, row + 1);
+            for (var column = 0; column <= row; column++)
+            {
+                var (a, b) = (used[row], used[column]);
+                var box = new CheckBox { IsChecked = physics.Collide(a, b), MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Center };
+                _refreshes.Add(() => ToolTip.SetTip(box, a == b ? $"{Name(a)} with each other" : $"{Name(a)} with {Name(b)}"));
+                box.IsCheckedChanged += (_, _) =>
+                    change(() => _document.LetCollide(a, b, box.IsChecked == true), false);
+                Put(box, row + 1, column + 1);
+            }
+        }
+
+        return new ScrollViewer { Content = grid, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+
+        string Name(int layer) => _document.Physics.ToLayers().Names[layer] is { Length: > 0 } name ? name : $"{layer}";
+
+        TextBlock Label(int layer, HorizontalAlignment side)
+        {
+            var label = new TextBlock { FontSize = 12, MaxWidth = 110, Margin = new Thickness(6, 2), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = side, VerticalAlignment = VerticalAlignment.Center };
+            _refreshes.Add(() => label.Text = Name(layer));
+            return label;
+        }
+
+        void Put(Control control, int row, int column)
+        {
+            Grid.SetRow(control, row);
+            Grid.SetColumn(control, column);
+            grid.Children.Add(control);
+        }
     }
 
     private Control[] Builds()

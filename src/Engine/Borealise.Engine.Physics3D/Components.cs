@@ -170,6 +170,7 @@ public abstract class Collider : Component
 
     /// <summary>Collision layer 0–31: layers set to ignore each other (<see cref="Physics.IgnoreLayerCollision"/>) do not collide or trigger, and ray casts can skip layers.</summary>
     [SerializeField]
+    [PhysicsLayer]
     public int Layer { get => _layer; set => Set(ref _layer, Math.Clamp(value, 0, 31)); }
 
     public Rigidbody? AttachedRigidbody => GameObject.GetComponent<Rigidbody>() is { IsActiveAndEnabled: true } body ? body : null;
@@ -396,6 +397,7 @@ public sealed class CharacterController : Component
 
     /// <summary>Collision layer used against <see cref="Physics.IgnoreLayerCollision"/>.</summary>
     [SerializeField]
+    [PhysicsLayer]
     public int Layer { get; set; }
 
     /// <summary>Standing on walkable ground after the last <see cref="Move"/>.</summary>

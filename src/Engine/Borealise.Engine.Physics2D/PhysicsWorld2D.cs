@@ -22,9 +22,10 @@ namespace Borealise.Engine;
 /// half-way through a GameObject's teardown. Transforms are synchronised before (teleports, scale) and after (simulated
 /// motion) each step, then collision and trigger callbacks are delivered.
 /// </summary>
-public sealed class PhysicsWorld2D : GameSystem
+public sealed partial class PhysicsWorld2D : GameSystem
 {
     private const int SubSteps = 4;
+    private const float FarthestDrive = 2f; // units in one step; more is a jump to another place
 
     // Box2D.NET keeps worlds in a process-wide table; creating and destroying them is not thread-safe.
     private static readonly Lock WorldTable = new();
@@ -91,33 +92,6 @@ public sealed class PhysicsWorld2D : GameSystem
         return world;
     }
 
-    /// <summary>Closest non-trigger collider along the ray, or null. Colliders containing the origin are ignored (ground checks start inside the caster's own collider).</summary>
-    public RaycastHit2D? Raycast(Vector2 origin, Vector2 direction, float distance)
-    {
-        Flush();
-        if (!_hasWorld || direction == Vector2.Zero || !(distance > 0f))
-        {
-            return null;
-        }
-
-        var translation = direction.Normalized * Math.Min(distance, 1e6f);
-        var filter = b2DefaultQueryFilter();
-        RaycastHit2D? closest = null;
-        b2World_CastRay(_world, Rigidbody2D.Convert(origin), Rigidbody2D.Convert(translation), in filter, (shape, point, normal, fraction, _) =>
-        {
-            // Box2D reports a shape containing the origin as a hit at fraction 0 with a zero normal.
-            var startsInside = fraction == 0f && normal.X == 0f && normal.Y == 0f;
-            if (startsInside || !_shapes.TryGetValue(Key(shape), out var collider) || collider.IsTrigger)
-            {
-                return -1f; // ignore and continue
-            }
-
-            closest = new RaycastHit2D(collider, Rigidbody2D.Convert(point), Rigidbody2D.Convert(normal), fraction * translation.Magnitude);
-            return fraction; // clip the ray: only closer hits are reported from now on
-        }, null);
-        return closest;
-    }
-
     public override void FixedUpdate(World world, float fixedDeltaTime)
     {
         foreach (var tiles in world.Pool<TilemapCollider2D>().Components)
@@ -132,8 +106,10 @@ public sealed class PhysicsWorld2D : GameSystem
         }
 
         _obstacles = null;
-        SyncToPhysics();
+        FollowLayers();
+        SyncToPhysics(fixedDeltaTime);
         Join();
+        BeginPlatforms(fixedDeltaTime);
         Core.Diagnostics.Profiler.Count("Physics bodies", _bindings.Count);
         b2World_Step(_world, fixedDeltaTime, SubSteps);
         SyncFromPhysics();
@@ -398,8 +374,10 @@ public sealed class PhysicsWorld2D : GameSystem
         EnsureWorld();
         var transform = owner.Transform;
         var definition = b2DefaultBodyDef();
+        var driven = rigidbody is null && owner.GetComponent<Door2D>() is { IsActiveAndEnabled: true }; // it moves by its transform, and pushes
         definition.type = rigidbody?.BodyType switch
         {
+            null when driven => B2BodyType.b2_kinematicBody,
             RigidbodyType2D.Dynamic => B2BodyType.b2_dynamicBody,
             RigidbodyType2D.Kinematic => B2BodyType.b2_kinematicBody,
             _ => B2BodyType.b2_staticBody,
@@ -419,7 +397,7 @@ public sealed class PhysicsWorld2D : GameSystem
 
         var body = b2CreateBody(_world, in definition);
         var scale = (Vector2)transform.LossyScale;
-        var binding = new Binding(owner, body, rigidbody, colliders, (Vector2)transform.Position, transform.Rotation2D, (Vector2)transform.LossyScale);
+        var binding = new Binding(owner, body, rigidbody, colliders, (Vector2)transform.Position, transform.Rotation2D, (Vector2)transform.LossyScale) { Driven = driven || rigidbody is { BodyType: RigidbodyType2D.Kinematic } };
         foreach (var collider in colliders)
         {
             foreach (var shape in collider.CreateShapes(body, collider.CreateDefinition(), scale))
@@ -527,6 +505,9 @@ public sealed class PhysicsWorld2D : GameSystem
             _world = b2CreateWorld(in definition);
         }
 
+        b2World_SetPreSolveCallback(_world, _holds ??= Holds, null);
+        _layersSeen = _scene.PhysicsLayers.Version;
+
         _hasWorld = true;
     }
 
@@ -547,11 +528,12 @@ public sealed class PhysicsWorld2D : GameSystem
         _touching.Clear();
         _overlapping.Clear();
         _rebuilt.Clear();
+        _platforms.Clear();
         _obstacles = null;
     }
 
-    /// <summary>Applies transform changes made by game code: teleports move the body, scale changes rebuild it.</summary>
-    private void SyncToPhysics()
+    /// <summary>Applies transform changes made by game code: a kinematic body moves there over the step and pushes, others are teleported, scale changes rebuild it.</summary>
+    private void SyncToPhysics(float step)
     {
         foreach (var binding in _bindings.Values.ToList())
         {
@@ -562,10 +544,22 @@ public sealed class PhysicsWorld2D : GameSystem
             }
             else if ((Vector2)transform.Position != binding.Position || transform.Rotation2D != binding.Rotation)
             {
-                b2Body_SetTransform(binding.Body, Rigidbody2D.Convert((Vector2)transform.Position), b2MakeRot(transform.Rotation2D * Mathf.Deg2Rad));
+                var target = new B2Transform { p = Rigidbody2D.Convert((Vector2)transform.Position), q = b2MakeRot(transform.Rotation2D * Mathf.Deg2Rad) };
+                if (binding.Driven && !binding.Teleports && step > 0f && Vector2.Distance(binding.Position, (Vector2)transform.Position) <= FarthestDrive && MathF.Abs(Mathf.DeltaAngle(binding.Rotation, transform.Rotation2D)) <= 90f)
+                {
+                    binding.Before = (b2Body_GetLinearVelocity(binding.Body), b2Body_GetAngularVelocity(binding.Body));
+                    b2Body_SetTargetTransform(binding.Body, in target, step, true);
+                }
+                else
+                {
+                    b2Body_SetTransform(binding.Body, target.p, target.q);
+                }
+
                 binding.Position = (Vector2)transform.Position;
                 binding.Rotation = transform.Rotation2D;
             }
+
+            binding.Teleports = false;
         }
     }
 
@@ -573,6 +567,15 @@ public sealed class PhysicsWorld2D : GameSystem
     {
         foreach (var binding in _bindings.Values)
         {
+            if (binding.Before is var (linear, angular))
+            {
+                // It is where its transform says; its own velocity goes on as it was.
+                b2Body_SetLinearVelocity(binding.Body, linear);
+                b2Body_SetAngularVelocity(binding.Body, angular);
+                binding.Before = null;
+                continue;
+            }
+
             if (binding.Rigidbody is not { BodyType: not RigidbodyType2D.Static })
             {
                 continue;
@@ -642,6 +645,11 @@ public sealed class PhysicsWorld2D : GameSystem
 
         foreach (var (begin, trigger, a, b, normal, point) in events)
         {
+            if (begin && !(Lives(a) && Lives(b)))
+            {
+                continue; // switched off by somebody told before
+            }
+
             var pair = new Pair(a, b);
             var set = trigger ? _overlapping : _touching;
             var shapes = set.GetValueOrDefault(pair) + (begin ? 1 : -1);
@@ -700,6 +708,8 @@ public sealed class PhysicsWorld2D : GameSystem
             }
         }
     }
+
+    private static bool Lives(Collider2D collider) => !collider.IsDestroyed && collider.IsActiveAndEnabled;
 
     private (Collider2D, Collider2D)? Resolve(B2ShapeId a, B2ShapeId b) =>
         _shapes.TryGetValue(Key(a), out var first) && _shapes.TryGetValue(Key(b), out var second) ? (first, second) : null;
@@ -768,5 +778,14 @@ public sealed class PhysicsWorld2D : GameSystem
         public float Rotation { get; set; } = rotation;
 
         public Vector2 Scale { get; } = scale;
+
+        /// <summary>A change of its transform moves it over the next step.</summary>
+        public bool Driven { get; init; }
+
+        /// <summary>The next change of its transform is a jump however short.</summary>
+        public bool Teleports { get; set; }
+
+        /// <summary>Its own velocity, while it is moved to where its transform is.</summary>
+        public (B2Vec2 Linear, float Angular)? Before { get; set; }
     }
 }

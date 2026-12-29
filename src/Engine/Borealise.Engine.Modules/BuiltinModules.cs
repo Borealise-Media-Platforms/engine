@@ -142,7 +142,7 @@ public static class BuiltinModules
         Profiles = TwoD,
         Requires = ["world.2d"],
         RuntimeAssemblies = ["Borealise.Engine.Physics2D", "Box2D.NET"],
-        Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.TilemapCollider2D",
+        Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.CapsuleCollider2D", "Borealise.Engine.TilemapCollider2D",
             "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.MovingPlatform2D",
             "Borealise.Engine.Door2D", "Borealise.Engine.Trigger2D", "Borealise.Engine.Pickup2D", "Borealise.Engine.Inventory2D"],
     };

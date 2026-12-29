@@ -16,7 +16,7 @@ public static class ColliderShapes
     public static IEnumerable<Collider2D> Of(GameObject gameObject)
     {
         ArgumentNullException.ThrowIfNull(gameObject);
-        return gameObject.GetComponents<Collider2D>().Where(c => c is BoxCollider2D or CircleCollider2D);
+        return gameObject.GetComponents<Collider2D>().Where(c => c is BoxCollider2D or CapsuleCollider2D or CircleCollider2D);
     }
 
     /// <summary>A collider's box, and the space it lies in; null when its object is scaled to nothing.</summary>
@@ -37,6 +37,9 @@ public static class ColliderShapes
             case BoxCollider2D shape:
                 (shape.Size, shape.Offset) = (box.Size, box.Center);
                 break;
+            case CapsuleCollider2D capsule:
+                (capsule.Size, capsule.Offset) = (box.Size, box.Center);
+                break;
             case CircleCollider2D circle:
                 var real = Vector2.Abs((Vector2)circle.Transform.LossyScale);
                 var larger = MathF.Max(real.X, real.Y);
@@ -52,6 +55,8 @@ public static class ColliderShapes
         {
             case BoxCollider2D box:
                 return new Rect(box.Offset - (box.Size * 0.5f), box.Size);
+            case CapsuleCollider2D capsule:
+                return new Rect(capsule.Offset - (capsule.Size * 0.5f), capsule.Size);
             case CircleCollider2D circle:
                 var side = Vector2.One * circle.Radius;
                 var real = Vector2.Abs((Vector2)circle.Transform.LossyScale);
