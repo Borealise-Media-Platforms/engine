@@ -251,7 +251,8 @@ public sealed partial class GameBuilder(ILogger logger)
             var sceneDataTypes = compiledIn ? null : SceneRemapper.SceneDataTypes(code?.ComponentTypes ?? []);
             // A game keeps its own symbols from rename through an optional obfuscation.json next to its project.
             var keepRules = Path.Combine(project.RootDirectory, "obfuscation.json");
-            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: compiledIn, renameMemberTypes: sceneDataTypes, keepRulesFile: File.Exists(keepRules) ? keepRules : null);
+            var outcome = GameObfuscation.Protect(scriptsAssemblyPath!, [AppContext.BaseDirectory], obfuscatedOutput, Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: compiledIn, renameMemberTypes: sceneDataTypes, keepRulesFile: File.Exists(keepRules) ? keepRules : null,
+                linkedNames: LinkedNames.Rules(LinkedNames.Read(project.AssetsDirectory), code?.ComponentTypes ?? []));
             foreach (var warning in outcome.Warnings)
             {
                 LogObfuscationWarning(logger, warning);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -315,9 +315,16 @@ public static class DlcBuilder
         // If the game shipped obfuscated, pin its names so the DLC's calls into the game resolve against it.
         var pins = ObfuscationPins.Read(project, game.AssemblyName);
         var pinnedCompanions = pins is not null && File.Exists(gameAssembly) ? new[] { game.AssemblyName + ".dll" } : null;
+        var links = LinkedNames.Read(project.AssetsDirectory);
+        foreach (var lost in LinkedNames.Rules(links, gameCode?.ComponentTypes ?? []).Where(r => r.Member is null && pins?.ContainsKey($"[{r.Assembly}]T:{r.Type!.Replace('+', '/')}") == true))
+        {
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB562", $"A button or value of a screen is linked to {lost.Type}, whose name the last build of the game did not keep. Build the game again, then the DLC."));
+        }
+
         var outcome = GameObfuscation.Protect(assemblyPath, [AppContext.BaseDirectory, code.OutputDirectory], outputDirectory,
             Path.Combine(work, "ObfuscationReports"), obfuscation, preserveTypeNames: false, renameMemberTypes: SceneRemapper.SceneDataTypes(componentTypes),
-            pinnedCompanions: pinnedCompanions, pinnedNames: pinnedCompanions is null ? null : pins);
+            pinnedCompanions: pinnedCompanions, pinnedNames: pinnedCompanions is null ? null : pins,
+            linkedNames: LinkedNames.Rules(links, componentTypes));
 
         var keyMap = SceneRemapper.BuildKeyMap(componentTypes, outcome.MemberRenames);
         foreach (var assembly in componentTypes.Select(t => t.Assembly).Distinct())
