@@ -1,17 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
+using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Docking;
 
 namespace Borealise.Engine.Editor.Shell.Logs;
@@ -20,7 +22,8 @@ namespace Borealise.Engine.Editor.Shell.Logs;
 /// The engine and game log, as the ImGui Console had it: clear, Info / Warnings / Errors with their counts, a filter
 /// over message, logger and call site, and the levels per logger (<see cref="ConsoleLevels"/>). Each line shows its time,
 /// level, the class and method that logged it and the message; hover for logger, namespace, file:line and the exception.
-/// New lines are followed while the list is scrolled to the bottom.
+/// New lines are followed while the list is scrolled to the bottom. A message that repeats stays on one line with a count, and a double click
+/// opens the script it is about. The lines are <see cref="ConsoleLog"/>'s: only what is new goes into the list, however much a game logs.
 /// </summary>
 internal sealed class ConsoleView : ShellPanel
 {
@@ -28,10 +31,13 @@ internal sealed class ConsoleView : ShellPanel
     private readonly ToggleButton _info = Level("Info"), _warnings = Level("Warnings"), _errors = Level("Errors");
     private readonly TextBox _filter = new() { PlaceholderText = "Filter (text, namespace, class...)", Width = 260, FontSize = 12, MinHeight = 24 };
     private readonly ListBox _lines = new() { Background = ShellTheme.ChromeDark, FontFamily = ShellTheme.CodeFont, FontSize = 12, SelectionMode = SelectionMode.Multiple };
-    private LogEntry? _last;
-    private int _count = -1;
-    private string _filtered = "";
-    private (bool, bool, bool) _levels;
+    private readonly ToggleButton _collapse, _clearOnPlay, _pauseOnError;
+    private readonly AvaloniaList<ConsoleLine> _shown = [];
+    private readonly TextBlock _hint = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private ConsoleLog? _log;
+    private bool _follows = true; // until the user scrolls up
+    private (int, int, int) _counted = (-1, -1, -1);
+    private DateTime _hintUntil;
 
     public ConsoleView(EditorApp editor)
     {
@@ -40,10 +46,25 @@ internal sealed class ConsoleView : ShellPanel
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6, 4) };
         var levels = ShellTheme.IconButton(Icons.Filter, "Log levels per category", () => { }, 26);
         levels.Flyout = new Flyout { Content = new ConsoleLevels(editor), Placement = PlacementMode.BottomEdgeAlignedLeft };
-        bar.Children.AddRange([ShellTheme.IconButton(Icons.Trash2, "Clear the console", () => Context.Logs.Clear(), 26), _info, _warnings, _errors, _filter, levels]);
+        _collapse = ShellTheme.Toggle(Icons.ListCollapse, "Collapse: a message that repeats stays on one line, with a count", () => Set(p => p.Console.Collapse = !p.Console.Collapse), 26);
+        _clearOnPlay = ShellTheme.Toggle(Icons.BrushCleaning, "Clear on Play: the console starts empty with every Play", () => Set(p => p.ClearConsoleOnPlay = !p.ClearConsoleOnPlay), 26);
+        _pauseOnError = ShellTheme.Toggle(Icons.OctagonPause, "Pause on error: the game waits when an error is logged (off: it goes on)", () => Set(p => p.PauseOnError = !p.PauseOnError), 26);
+        _info.Click += (_, _) => Set(p => p.Console.Info = !p.Console.Info);
+        _warnings.Click += (_, _) => Set(p => p.Console.Warnings = !p.Console.Warnings);
+        _errors.Click += (_, _) => Set(p => p.Console.Errors = !p.Console.Errors);
+        bar.Children.AddRange([ShellTheme.IconButton(Icons.Trash2, "Clear the console", () => Context.Logs.Clear(), 26), _clearOnPlay, _pauseOnError, _collapse, _info, _warnings, _errors, _filter, levels, _hint]);
         SetDock(bar, Avalonia.Controls.Dock.Top);
         _lines.Styles.Add(ShellTheme.CompactItems());
-        _lines.ItemTemplate = new FuncDataTemplate<LogEntry?>((entry, _) => entry is null ? new TextBlock() : Line(entry)); // null while a container is recycled
+        _lines.ItemsSource = _shown;
+        _lines.ItemTemplate = new FuncDataTemplate<ConsoleLine?>((line, _) => line is null ? new TextBlock() : new ConsoleRow(line)); // null while a container is recycled
+        _lines.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) => _follows = e.OffsetDelta.Y == 0 || e.ExtentDelta.Y != 0 ? _follows : AtEnd);
+        _lines.DoubleTapped += (_, e) =>
+        {
+            if ((e.Source as Control)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is ConsoleLine line)
+            {
+                Open(line);
+            }
+        };
         _lines.KeyDown += (_, e) =>
         {
             if (e is { Key: Avalonia.Input.Key.C, KeyModifiers: Avalonia.Input.KeyModifiers.Control })
@@ -51,10 +72,17 @@ internal sealed class ConsoleView : ShellPanel
                 Copy(selected: true);
                 e.Handled = true; // the lines, not the selected object
             }
+            else if (e is { Key: Avalonia.Input.Key.Enter, KeyModifiers: Avalonia.Input.KeyModifiers.None } && _lines.SelectedItem is ConsoleLine line)
+            {
+                Open(line);
+                e.Handled = true;
+            }
         };
         var copy = Item("Copy", () => Copy(selected: true));
         copy.InputGesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.C, Avalonia.Input.KeyModifiers.Control);
-        _lines.ContextMenu = new ContextMenu { Items = { copy, Item("Copy All", () => Copy(selected: false)), new Separator(), Item("Clear", () => Context.Logs.Clear()) } };
+        var open = new MenuItem { Header = "Open" };
+        _lines.ContextMenu = new ContextMenu { Items = { open, new Separator(), copy, Item("Copy All", () => Copy(selected: false)), new Separator(), Item("Clear", () => Context.Logs.Clear()) } };
+        _lines.ContextMenu.Opening += (_, _) => OfferPlaces(open);
         Children.AddRange([bar, _lines]);
     }
 
@@ -66,31 +94,89 @@ internal sealed class ConsoleView : ShellPanel
 
     public override void Show()
     {
-        var entries = Context.Logs.Snapshot();
-        var last = entries.Count > 0 ? entries[^1] : null;
-        var levels = (_info.IsChecked == true, _warnings.IsChecked == true, _errors.IsChecked == true);
-        var filter = _filter.Text?.Trim() ?? "";
-        if (ReferenceEquals(last, _last) && entries.Count == _count && levels == _levels && filter == _filtered)
+        _log ??= new ConsoleLog(Context.Logs);
+        var preferences = Context.Preferences;
+        _collapse.Show(preferences.Console.Collapse);
+        _clearOnPlay.Show(preferences.ClearConsoleOnPlay);
+        _pauseOnError.Show(preferences.PauseOnError);
+        _info.Show(preferences.Console.Info);
+        _warnings.Show(preferences.Console.Warnings);
+        _errors.Show(preferences.Console.Errors);
+        var news = _log.Update(new ConsoleFilter(preferences.Console.Info, preferences.Console.Warnings, preferences.Console.Errors, _filter.Text?.Trim() ?? "", preferences.Console.Collapse));
+        if ((_log.Infos, _log.Warnings, _log.Errors) is var counts && counts != _counted)
         {
+            _counted = counts;
+            _info.Content = $"Info ({counts.Infos})";
+            _warnings.Content = $"Warnings ({counts.Warnings})";
+            _errors.Content = $"Errors ({counts.Errors})";
+        }
+
+        if (_hint.Text is { Length: > 0 } && DateTime.UtcNow > _hintUntil)
+        {
+            _hint.Text = "";
+        }
+
+        if (news is { All: false, Gone: 0, Added.Count: 0 })
+        {
+            Follow();
             return;
         }
 
-        (_last, _count, _levels, _filtered) = (last, entries.Count, levels, filter);
-        _info.Content = $"Info ({entries.Count(e => e.Level < LogLevel.Warning)})";
-        _warnings.Content = $"Warnings ({entries.Count(e => e.Level == LogLevel.Warning)})";
-        _errors.Content = $"Errors ({entries.Count(e => e.Level > LogLevel.Warning)})";
-        var follow = _lines.Scroll is not { } scroll || scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 4;
-        var shown = entries.Where(e => Shows(e, levels) && Matches(e, filter)).ToArray();
-        var selected = _lines.SelectedItems?.OfType<LogEntry>().ToHashSet(ReferenceEqualityComparer.Instance) ?? [];
-        _lines.ItemsSource = shown;
-        foreach (var entry in shown.Where(selected.Contains)) // a new line must not take the selection away
+        if (news.All)
         {
-            _lines.SelectedItems?.Add(entry);
+            _shown.Clear();
+        }
+        else if (news.Gone > 0)
+        {
+            _shown.RemoveRange(0, news.Gone);
         }
 
-        if (follow && shown.Length > 0)
+        _shown.AddRange(news.Added);
+        Follow();
+    }
+
+    private bool AtEnd => _lines.Scroll is not { } scroll || scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 4;
+
+    /// <summary>Also without anything new: lines that came while the tab was hidden have no height until it is shown.</summary>
+    private void Follow()
+    {
+        if (_follows && _shown.Count > 0 && !AtEnd)
         {
-            _lines.ScrollIntoView(shown.Length - 1);
+            _lines.ScrollIntoView(_shown.Count - 1);
+        }
+    }
+
+    private void Set(Action<EditorPreferences> change)
+    {
+        change(Context.Preferences);
+        _editor.ShellSavePreferences();
+        Show();
+    }
+
+    private IReadOnlyList<LogPlace> PlacesOf(ConsoleLine line) => LogPlaces.Of(line.Entry, Context.Session.Project.RootDirectory, asset => Context.Session.Assets.Get(asset) is { } record ? Path.Combine(Context.Session.Assets.AssetsDirectory, record.Path) : null);
+
+    private void Open(ConsoleLine line)
+    {
+        if (PlacesOf(line) is [var place, ..])
+        {
+            _editor.ShellOpenPlace(place);
+        }
+        else
+        {
+            _hint.Text = "This message has no file here to open.";
+            _hintUntil = DateTime.UtcNow.AddSeconds(4);
+        }
+    }
+
+    /// <summary>The menu's Open: the file and line, or a list of them when the message has a call stack.</summary>
+    private void OfferPlaces(MenuItem open)
+    {
+        var places = _lines.SelectedItem is ConsoleLine line ? PlacesOf(line) : [];
+        open.Items.Clear();
+        open.IsEnabled = places.Count > 0;
+        foreach (var place in places.Take(12))
+        {
+            open.Items.Add(Item(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(place.File).Replace("_", "__", StringComparison.Ordinal)}, line {place.Line}"), () => _editor.ShellOpenPlace(place)));
         }
     }
 
@@ -98,44 +184,35 @@ internal sealed class ConsoleView : ShellPanel
     public static bool Shows(LogEntry entry, (bool Info, bool Warnings, bool Errors) levels)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return entry.Level switch
-        {
-            < LogLevel.Warning => levels.Info,
-            LogLevel.Warning => levels.Warnings,
-            _ => levels.Errors,
-        };
+        return new ConsoleFilter(levels.Info, levels.Warnings, levels.Errors, "", false).Shows(entry);
     }
 
     /// <summary>Whether a line matches the filter: in its message, logger or call site, ignoring case.</summary>
     public static bool Matches(LogEntry entry, string filter)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-        return filter.Length == 0
-            || entry.Message.Contains(filter, StringComparison.OrdinalIgnoreCase)
-            || entry.Category.Contains(filter, StringComparison.OrdinalIgnoreCase)
-            || (entry.Source?.ToString().Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false);
+        return ConsoleFilter.Matches(entry, filter);
     }
 
     private void Copy(bool selected)
     {
-        var lines = _lines.Items.OfType<LogEntry>().Where(e => !selected || _lines.SelectedItems?.Contains(e) == true).Select(Text).ToArray();
+        var lines = _shown.Where(l => !selected || _lines.SelectedItems?.Contains(l) == true).Select(l => Text(l.Entry)).ToArray();
         if (lines.Length > 0)
         {
             Context.Window.ClipboardText = string.Join(Environment.NewLine, lines);
         }
     }
 
-    /// <summary>A line as it is copied: what the list shows, then the exception, which the list only has in its tooltip.</summary>
+    /// <summary>A line as it is copied: what the list shows, then the whole exception, of which the list only has the message.</summary>
     public static string Text(LogEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         return Shown(entry) + (entry.Exception is { } exception ? Environment.NewLine + exception : "");
     }
 
-    private static string Shown(LogEntry entry)
+    internal static string Shown(LogEntry entry)
     {
         var source = entry.Source is { } site ? $"{site.Class}.{site.Method}" : entry.Category;
-        return string.Create(CultureInfo.InvariantCulture, $"[{entry.Timestamp.ToLocalTime():HH:mm:ss}] {LogFormat.Level(entry.Level)} {source}: {entry.Message}");
+        return string.Create(CultureInfo.InvariantCulture, $"[{entry.Timestamp.ToLocalTime():HH:mm:ss}] {LogFormat.Level(entry.Level)} {source}: {entry.Message}{(entry.Exception is { } e ? $" ({e.GetType().Name}: {e.Message.Split('\n')[0].TrimEnd()})" : "")}");
     }
 
     private static MenuItem Item(string header, Action run)
@@ -145,25 +222,7 @@ internal sealed class ConsoleView : ShellPanel
         return item;
     }
 
-    private static TextBlock Line(LogEntry entry)
-    {
-        var line = new TextBlock
-        {
-            Text = Shown(entry),
-            Foreground = entry.Level switch
-            {
-                <= LogLevel.Debug => ShellTheme.Muted,
-                < LogLevel.Warning => ShellTheme.Text,
-                LogLevel.Warning => ShellTheme.Warning,
-                _ => ShellTheme.Error,
-            },
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        ToolTip.SetTip(line, Details(entry));
-        return line;
-    }
-
-    private static string Details(LogEntry entry)
+    internal static string Details(LogEntry entry)
     {
         var lines = new List<string> { $"Logger: {entry.Category}" };
         if (entry.Source is { } site)

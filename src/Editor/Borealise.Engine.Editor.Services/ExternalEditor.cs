@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -95,6 +95,19 @@ public sealed class CodePreferences
     internal void KeepSane() => (FontSize, TabSize) = (Math.Clamp(FontSize, 8, 40), Math.Clamp(TabSize, 1, 16));
 }
 
+/// <summary>What the Console shows.</summary>
+public sealed class ConsolePreferences
+{
+    public bool Info { get; set; } = true;
+
+    public bool Warnings { get; set; } = true;
+
+    public bool Errors { get; set; } = true;
+
+    /// <summary>A message that repeats stays on one line, with a count.</summary>
+    public bool Collapse { get; set; } = true;
+}
+
 /// <summary>The editor's settings that belong to the user, not to a project (stored in %AppData%\Borealise.Engine).</summary>
 public sealed class EditorPreferences
 {
@@ -140,6 +153,11 @@ public sealed class EditorPreferences
 
     public CodePreferences Code { get; set; } = new();
 
+    public ConsolePreferences Console { get; set; } = new();
+
+    /// <summary>The game is not heard while it plays in the editor.</summary>
+    public bool MuteGame { get; set; }
+
     /// <summary>Most pictures a second now, 0 without a limit.</summary>
     public int FramesNow(bool inFront, bool playing) =>
         inFront || playing || BackgroundFrameRate == 0 ? FrameRate : FrameRate == 0 ? BackgroundFrameRate : Math.Min(FrameRate, BackgroundFrameRate);
@@ -183,6 +201,7 @@ public sealed class EditorPreferences
         RecoverySeconds = Math.Clamp(RecoverySeconds, 10, 3600);
         (Scene ??= new()).KeepSane();
         (Code ??= new()).KeepSane();
+        Console ??= new();
     }
 
     /// <exception cref="IOException">The file could not be written.</exception>

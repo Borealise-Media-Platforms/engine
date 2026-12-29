@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Microsoft.Extensions.Logging;
@@ -37,6 +37,12 @@ internal sealed partial class EditorApp
     private void SaveSceneSettings()
     {
         ShellKeepSceneSettings();
+        ShellSavePreferences();
+    }
+
+    /// <summary>Writes the preferences down; when that fails the Console says why, and they stay as chosen until the editor closes.</summary>
+    internal void ShellSavePreferences()
+    {
         try
         {
             _context.Preferences.Save(EditorPreferences.DefaultFile);
