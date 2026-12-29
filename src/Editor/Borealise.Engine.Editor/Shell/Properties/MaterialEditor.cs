@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -24,6 +24,7 @@ internal sealed class MaterialEditor : StackPanel
 {
     private static readonly string[] Shaders = ["Standard", "Unlit", "Sprite (2D)", "Custom shader"];
     private static readonly string[] TriStates = ["Default", "On", "Off"];
+    private readonly EditorApp _editor;
     private readonly MaterialInspector _inspector;
     private readonly Guid _guid;
     private readonly CapturedImage _preview = new() { Width = 192, Height = 192, HorizontalAlignment = HorizontalAlignment.Left };
@@ -34,9 +35,9 @@ internal sealed class MaterialEditor : StackPanel
     private readonly List<Action> _refreshes = [];
     private object? _shown;
 
-    public MaterialEditor(MaterialInspector inspector, Guid guid)
+    public MaterialEditor(EditorApp editor, MaterialInspector inspector, Guid guid)
     {
-        (_inspector, _guid, Spacing, Margin) = (inspector, guid, 4, new Thickness(0, 6, 0, 0));
+        (_editor, _inspector, _guid, Spacing, Margin) = (editor, inspector, guid, 4, new Thickness(0, 6, 0, 0));
         _settle.Tick += (_, _) =>
         {
             _settle.Stop();
@@ -138,7 +139,7 @@ internal sealed class MaterialEditor : StackPanel
         }
 
         _body.Children.Add(Dialogs.SettingsRows.Section("Properties"));
-        _body.Children.AddRange(new MaterialPropertyRows(_inspector, document, Edit, _refreshes).Build());
+        _body.Children.AddRange(new MaterialPropertyRows(_editor, _inspector, document, Edit, _refreshes).Build());
     }
 
     private void Row(PropertyRow row)

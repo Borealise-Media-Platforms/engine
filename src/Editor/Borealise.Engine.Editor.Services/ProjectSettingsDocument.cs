@@ -1,0 +1,243 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-29.
+
+using Borealise.Engine.Modules;
+using Borealise.Engine.Runtime;
+using Borealise.Engine.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Borealise.Engine.Editor.Services;
+
+/// <summary>What became of saving the project file.</summary>
+public enum ProjectSaved
+{
+    Saved,
+
+    /// <summary>The values are wrong (<see cref="ProjectSettingsDocument.Problems"/>); nothing was written.</summary>
+    Refused,
+
+    /// <summary>Something else wrote the file since it was read; nothing was written over it.</summary>
+    ChangedOutside,
+}
+
+/// <summary>
+/// The project file (<c>.brlsproj</c>) while its settings are edited. Values are read and set by their place in the file
+/// ("window.width"); everything the editor does not touch stays in it as it was. Nothing is written before <see cref="Save"/>, and
+/// nothing wrong is.
+/// </summary>
+public sealed class ProjectSettingsDocument
+{
+    private static readonly JObject Defaults = JObject.FromObject(new GameProject { Profile = ProjectProfile.TwoD }, BrlsJson.CreateSerializer());
+
+    private readonly GameProject _project;
+    private readonly HashSet<string> _touched = new(StringComparer.Ordinal);
+    private string _onDisk = "";
+    private JObject _read = [];
+    private JObject _now = [];
+
+    /// <exception cref="IOException">The project file cannot be read.</exception>
+    /// <exception cref="JsonException">The project file is no longer valid JSON.</exception>
+    public ProjectSettingsDocument(GameProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        _project = project;
+        Read();
+    }
+
+    public string File => _project.ProjectFile;
+
+    public bool IsDirty => !JToken.DeepEquals(_read, _now);
+
+    /// <summary>What saving writes.</summary>
+    public string Text => _now.ToString(Formatting.Indented) + Environment.NewLine;
+
+    /// <summary>What is wrong with the values as they are now.</summary>
+    public IReadOnlyList<SerializationDiagnostic> Problems { get; private set; } = [];
+
+    /// <summary>Whether something else wrote the file since it was read here.</summary>
+    /// <exception cref="IOException">The file cannot be read now.</exception>
+    public bool ChangedOutside => System.IO.File.ReadAllText(File) != _onDisk;
+
+    /// <summary>The value at a place, or what it is when the file does not say.</summary>
+    public T? Get<T>(string path) => Find(_now, path) is { Type: not JTokenType.Null } token ? token.ToObject<T>(BrlsJson.CreateSerializer())
+        : Default(path) is { Type: not JTokenType.Null } standard ? standard.ToObject<T>(BrlsJson.CreateSerializer()) : default;
+
+    /// <summary>
+    /// Sets the value at a place. A null, and a value that would be the same without saying it, is not written into a file that has no such
+    /// member: a project file stays as short as it was.
+    /// </summary>
+    public void Set(string path, object? value)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        var token = value is null ? null : JToken.FromObject(value, BrlsJson.CreateSerializer());
+        var said = Find(_read, path) is not null;
+        Put(_now, path, token is not null && !said && JToken.DeepEquals(token, Default(path)) ? null : token);
+        _touched.Add(path);
+        Check();
+    }
+
+    /// <summary>The build profiles: the file's own, or the standard ones while it has none.</summary>
+    public IReadOnlyList<BuildProfile> Profiles => Get<List<BuildProfile>>(ProfilesPath) is { Count: > 0 } own ? own : [.. BuildProfile.Defaults.Select(p => p.Clone())];
+
+    /// <summary>The file has profiles of its own.</summary>
+    public bool HasOwnProfiles => Find(_now, ProfilesPath) is JArray { Count: > 0 };
+
+    /// <summary>Changes the profiles; the standard ones become the file's own with it. Members of a profile that are as usual are left out.</summary>
+    public void ChangeProfiles(Action<List<BuildProfile>> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var old = Find(_now, ProfilesPath) as JArray;
+        var profiles = Profiles.ToList();
+        string[] before = [.. profiles.Select(p => p.Name)];
+        var same = JArray.FromObject(profiles, BrlsJson.CreateSerializer());
+        change(profiles);
+        if (JToken.DeepEquals(same, JArray.FromObject(profiles, BrlsJson.CreateSerializer())))
+        {
+            return; // a list that only showed its value: the standard ones stay unwritten
+        }
+
+        var usual = JObject.FromObject(new BuildProfile(), BrlsJson.CreateSerializer());
+        Set(ProfilesPath, profiles.Count == 0 ? null : new JArray(profiles.Select(profile =>
+        {
+            var json = JObject.FromObject(profile, BrlsJson.CreateSerializer());
+            var said = Array.IndexOf(before, profile.Name) is var at and >= 0 ? old?.ElementAtOrDefault(at) as JObject : null;
+            foreach (var property in json.Properties().ToList())
+            {
+                if (property.Name is not ("name" or "configuration" or "target") && said?.ContainsKey(property.Name) != true && JToken.DeepEquals(property.Value, usual[property.Name]))
+                {
+                    property.Remove();
+                }
+            }
+
+            return json;
+        })));
+    }
+
+    /// <summary>A name no profile has yet.</summary>
+    public string FreeProfileName(string name)
+    {
+        var free = name;
+        for (var i = 2; Profiles.Any(p => p.Name.Equals(free, StringComparison.OrdinalIgnoreCase)); i++)
+        {
+            free = $"{name}-{i}";
+        }
+
+        return free;
+    }
+
+    /// <summary>Writes the file and takes the settings into the open project.</summary>
+    /// <exception cref="IOException">The file cannot be read or written.</exception>
+    public ProjectSaved Save()
+    {
+        if (ChangedOutside)
+        {
+            return ProjectSaved.ChangedOutside;
+        }
+
+        Check();
+        if (Problems.Count > 0)
+        {
+            return ProjectSaved.Refused;
+        }
+
+        var text = Text;
+        _project.SaveSettings(text);
+        (_onDisk, _read) = (text, (JObject)_now.DeepClone());
+        _touched.Clear();
+        return ProjectSaved.Saved;
+    }
+
+    /// <summary>Reads the file again and puts what was changed here on top of it, so neither side is lost.</summary>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="JsonException">The file is no longer valid JSON.</exception>
+    public void ReadAgain()
+    {
+        var mine = _touched.Where(path => !JToken.DeepEquals(Find(_read, path), Find(_now, path))).Select(path => (Path: path, Value: Find(_now, path)?.DeepClone())).ToList();
+        Read();
+        foreach (var (path, value) in mine)
+        {
+            Put(_now, path, value);
+            _touched.Add(path);
+        }
+
+        Check();
+    }
+
+    /// <summary>Forgets what was changed here.</summary>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="JsonException">The file is no longer valid JSON.</exception>
+    public void Revert() => Read();
+
+    private const string ProfilesPath = "buildProfiles";
+
+    private void Read()
+    {
+        var text = System.IO.File.ReadAllText(File);
+        using var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None }; // a title may look like a date
+        var document = JObject.Load(reader);
+        (_onDisk, _read, _now) = (text, document, (JObject)document.DeepClone());
+        _touched.Clear();
+        Check();
+    }
+
+    private void Check() => Problems = _project.Check(Text);
+
+    private static JToken? Default(string path) => Find(Defaults, path);
+
+    // The project is read without regard to case, so a member somebody wrote as "Window" is the same one.
+    private static JToken? Find(JObject document, string path)
+    {
+        JToken? at = document;
+        foreach (var name in path.Split('.'))
+        {
+            at = (at as JObject)?.GetValue(name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return at;
+    }
+
+    private static void Put(JObject document, string path, JToken? value)
+    {
+        var names = path.Split('.');
+        var (at, made) = (document, new Stack<(JObject In, string Name)>());
+        foreach (var name in names[..^1])
+        {
+            if (at.GetValue(name, StringComparison.OrdinalIgnoreCase) is not JObject inner)
+            {
+                if (value is null)
+                {
+                    return;
+                }
+
+                at[name] = inner = [];
+            }
+
+            made.Push((at, name));
+            at = inner;
+        }
+
+        var property = at.Property(names[^1], StringComparison.OrdinalIgnoreCase);
+        if (value is not null)
+        {
+            if (property is null)
+            {
+                at[names[^1]] = value;
+            }
+            else
+            {
+                property.Value = value;
+            }
+
+            return;
+        }
+
+        property?.Remove();
+        while (property is not null && at.Count == 0 && made.TryPop(out var parent))
+        {
+            parent.In.Property(parent.Name, StringComparison.OrdinalIgnoreCase)?.Remove(); // no empty sections
+            at = parent.In;
+        }
+    }
+}

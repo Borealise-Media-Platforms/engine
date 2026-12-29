@@ -108,6 +108,15 @@ public sealed class ConsolePreferences
     public bool Collapse { get; set; } = true;
 }
 
+/// <summary>How the Project panel shows files.</summary>
+public sealed class FilesPreferences
+{
+    /// <summary>The side of a tile; below <see cref="TileLayout.SmallestTile"/> the files are a list.</summary>
+    public double TileSize { get; set; } = 72;
+
+    internal void KeepSane() => TileSize = double.IsFinite(TileSize) ? Math.Clamp(TileSize, TileLayout.Least, TileLayout.Most) : 72;
+}
+
 /// <summary>The editor's settings that belong to the user, not to a project (stored in %AppData%\Borealise.Engine).</summary>
 public sealed class EditorPreferences
 {
@@ -158,6 +167,8 @@ public sealed class EditorPreferences
     /// <summary>The game is not heard while it plays in the editor.</summary>
     public bool MuteGame { get; set; }
 
+    public FilesPreferences Files { get; set; } = new();
+
     /// <summary>Most pictures a second now, 0 without a limit.</summary>
     public int FramesNow(bool inFront, bool playing) =>
         inFront || playing || BackgroundFrameRate == 0 ? FrameRate : FrameRate == 0 ? BackgroundFrameRate : Math.Min(FrameRate, BackgroundFrameRate);
@@ -202,6 +213,7 @@ public sealed class EditorPreferences
         (Scene ??= new()).KeepSane();
         (Code ??= new()).KeepSane();
         Console ??= new();
+        (Files ??= new()).KeepSane();
     }
 
     /// <exception cref="IOException">The file could not be written.</exception>

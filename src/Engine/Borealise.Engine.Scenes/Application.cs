@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 
@@ -101,6 +101,9 @@ public static class Application
 
     /// <summary>The name of the game, from its project. Set by the host.</summary>
     public static string GameName { get; set; } = "Game";
+
+    /// <summary>The version of the game, from its project ("1.2.0"); empty when the project says none. Set by the host.</summary>
+    public static string GameVersion { get; set; } = "";
 
     /// <summary>The address of the page the game runs in, with what stands behind the question mark; null outside a browser. Set by the host.</summary>
     public static Uri? Page { get; set; }

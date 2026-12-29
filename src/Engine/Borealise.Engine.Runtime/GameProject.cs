@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.InputActions;
@@ -283,6 +283,37 @@ public sealed class GameProject
     public string Name { get; set; } = "Game";
 
     /// <summary>
+    /// The game's version, one to three numbers with dots between ("1.2.0"): what Android shows and compares, and
+    /// <see cref="Application.GameVersion"/> for scripts. Null: Android takes the scripts assembly's.
+    /// </summary>
+    public string? Version { get; set; }
+
+    /// <summary><see cref="Version"/> as three numbers; null when there is none.</summary>
+    [JsonIgnore]
+    public Version? NumericVersion => TryParseVersion(Version);
+
+    /// <summary>"1.2" as 1.2.0; null for what is no version of a game.</summary>
+    public static Version? TryParseVersion(string? text)
+    {
+        var parts = text?.Split('.') ?? [];
+        if (parts.Length is 0 or > 3)
+        {
+            return null;
+        }
+
+        var numbers = new int[3];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!int.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out numbers[i]))
+            {
+                return null;
+            }
+        }
+
+        return new Version(numbers[0], numbers[1], numbers[2]);
+    }
+
+    /// <summary>
     /// The project's primary rendering mode, "2d", "3d" or "app" (<c>"profile"</c>). Required from schema version 2; null only
     /// for a version 1 file that has not been migrated yet (<see cref="NeedsProfileMigration"/>).
     /// </summary>
@@ -521,18 +552,78 @@ public sealed class GameProject
         Diagnostics = settings.Clone();
     }
 
-    /// <summary>Writes the scene the game starts with (relative to Assets), leaving the rest of the project file as it is.</summary>
+    /// <summary>The members of the project file that name an asset by its path.</summary>
+    public static IReadOnlyList<string> AssetMembers { get; } = ["startupScene", "window.icon", "splashScreen.logo", "splashScreen.backgroundImage", "loadingScreen.logo", "loadingScreen.font"];
+
+    /// <summary>
+    /// Follows assets that were moved: the start scene, the icon and the other paths (<see cref="AssetMembers"/>) that <paramref name="after"/>
+    /// has a new place for are written anew, the rest of the project file stays as it is.
+    /// </summary>
+    /// <param name="after">The new path of an asset; null when it did not move.</param>
     /// <exception cref="IOException">The project file cannot be read or written.</exception>
     /// <exception cref="JsonException">The project file is no longer valid JSON.</exception>
-    public void SaveStartupScene(string scene)
+    public void SaveMovedAssets(Func<string, string?> after)
     {
-        ArgumentException.ThrowIfNullOrEmpty(scene);
+        ArgumentNullException.ThrowIfNull(after);
         var document = JObject.Parse(File.ReadAllText(ProjectFile));
-        document["startupScene"] = scene;
+        var changed = false;
+        foreach (var member in AssetMembers)
+        {
+            if (document.SelectToken(member) is JValue { Value: string { Length: > 0 } path } value && after(path) is { } now)
+            {
+                (value.Value, changed) = (now, true);
+            }
+        }
+
+        string? After(string? path) => path is { Length: > 0 } && after(path) is { } now ? now : path;
+        StartupScene = After(StartupScene)!;
+        Window.Icon = After(Window.Icon);
+        (SplashScreen.Logo, SplashScreen.BackgroundImage) = (After(SplashScreen.Logo), After(SplashScreen.BackgroundImage));
+        (LoadingScreen.Logo, LoadingScreen.Font) = (After(LoadingScreen.Logo), After(LoadingScreen.Font));
+        if (changed)
+        {
+            WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
+        }
+    }
+
+    /// <summary>What is wrong with a text as this project's file; empty when it could be opened. Nothing is changed.</summary>
+    public IReadOnlyList<SerializationDiagnostic> Check(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            _ = Parse(text, ProjectFile, RootDirectory, null);
+            return [];
+        }
+        catch (SerializationException ex)
+        {
+            var errors = ex.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+            return errors.Count > 0 ? errors : [new SerializationDiagnostic(DiagnosticSeverity.Error, "", ex.Message)];
+        }
+    }
+
+    /// <summary>
+    /// Writes a whole new text of the project file and takes its settings into this project, which the rest of the editor holds. A text
+    /// that <see cref="Check"/> refuses is not written.
+    /// </summary>
+    /// <exception cref="SerializationException">The text is not a valid project.</exception>
+    /// <exception cref="IOException">The project file cannot be written.</exception>
+    public void SaveSettings(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var now = Parse(text, ProjectFile, RootDirectory, null);
+        WriteFile(text);
+        (Name, Version, StartupScene, FixedTimestep) = (now.Name, now.Version, now.StartupScene, now.FixedTimestep);
+        (Window, SplashScreen, LoadingScreen) = (now.Window, now.SplashScreen, now.LoadingScreen);
+        (Streaming, Content, Android, BuildProfiles) = (now.Streaming, now.Content, now.Android, now.BuildProfiles);
+    }
+
+    /// <summary>Next to the old file and then swapped in, so a full disk leaves the old one whole.</summary>
+    private void WriteFile(string text)
+    {
         var temp = ProjectFile + ".tmp";
-        File.WriteAllText(temp, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(temp, text);
         File.Move(temp, ProjectFile, overwrite: true);
-        StartupScene = scene;
     }
 
     /// <summary>Writes the "android" section, leaving the rest of the project file as it is.</summary>
@@ -570,9 +661,7 @@ public sealed class GameProject
             document["android"] = section;
         }
 
-        var temp = ProjectFile + ".tmp";
-        File.WriteAllText(temp, document.ToString(Formatting.Indented) + Environment.NewLine);
-        File.Move(temp, ProjectFile, overwrite: true);
+        WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
         Android = settings;
     }
 
@@ -736,6 +825,11 @@ public sealed class GameProject
         if (string.IsNullOrWhiteSpace(Name))
         {
             Error("name", "Project name is required.");
+        }
+
+        if (Version is not null && NumericVersion is null)
+        {
+            Error("version", $"'{Version}' is not a version: use one to three numbers with dots between, such as 1.2.0.");
         }
 
         Android ??= new AndroidSettings();

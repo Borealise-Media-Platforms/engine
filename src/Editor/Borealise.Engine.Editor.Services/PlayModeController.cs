@@ -97,6 +97,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
         Story.Begin();
         Application.GameName = session.Project.Name;
+        Application.GameVersion = session.Project.Version ?? "";
         Kept.Clear();
         _playScenePath = session.ScenePath;
         Start(copy.Scene);

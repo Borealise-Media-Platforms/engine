@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Editor.Services;
@@ -199,6 +199,52 @@ internal sealed class ProjectActions(EditorContext context)
         });
     }
 
+    /// <summary>Moves files and folders of Assets (paths relative to it) into <paramref name="folder"/>; what could not go there, and why.</summary>
+    public IReadOnlyList<string> MoveInto(IReadOnlyList<string> paths, string folder)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var root = Assets.AssetsDirectory;
+        var (moved, problems) = ProjectFiles.Move(paths.Select(p => AssetPaths.Resolve(root, p)), folder.Length == 0 ? root : AssetPaths.Resolve(root, folder));
+        if (moved.Count > 0)
+        {
+            Try("Look at the files again", () => Assets.Refresh());
+            foreach (var (from, to) in moved)
+            {
+                Try($"Follow {to}", () => context.AssetMoved(AssetPaths.ToRelative(root, from), AssetPaths.ToRelative(root, to)));
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>Puts a copy beside each file or folder of Assets; the paths of the copies. A failure is logged.</summary>
+    public IReadOnlyList<string> Duplicate(IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var root = Assets.AssetsDirectory;
+        var copies = new List<string>();
+        foreach (var path in ProjectFiles.Topmost(paths.Select(p => AssetPaths.Resolve(root, p))))
+        {
+            Try($"Duplicate {path}", () => copies.Add(AssetPaths.ToRelative(root, ProjectFiles.Duplicate(path))));
+        }
+
+        return copies;
+    }
+
+    /// <summary>Deletes files and folders of Assets, all in one go.</summary>
+    public bool Delete(IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var done = Try($"Delete {string.Join(", ", paths)}", () =>
+        {
+            var full = ProjectFiles.Topmost(paths.Select(p => AssetPaths.Resolve(Assets.AssetsDirectory, p)));
+            ToTrash([.. full.SelectMany(p => new[] { p, p + AssetDatabase.MetaExtension })]);
+        });
+        Try("Look at the files again", () => Assets.Refresh()); // some may be gone also when one could not go
+        context.Session.Selection.Clear();
+        return done;
+    }
+
     /// <summary>
     /// The file's name with <paramref name="typed"/> for the part before its extension, which stays: without it the asset
     /// would no longer be one of its kind. Null when no file can be called that.
@@ -316,7 +362,7 @@ internal sealed class ProjectActions(EditorContext context)
             operation();
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or Newtonsoft.Json.JsonException)
         {
             EditorLog.ActionFailed(context.Logger, ex, action);
             return false;

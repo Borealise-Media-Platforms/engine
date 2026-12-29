@@ -730,6 +730,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Next Frame", "Ctrl+Alt+P", () => _context.PlayMode.Step(), _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
                 new("Clear Saved Game", Action: _context.PlayMode.ClearSaves, Enabled: !_context.PlayMode.IsPlaying && _context.PlayMode.HasSaves),
+                new("Project Settings...", Action: () => ShellWindows?.Invoke("Project Settings"), Enabled: ShellWindows is not null),
                 new("Preferences...", Action: () => OpenWindow("Preferences", () => _preferences.Open = true)),
             ];
         }),

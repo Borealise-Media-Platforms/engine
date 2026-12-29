@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -101,16 +101,13 @@ internal sealed class TerrainRows
     /// <summary>A texture reference (stored as <c>asset:</c> text): picked from the project's textures.</summary>
     public PropertyRow Texture(string label, Func<string> get, Action<string> set, string commit)
     {
-        var assets = _editor.ShellContext.Session.Assets;
-        return Add(PropertyEditors.Pick(
-            label,
-            () => [.. assets.Assets.Where(a => a.Type == AssetTypes.Texture).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid).ToString()))],
-            () => get() is var current && AssetRef.TryParse(current, out var reference) && assets.Get(reference.Guid) is { } record ? record.Name : current.Length > 0 ? current : "None",
+        return Add(Assets.AssetField.Row(_editor, label, Assets.AssetWish.Of(AssetTypes.Texture, none: null), () => AssetRef.TryParse(get(), out var texture) ? texture : AssetRef.None,
             value =>
             {
-                set((string)value!);
+                set(value.ToString());
                 Commit(commit);
-            }));
+            },
+            () => get() is { Length: > 0 } text && !AssetRef.TryParse(text, out _) ? text : null));
     }
 
     public static Button Button(string text, Action click)

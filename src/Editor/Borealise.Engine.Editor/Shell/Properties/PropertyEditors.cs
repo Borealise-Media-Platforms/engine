@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Avalonia;
@@ -163,6 +163,13 @@ internal static class PropertyEditors
     /// <summary>A color: a swatch, which opens a picker, and its hex (#RRGGBBAA), typed.</summary>
     public static PropertyRow Color(string label, Func<Mathematics.Color> get, Action<Mathematics.Color> set)
     {
+        var (cell, refresh) = ColorField(get, set);
+        return new PropertyRow(label, cell, refresh);
+    }
+
+    /// <summary>The same without its row, and how to show the color it has now.</summary>
+    public static (Control Field, Action Refresh) ColorField(Func<Mathematics.Color> get, Action<Mathematics.Color> set)
+    {
         var swatch = new Border { Width = 22, Margin = new Thickness(0, 0, 4, 0), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
         ToolTip.SetTip(swatch, "Pick a color");
         swatch.PointerPressed += (_, e) =>
@@ -186,7 +193,7 @@ internal static class PropertyEditors
         var cell = new DockPanel();
         DockPanel.SetDock(swatch, Dock.Left);
         cell.Children.AddRange([swatch, box]);
-        return new PropertyRow(label, cell, () =>
+        return (cell, () =>
         {
             var c = get();
             swatch.Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(Byte(c.A), Byte(c.R), Byte(c.G), Byte(c.B)));

@@ -290,6 +290,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         {
             "About" => new Dialogs.AboutDialog(),
             "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
+            "Project Settings" => Dialogs.ProjectSettingsDialog.For(_game),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),
