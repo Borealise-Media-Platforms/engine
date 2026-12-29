@@ -47,6 +47,18 @@ public sealed class EditingExtensionWindow : EditorWindow
     public override void OnGui(IEditorGui gui) => gui.Text("edits");
 }
 
+/// <summary>Hands the test what the editor gives a window.</summary>
+public sealed class KeepingExtensionWindow : EditorWindow
+{
+    public static KeepingExtensionWindow? Last { get; private set; }
+
+    public IEditorServices Services => Editor;
+
+    public override void OnOpen() => Last = this;
+
+    public override void OnGui(IEditorGui gui) => gui.Text("keeps");
+}
+
 public sealed class SampleTransformInspector : ComponentInspector<Transform>
 {
     protected override void OnInspectorGui(IEditorGui gui, Transform component) => gui.Text(component.GameObject.Name);
@@ -114,7 +126,7 @@ public sealed class EditorExtensionTests : IDisposable
     {
         var context = OpenedScene(new InMemoryLoggerProvider());
         File.WriteAllText(Path.Combine(_root, "Library", "EditorExtensions.open"), typeof(EditingExtensionWindow).FullName);
-        new ExtensionHost(context).Load(ExtensionCatalog.From(typeof(EditorExtensionTests).Assembly), "Tests"); // the window was open: it opens again
+        new ExtensionHost(context, () => true).Load(ExtensionCatalog.From(typeof(EditorExtensionTests).Assembly), "Tests"); // the window was open: it opens again
 
         var session = context.Session;
         Assert.Equal(new Vector3(1f, 2f, 3f), session.Scene.Find("Hero")!.Transform.LocalPosition);
@@ -125,6 +137,32 @@ public sealed class EditorExtensionTests : IDisposable
         Assert.Equal(Vector3.Zero, session.Scene.Find("Player")!.Transform.LocalPosition);
         Assert.False(session.IsDirty);
         Assert.False(session.History.CanUndo);
+    }
+
+    [Fact]
+    public void AWindow_OpensAPrefabWrittenJustNow_AndSavesItOnlyWhenItHasChanges()
+    {
+        var context = OpenedScene(new InMemoryLoggerProvider());
+        var saves = 0;
+        File.WriteAllText(Path.Combine(_root, "Library", "EditorExtensions.open"), typeof(KeepingExtensionWindow).FullName);
+        new ExtensionHost(context, () => ++saves > 0).Load(ExtensionCatalog.From(typeof(EditorExtensionTests).Assembly), "Tests");
+        var editor = KeepingExtensionWindow.Last!.Services;
+
+        Assert.False(editor.OpenPrefab("Worlds/New.brlsprefab"));
+        Assert.Null(context.OpenPrefabRequest);
+        Directory.CreateDirectory(Path.Combine(_root, "Assets", "Worlds"));
+        File.WriteAllText(Path.Combine(_root, "Assets", "Worlds", "New.brlsprefab"),
+            """{ "schemaVersion": 3, "name": "New", "gameObjects": [ { "id": "22222222-2222-2222-2222-222222222222", "name": "New" } ] }""");
+        Assert.True(editor.OpenPrefab("Worlds/New.brlsprefab"));
+        var prefab = context.OpenPrefabRequest!.Value;
+
+        Assert.True(editor.SavePrefab(prefab)); // not open: the file is all there is
+        context.Session.OpenPrefab(prefab);
+        Assert.True(editor.SavePrefab(prefab));
+        Assert.Equal(0, saves);
+        Assert.True(context.Edit("Rename", () => context.Session.Scene.Find("New")!.Name = "Newer"));
+        Assert.True(editor.SavePrefab(prefab));
+        Assert.Equal(1, saves);
     }
 
     [Fact]
@@ -176,20 +214,24 @@ public sealed class EditorExtensionTests : IDisposable
     }
 
     [Fact]
-    public void Secrets_AreEncryptedForThisUser()
+    public void Secrets_AreForThisUserOnly()
     {
         var store = Path.Combine(_root, "secrets");
         var secrets = new EditorSecretStore(_root, "Tools", store);
-        Assert.Equal(OperatingSystem.IsWindows(), secrets.Available);
-        if (!secrets.Available)
-        {
-            return;
-        }
-
+        Assert.True(secrets.Available);
         secrets.Write("token", "super-secret-token");
         Assert.Equal("super-secret-token", new EditorSecretStore(_root, "Tools", store).Read("token"));
         var file = Assert.Single(Directory.GetFiles(store, "*.bin", SearchOption.AllDirectories));
-        Assert.DoesNotContain("super-secret-token", System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(file)), StringComparison.Ordinal);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.DoesNotContain("super-secret-token", System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(file)), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(Path.GetDirectoryName(file)!));
+        }
+
         Assert.Null(new EditorSecretStore(Path.Combine(_root, "other"), "Tools", store).Read("token")); // per project
 
         File.WriteAllBytes(file, [1, 2, 3]);

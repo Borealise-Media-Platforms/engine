@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection;
 using System.Security.Cryptography;
@@ -143,8 +143,9 @@ public sealed class ProjectExtensionSettings : IExtensionSettings
 
 /// <summary>
 /// An extension's secrets for this user: one file per project and extension under
-/// <c>%LOCALAPPDATA%/Borealise.Engine/Secrets</c>, encrypted with DPAPI for the Windows account (another user, or a copy on
-/// another computer, cannot read it). Not available elsewhere: nothing is stored there.
+/// <c>%LOCALAPPDATA%/Borealise.Engine/Secrets</c> (<c>~/.local/share</c> on Linux). On Windows it is encrypted with DPAPI for the account: another user,
+/// or a copy on another computer, cannot read it. Elsewhere the file is not encrypted, only closed to other users of the computer, as ssh and
+/// git keep theirs: a program run by this user can read it.
 /// </summary>
 public sealed class EditorSecretStore : IEditorSecrets
 {
@@ -159,14 +160,14 @@ public sealed class EditorSecretStore : IEditorSecrets
         var project = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(projectDirectory).ToUpperInvariant())))[..16];
         root ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Borealise.Engine", "Secrets");
         _file = Path.Combine(root, project, ProjectExtensionSettings.SafeName(name) + ".bin");
-        if (!OperatingSystem.IsWindows() || !File.Exists(_file))
+        if (!File.Exists(_file))
         {
             return;
         }
 
         try
         {
-            var plain = ProtectedData.Unprotect(File.ReadAllBytes(_file), Entropy, DataProtectionScope.CurrentUser);
+            var plain = OperatingSystem.IsWindows() ? ProtectedData.Unprotect(File.ReadAllBytes(_file), Entropy, DataProtectionScope.CurrentUser) : File.ReadAllBytes(_file);
             foreach (var (key, value) in JsonConvert.DeserializeObject<Dictionary<string, string>>(Encoding.UTF8.GetString(plain)) ?? [])
             {
                 _values[key] = value;
@@ -178,7 +179,7 @@ public sealed class EditorSecretStore : IEditorSecrets
         }
     }
 
-    public bool Available => OperatingSystem.IsWindows();
+    public bool Available => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
     /// <summary>Why the saved secrets could not be read; null when they were fine.</summary>
     public string? Problem { get; }
@@ -188,7 +189,7 @@ public sealed class EditorSecretStore : IEditorSecrets
     public void Write(string key, string? value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        if (!OperatingSystem.IsWindows())
+        if (!Available)
         {
             return;
         }
@@ -202,7 +203,21 @@ public sealed class EditorSecretStore : IEditorSecrets
             _values[key] = value;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-        File.WriteAllBytes(_file, ProtectedData.Protect(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(_values)), Entropy, DataProtectionScope.CurrentUser));
+        var plain = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(_values));
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+            File.WriteAllBytes(_file, ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser));
+            return;
+        }
+
+        const UnixFileMode Mine = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        Directory.CreateDirectory(Path.GetDirectoryName(_file)!, Mine | UnixFileMode.UserExecute);
+        using (var file = new FileStream(_file + ".tmp", new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, UnixCreateMode = Mine }))
+        {
+            file.Write(plain);
+        }
+
+        File.Move(_file + ".tmp", _file, overwrite: true); // never open to others, not even while it is written
     }
 }

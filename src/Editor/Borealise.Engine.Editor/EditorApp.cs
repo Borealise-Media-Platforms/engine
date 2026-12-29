@@ -196,7 +196,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _startupScene = FirstScene();
         _recovery = new RecoveryStore(project.RootDirectory);
         _scripts.Reloaded += _inspector.ClearCaches;
-        _extensions = new ExtensionHost(_context);
+        _extensions = new ExtensionHost(_context, () => Save());
         _packageImport = new PackageImportDialog(_context, _scripts);
         _context.ExtensionInspectors = _extensions.DrawInspectors;
         _context.ExtensionHasInspector = _extensions.HasInspector;

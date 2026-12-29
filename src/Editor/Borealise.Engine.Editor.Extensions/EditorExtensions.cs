@@ -146,7 +146,7 @@ public interface IEditorServices
     /// <summary>Settings of this extension kept in the project (<c>ProjectSettings/Extensions</c>, meant to be committed).</summary>
     IExtensionSettings Settings { get; }
 
-    /// <summary>Secrets of this user (sign-in tokens), encrypted for this Windows account and never in the project.</summary>
+    /// <summary>Secrets of this user (sign-in tokens), never in the project: encrypted for the account on Windows, a file only this user can read elsewhere.</summary>
     IEditorSecrets Secrets { get; }
 
     /// <summary>The project's assets of a type (<c>AssetTypes.Prefab</c>), by path.</summary>
@@ -157,6 +157,21 @@ public interface IEditorServices
     /// read. Do not keep it past the frame.
     /// </summary>
     GameObject? ReadPrefab(Guid prefab);
+
+    /// <summary>
+    /// Opens a prefab by itself, as a double click in the Project panel does; what is not saved is asked about first. New files are found before, so it may
+    /// have been written just now.
+    /// </summary>
+    /// <param name="path">Relative to Assets.</param>
+    /// <returns>False when there is no such prefab, or the game runs.</returns>
+    bool OpenPrefab(string path);
+
+    /// <summary>
+    /// Saves a prefab that is open by itself and has changes, as Ctrl+S does. <see cref="BuildBundleAsync"/> reads files: without this it would build
+    /// the prefab as it was saved last.
+    /// </summary>
+    /// <returns>False when its changes are still unsaved: it could not be written (the Console says why), the game runs, or another prefab is open over it.</returns>
+    bool SavePrefab(Guid prefab);
 
     /// <summary>Opens (and focuses) the window of type <typeparamref name="T"/> from the same editor code.</summary>
     void OpenWindow<T>()
@@ -208,7 +223,7 @@ public interface IExtensionSettings
 /// <summary>An extension's secrets for this user on this computer.</summary>
 public interface IEditorSecrets
 {
-    /// <summary>False where the editor cannot protect secrets (not Windows): nothing is stored then.</summary>
+    /// <summary>False where the editor cannot keep secrets from other users: nothing is stored then.</summary>
     bool Available { get; }
 
     string? Read(string key);
