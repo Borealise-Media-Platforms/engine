@@ -9,7 +9,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using AvaloniaEdit;
-using AvaloniaEdit.Highlighting;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Scripting.Syntax;
 
@@ -49,6 +48,7 @@ internal sealed class CodeDocumentView : DockPanel
     private readonly Func<ScriptSurroundings> _around;
     private readonly CodeMarks _marks;
     private readonly FindBar _find;
+    private readonly CodeColors _colors;
     private IReadOnlyList<CodeProblem> _checked = [];
     private bool _live; // the C# file was looked at here; before that, and without an SDK, there is only the build
     private bool _looking, _lookAgain;
@@ -61,7 +61,8 @@ internal sealed class CodeDocumentView : DockPanel
         Document = document;
         (_build, _around) = (build, around);
         _editor.Text = document.Text;
-        _editor.SyntaxHighlighting = DarkHighlighting.For(Highlighting(document.FullPath));
+        _colors = new CodeColors(_editor.TextArea.TextView, document.FullPath, document.Text);
+        _editor.TextArea.TextView.LineTransformers.Add(_colors);
         _editor.TextArea.TextView.LinkTextForegroundBrush = ShellTheme.Accent;
         _problems.IsVisible = false;
         _marks = new CodeMarks(_editor.Document, _editor.TextArea.TextView);
@@ -108,6 +109,7 @@ internal sealed class CodeDocumentView : DockPanel
         _check.Tick += (_, _) =>
         {
             _check.Stop();
+            _colors.Follow(_editor.Document.Text);
             Check();
         };
         _problems.Styles.Add(ShellTheme.CompactItems());
@@ -147,12 +149,6 @@ internal sealed class CodeDocumentView : DockPanel
     public int Line => _editor.TextArea.Caret.Line;
 
     public int Column => _editor.TextArea.Caret.Column;
-
-    /// <summary>The highlighting for a file, by its extension; mission scripts read close enough to JavaScript.</summary>
-    public static IHighlightingDefinition? Highlighting(string path) =>
-        Path.GetExtension(path).Equals(".brlss", StringComparison.OrdinalIgnoreCase)
-            ? HighlightingManager.Instance.GetDefinition("JavaScript")
-            : HighlightingManager.Instance.GetDefinitionByExtension(Path.GetExtension(path));
 
     public void Save()
     {

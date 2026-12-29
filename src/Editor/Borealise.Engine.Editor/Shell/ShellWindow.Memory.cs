@@ -12,7 +12,6 @@ namespace Borealise.Engine.Editor.Shell;
 internal sealed partial class ShellWindow
 {
     private const double RememberSeconds = 3;
-    private const double UsualBottom = 240, RoomAbove = 320;
 
     private double _rememberAt;
     private int _settling = -1; // refreshes until the files that open have opened; -1 before the first scene is there
@@ -31,17 +30,28 @@ internal sealed partial class ShellWindow
             (Width, Height) = (place.Width, place.Height);
             WindowState = place.Maximized ? WindowState.Maximized : WindowState.Normal;
         }
-
-        (_side.Chosen, _properties.Chosen) = (memory.LeftWidth, memory.RightWidth);
-        if (memory.BottomHeight is { } bottom)
+        else
         {
-            _middle.RowDefinitions[2].Height = new GridLength(Math.Clamp(bottom, 0, Math.Max(100, Height - RoomAbove)));
+            OpenFirst();
         }
+
+        (_side.Chosen, _properties.Chosen, _bottomWish) = (memory.LeftWidth, memory.RightWidth, memory.BottomHeight);
+        _foldWish = (memory.LeftFolded, memory.BottomFolded);
 
         if (!_game.ShellShowsAsked)
         {
-            _side.Focus(memory.LeftTab ?? "");
-            _bottom.Focus(memory.BottomTab ?? "");
+            _side.BringBack(memory.LeftTab ?? "");
+            _bottom.BringBack(memory.BottomTab ?? "");
+        }
+    }
+
+    /// <summary>Nothing says where the window was: it fills a screen it is too large for.</summary>
+    private void OpenFirst()
+    {
+        if ((Screens.Primary ?? Screens.All.ElementAtOrDefault(0)) is { } screen)
+        {
+            var place = WindowPlace.First(Width, Height, (screen.WorkingArea.Width, screen.WorkingArea.Height, screen.Scaling));
+            (Width, Height, WindowState) = (place.Width, place.Height, place.Maximized ? WindowState.Maximized : WindowState.Normal);
         }
     }
 
@@ -86,6 +96,7 @@ internal sealed partial class ShellWindow
             }
         }
 
+        _center.Chosen = memory.Tabs;
         foreach (var window in memory.Windows)
         {
             _center.OpenWindow(window);
@@ -113,9 +124,9 @@ internal sealed partial class ShellWindow
             window.Maximized = WindowState == WindowState.Maximized || (window.Maximized && WindowState == WindowState.Minimized);
         }
 
-        (memory.LeftWidth, memory.RightWidth) = (_side.Chosen, _properties.Chosen);
-        var bottom = _testLayout ? _bottomHeight : _middle.RowDefinitions[2].Height;
-        memory.BottomHeight = bottom.IsAbsolute && Math.Abs(bottom.Value - UsualBottom) > 0.5 ? bottom.Value : null;
+        (memory.LeftWidth, memory.RightWidth, memory.BottomHeight) = (_side.Chosen, _properties.Chosen, _bottomWish);
+        (memory.LeftFolded, memory.BottomFolded) = _foldWish;
+        memory.Tabs = [.. _center.Chosen];
         (memory.LeftTab, memory.BottomTab, memory.CenterTab) = (_side.Front, _bottom.Front, _center.Front ?? memory.CenterTab);
         memory.Windows = [.. _center.OpenWindows];
         var root = _game.ShellContext.Session.Project.RootDirectory;

@@ -35,6 +35,8 @@ internal sealed class TileSetView : ShellPanel
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _noSheet = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,340"), IsVisible = false };
+    private const string Hint = "Double-click a .brlstiles file in the Project panel, or right-click a folder there: Create > Tile Set. A tilemap's palette makes one of the map's own settings.";
+    private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private TileSetDocument? _document;
     private bool _front;
 
@@ -45,27 +47,20 @@ internal sealed class TileSetView : ShellPanel
         _sheet = new SheetView(editor) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Overlay = DrawOver };
         _settings = new TileSetSettings(editor, _sheet, Edited);
         _sheet.Picked += _settings.Pick;
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Change(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Change(d => d.Redo()), 28),
-            ShellTheme.Separator(),
-            ShellTheme.IconButton(Icons.ZoomOut, "Smaller (Ctrl + wheel)", _sheet.ZoomOut, 28),
-            ShellTheme.IconButton(Icons.ZoomIn, "Larger (Ctrl + wheel)", _sheet.ZoomIn, 28),
-            ShellTheme.IconButton(Icons.Scan, "Fit the width", _sheet.ZoomToFit, 28),
-        ]);
+        _toolbar.AddFile(_file, () => Save(), () => Change(d => d.Undo()), () => Change(d => d.Redo()))
+            .Add(ShellTheme.IconButton(Icons.ZoomOut, "Smaller (Ctrl + wheel)", _sheet.ZoomOut, 28), rank: 1, line: true)
+            .Add(ShellTheme.IconButton(Icons.ZoomIn, "Larger (Ctrl + wheel)", _sheet.ZoomIn, 28), rank: 1)
+            .Add(ShellTheme.IconButton(Icons.Scan, "Fit the width", _sheet.ZoomToFit, 28), rank: 1);
         _room = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = new Panel { Children = { _sheet, _noSheet } }, Background = ShellTheme.ChromeDark };
         var settings = new ScrollViewer { Content = _settings, Padding = new Thickness(0, 0, 10, 0) };
         var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Columns };
         Grid.SetColumn(splitter, 1);
         Grid.SetColumn(settings, 2);
         _body.Children.AddRange([_room, splitter, settings]);
-        SetDock(toolbar, Avalonia.Controls.Dock.Top);
+        SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .brlstiles file in the Project panel, or right-click a folder there: Create > Tile Set. A tilemap's palette makes one of the map's own settings.";
-        Children.AddRange([toolbar, _message, _body]);
+        _message.Text = Hint;
+        Children.AddRange([_toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
         editor.ShellDiskChecks.Add(() =>
@@ -91,13 +86,20 @@ internal sealed class TileSetView : ShellPanel
 
     public override bool HasOwnProperties => true;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
+    public override IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
     public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
 
     public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => Context.OpenTileSetRequest = files[^1].File;
+
+    public override void CloseFiles()
+    {
+        _document = null;
+        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+    }
 
     public override bool WantsFront()
     {
@@ -119,7 +121,7 @@ internal sealed class TileSetView : ShellPanel
             return;
         }
 
-        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, document.FullPath, document.IsDirty);
         _sheet.Fit(_room.Viewport.Width - 4);
         _sheet.Show(SheetGrid.Of(document.Set));
         (_noSheet.Text, _noSheet.IsVisible) = (_sheet.Problem, _sheet.Problem is not null);
@@ -139,7 +141,7 @@ internal sealed class TileSetView : ShellPanel
             _document = new TileSetDocument(fullPath);
             _settings.Reset();
             _sheet.ZoomToFit();
-            (_body.IsVisible, _message.IsVisible) = (true, false);
+            (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (true, true, false);
         }
         catch (Exception ex) when (ex is SerializationException or IOException or UnauthorizedAccessException)
         {

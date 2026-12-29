@@ -24,8 +24,8 @@ internal sealed class TimelineView : ShellPanel
     private readonly StackPanel _settings = new() { Margin = new Thickness(6) };
     private readonly List<Action> _refreshes = [];
     private readonly TextBlock _note = new() { FontSize = 12, Foreground = ShellTheme.Muted, Margin = new Thickness(8, 6), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-    private readonly TextBlock _what = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
-    private readonly StackPanel _toolbar = new() { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
+    private readonly TextBlock _what = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+    private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3) };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,320") };
     private readonly Button _create = new() { Content = "Make a cutscene", FontSize = 12, Margin = new Thickness(8, 0), HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _play;
@@ -67,7 +67,10 @@ internal sealed class TimelineView : ShellPanel
 
         add.Flyout = menu;
         _play = ShellTheme.IconButton(Icons.Play, "Look at the whole scene, without starting the game", PlayOrStop, 28);
-        _toolbar.Children.AddRange([_play, add, ShellTheme.IconButton(Icons.Copy, "Copy the selected step", CopyStep, 28), ShellTheme.IconButton(Icons.Trash2, "Delete the selected step", Delete, 28), _what]);
+        _toolbar.Add(_play, Services.ToolFit.Always).Add(add, Services.ToolFit.Always)
+            .Add(ShellTheme.IconButton(Icons.Copy, "Copy the selected step", CopyStep, 28), rank: 2)
+            .Add(ShellTheme.IconButton(Icons.Trash2, "Delete the selected step", Delete, 28), rank: 2)
+            .Add(_what, rank: 1, least: 60);
         var splitter = new GridSplitter { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Columns };
         var lanes = new ScrollViewer { Content = _lanes };
         var settings = new ScrollViewer { Content = _settings };

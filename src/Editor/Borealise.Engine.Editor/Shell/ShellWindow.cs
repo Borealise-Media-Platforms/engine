@@ -62,6 +62,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         {
             Preferences = () => game.ShellContext?.Preferences,
             Shortcut = RunShortcut,
+            Guard = (drafts, close) => game.GuardDrafts(drafts, close),
         };
         var scripts = new Code.ScriptEditorView(game);
         _center.Add(scripts);
@@ -87,10 +88,12 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             Opened += (_, _) => ShowDialog(focus);
         }
 
+        game.ShellTools = () => _center.Tools(all: true);
+        game.ShellResetLayout = ResetLayout;
         game.ShellWindows = ShowDialog;
         game.ShellOwned.UnionWith(["Scene", "Hierarchy", "Game", .. _bottom.Panels.Select(p => p.Title), .. _center.Panels.Select(p => p.Title), .. _side.Panels.Select(p => p.Title)]); // before the editor loads its layout
         Title = options.Title;
-        (Width, Height) = (options.Width, options.Height);
+        (Width, Height, MinWidth, MinHeight) = (options.Width, options.Height, Services.WindowPlace.LeastWidth, Services.WindowPlace.LeastHeight);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ShellTheme.ChromeDark;
         _toolbar = new ShellToolbar(game, ToggleLayout);
@@ -111,7 +114,14 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
         PlaceAsBefore();
-        SizeChanged += (_, e) => FitPanels(e.NewSize.Width);
+        FollowHand();
+        FitPanels();
+        if (game.ShellFocus is { } asked)
+        {
+            Opened += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = _bottom.Focus(asked) || _side.Focus(asked), Avalonia.Threading.DispatcherPriority.Background); // also where its dock has folded in a small window
+        }
+
+        SizeChanged += (_, _) => FitPanels();
         KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts || e.Key == Avalonia.Input.Key.P) && // Play, Pause and Next Frame also while the game has the keyboard
              e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
@@ -251,6 +261,11 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             _side.ShowSelected();
             _bottom.ShowSelected();
             _center.Refresh();
+            if (_foldLater && !state.Playing)
+            {
+                FitPanels();
+            }
+
             _playFrame.BorderBrush = state.Playing ? ShellTheme.Playing : ShellTheme.Chrome;
             _properties.IsVisible = !_testLayout && !_center.HasOwnProperties;
             FollowMemory(now);

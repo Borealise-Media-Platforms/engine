@@ -24,7 +24,7 @@ internal sealed class GameBar : Border
     private readonly ToggleButton _mute;
     private readonly TextBox _width = Field(), _height = Field();
     private readonly StackPanel _own;
-    private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private bool _started;
 
     public GameBar(EditorApp editor)
@@ -53,8 +53,8 @@ internal sealed class GameBar : Border
             };
         }
 
-        var row = new WrapPanel { ItemSpacing = 4, Margin = new Thickness(6, 2) };
-        row.Children.AddRange([_screen, _own, _turn, _mute, _label]);
+        var row = new ToolBar(4) { Margin = new Thickness(2, 2, 6, 2) }
+            .Add(_screen, ToolFit.Always).Add(_own, ToolFit.Always).Add(_turn, rank: 2).Add(_mute, rank: 3).Add(_label, rank: 1, least: 60);
         (Background, BorderBrush, BorderThickness, Child, IsVisible) = (ShellTheme.Chrome, ShellTheme.Line, new Thickness(0, 0, 0, 1), row, false);
     }
 

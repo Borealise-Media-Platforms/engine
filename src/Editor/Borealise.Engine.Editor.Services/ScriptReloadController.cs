@@ -97,8 +97,8 @@ public sealed partial class ScriptReloadController : IDisposable
     {
         ScriptState.None => "No C# scripts",
         ScriptState.Compiling => "Compiling scripts...",
-        ScriptState.Failed => $"Scripts: {Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error)} error(s)",
-        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Code?.ComponentTypes.Count ?? 0} components",
+        ScriptState.Failed => $"Scripts: {Words.Count(Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error), "error")}",
+        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
     };
 
     /// <summary>Changed sources are compiled at once; off: with <see cref="Rebuild"/> only.</summary>

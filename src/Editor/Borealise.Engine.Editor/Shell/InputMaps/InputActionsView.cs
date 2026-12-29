@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Avalonia;
@@ -50,16 +50,10 @@ internal sealed class InputActionsView : ShellPanel
     {
         _editor = editor;
         Focusable = true;
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Change(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Change(d => d.Redo()), 28),
-            ShellTheme.Separator(),
-            ShellTheme.IconButton(Icons.Plus, "New action", NewAction, 28),
-            ShellTheme.IconButton(Icons.Trash2, "Delete the chosen action (Del)", Delete, 28),
-        ]);
+        var toolbar = new ToolBar { Margin = new Thickness(4, 3) }
+            .AddFile(_file, () => Save(), () => Change(d => d.Undo()), () => Change(d => d.Redo()))
+            .Add(ShellTheme.IconButton(Icons.Plus, "New action", NewAction, 28), rank: 2, line: true)
+            .Add(ShellTheme.IconButton(Icons.Trash2, "Delete the chosen action (Del)", Delete, 28), rank: 1);
         _empty.Children.AddRange([
             new TextBlock { Text = "The game asks for an action, such as \"jump\", and here you say which keys, buttons and gamepad buttons it is. Players can change them.", Foreground = ShellTheme.Muted, TextWrapping = TextWrapping.Wrap },
             Wide("New action", NewAction),
@@ -103,7 +97,7 @@ internal sealed class InputActionsView : ShellPanel
 
     public override bool HasOwnProperties => true;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(InputMap.File, Save, document.FullPath, () => document.Committed)] : [];
+    public override IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(InputMap.File, Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
@@ -117,7 +111,7 @@ internal sealed class InputActionsView : ShellPanel
         }
 
         var document = _document!;
-        _file.Text = Path.GetFileName(InputMap.File) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, InputMap.File, document.IsDirty);
         _empty.IsVisible = document.Map.Actions.Count == 0;
         if (document.Find(_chosen) is null)
         {
@@ -144,6 +138,13 @@ internal sealed class InputActionsView : ShellPanel
                 : action.Kind == InputActionKind.Axis ? action.Value.ToString("0.00", CultureInfo.InvariantCulture)
                 : string.Create(CultureInfo.InvariantCulture, $"{action.Vector.X:0.00}, {action.Vector.Y:0.00}");
         }
+    }
+
+    /// <summary>The project's one file: read again when the tab is opened the next time.</summary>
+    public override void CloseFiles()
+    {
+        Ask(null, rebuild: false);
+        _document = null;
     }
 
     private bool Open()

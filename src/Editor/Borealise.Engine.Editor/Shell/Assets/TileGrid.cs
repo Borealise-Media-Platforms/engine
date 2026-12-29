@@ -328,7 +328,7 @@ internal sealed class TileGrid : Control
         context.DrawText(name, new Point(cell.X + 28, cell.Y + ((cell.Height - name.Height) / 2)));
         if (ShowsFolders && Folder(entry) is { Length: > 0 } folder && cell.Width - 60 - name.Width is > 40 and var room)
         {
-            var where = Text(folder, 11, Letters, ShellTheme.Muted, room, 1);
+            var where = Text(folder, 11, Letters, back == ShellTheme.AccentSoft ? ShellTheme.MutedOnChosen : ShellTheme.Muted, room, 1);
             context.DrawText(where, new Point(cell.X + 44 + name.Width, cell.Y + ((cell.Height - where.Height) / 2)));
         }
     }

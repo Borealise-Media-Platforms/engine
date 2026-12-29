@@ -22,6 +22,9 @@ internal sealed partial class UIEditorPanel
 
     public UILayoutDocument? Document => _document;
 
+    /// <summary>Lets the document go, with what is not saved in it.</summary>
+    public void Close() => (_document, _error) = (null, null);
+
     /// <summary>The last problem (opening, saving, a value that did not parse); the shell clears it.</summary>
     public string? Error
     {

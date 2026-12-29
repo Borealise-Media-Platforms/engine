@@ -19,6 +19,20 @@ public sealed class WindowPlace
 
     public bool Maximized { get; set; }
 
+    /// <summary>The least the main window can be made.</summary>
+    public const double LeastWidth = 900, LeastHeight = 480;
+
+    /// <summary>Where a window opens that was never here before: maximized when it is larger than the screen (its working area in pixels).</summary>
+    public static WindowPlace First(double width, double height, (int Width, int Height, double Scaling) screen)
+    {
+        const double Title = 32; // above the size, which is only the window's inside
+        var scaling = screen.Scaling > 0 ? screen.Scaling : 1;
+        var (across, down) = (screen.Width / scaling, screen.Height / scaling);
+        return width <= across && height + Title <= down
+            ? new WindowPlace { Width = width, Height = height }
+            : new WindowPlace { Width = Math.Min(width, Math.Max(LeastWidth, across * 0.9)), Height = Math.Min(height, Math.Max(LeastHeight, down * 0.85)), Maximized = true };
+    }
+
     /// <summary>
     /// The place on the screens there are now, each its area in pixels: null when the top of the window would be on none of them. A window larger than its screen
     /// is made to fit.
@@ -36,7 +50,7 @@ public sealed class WindowPlace
             }
 
             var scaling = screen.Scaling > 0 ? screen.Scaling : 1;
-            return new WindowPlace { X = X, Y = Y, Width = Math.Clamp(Width, 640, Math.Max(640, screen.Width / scaling)), Height = Math.Clamp(Height, 400, Math.Max(400, screen.Height / scaling)), Maximized = Maximized };
+            return new WindowPlace { X = X, Y = Y, Width = Math.Clamp(Width, LeastWidth, Math.Max(LeastWidth, screen.Width / scaling)), Height = Math.Clamp(Height, LeastHeight, Math.Max(LeastHeight, screen.Height / scaling)), Maximized = Maximized };
         }
 
         return null;
@@ -92,6 +106,14 @@ public sealed class WorkspaceMemory
     public double? RightWidth { get; set; }
 
     public double? BottomHeight { get; set; }
+
+    /// <summary>The user folded the panel to its tabs.</summary>
+    public bool LeftFolded { get; set; }
+
+    public bool BottomFolded { get; set; }
+
+    /// <summary>Tools that have a tab in the middle because the user chose them, not because a file is open in them.</summary>
+    public List<string> Tabs { get; set; } = [];
 
     /// <summary>The tab in front on the left, in the middle and below, by its title.</summary>
     public string? LeftTab { get; set; }
@@ -183,6 +205,7 @@ public sealed class WorkspaceMemory
     private void KeepSane()
     {
         (Windows ??= []).RemoveAll(w => w is null);
+        (Tabs ??= []).RemoveAll(t => t is null);
         Files = (Files ?? []).Where(f => f.Value is not null).ToDictionary(f => f.Key, f => f.Value.Where(o => o is { File.Length: > 0 }).ToList());
         Cameras = new OrderedDictionary<string, SceneCamera>((Cameras ?? []).Where(c => c.Value is { IsSane: true }));
         (LeftWidth, RightWidth, BottomHeight) = (Sane(LeftWidth), Sane(RightWidth), Sane(BottomHeight));

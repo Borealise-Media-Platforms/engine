@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -30,5 +30,5 @@ internal sealed class ScriptTab : TabItem
 
     protected override Type StyleKeyOverride => typeof(TabItem);
 
-    public void ShowName() => _name.Text = _view.Document.Name + (_view.Document.IsDirty ? " ●" : "");
+    public void ShowName() => _name.Text = Services.Words.ShortFile(_view.Document.Name, 28) + (_view.Document.IsDirty ? " ●" : "");
 }

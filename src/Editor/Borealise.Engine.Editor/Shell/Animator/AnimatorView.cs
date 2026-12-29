@@ -29,10 +29,12 @@ internal sealed class AnimatorView : ShellPanel
     private readonly AnimatorParameters _parameters;
     private readonly AnimatorInspector _inspector;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
-    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,320") };
-    private readonly ComboBox _model = new() { PlaceholderText = "Where the clips are...", Width = 220, FontSize = 12 };
+    private readonly ComboBox _model = new() { PlaceholderText = "Where the clips are...", HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+    private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
+    private const string Hint = "Double-click a .brlsanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
     private const string SpriteAnimations = "Sprite animations";
     private AnimatorControllerDocument? _document;
     private Guid? _asset;
@@ -59,25 +61,20 @@ internal sealed class AnimatorView : ShellPanel
                 (_source, _clips) = (model.Guid, LoadClips(model.Guid));
             }
         };
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Reselect(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Reselect(d => d.Redo()), 28),
-            ShellTheme.IconButton(Icons.Scan, "Frame all states", _graph.Frame, 28),
-            _model, _problems,
-        ]);
+        _toolbar.AddFile(_file, () => Save(), () => Reselect(d => d.Undo()), () => Reselect(d => d.Redo()))
+            .Add(ShellTheme.IconButton(Icons.Scan, "Frame all states", _graph.Frame, 28), rank: 1)
+            .Add(_model, rank: 2, full: 220, least: 110, word: "Where the clips are", menu: () => [.. Models().Select(m => m.Path).Prepend(SpriteAnimations).Select((name, i) => new MenuEntry(name, Action: () => ChooseModel(i), Checked: name == _model.SelectedItem as string))])
+            .Add(_problems, rank: 3, least: 50);
         var parameters = new ScrollViewer { Content = _parameters };
         var inspector = new ScrollViewer { Content = _inspector };
         Grid.SetColumn(_graph, 1);
         Grid.SetColumn(inspector, 2);
         _body.Children.AddRange([parameters, _graph, inspector]);
-        SetDock(toolbar, Avalonia.Controls.Dock.Top);
+        SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .brlsanimator controller in the Project panel, or right-click a folder there: Create > Animator Controller.";
+        _message.Text = Hint;
         _body.IsVisible = false;
-        Children.AddRange([toolbar, _message, _body]);
+        Children.AddRange([_toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         _selection.Changed += _graph.InvalidateVisual;
         editor.ShellDrafts.Add(() => Drafts);
@@ -102,13 +99,27 @@ internal sealed class AnimatorView : ShellPanel
 
     public override string Icon => Icons.Workflow;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
+    public override IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
     public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
 
     public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => Context.OpenAnimatorRequest = files[^1].File;
+
+    public override void CloseFiles()
+    {
+        (_document, _asset, _graph.Document) = (null, null, null);
+        _selection.Select(null, false, null);
+        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+    }
+
+    private void ChooseModel(int index)
+    {
+        _model.ItemsSource = Models().Select(m => m.Path).Prepend(SpriteAnimations).ToList();
+        _model.SelectedIndex = index;
+    }
 
     public override bool WantsFront()
     {
@@ -130,9 +141,9 @@ internal sealed class AnimatorView : ShellPanel
             return;
         }
 
-        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, document.FullPath, document.IsDirty);
         var problems = document.Problems;
-        _problems.Text = problems.Count == 0 ? "Valid" : $"{problems.Count} problem(s)";
+        _problems.Text = problems.Count == 0 ? "Valid" : Words.Count(problems.Count, "problem");
         _problems.Foreground = problems.Count == 0 ? ShellTheme.Muted : ShellTheme.Error;
         ToolTip.SetTip(_problems, problems.Count == 0 ? null : string.Join("\n", problems));
         if (_source is null)
@@ -173,7 +184,7 @@ internal sealed class AnimatorView : ShellPanel
             }
 
             _graph.Frame();
-            (_body.IsVisible, _message.IsVisible) = (true, false);
+            (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (true, true, false);
         }
         catch (Exception ex) when (ex is SerializationException or IOException or UnauthorizedAccessException)
         {

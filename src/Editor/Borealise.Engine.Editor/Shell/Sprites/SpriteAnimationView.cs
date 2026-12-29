@@ -39,13 +39,15 @@ internal sealed class SpriteAnimationView : ShellPanel
     private readonly ComboBox _speed = new() { ItemsSource = Speeds.Select(s => $"{s.ToString(System.Globalization.CultureInfo.InvariantCulture)}x").ToList(), SelectedIndex = 3, FontSize = 12 };
     private readonly TextBlock _time = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Muted, Margin = new Thickness(6, 0) };
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
-    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Error, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _problems = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ShellTheme.Error, Margin = new Thickness(8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _message = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _noSheet = new() { Foreground = ShellTheme.Muted, Margin = new Thickness(12), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("*,4,340"), IsVisible = false };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _clock = new();
     private float _played;
+    private const string Hint = "Double-click a .brlsanim file in the Project panel, or right-click a folder there: Create > Sprite Animation.";
+    private readonly ToolBar _toolbar = new() { Margin = new Thickness(4, 3), IsVisible = false };
     private SpriteAnimationDocument? _document;
     private bool _front;
 
@@ -78,21 +80,13 @@ internal sealed class SpriteAnimationView : ShellPanel
         _onion.Click += (_, _) => Paint();
         _speed.SelectionChanged += (_, _) => Restart();
         _timer.Tick += (_, _) => Tick();
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", () => Save(), 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", () => Change(d => d.Undo()), 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", () => Change(d => d.Redo()), 28),
-            ShellTheme.Separator(),
-            ShellTheme.IconButton(Icons.ZoomOut, "Smaller (Ctrl + wheel)", _sheet.ZoomOut, 28),
-            ShellTheme.IconButton(Icons.ZoomIn, "Larger (Ctrl + wheel)", _sheet.ZoomIn, 28),
-            ShellTheme.IconButton(Icons.Scan, "Fit the width", _sheet.ZoomToFit, 28),
-            ShellTheme.Separator(),
-            ShellTheme.IconButton(Icons.Copy, "Double the chosen frames (Ctrl+D)", Double, 28),
-            ShellTheme.IconButton(Icons.Trash2, "Take the chosen frames out (Delete)", Delete, 28),
-            _problems,
-        ]);
+        _toolbar.AddFile(_file, () => Save(), () => Change(d => d.Undo()), () => Change(d => d.Redo()))
+            .Add(ShellTheme.IconButton(Icons.ZoomOut, "Smaller (Ctrl + wheel)", _sheet.ZoomOut, 28), rank: 1, line: true)
+            .Add(ShellTheme.IconButton(Icons.ZoomIn, "Larger (Ctrl + wheel)", _sheet.ZoomIn, 28), rank: 1)
+            .Add(ShellTheme.IconButton(Icons.Scan, "Fit the width", _sheet.ZoomToFit, 28), rank: 1)
+            .Add(ShellTheme.IconButton(Icons.Copy, "Double the chosen frames (Ctrl+D)", Double, 28), rank: 2, line: true)
+            .Add(ShellTheme.IconButton(Icons.Trash2, "Take the chosen frames out (Delete)", Delete, 28), rank: 2)
+            .Add(_problems, rank: 3, least: 50);
 
         _room = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new Panel { Children = { _sheet, _noSheet } }, Background = ShellTheme.ChromeDark };
         var strip = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _strip, Height = FrameStrip.High + 14 };
@@ -111,10 +105,10 @@ internal sealed class SpriteAnimationView : ShellPanel
         Grid.SetColumn(splitter, 1);
         Grid.SetColumn(settings, 2);
         _body.Children.AddRange([left, splitter, settings]);
-        SetDock(toolbar, Avalonia.Controls.Dock.Top);
+        SetDock(_toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .brlsanim file in the Project panel, or right-click a folder there: Create > Sprite Animation.";
-        Children.AddRange([toolbar, _message, _body]);
+        _message.Text = Hint;
+        Children.AddRange([_toolbar, _message, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Drafts);
         editor.ShellDiskChecks.Add(() =>
@@ -140,13 +134,21 @@ internal sealed class SpriteAnimationView : ShellPanel
 
     public override bool HasOwnProperties => true;
 
-    private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
+    public override IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
 
     public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
 
     public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => Context.OpenSpriteAnimationRequest = files[^1].File;
+
+    public override void CloseFiles()
+    {
+        Play(false);
+        (_document, _strip.Document, _preview.Document) = (null, null, null);
+        (_message.Text, _message.Foreground) = (Hint, ShellTheme.Muted);
+        (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (false, false, true);
+    }
 
     public override bool WantsFront()
     {
@@ -168,7 +170,7 @@ internal sealed class SpriteAnimationView : ShellPanel
             return;
         }
 
-        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, document.FullPath, document.IsDirty);
         var problems = document.Problems;
         var fresh = document.Frames.Count == 0 && document.Sheet.Texture != Guid.Empty;
         _problems.Text = problems.Count == 0 ? "" : fresh ? "Click the pictures of the movement, one after the other" : problems[0];
@@ -205,7 +207,7 @@ internal sealed class SpriteAnimationView : ShellPanel
             Choose(0, 0);
             _settings.Reset();
             _sheet.ZoomToFit();
-            (_body.IsVisible, _message.IsVisible) = (true, false);
+            (_toolbar.IsVisible, _body.IsVisible, _message.IsVisible) = (true, true, false);
         }
         catch (Exception ex) when (ex is SerializationException or IOException or UnauthorizedAccessException)
         {

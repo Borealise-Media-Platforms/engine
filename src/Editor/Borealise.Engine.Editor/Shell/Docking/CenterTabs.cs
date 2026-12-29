@@ -14,7 +14,8 @@ namespace Borealise.Engine.Editor.Shell.Docking;
 /// <summary>
 /// The middle of the window: the engine's surface under one tab per thing it can show (Scene in the ImGui workspace,
 /// Game filling it), then the shell's editors (Script Editor, ...). The engine's surface is only hidden while another
-/// tab shows, never taken out of the tree: that would destroy its native window and stop the engine. Each editor can live in a
+/// tab shows, never taken out of the tree: that would destroy its native window and stop the engine. A tool has a tab while a file is
+/// open in it or once it was chosen (<see cref="HasTab"/>); the others wait under the + after the tabs. Each editor can live in a
 /// window of its own instead (<see cref="SetOwnWindow"/>); its tab then brings that window forward.
 /// </summary>
 internal sealed class CenterTabs : DockPanel
@@ -30,6 +31,8 @@ internal sealed class CenterTabs : DockPanel
     private int? _beforePlay;
     private int _back; // the tab shown last, for when one is chosen that is a window
     private readonly Dictionary<ShellPanel, PanelWindow> _windows = [];
+    private readonly HashSet<ShellPanel> _chosen = []; // with a tab though no file is open in them
+    private readonly Button _add;
 
     public CenterTabs(Control engine, IReadOnlyList<(string Icon, string Title, ShellSurface Surface)> surfaces, Action<ShellSurface> show, Control? sceneBar = null, Control? gameBar = null)
     {
@@ -41,7 +44,11 @@ internal sealed class CenterTabs : DockPanel
 
         _strip.SelectedIndex = 0;
         _strip.SelectionChanged += (_, _) => ShowSelected();
-        var row = new TabRow(_strip);
+        Button add = null!;
+        _add = add = ShellTheme.IconButton(Icons.Plus, "Open a tool", () => ShellMenu.Open(add, Tools(all: false), action => action()), 24);
+        _add.VerticalAlignment = VerticalAlignment.Center;
+        var row = new TabRow(_strip, _add);
+        row.Chosen += index => _strip.SelectedIndex = index;
         SetDock(row, Avalonia.Controls.Dock.Top);
         _pages.Children.Add(engine);
         Children.Add(row);
@@ -61,6 +68,71 @@ internal sealed class CenterTabs : DockPanel
 
     /// <summary>Runs the menu entry of a key pressed in a tool's own window.</summary>
     public Func<KeyEventArgs, bool> Shortcut { get; init; } = _ => false;
+
+    /// <summary>Asks about unsaved changes before a tab closes; runs the action when it may.</summary>
+    public Action<IReadOnlyList<Draft>, Action> Guard { get; init; } = (_, close) => close();
+
+    /// <summary>Whether a tool has a tab: with a file open in it, chosen from the + or a menu, or in front.</summary>
+    public static bool HasTab(bool files, bool chosen, bool front, bool surfacesOnly) => !surfacesOnly && (files || chosen || front);
+
+    /// <summary>What a tool's tab says: its name, and the file open in it, or how many.</summary>
+    public static string TabName(string title, IReadOnlyList<OpenFile> files) => files switch
+    {
+        [] => title,
+        [var one] => $"{title}: {Words.ShortFile(Path.GetFileNameWithoutExtension(one.File), 24)}",
+        _ => $"{title} ({files.Count})",
+    };
+
+    /// <summary>The tools of the middle, those that have a tab ticked; without <paramref name="all"/> only the others.</summary>
+    public IReadOnlyList<MenuEntry> Tools(bool all) =>
+        [.. _panels.Select((p, i) => (Panel: p, Shown: TabOf(i).IsVisible)).Where(p => all || !p.Shown).Select(p => new MenuEntry(p.Panel.Title, Action: () => Focus(p.Panel.Title), Checked: p.Shown))];
+
+    /// <summary>The tools that have a tab because the user chose them.</summary>
+    public IEnumerable<string> Chosen
+    {
+        get => _chosen.Select(p => p.Title);
+        set => _chosen.UnionWith(_panels.Where(p => value.Contains(p.Title)));
+    }
+
+    private TabStripItem TabOf(int panel) => (TabStripItem)_strip.Items[panel + _surfaces.Count]!;
+
+    /// <summary>Gives each tool that should have one a tab, with its files' names, and takes the others' away.</summary>
+    private void ShowTabs()
+    {
+        for (var i = 0; i < _panels.Count; i++)
+        {
+            var (panel, tab, files) = (_panels[i], TabOf(i), _panels[i].OpenFiles);
+            tab.IsVisible = HasTab(files.Count > 0, _chosen.Contains(panel), _strip.SelectedIndex == i + _surfaces.Count || _beforePlay == i + _surfaces.Count, _surfacesOnly);
+            var name = TabName(panel.Title, files);
+            if (tab.Tag as string != name)
+            {
+                tab.Tag = name;
+                ((TextBlock)((StackPanel)tab.Content!).Children[1]).Text = name;
+                ToolTip.SetTip(tab, files.Count == 0 ? panel.Title : string.Join('\n', files.Select(f => f.File)));
+            }
+        }
+
+        _add.IsVisible = !_surfacesOnly && Enumerable.Range(0, _panels.Count).Any(i => !TabOf(i).IsVisible);
+    }
+
+    /// <summary>Closes a tool's tab and what is open in it, after asking about what is not saved.</summary>
+    private void CloseTab(ShellPanel panel) => Guard(panel.Drafts, () =>
+    {
+        panel.CloseFiles();
+        _chosen.Remove(panel);
+        if (_windows.GetValueOrDefault(panel) is { IsVisible: true } window)
+        {
+            window.Close(); // only hides it
+        }
+
+        var index = _panels.IndexOf(panel) + _surfaces.Count;
+        if (_strip.SelectedIndex == index)
+        {
+            _strip.SelectedIndex = Enumerable.Range(0, index).Last(i => ((Control)_strip.Items[i]!).IsVisible); // the one to the left
+        }
+
+        ShowTabs();
+    });
 
     public bool HasOwnWindow(ShellPanel panel) => Preferences()?.Tool(panel.Title).OwnWindow == true;
 
@@ -120,15 +192,12 @@ internal sealed class CenterTabs : DockPanel
         set
         {
             _surfacesOnly = value;
-            for (var i = _surfaces.Count; i < _strip.Items.Count; i++)
-            {
-                ((Control)_strip.Items[i]!).IsVisible = !value;
-            }
-
             if (value && _strip.SelectedIndex >= _surfaces.Count)
             {
                 _strip.SelectedIndex = 0;
             }
+
+            ShowTabs();
         }
     }
 
@@ -138,6 +207,9 @@ internal sealed class CenterTabs : DockPanel
         _panels.Add(panel);
         var header = Header(panel.Icon, panel.Title);
         header.ContextFlyout = OwnWindowMenu(panel);
+        header.IsVisible = false;
+        var close = ShellTheme.IconButton(Icons.X, "Close", () => CloseTab(panel), 18);
+        ((StackPanel)header.Content!).Children.Add(close);
         _strip.Items.Add(header);
         panel.IsVisible = false;
         _pages.Children.Add(panel);
@@ -152,12 +224,13 @@ internal sealed class CenterTabs : DockPanel
         return menu;
     }
 
-    /// <summary>Shows <paramref name="name"/>'s tab; false when there is no such panel here.</summary>
+    /// <summary>Shows <paramref name="name"/>'s tab, or its window; false when there is no such panel here.</summary>
     public bool Focus(string name)
     {
         var index = _panels.FindIndex(p => p.Title == name);
         if (index >= 0)
         {
+            _chosen.Add(_panels[index]);
             _strip.SelectedIndex = index + _surfaces.Count;
         }
 
@@ -227,9 +300,9 @@ internal sealed class CenterTabs : DockPanel
         {
             _strip.SelectedIndex = surface;
         }
-        else if (_panels.Find(p => p.Title == name) is { } panel && !HasOwnWindow(panel))
+        else if (_panels.FindIndex(p => p.Title == name) is >= 0 and var index && !HasOwnWindow(_panels[index]))
         {
-            Focus(name);
+            _strip.SelectedIndex = index + _surfaces.Count;
         }
     }
 
@@ -312,6 +385,7 @@ internal sealed class CenterTabs : DockPanel
             return;
         }
 
+        ShowTabs();
         _back = _strip.SelectedIndex;
         _engine.IsVisible = selected < 0;
         if (selected < 0)

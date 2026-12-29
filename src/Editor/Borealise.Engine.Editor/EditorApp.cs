@@ -778,8 +778,13 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         new("Tools", () => _extensions.MenuEntries()),
         new("Window", () =>
         [
+            .. ShellTools?.Invoke() is { Count: > 0 } tools ? (MenuEntry[])[.. tools, MenuEntry.Separator] : [],
             new("Diagnostics Settings", Action: () => OpenWindow("Diagnostics", () => _diagnosticsWindow.Open = !_diagnosticsWindow.Open), Checked: _diagnosticsWindow.Open),
-            new("Reset Layout", Action: () => _resetLayout = true),
+            new("Reset Layout", Action: () =>
+            {
+                _resetLayout = true;
+                ShellResetLayout?.Invoke();
+            }),
         ]),
         new("Help", () =>
         [
@@ -952,6 +957,9 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
     }
 
+    /// <summary>The keyboard is in the shell's Game tab while the game plays: the editor's shortcuts wait.</summary>
+    public static bool GameHasKeys(bool playing, Borealise.Engine.Editor.Shell.ShellSurface shown, bool engineFocused) => playing && shown == Borealise.Engine.Editor.Shell.ShellSurface.Game && engineFocused;
+
     private void HandleShortcuts()
     {
         var io = ImGui.GetIO();
@@ -965,6 +973,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             {
                 _context.ScriptDebugger.Step();
             }
+        }
+
+        if (GameHasKeys(_context.PlayMode.IsPlaying, ShellSurfaceView, ShellEngineFocused))
+        {
+            return; // Ctrl+D is the game's, not a copy of the selected object; the window still runs Play, Pause and Next Frame
         }
 
         if (ShellWindows is not null && ShellTakesShortcuts)
@@ -1246,7 +1259,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             var missing = broken ? result.Scene.GameObjects.Sum(o => o.Components.OfType<MissingComponent>().Count()) : 0;
             if (missing > 0)
             {
-                EditorLog.Warning(_logger, $"{path}: {missing} component(s) of your scripts are missing because the scripts do not compile (see the error above). Nothing is lost: they are kept in the scene and come back when the error is fixed.");
+                EditorLog.Warning(_logger, $"{path}: {Words.Count(missing, "component")} of your scripts {(missing == 1 ? "is" : "are")} missing because the scripts do not compile (see the error above). Nothing is lost: they are kept in the scene and come back when the error is fixed.");
             }
 
             foreach (var diagnostic in result.Diagnostics.Where(d => missing == 0 || !d.Message.EndsWith("kept as MissingComponent.", StringComparison.Ordinal)))

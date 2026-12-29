@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -46,7 +46,7 @@ internal sealed class SpriteSheetTool : ComponentTool
         _view?.Mark(_sprite.SourceRect, _frames);
         if (_animate is not null)
         {
-            (_animate.IsVisible, _animate.Content) = (_frames.Count > 0, $"Make an animation of {_frames.Count} frame(s)");
+            (_animate.IsVisible, _animate.Content) = (_frames.Count > 0, $"Make an animation of {Words.Count(_frames.Count, "frame")}");
         }
     }
 
