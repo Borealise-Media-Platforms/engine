@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -39,9 +39,9 @@ public partial class UIElement
     protected internal virtual void Paint(UIPainter painter, in ResolvedStyle style)
     {
         ArgumentNullException.ThrowIfNull(painter);
-        if (BackgroundAsset is { } asset && Context?.LoadTexture(asset) is { } texture)
+        if (BackgroundAsset is { } asset && Context?.LoadSprite(asset) is { } picture)
         {
-            painter.DrawNineSlice(texture, Bounds, BackgroundSlice, BackgroundScale, BackgroundColor ?? Color.White);
+            painter.DrawNineSlice(picture, Bounds, BackgroundSlice, BackgroundScale, BackgroundColor ?? Color.White);
             return;
         }
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -71,7 +71,7 @@ public sealed partial class Tilemap : Component, IFades
     }
 
     [SerializeField]
-    [AssetType(AssetTypes.Texture)]
+    [AssetType(AssetTypes.Texture, WholeOnly = true)]
     public AssetRef Texture { get; set; }
 
     /// <summary>Tile size in the sheet, in texels.</summary>
@@ -112,7 +112,7 @@ public sealed partial class Tilemap : Component, IFades
     /// show its bumps.
     /// </summary>
     [SerializeField]
-    [AssetType(AssetTypes.Texture)]
+    [AssetType(AssetTypes.Texture, WholeOnly = true)]
     public AssetRef NormalMap { get; set; }
 
     /// <summary>Higher values draw on top (same scale as <see cref="SpriteRenderer.SortingOrder"/>).</summary>

@@ -3,6 +3,7 @@
 // Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
+using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json.Linq;
 using StbImageWriteSharp;
@@ -384,6 +385,36 @@ public sealed class AssetDatabaseTests : IDisposable
         db.Refresh();
         Assert.Equal(text, File.ReadAllText(Path.Combine(AssetsDir, "b.png.meta")));
         Assert.Single(db.Assets);
+    }
+
+    [Fact]
+    public void PicturesCutOutOfATexture_AreKeptInItsMeta()
+    {
+        var png = WritePng("a.png", 32, 16);
+        File.WriteAllText(png + ".meta", """
+            { "schemaVersion": 1, "guid": "11111111-1111-1111-1111-111111111111", "settings": { "filter": "point", "sprites": [
+              { "id": "7f3a", "name": "walk_0", "rect": [0, 0, 16, 16], "pivot": [0.5, 0], "border": [1, 2, 3, 4], "outline": "tight" },
+              { "id": "7f3a", "rect": [16, 0, 16, 16] }, { "id": "none" }, { "id": "b", "rect": [16, 0, 16, 16] } ] } }
+            """);
+        var db = OpenEditing();
+        var guid = MetaGuid(png);
+
+        var settings = db.GetTextureSettings(guid);
+        Assert.Equal(TextureFilter.Point, settings.Filter);
+        Assert.Equal(["7f3a", "b"], settings.Sprites.Select(s => s.Id)); // the broken ones are told about and do not take the others along
+        Assert.Equal(2, db.Diagnostics.Count(d => d.Message.Contains("left out", StringComparison.Ordinal)));
+        var walk = settings.Sprites[0];
+        Assert.Equal(("walk_0", new Rect(0, 0, 16, 16), new Vector2(0.5f, 0f), new Vector4(1, 2, 3, 4)), (walk.Name, walk.Rect, walk.Pivot, walk.Border));
+        Assert.Equal(("b", new Vector2(0.5f, 0.5f)), (settings.Sprites[1].Name, settings.Sprites[1].Pivot));
+
+        settings.Sprites[0] = walk with { Name = "stand" };
+        Assert.Empty(db.UpdateSettings(guid, JObject.FromObject(settings, BrlsJson.CreateSerializer())));
+        var kept = JObject.Parse(File.ReadAllText(png + ".meta"))["settings"]!["sprites"]![0]!;
+        Assert.Equal(("stand", "tight"), (kept.Value<string>("name"), kept.Value<string>("outline")));
+
+        settings.Sprites.Clear();
+        db.UpdateSettings(guid, JObject.FromObject(settings, BrlsJson.CreateSerializer()));
+        Assert.Null(JObject.Parse(File.ReadAllText(png + ".meta"))["settings"]!["sprites"]); // a plain texture says nothing of cuts
     }
 
     [Fact]

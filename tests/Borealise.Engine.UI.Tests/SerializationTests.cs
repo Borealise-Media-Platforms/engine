@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -49,6 +49,17 @@ public sealed class SerializationTests
         Assert.Single(list.Content.Children); // children of a scroll view go into its content
         Assert.Equal(Guid.Parse("d0000000-0000-4000-8000-000000000001"), loaded.Find<Image>("Logo")!.Asset!.Value.Guid);
         Assert.DoesNotContain("\"focusable\"", json, StringComparison.Ordinal); // defaults are not written
+    }
+
+    [Fact]
+    public void AnImage_KeepsTheCutItShows_AndTheRectangleInIt()
+    {
+        var cut = new AssetRef(Guid.Parse("d0000000-0000-4000-8000-000000000001"), "sprite/7f3a");
+        var json = UILayoutSerializer.Save(new Image { Asset = cut, SourceRect = new Rect(1, 2, 3, 4), BackgroundAsset = cut });
+        var loaded = Assert.IsType<Image>(UILayoutSerializer.Load(json, "a.brlsui"));
+
+        Assert.Equal((cut, cut, new Rect(1, 2, 3, 4)), (loaded.Asset, loaded.BackgroundAsset, loaded.SourceRect));
+        Assert.DoesNotContain("sourceRect", UILayoutSerializer.Save(new Image { Asset = cut }), StringComparison.Ordinal);
     }
 
     [Fact]

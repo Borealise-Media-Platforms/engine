@@ -18,6 +18,9 @@ namespace Borealise.Engine.UI;
 public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<AssetRef, byte[]>? ReadAsset, Func<AssetRef, Texture2D?>? LoadTexture,
     Func<Image, string, Texture2D>? CreateTexture = null)
 {
+    /// <summary>A texture asset, or a picture cut out of one; null: only whole textures, through <see cref="LoadTexture"/>.</summary>
+    public Func<AssetRef, TexturePart?>? LoadSprite { get; init; }
+
     /// <summary>The looks of the game's screens; the same for every scene.</summary>
     public UIThemeSet Themes { get; init; } = new();
 }

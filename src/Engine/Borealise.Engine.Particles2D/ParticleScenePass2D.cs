@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -58,14 +58,15 @@ public sealed class ParticleScenePass2D(RenderServices services) : IScenePass
         var renderer = settings.Renderer;
         var batch = context.Batch;
         var resources = services.Resources;
-        var texture = renderer.Texture.IsNone ? batch.WhitePixel : resources.GetTexture(renderer.Texture);
+        var part = renderer.Texture.IsNone ? TexturePart.Whole(batch.WhitePixel) : resources.GetSprite(renderer.Texture);
+        var texture = part.Texture;
         var material = !renderer.Material.IsNone ? resources.GetMaterial(renderer.Material)
             : renderer.Blend == ParticleBlendMode.Additive ? _additive ??= new Material(services.Renderer.DefaultMaterial.Shader, BlendMode.Additive, "Particles/Additive")
             : null;
 
         var sheet = settings.TextureSheetAnimation.Enabled ? settings.TextureSheetAnimation : null;
         var columns = Math.Max(1, sheet?.Columns ?? 1);
-        var frameSize = new Vector2(texture.Width / (float)columns, texture.Height / (float)Math.Max(1, sheet?.Rows ?? 1));
+        var frameSize = new Vector2(part.Rect.Width / columns, part.Rect.Height / Math.Max(1, sheet?.Rows ?? 1));
 
         var local = settings.Main.SimulationSpace == ParticleSimulationSpace.Local;
         var toWorld = system.Transform.LocalToWorldMatrix;
@@ -100,11 +101,11 @@ public sealed class ParticleScenePass2D(RenderServices services) : IScenePass
                 continue;
             }
 
-            Rect? source = null;
+            var source = part.Source(default);
             if (sheet is not null)
             {
                 var frame = particles.Frame[i];
-                source = new Rect(frame % columns * frameSize.X, frame / columns * frameSize.Y, frameSize.X, frameSize.Y);
+                source = part.Source(new Rect(frame % columns * frameSize.X, frame / columns * frameSize.Y, frameSize.X, frameSize.Y));
             }
 
             batch.Draw(texture, position, size, particles.Color[i], rotation, null, source, SpriteFlip.None, depth, material);

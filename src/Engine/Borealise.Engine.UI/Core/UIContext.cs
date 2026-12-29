@@ -486,6 +486,10 @@ public sealed partial class UIContext : IDisposable
     /// <summary>A texture asset through the scene's UI services (null without a UI system or when missing).</summary>
     internal Texture2D? LoadTexture(AssetRef asset) => asset.IsNone ? null : _system?.Services.LoadTexture?.Invoke(asset); // no image is not a missing one
 
+    /// <summary>The same, or the picture cut out of a texture that the reference names.</summary>
+    internal TexturePart? LoadSprite(AssetRef asset) => asset.IsNone ? null
+        : _system?.Services.LoadSprite is { } load ? load(asset) : LoadTexture(asset) is { } texture ? TexturePart.Whole(texture) : null;
+
     internal void OnDetached(UIElement element)
     {
         if (Focused is { } focused && IsSelfOrAncestor(element, focused))

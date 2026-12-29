@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -117,34 +117,34 @@ public class Image : UIElement
 
     public Texture2D? Texture { get => _texture; set => SetLayout(ref _texture, value); }
 
-    /// <summary>A texture asset, used when <see cref="Texture"/> is null.</summary>
+    /// <summary>A texture asset, or a picture cut out of one, used when <see cref="Texture"/> is null.</summary>
     public AssetRef? Asset { get => _asset; set => SetLayout(ref _asset, value); }
 
     public ImageScaleMode ScaleMode { get => _scaleMode; set => SetVisual(ref _scaleMode, value); }
 
     public Color Tint { get => _tint; set => SetVisual(ref _tint, value); }
 
-    /// <summary>Part of the texture to show, in texels from its top-left (one frame of a sprite sheet); null shows all of it.</summary>
+    /// <summary>Part of the picture to show, in texels from its top-left (one frame of a sprite sheet); null shows all of it.</summary>
     public Rect? SourceRect { get => _sourceRect; set => SetLayout(ref _sourceRect, value); }
 
     /// <summary>The texture that is drawn: <see cref="Texture"/>, else the loaded <see cref="Asset"/>.</summary>
-    public Texture2D? Resolved => _texture ?? (_asset is { } asset && Context is { } context ? context.LoadTexture(asset) : null);
+    public Texture2D? Resolved => Drawn?.Texture;
+
+    private TexturePart? Drawn => _texture is { } texture ? TexturePart.Whole(texture) : _asset is { } asset ? Context?.LoadSprite(asset) : null;
 
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight) =>
-        Resolved is { } texture ? SourceSize(texture) : Vector2.Zero;
-
-    private Vector2 SourceSize(Texture2D texture) => _sourceRect is { } source ? new Vector2(source.Width, source.Height) : new Vector2(texture.Width, texture.Height);
+        Drawn is { } picture ? (_sourceRect ?? picture.Rect).Size : Vector2.Zero;
 
     protected internal override void Paint(UIPainter painter, in ResolvedStyle style)
     {
         base.Paint(painter, style);
-        if (Resolved is not { } texture)
+        if (Drawn is not { } picture)
         {
             return;
         }
 
         var box = ContentBounds;
-        var source = _sourceRect ?? new Rect(0, 0, texture.Width, texture.Height);
+        var source = _sourceRect is { } inside ? new Rect(picture.Rect.X + inside.X, picture.Rect.Y + inside.Y, inside.Width, inside.Height) : picture.Rect;
         var aspect = source.Height > 0 ? source.Width / source.Height : 1f;
         var rect = box;
         if (ScaleMode == ImageScaleMode.Fit && box.Height > 0)
@@ -162,7 +162,7 @@ public class Image : UIElement
         }
 
         painter.PushClip(Bounds); // the parent's clip is already pushed (and stays put when this one moves)
-        painter.DrawImage(texture, rect, Tint, source, style.CornerRadius);
+        painter.DrawImage(picture.Texture, rect, Tint, source, style.CornerRadius);
         painter.PopClip();
     }
 }

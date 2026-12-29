@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Runtime;
 using Borealise.Engine.Scenes;
@@ -30,7 +30,22 @@ public sealed class World2DModule : IEngineModule, IRenderIntegration, ISceneInt
         if (_resources is { } resources)
         {
             scene.SetService<IMaterialParameters>(new MaterialParameters(resources));
+            scene.SetService<IPictureShapes>(new PictureShapes(resources));
         }
+    }
+}
+
+internal sealed class PictureShapes(ResourceCache resources) : IPictureShapes
+{
+    public PictureShape? ShapeOf(AssetRef picture)
+    {
+        if (picture.IsNone)
+        {
+            return null;
+        }
+
+        var part = resources.GetSprite(picture);
+        return part.Texture == resources.MissingTexture ? null : new PictureShape(part.Rect.Size / resources.Assets.GetTextureSettings(picture.Guid).PixelsPerUnit, part.Pivot);
     }
 }
 

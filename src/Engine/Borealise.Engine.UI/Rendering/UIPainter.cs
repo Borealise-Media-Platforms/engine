@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -207,6 +207,16 @@ public sealed partial class UIPainter
         foreach (var (dest, source) in NineSlice.Pieces(logical, texture.Width, texture.Height, slice, scale))
         {
             DrawImage(texture, dest, tint, source);
+        }
+    }
+
+    /// <summary>The same for a picture that may be cut out of a texture; without a <paramref name="slice"/> its own border is used.</summary>
+    public void DrawNineSlice(in TexturePart picture, Rect logical, Thickness slice, float scale, Color tint)
+    {
+        var frame = slice == default ? new Thickness(picture.Border.X, picture.Border.Y, picture.Border.Z, picture.Border.W) : slice;
+        foreach (var (dest, source) in NineSlice.Pieces(logical, picture.Rect.Width, picture.Rect.Height, frame, scale))
+        {
+            DrawImage(picture.Texture, dest, tint, picture.Source(source));
         }
     }
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-26.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -63,8 +63,9 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 flip |= SpriteFlip.Vertical;
             }
 
-            var source = sprite.SourceRect is { Width: > 0f, Height: > 0f } rect ? rect : (Rect?)null;
-            var (texture, material, pivot) = (resources.GetTexture(sprite.Texture), resources.GetMaterial(sprite.Material), sprite.Pivot);
+            var part = resources.GetSprite(sprite.Texture);
+            var source = part.Source(sprite.SourceRect);
+            var (texture, material, pivot) = (part.Texture, resources.GetMaterial(sprite.Material), sprite.Pivot);
             if (material is null && _spriteEffects.Of(sprite.GameObject) is { } effects)
             {
                 var frame = source ?? new Rect(0f, 0f, texture.Width, texture.Height);
@@ -140,9 +141,9 @@ public sealed class SpriteScenePass(RenderServices services) : IScenePass
                 place = new Vector2(Math.Clamp(place.X, -room.X, room.X), Math.Clamp(place.Y, -room.Y, room.Y));
             }
 
-            var texture = marker.Texture.IsNone ? batch.WhitePixel : services.Resources.GetTexture(marker.Texture);
-            var wide = texture.Height > 0 ? (float)texture.Width / texture.Height : 1f;
-            batch.Draw(texture, view.Position + Vector2.Rotate(place, view.Rotation), new Vector2(size * wide, size), marker.Color, marker.Turns ? marker.Transform.Rotation2D : view.Rotation, depth: -marker.Order);
+            var part = marker.Texture.IsNone ? TexturePart.Whole(batch.WhitePixel) : services.Resources.GetSprite(marker.Texture);
+            var wide = part.Rect.Height > 0f ? part.Rect.Width / part.Rect.Height : 1f;
+            batch.Draw(part.Texture, view.Position + Vector2.Rotate(place, view.Rotation), new Vector2(size * wide, size), marker.Color, marker.Turns ? marker.Transform.Rotation2D : view.Rotation, source: part.Source(default), depth: -marker.Order);
         }
 
         services.Renderer.End();

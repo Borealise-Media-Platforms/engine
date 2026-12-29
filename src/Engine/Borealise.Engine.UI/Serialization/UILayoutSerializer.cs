@@ -446,7 +446,7 @@ public static class UILayoutSerializer
     {
         t = Nullable.GetUnderlyingType(t) ?? t;
         return t == typeof(string) || t == typeof(bool) || t == typeof(float) || t == typeof(int) || t.IsEnum || t == typeof(UIUnit) || t == typeof(Thickness)
-            || t == typeof(Vector2) || t == typeof(Color) || t == typeof(AssetRef);
+            || t == typeof(Vector2) || t == typeof(Rect) || t == typeof(Color) || t == typeof(AssetRef);
     }
 
     private static PropertyInfo? FindProperty(Type type, string name) =>
@@ -474,6 +474,7 @@ public static class UILayoutSerializer
                 _ when target == typeof(UIUnit) => token.Type is JTokenType.Integer or JTokenType.Float ? UIUnit.Pixels(token.Value<float>()) : UIUnit.Parse(token.Value<string>()!),
                 _ when target == typeof(Thickness) => token is JArray a && a.Count == 4 ? new Thickness(a[0].Value<float>(), a[1].Value<float>(), a[2].Value<float>(), a[3].Value<float>()) : Thickness.All(token.Value<float>()),
                 _ when target == typeof(Vector2) => new Vector2(token.Value<float>("x"), token.Value<float>("y")),
+                _ when target == typeof(Rect) => token is JArray { Count: 4 } r ? new Rect(r[0].Value<float>(), r[1].Value<float>(), r[2].Value<float>(), r[3].Value<float>()) : throw new FormatException("Four numbers: x, y, width, height."),
                 _ when target == typeof(Color) => new Color(token.Value<float>("r"), token.Value<float>("g"), token.Value<float>("b"), token["a"]?.Value<float>() ?? 1f),
                 _ when target == typeof(AssetRef) => AssetRefText.TryParse(token.Value<string>(), out var asset) ? asset : throw new FormatException($"'{token}' is not an asset reference (asset:<guid>)."),
                 _ => throw new FormatException($"Type {target.Name} is not serializable."),
@@ -493,6 +494,7 @@ public static class UILayoutSerializer
         UIUnit unit => unit.ToString(),
         Thickness t => new JArray(t.Left, t.Top, t.Right, t.Bottom),
         Vector2 v => new JObject { ["x"] = v.X, ["y"] = v.Y },
+        Rect r => new JArray(r.X, r.Y, r.Width, r.Height),
         Color c => new JObject { ["r"] = c.R, ["g"] = c.G, ["b"] = c.B, ["a"] = c.A },
         AssetRef a => AssetRefText.Format(a),
         Enum e => Camel(e.ToString()),
@@ -540,20 +542,18 @@ public static class UILayoutSerializer
     private static string Camel(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 }
 
-/// <summary>"asset:&lt;guid&gt;" text form of <see cref="AssetRef"/>.</summary>
+/// <summary>"asset:&lt;guid&gt;" text form of <see cref="AssetRef"/>, with the part it names.</summary>
 internal static class AssetRefText
 {
-    public static string Format(AssetRef asset) => AssetRef.Prefix + asset.Guid.ToString("D");
+    public static string Format(AssetRef asset) => AssetRef.Prefix + asset.Guid.ToString("D") + (asset.SubAsset is { } part ? AssetRef.SubAssetSeparator + part : "");
 
     public static bool TryParse(string? text, out AssetRef asset)
     {
-        asset = default;
-        if (text is null || !text.StartsWith(AssetRef.Prefix, StringComparison.Ordinal) || !Guid.TryParse(text.AsSpan(AssetRef.Prefix.Length), out var guid))
+        if (AssetRef.TryParse(text, out asset))
         {
-            return false;
+            return true;
         }
 
-        asset = new AssetRef(guid);
-        return true;
+        return text == Format(AssetRef.None); // a layout may keep the empty one
     }
 }

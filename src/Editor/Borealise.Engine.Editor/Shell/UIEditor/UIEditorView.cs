@@ -612,15 +612,15 @@ internal sealed class UIEditorView : ShellPanel
     }
 
     private string AssetText(AssetRef asset) =>
-        _editor.ShellContext.Session.Assets.TryGetPath(asset.Guid, out var path) ? path : AssetRef.Prefix + asset.Guid.ToString("D");
+        _editor.ShellContext.Session.Assets.TryGetPath(asset.Guid, out var path) && asset.SubAsset is null ? path : asset.ToString();
 
     private AssetRef? ParseAsset(string text)
     {
-        if (text.StartsWith(AssetRef.Prefix, StringComparison.Ordinal) && Guid.TryParse(text.AsSpan(AssetRef.Prefix.Length), out var guid))
+        if (AssetRef.TryParse(text, out var named))
         {
-            return new AssetRef(guid);
+            return named;
         }
 
-        return _editor.ShellContext.Session.Assets.TryGetGuid(text, out guid) ? new AssetRef(guid) : null;
+        return _editor.ShellContext.Session.Assets.TryGetGuid(text, out var guid) ? new AssetRef(guid) : null;
     }
 }

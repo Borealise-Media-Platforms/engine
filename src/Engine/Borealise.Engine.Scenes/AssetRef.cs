@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Newtonsoft.Json;
@@ -54,6 +54,9 @@ public readonly record struct AssetRef(Guid Guid, string? SubAsset = null)
 public sealed class AssetTypeAttribute(string type) : Attribute
 {
     public string Type { get; } = type;
+
+    /// <summary>Takes only whole assets, not a part of one (a picture cut out of a texture).</summary>
+    public bool WholeOnly { get; init; }
 }
 
 /// <summary>Reads and writes <see cref="AssetRef"/> as <c>"asset:&lt;guid&gt;"</c> or null; for JSON formats that hold asset references.</summary>

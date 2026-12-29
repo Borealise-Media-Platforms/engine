@@ -137,7 +137,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _gameUIFont = Graphics.Text.Font.LoadDefault();
         var gameUIServices = new UI.UIServices(_gameUIFont, new UI.WindowClipboard(window), asset => session.Assets.ReadAllBytes(asset.Guid), asset => resources.GetTexture(asset),
-            (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)); // textures the game makes (downloaded covers)
+            (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)) // textures the game makes (downloaded covers)
+        {
+            LoadSprite = asset => resources.GetSprite(asset),
+        };
         _context.PlayMode.UIServices = gameUIServices;
 
         Gui.ApplyDarkTheme();

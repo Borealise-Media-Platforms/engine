@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -32,6 +32,7 @@ public sealed partial class ResourceCache : IDisposable
     };
 
     private readonly Dictionary<Type, IResourceExtension> _extensions = [];
+    private readonly Dictionary<AssetRef, (Rect Rect, Vector2 Pivot, Vector4 Border)?> _cuts = [];
     private Texture2D? _missing;
     private Texture2D? _nothing;
     private readonly HashSet<Guid> _unreadPictures = [];
@@ -106,6 +107,7 @@ public sealed partial class ResourceCache : IDisposable
         }
     }
 
+    /// <summary>The whole texture of an asset, whatever part of it the reference names (<see cref="GetSprite"/>).</summary>
     public Texture2D GetTexture(AssetRef asset)
     {
         if (_runtimeTextures.TryGetValue(asset.Guid, out var runtime))
@@ -153,6 +155,41 @@ public sealed partial class ResourceCache : IDisposable
 
         _textures.Add(asset.Guid, texture);
         return texture;
+    }
+
+    /// <summary>
+    /// What a reference shows: the whole texture, or the picture cut out of it that <see cref="AssetRef.SubAsset"/> names
+    /// (<see cref="SpriteCut"/>). A cut that is no longer there logs one error and shows the placeholder.
+    /// </summary>
+    public TexturePart GetSprite(AssetRef asset)
+    {
+        var texture = GetTexture(asset);
+        if (asset.SubAsset is null || texture == _missing)
+        {
+            return TexturePart.Whole(texture);
+        }
+
+        if (!_cuts.TryGetValue(asset, out var cut))
+        {
+            cut = FindCut(asset);
+            _cuts.Add(asset, cut);
+        }
+
+        return cut is { } found ? new TexturePart(texture, found.Rect, found.Pivot, found.Border, IsWhole: false) : TexturePart.Whole(MissingTexture);
+    }
+
+    /// <summary>Where a cut is in the loaded texture; null, logged, when the texture has no such cut.</summary>
+    private (Rect Rect, Vector2 Pivot, Vector4 Border)? FindCut(AssetRef asset)
+    {
+        var settings = _assets.GetTextureSettings(asset.Guid);
+        if (settings.Sprites.Find(c => c.SubAsset == asset.SubAsset) is not { } cut)
+        {
+            LogCutMissing(_logger, asset.ToString(), _assets.Get(asset.Guid)?.Path ?? "?");
+            return null;
+        }
+
+        var scale = _assets.Get(asset.Guid)?.Path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) == true ? settings.SvgScale : 1f;
+        return (new Rect(cut.Rect.X * scale, cut.Rect.Y * scale, cut.Rect.Width * scale, cut.Rect.Height * scale), cut.Pivot, cut.Border * scale);
     }
 
     /// <summary>True when the texture is already on the GPU (or failed and uses the placeholder).</summary>
@@ -423,6 +460,7 @@ public sealed partial class ResourceCache : IDisposable
     {
         Revision++;
         _unreadPictures.Clear();
+        _cuts.Clear();
         var evicted = new List<Guid>();
         foreach (var guid in changed)
         {
@@ -456,6 +494,9 @@ public sealed partial class ResourceCache : IDisposable
     }
 
     private sealed record LoadedMaterial(Material Material, Shader? OwnedShader, IReadOnlyCollection<Guid> Dependencies);
+
+    [LoggerMessage(EventId = 3016, Level = LogLevel.Error, Message = "{Asset} is no longer cut out of {Path}; it shows as missing")]
+    private static partial void LogCutMissing(ILogger logger, string asset, string path);
 
     [LoggerMessage(EventId = 3005, Level = LogLevel.Error, Message = "Camera picture {Asset} could not be read; the camera draws nothing")]
     private static partial void LogPictureFailed(ILogger logger, Exception exception, string asset);

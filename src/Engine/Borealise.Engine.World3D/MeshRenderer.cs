@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -77,7 +77,7 @@ public sealed class MeshRenderer : Component
 
     /// <summary>Texture of the built-in material (UV0); none draws the color alone.</summary>
     [SerializeField]
-    [AssetType(AssetTypes.Texture)]
+    [AssetType(AssetTypes.Texture, WholeOnly = true)]
     public AssetRef Texture { get; set; }
 
     /// <summary>

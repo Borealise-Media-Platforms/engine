@@ -650,9 +650,9 @@ public class Dropdown : UIElement
         var arrow = style.FontSize * 0.35f;
         painter.PushClip(new Rect(Bounds.X, Bounds.Y, MathF.Max(0f, content.X + content.Width - (2.5f * arrow) - Bounds.X), Bounds.Height)); // the text stops before the arrow
         var textX = content.X;
-        if (!ImageOf(_selected).IsNone && Context?.LoadTexture(ImageOf(_selected)) is { } image)
+        if (!ImageOf(_selected).IsNone && Context?.LoadSprite(ImageOf(_selected)) is { } image)
         {
-            painter.DrawImage(image, new Rect(content.X, content.Y + ((content.Height - ImageSize.Y) / 2f), ImageSize.X, ImageSize.Y), Color.White);
+            painter.DrawImage(image.Texture, new Rect(content.X, content.Y + ((content.Height - ImageSize.Y) / 2f), ImageSize.X, ImageSize.Y), Color.White, image.Source(default));
             textX += ImageSize.X + ImageGap;
         }
 
