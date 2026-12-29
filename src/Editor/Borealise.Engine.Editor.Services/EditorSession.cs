@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -155,9 +155,13 @@ public sealed class EditorSession
         _savedSnapshot = json;
     }
 
+    /// <summary>The assets the project file names by their path: without one of them the project does not open.</summary>
+    public IEnumerable<string> GameAssets => new[] { Project.StartupScene, Project.Window.Icon, Project.SplashScreen.Logo, Project.SplashScreen.BackgroundImage, Project.LoadingScreen.Logo, Project.LoadingScreen.Font }
+        .OfType<string>().Where(p => p.Length > 0);
+
     /// <summary>
     /// A file or folder of Assets was renamed or moved (paths relative to Assets): the open scene is saved to its new place from
-    /// now on, and the project starts with the same scene as before.
+    /// now on, and the project keeps its start scene, its icon and what else it names by a path.
     /// </summary>
     /// <exception cref="IOException">The project file cannot be written.</exception>
     public void FileMoved(string from, string to)
@@ -167,9 +171,9 @@ public sealed class EditorSession
             ScenePath = now;
         }
 
-        if (Project.StartupScene.Length > 0 && EditorFiles.After(Project.StartupScene, from, to) is { } startup)
+        if (GameAssets.Any(path => EditorFiles.After(path, from, to) is not null))
         {
-            Project.SaveStartupScene(startup);
+            Project.SaveMovedAssets(path => EditorFiles.After(path, from, to));
         }
     }
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Timing;
@@ -87,6 +87,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
         Story.Begin();
         Application.GameName = session.Project.Name;
+        Application.GameVersion = session.Project.Version ?? "";
         Start(copy.Scene);
         State = PlayState.Playing;
         LogEntered(_logger, copy.Scene.Name);
