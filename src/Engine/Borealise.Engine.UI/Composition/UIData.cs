@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Reflection;
@@ -27,6 +27,16 @@ public sealed class UIData
     private readonly Dictionary<string, Source> _sources = new(StringComparer.Ordinal);
     private readonly Signal<int> _version = Signal.Create(0);
     private readonly HashSet<UIElement> _bound = [];
+    private readonly Dictionary<string, ListSource> _lists = new(StringComparer.Ordinal);
+    private readonly List<DataList> _shown = [];
+    private readonly UIData? _screen;
+
+    public UIData()
+    {
+    }
+
+    /// <summary>The data of one row, which has the screen's names too.</summary>
+    internal UIData(UIData screen) => _screen = screen;
 
     public IReadOnlyCollection<string> Names => _sources.Keys;
 
@@ -51,6 +61,48 @@ public sealed class UIData
         return Add(name, new Source(() => value(), typeof(T), null));
     }
 
+    /// <summary>
+    /// A list for a <see cref="DataList"/> whose <see cref="DataList.Items"/> has this name: one row for each thing.
+    /// <code>
+    /// Data.SetList("items", () => _bag, item => item.Id, (row, item) =>
+    /// {
+    ///     row.Set("name", () => item.Name);
+    ///     row.On("use", () => Use(item));
+    /// });
+    /// </code>
+    /// The list is looked at every frame, so a plain <c>List</c> will do.
+    /// </summary>
+    /// <param name="key">What tells one thing from the others. A row stays the same, with its focus and animations, as long as its key is in the list.</param>
+    /// <param name="fill">Says once what the names in the row are and what its buttons do; again when another object comes with the same key.</param>
+    public UIData SetList<T>(string name, Func<IReadOnlyList<T>?> items, Func<T, object> key, Action<UIRow, T> fill)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(fill);
+        _lists[name] = new ListSource(() => new UIListReader<T>(items, key, fill));
+        foreach (var list in _shown.ToArray())
+        {
+            list.Update();
+        }
+
+        return this;
+    }
+
+    internal sealed class ListSource(Func<UIListReader> open)
+    {
+        /// <summary>Every list on the screen reads it for itself.</summary>
+        public UIListReader Open() => open();
+    }
+
+    internal ListSource? ListNamed(string name) => _lists.TryGetValue(name, out var list) ? list : _screen?.ListNamed(name);
+
+    private bool TryGet(string name, out Source source)
+    {
+        _ = _version.Value;
+        return _sources.TryGetValue(name, out source!) || _screen?.TryGet(name, out source) == true;
+    }
+
     /// <summary>A value linked in the editor: its type is only known when it is read, and texts show it rounded.</summary>
     internal void SetLinked(string name, Signal<object?> value, Action<object?>? write) => Add(name, new Source(() => value.Value, typeof(object), write is null ? null : edited =>
     {
@@ -60,7 +112,7 @@ public sealed class UIData
 
     public bool Remove(string name)
     {
-        if (!_sources.Remove(name))
+        if (!(_sources.Remove(name) | _lists.Remove(name)))
         {
             return false;
         }
@@ -77,7 +129,7 @@ public sealed class UIData
     public void Apply(UIElement root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        foreach (var element in root.Descendants())
+        foreach (var element in OwnElements(root))
         {
             if (element.HasDataBindings && _bound.Add(element))
             {
@@ -90,6 +142,35 @@ public sealed class UIData
                 }
             }
         }
+    }
+
+    /// <summary>All of them but the rows of lists, which have data of their own.</summary>
+    private List<UIElement> OwnElements(UIElement root)
+    {
+        var elements = new List<UIElement>();
+        void Walk(UIElement element)
+        {
+            elements.Add(element);
+            if (element is DataList { Items.Length: > 0 } list)
+            {
+                if (!_shown.Contains(list))
+                {
+                    _shown.Add(list);
+                    list.OnCleanup(() => _shown.Remove(list));
+                    list.Take(this);
+                }
+
+                return;
+            }
+
+            foreach (var child in element.Children.ToArray())
+            {
+                Walk(child);
+            }
+        }
+
+        Walk(root);
+        return elements;
     }
 
     private UIData Add(string name, Source source)
@@ -105,8 +186,7 @@ public sealed class UIData
         element.Effect(
             () =>
             {
-                _ = _version.Value;
-                if (!_sources.TryGetValue(name, out var source))
+                if (!TryGet(name, out var source))
                 {
                     return;
                 }
@@ -125,7 +205,7 @@ public sealed class UIData
 
         void Write(object? edited)
         {
-            if (_sources.TryGetValue(name, out var source) && source.Write is { } write)
+            if (TryGet(name, out var source) && source.Write is { } write)
             {
                 write(Convert(edited, source.Type, name));
             }

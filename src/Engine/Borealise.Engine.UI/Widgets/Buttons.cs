@@ -12,9 +12,9 @@ namespace Borealise.Engine.UI.Widgets;
 /// A clickable control with text and an optional icon (a texture, or a glyph from the icon font) or background image.
 /// States normal, hover, pressed, focused and disabled come from the theme (<c>Button</c>, <c>Button:hover</c>...);
 /// variants are style classes (<c>.primary</c>, <c>.quiet</c>...). Activated by a click, or by Enter/Space when
-/// focused. A text too long for it ends in an ellipsis. Optional motion: a spring scale on hover and press, and a ripple from the point pressed.
+/// focused. A text too long for it ends in an ellipsis, or does what <see cref="TextElement"/> can. Optional motion: a spring scale on hover and press, and a ripple from the point pressed.
 /// </summary>
-public class Button : UIElement
+public class Button : TextElement
 {
     private const float RippleSeconds = 0.55f;
     private readonly TextBlock _block = new();
@@ -107,9 +107,19 @@ public class Button : UIElement
         ScaleTo(Context?.Hovered == this ? HoverScale : 1f);
     }
 
+    private bool IsShort => IsPlain && !Wrap && Ellipsis;
+
+    private protected override string Written => Shown(Text);
+
+    private protected override TextAlign SetAs => TextAlign.Center;
+
+    /// <summary>One line goes into the padding before anything is cut off; a text that wraps or shrinks keeps to its place.</summary>
+    private protected override float TextWidth(in ResolvedStyle style) =>
+        MathF.Max(0f, (Wrap || ShrinkTo > 0f || Slides ? ContentBounds.Width : Bounds.Width - (2f * style.BorderWidth)) - IconWidth(style));
+
     protected internal override bool Tick(float deltaSeconds)
     {
-        var changed = false;
+        var changed = base.Tick(deltaSeconds);
         if (_ripples.Count > 0)
         {
             for (var i = _ripples.Count - 1; i >= 0; i--)
@@ -140,9 +150,18 @@ public class Button : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var style = ResolveStyle();
-        _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
-        var text = _block.Size;
         var icon = IconWidth(style);
+        Vector2 text;
+        if (IsShort)
+        {
+            _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
+            text = _block.Size;
+        }
+        else
+        {
+            text = Wanted(style, MathF.Max(0f, availableWidth - icon));
+        }
+
         return new Vector2(text.X + icon, Math.Max(text.Y, icon > 0f ? style.FontSize : 0f));
     }
 
@@ -179,6 +198,18 @@ public class Button : UIElement
             return;
         }
 
+        if (!IsShort)
+        {
+            var (fitted, beside, wide) = (Drawn(style), IconWidth(style), TextWidth(style));
+            var shown = MathF.Min(fitted.Size.X, wide);
+            var start = content.X + ((content.Width - shown - beside) / 2f);
+            PaintIcon(painter, style, start, content);
+            var corner = new Vector2(Wrap ? start + beside - ((wide - shown) / 2f) : start + beside, content.Y + ((content.Height - fitted.Size.Y) / 2f)); // wrapped lines are centered in all of the width
+            PaintText(painter, style, fitted, corner, new Rect(start + beside, Bounds.Y, shown, Bounds.Height));
+            painter.PopClip();
+            return;
+        }
+
         var block = _block;
         var layout = block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
         var iconWidth = IconWidth(style);
@@ -191,6 +222,13 @@ public class Button : UIElement
 
         var (width, left) = (block.Size.X + iconWidth, Bounds.X + style.BorderWidth);
         var x = Math.Clamp(content.X + ((content.Width - width) / 2f), left, Math.Max(left, left + iconWidth + room - width));
+        PaintIcon(painter, style, x, content);
+        painter.DrawText(layout, new Vector2(x + iconWidth, content.Y + ((content.Height - block.Size.Y) / 2f)), style.Foreground);
+        painter.PopClip();
+    }
+
+    private void PaintIcon(UIPainter painter, in ResolvedStyle style, float x, Rect content)
+    {
         if (Icon is { } icon)
         {
             painter.DrawImage(icon, new Rect(x, content.Y + ((content.Height - style.FontSize) / 2f), style.FontSize, style.FontSize), style.Foreground);
@@ -200,15 +238,17 @@ public class Button : UIElement
             var glyphLayout = _glyphBlock.Get(this, glyph, GlyphStyle(style), float.PositiveInfinity);
             painter.DrawText(glyphLayout, new Vector2(x, content.Y + ((content.Height - _glyphBlock.Size.Y) / 2f)), style.Foreground);
         }
-
-        painter.DrawText(layout, new Vector2(x + iconWidth, content.Y + ((content.Height - block.Size.Y) / 2f)), style.Foreground);
-        painter.PopClip();
     }
 
     public override bool IsTextCut
     {
         get
         {
+            if (!IsShort)
+            {
+                return base.IsTextCut;
+            }
+
             var style = ResolveStyle();
             _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
             return _block.Size.X > Bounds.Width - (2f * style.BorderWidth) - IconWidth(style) + 0.5f;
@@ -248,11 +288,12 @@ public class Button : UIElement
 }
 
 /// <summary>A box that toggles <see cref="Checked"/>, with a label to its right.</summary>
-public class Checkbox : UIElement
+public class Checkbox : TextElement
 {
+    private const float TextGap = 8f;
+
     private bool _checked;
     private string _text = "";
-    private readonly TextBlock _block = new();
 
     public Checkbox() => Focusable = true;
 
@@ -297,10 +338,14 @@ public class Checkbox : UIElement
     protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight)
     {
         var style = ResolveStyle();
-        _block.Get(this, Shown(Text), style, float.PositiveInfinity);
-        var box = BoxSize(style);
-        return new Vector2(MarkWidth(style) + (Text.Length > 0 ? 8f + _block.Size.X : 0f), Math.Max(box, _block.Size.Y));
+        var (box, mark) = (BoxSize(style), MarkWidth(style));
+        var text = Text.Length > 0 ? Wanted(style, MathF.Max(0f, availableWidth - mark - TextGap)) : new Vector2(-TextGap, 0f);
+        return new Vector2(mark + TextGap + text.X, Math.Max(box, text.Y));
     }
+
+    private protected override string Written => Shown(Text);
+
+    private protected override float TextWidth(in ResolvedStyle style) => MathF.Max(0f, ContentBounds.Width - MarkWidth(style) - TextGap);
 
     protected internal override void Paint(UIPainter painter, in ResolvedStyle style)
     {
@@ -310,8 +355,9 @@ public class Checkbox : UIElement
         PaintMark(painter, style, box);
         if (Text.Length > 0)
         {
-            var layout = _block.Get(this, Shown(Text), style, float.PositiveInfinity);
-            painter.DrawText(layout, new Vector2(box.X + MarkWidth(style) + 8f, content.Y + ((content.Height - _block.Size.Y) / 2f)), style.Foreground);
+            var text = Drawn(style);
+            var x = box.X + MarkWidth(style) + TextGap;
+            PaintText(painter, style, text, new Vector2(x, content.Y + ((content.Height - text.Size.Y) / 2f)), new Rect(x, content.Y, TextWidth(style), content.Height));
         }
     }
 
@@ -345,17 +391,18 @@ public class Toggle : Checkbox
 
     protected internal override bool Tick(float deltaSeconds)
     {
+        var slid = base.Tick(deltaSeconds);
         var target = Checked ? 1f : 0f;
         if (_on < 0f || Design.ReducedMotion)
         {
             var changed = _on != target;
             _on = target;
-            return changed;
+            return changed | slid;
         }
 
         if (_on == target)
         {
-            return false;
+            return slid;
         }
 
         _on = Step(_on, target, deltaSeconds);

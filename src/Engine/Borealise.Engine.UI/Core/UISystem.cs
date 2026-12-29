@@ -21,6 +21,9 @@ public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<As
     /// <summary>A texture asset, or a picture cut out of one; null: only whole textures, through <see cref="LoadTexture"/>.</summary>
     public Func<AssetRef, TexturePart?>? LoadSprite { get; init; }
 
+    /// <summary>The picture with a name, for marks in texts (<see cref="RichText"/>); null: the game has none.</summary>
+    public Func<string, AssetRef?>? FindPicture { get; init; }
+
     /// <summary>The looks of the game's screens; the same for every scene.</summary>
     public UIThemeSet Themes { get; init; } = new();
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -63,7 +63,7 @@ public sealed class ConversationBox : Component
         }
 
         Input.NeedPointer(); // answers can be clicked
-        var all = LettersPerSecond <= 0f || (_letters += Time.UnscaledDeltaTime * LettersPerSecond) >= talk.Text.Length;
+        var all = LettersPerSecond <= 0f || (_letters += Time.UnscaledDeltaTime * LettersPerSecond) >= Letters(talk);
         if (all && talk.Answers.Count > 0)
         {
             var step = (Pressed(Key.S, Key.Down, GamepadButton.DpadDown) ? 1 : 0) - (Pressed(Key.W, Key.Up, GamepadButton.DpadUp) ? 1 : 0);
@@ -131,6 +131,7 @@ public sealed class ConversationBox : Component
         _context = UISystem.For(GameObject.Scene)?.CreateContext().UseDesign() ?? throw new InvalidOperationException("The scene has no UI to talk in.");
         _speaker = V.Title("");
         _says = V.Text("").FontSize(20).Wrap();
+        _says.Markup = true;
         _speaker.Translated = _says.Translated = false; // the conversation is translated already
         _choices = V.Column().Gap(6);
         _answers.Clear();
@@ -141,7 +142,8 @@ public sealed class ConversationBox : Component
 
     private void Write(Conversation talk, bool all)
     {
-        (_speaker.Text, _says.Text) = (talk.Speaker, all ? talk.Text : talk.Text[..Cut(talk.Text, (int)_letters)]);
+        // The label has all of the text from the start, so that no word jumps to the next line while it is being said.
+        (_speaker.Text, _says.Text, _says.Letters) = (talk.Speaker, talk.Text, all ? int.MaxValue : (int)_letters);
         while (_answers.Count < talk.Answers.Count)
         {
             var index = _answers.Count;
@@ -164,8 +166,12 @@ public sealed class ConversationBox : Component
         _next.Visible = !_choices.Visible;
     }
 
-    /// <summary>Not through the middle of a letter that takes two characters.</summary>
-    private static int Cut(string text, int at) => at > 0 && at < text.Length && char.IsLowSurrogate(text[at]) ? at + 1 : Math.Min(at, text.Length);
+    /// <summary>How many letters there are to say: the marks in the text are none.</summary>
+    private int Letters(Conversation talk)
+    {
+        _says.Text = talk.Text;
+        return _says.LetterCount;
+    }
 
     private static bool Pressed(Key one, Key other, GamepadButton button) => Input.GetKeyDown(one) || Input.GetKeyDown(other) || Input.GetGamepadButtonDown(button);
 
@@ -186,9 +192,9 @@ public sealed class ConversationBox : Component
             return;
         }
 
-        if (LettersPerSecond > 0f && _letters < talk.Text.Length)
+        if (LettersPerSecond > 0f && _letters < Letters(talk))
         {
-            _letters = talk.Text.Length;
+            _letters = Letters(talk);
         }
         else if (talk.Answers.Count > 0)
         {

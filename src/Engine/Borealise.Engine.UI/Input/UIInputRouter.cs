@@ -217,6 +217,7 @@ internal sealed class UIInputRouter(UIContext context)
         if (_swiped is { } scrolled)
         {
             var step = _lastPointer - pointer;
+            scrolled.Hold();
             scrolled.ScrollOffset += scrolled.Horizontal ? step.X : step.Y;
         }
     }
@@ -510,7 +511,7 @@ internal sealed class UIInputRouter(UIContext context)
         _sinceTooltip = _tooltip is not null ? 0f : _sinceTooltip + dt;
         _tooltipDismissed |= context.Pressed is not null;
         var anchor = context.Hovered;
-        var text = anchor?.Tooltip;
+        var text = anchor?.HoverText;
         var show = text is not null && !touch && !_tooltipDismissed && (_hoverTime >= context.TooltipDelay || _sinceTooltip < TooltipSkipDelay);
         if (_tooltip is not null && (!show || _tooltip.Text != text))
         {

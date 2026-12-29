@@ -445,6 +445,19 @@ public sealed partial class UIContext : IDisposable
 
     internal void RaiseAction(UIElement element, string action)
     {
+        for (var e = element; e is not null; e = e.Parent)
+        {
+            if (e.TakesAction is { } takes)
+            {
+                var taken = false;
+                element.RaiseEvent($"action '{action}'", () => taken = takes(action));
+                if (taken)
+                {
+                    return;
+                }
+            }
+        }
+
         if (ActionInvoked is { } handler)
         {
             element.RaiseEvent($"action '{action}'", () => handler(element, action));
@@ -489,6 +502,23 @@ public sealed partial class UIContext : IDisposable
     /// <summary>The same, or the picture cut out of a texture that the reference names.</summary>
     internal TexturePart? LoadSprite(AssetRef asset) => asset.IsNone ? null
         : _system?.Services.LoadSprite is { } load ? load(asset) : LoadTexture(asset) is { } texture ? TexturePart.Whole(texture) : null;
+
+    /// <summary>A picture of the project by its name, for <c>[icon=coin]</c>.</summary>
+    internal TexturePart? LoadIcon(string name) => _system?.Services.FindPicture?.Invoke(name) is { } asset ? LoadSprite(asset) : null;
+
+    /// <summary>Texts pass through here before they are shown: the editor tries longer ones and other languages. Null: as they are.</summary>
+    public Func<string, string>? TextPreview
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                MarkLayoutDirty();
+            }
+        }
+    }
 
     internal void OnDetached(UIElement element)
     {

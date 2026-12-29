@@ -68,6 +68,9 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Equal parts: `FlexGrow` 1 and `FlexFrom` `Zero` on each, in a row or a column. A row that fits its content is as wide as the longest needs in all of them. `Width` 0 in place of `FlexFrom` still works in rows.
   - `FlexShrink`: how much a child gives back when there is too little room, in proportion to its size. Without it only growing ones do. What one at its smallest or largest size cannot give or take goes to the others.
   - Justify (`SpaceBetween`, `SpaceAround` and `SpaceEvenly` too) and align, gap, and a measure cache.
+  - **Lines.** `WrapsLines` lets a row go on in the next line when it is full, and a column beside itself. `LineGap` is the space between the lines (and between the rows of a grid); empty, it is `Gap`. In a list that scrolls that way there is no end to the line, so it stays one.
+  - **Grids.** `GridColumns` says how many columns there are, or `GridCell` how wide a cell is at least: then there are as many as fit, and they share the width. With `EvenRows` all rows are as high as the highest, and `AlignItems` says where in its cell a child is.
+  - **Shapes.** `Aspect` (width through height: 1.778 is 16:9) makes one side follow the other. Give one side only; two given sides leave it nothing to do, and the smallest and largest sizes are stronger. An `Image` with `AspectOfPicture` has the shape of its picture.
   - Layout runs only when something changed; element counts are taken in the same pass.
 - **Events.** `PointerEntered`, `PointerExited`, `PointerPressed`, `PointerReleased` and `PointerClicked` bubble from the target to the root. `KeyPressed` and text input go to the focused element (`GotFocus`/`LostFocus`). The wheel scrolls the innermost `ScrollView` under the pointer. In a scene's UI, event handlers and actions run in the scene's context (`Time`, `Input` and `SceneManager` work), and a handler that throws is logged like a component callback (event 2000) instead of breaking the UI or the game.
 - **Widgets.**
@@ -82,7 +85,15 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Touch: a swipe belongs to the views under the finger when it went down, also after a refresh replaced the rows; up
     and down over a `Slider` scrolls and leaves its value. `UIContext.TouchTarget` is the least size of every focusable
     element (0: as laid out), in logical pixels; `FingerSize` is the same in window pixels.
-  - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). So does the text of a `Button` that is wider than the button.
+  - `SnapsToItems` lets a `ScrollView` come to rest with a child at its edge (pages, cards), and `ShowsMore` fades it out where there is more.
+  - `DataList`: a list with a row for each thing of a list in the game ([data in layouts](components.md#lists)).
+  - **Long texts.** A `Label`, `Button`, `Checkbox`, `Toggle` or `RadioButton` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). Instead of that:
+    - `Wrap` goes on in the next line, up to `MaxLines` (0: any number); a button gets higher with it;
+    - `ShrinkTo` makes the letters smaller, down to that size; `EvenText` on the panel around gives all texts in it the size of the smallest, so that a menu's buttons look alike;
+    - `Slides` moves one line to its end and back (not with `Design.ReducedMotion`);
+    - `ShowsWhole` shows all of a cut text under the pointer;
+    - `KeepsShortWords` ends no line in a word of one letter, as Polish is set.
+  - **Marks in a text.** A `Label` with `Markup` reads `[b]`, `[i]`, `[color=#ffcc00]`, `[color=accent]`, `[size=1.5]`, `[wave]` and `[shake]`, each until the same with a stroke (`[/b]`). `[icon=coin]` is the picture of the project called `coin` (one in a folder `Icons` comes first), and `[action=Jump]` what the player presses for that action, on the keyboard or the gamepad in use. What is no mark is shown as it is written; `[[` is a bracket. Put what players write through `RichText.Escape`. Conversations read marks too.
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.
 - **Styling.**
   - Precedence: an element's own `Style`, then `StateStyles` (hover, pressed, focused, disabled, checked), then the context's `UITheme`.
@@ -98,7 +109,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
 - **Layouts (`.brlsui`).**
   - `UILayoutSerializer` saves and loads trees as JSON. It writes only values that differ from the defaults.
   - A `ScrollView` can have `"content": { "layout": "grid", "gap": 6 }`: how it places its children. The keys are those of the panel they are in (`ScrollView.Content`). How far it is scrolled is not part of a layout.
-  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, else 1. It never changes what the other keys mean, so old files look as they did.
+  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, 3 with what came after (`wrapsLines`, `lineGap`, `gridCell`, `evenRows`, `aspect`, `evenText`, `markup`, a `DataList`, a button that wraps...), else 1. It never changes what the other keys mean, so old files look as they did.
   - Widget types come from an explicit registry: `UILayoutSerializer.Register<MyWidget>()`.
   - Properties are public settable values of supported types. Fonts and images are `asset:<guid>` references.
   - Unknown types, keys, properties, states and bad values are errors that give their JSON path. Newer schema versions are rejected.

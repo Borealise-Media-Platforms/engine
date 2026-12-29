@@ -397,7 +397,7 @@ public sealed class UIModule : IEngineModule, Runtime.IScreenIntegration, IDiagn
 
         public void SceneLoaded(Scene scene) => UISystem.Attach(scene, new UIServices(services.DefaultFont, new WindowClipboard(services.Window),
             asset => services.Assets.ReadAllBytes(asset.Guid), asset => services.Resources.GetTexture(asset),
-            (image, name) => services.Renderer.Device.CreateTexture(image, SamplerState.LinearClamp, name)) { LoadSprite = asset => services.Resources.GetSprite(asset), Themes = _themes ??= UIThemeFiles.Load(services.Assets) }); // now the saves are there, with the player's choice
+            (image, name) => services.Renderer.Device.CreateTexture(image, SamplerState.LinearClamp, name)) { LoadSprite = asset => services.Resources.GetSprite(asset), FindPicture = new UIPictures(services.Assets).Find, Themes = _themes ??= UIThemeFiles.Load(services.Assets) }); // now the saves are there, with the player's choice
 
         public void Update(Scene scene, float deltaSeconds)
         {

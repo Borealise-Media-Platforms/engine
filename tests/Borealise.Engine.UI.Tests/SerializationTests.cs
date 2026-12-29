@@ -81,6 +81,7 @@ public sealed class SerializationTests
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "properties": { "width": "wide" } } }""", "root.properties.width")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "style": { "glow": 1 } } }""", "root.style.glow")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "children": [ { "type": "Label", "properties": { "layout": "spiral" } } ] } }""", "root.children[0].properties.layout")]
+    [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "style": { "background": "#22304A" } } }""", "root.style.background")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "states": { "angry": {} } } }""", "root.states.angry")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "text": "x" } }""", "root.text")]
     public void InvalidLayouts_AreRejected_WithThePath(string json, string path)

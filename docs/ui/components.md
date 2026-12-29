@@ -226,6 +226,28 @@ data.Set("score", () => coins.Value * 10)        // computed, one-way
 - The editor's UI Editor shows the block under **Data bindings**, one `property = name` per line.
 - Layouts loaded by hand bind with `new UIData().Apply(root)`.
 
+### Lists
+
+A `DataList` shows a list of the game: an inventory, results, saves. Its first child is how a row looks. The second, if there is one, is shown while
+the list is empty. `items` is the name of the list, and code fills it:
+
+```csharp
+data.SetList("items", () => _bag, item => item.Id, (row, item) =>
+{
+    row.Set("name", () => item.Name)       // names inside the row; others are looked up in the screen's data
+       .Set("count", () => item.Count);
+    row.On("use", () => Use(item));        // a button in the row with this action
+});
+```
+
+- The list and the values of the rows on the screen are looked at every frame, so a plain `List` and plain fields will do.
+- The key says which thing is which. When the order changes, a row moves with its focus and animations; when its thing is gone, the focus goes to the
+  row that takes its place.
+- Rows of one height exist only where they are seen, so thousands cost as much as a few. The height is `RowHeight`, or that of the first child if it is
+  in pixels. Without one the list shows its first 200 things and says so in the log.
+- The content's layout is a column or a grid (`"content": { "layout": "grid", "gridCell": 120 }`).
+- `row.SetList` is a list inside a row.
+
 ## Design system
 
 `DesignTokens` is one immutable record that defines the look:

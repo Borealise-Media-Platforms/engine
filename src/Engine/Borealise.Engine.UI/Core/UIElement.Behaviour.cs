@@ -33,7 +33,20 @@ public partial class UIElement
         LayoutEngine.MeasureChildren(this, availableWidth, availableHeight);
 
     /// <summary>Places children inside <see cref="ContentBounds"/>; containers use their <see cref="Layout"/> mode.</summary>
-    protected internal virtual void ArrangeChildren() => LayoutEngine.ArrangeChildren(this);
+    protected internal virtual void ArrangeChildren()
+    {
+        if (Arranger is { } arranger)
+        {
+            arranger();
+        }
+        else
+        {
+            LayoutEngine.ArrangeChildren(this);
+        }
+    }
+
+    /// <summary>Places the children in place of the layout mode: a list that has only the rows that are seen.</summary>
+    internal Action? Arranger { get; set; }
 
     /// <summary>Draws the element (not its children). The default draws background, border and shadow from the style.</summary>
     protected internal virtual void Paint(UIPainter painter, in ResolvedStyle style)

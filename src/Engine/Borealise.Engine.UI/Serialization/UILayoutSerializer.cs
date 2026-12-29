@@ -27,7 +27,7 @@ namespace Borealise.Engine.UI;
 /// ("asset:&lt;guid&gt;") and string lists.</item>
 /// <item><b>Content.</b> A <see cref="ScrollView"/> has <c>"content": { "gap": 6 }</c>: the properties of the panel its children are in,
 /// <see cref="ScrollView.Content"/>.</item>
-/// <item><b>Versions.</b> A file says the lowest version that can read it: 2 with a <c>content</c> or a property of <see cref="NewIn2"/>, else 1. The number never changes what a
+/// <item><b>Versions.</b> A file says the lowest version that can read it: 3 with a property of <see cref="NewIn3"/>, 2 with a <c>content</c> or one of <see cref="NewIn2"/>, else 1. The number never changes what a
 /// key means, so an old file looks as it always did.</item>
 /// <item><b>Fonts.</b> They are font asset references, resolved through a callback. One that cannot be loaded is only a warning:
 /// the element has the default font and remembers it (<see cref="UIElement.MissingFont"/>).</item>
@@ -41,15 +41,28 @@ namespace Borealise.Engine.UI;
 public static class UILayoutSerializer
 {
     public const string Extension = ".brlsui";
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     private const int ContentVersion = 2; // the first that knows "content"
 
     /// <summary>Properties and values that engines reading only version 1 do not know.</summary>
     private static readonly HashSet<string> NewIn2 = new(StringComparer.Ordinal)
     {
         nameof(UIElement.Right), nameof(UIElement.Bottom), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(Justify.SpaceAround), nameof(Justify.SpaceEvenly),
-        nameof(UIElement.WithoutWarnings), nameof(UIElement.KeepsToSafeArea),
+        nameof(UIElement.WithoutWarnings),
     };
+
+    /// <summary>The same for engines that read up to version 2.</summary>
+    private static readonly HashSet<string> NewIn3 = new(StringComparer.Ordinal)
+    {
+        nameof(UIElement.KeepsToSafeArea), nameof(UIElement.LineGap), nameof(UIElement.WrapsLines), nameof(UIElement.GridCell), nameof(UIElement.EvenRows), nameof(UIElement.Aspect), nameof(UIElement.EvenText),
+        nameof(Image.AspectOfPicture), nameof(TextElement.MaxLines), nameof(TextElement.ShrinkTo), nameof(TextElement.Slides), nameof(TextElement.ShowsWhole), nameof(TextElement.KeepsShortWords), nameof(Label.Markup),
+        nameof(ScrollView.SnapsToItems), nameof(ScrollView.ShowsMore), nameof(DataList.Items), nameof(DataList.RowHeight),
+    };
+
+    /// <summary>The lowest version that knows a property with this value; a button could not wrap before a label could.</summary>
+    private static int VersionOf(UIElement element, string property, object? value) =>
+        NewIn3.Contains(property) || (property is nameof(TextElement.Wrap) or nameof(TextElement.Ellipsis) && element is not Label and TextElement) ? 3
+        : NewIn2.Contains(property) || (value is Justify justify && NewIn2.Contains(justify.ToString())) ? 2 : 1;
 
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", nameof(UIElement.MissingFont), "Text", "Placeholder" };
@@ -68,6 +81,7 @@ public static class UILayoutSerializer
         Register<Slider>();
         Register<ProgressBar>();
         Register<ScrollView>();
+        Register<DataList>();
         Register<Dropdown>();
         Register<TextField>();
         Register<TextArea>();
@@ -145,6 +159,31 @@ public static class UILayoutSerializer
         var version = 1;
         var item = Write(root, fontRefs, ref version);
         return BrlsJson.ToText(new JObject { ["schemaVersion"] = version, ["root"] = item });
+    }
+
+    /// <summary>Makes copies of an element as a layout would have it, with its children, bindings and fonts: the rows of a list.</summary>
+    internal static Func<UIElement> Copier(UIElement element)
+    {
+        var fonts = new List<Font>();
+        var version = 1;
+        var item = Write(
+            element, font =>
+            {
+                var index = fonts.IndexOf(font);
+                if (index < 0)
+                {
+                    index = fonts.Count;
+                    fonts.Add(font);
+                }
+
+                return new AssetRef(new Guid(index + 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            }, ref version);
+        return () =>
+        {
+            var problems = new List<SerializationDiagnostic>();
+            return Read(item, "row", problems, asset => BitConverter.ToInt32(asset.Guid.ToByteArray(), 0) is var index && index > 0 && index <= fonts.Count ? fonts[index - 1] : null)
+                ?? throw new InvalidOperationException(string.Join(Environment.NewLine, problems.Select(p => $"{p.Path}: {p.Message}")));
+        };
     }
 
     private static UIElement? Read(JObject item, string path, List<SerializationDiagnostic> diagnostics, Func<AssetRef, Font?>? fonts)
@@ -287,10 +326,7 @@ public static class UILayoutSerializer
             if (!Equals(current, info.GetValue(defaults)))
             {
                 properties[Camel(info.Name)] = ToJson(current);
-                if (NewIn2.Contains(info.Name) || (current is Justify justify && NewIn2.Contains(justify.ToString())))
-                {
-                    version = Math.Max(version, 2);
-                }
+                version = Math.Max(version, VersionOf(element, info.Name, current));
             }
         }
 
@@ -303,6 +339,7 @@ public static class UILayoutSerializer
         var type = element.GetType();
         var defaults = Types.TryGetValue(type.Name, out var create) ? create() : throw new InvalidOperationException($"Widget type {type.Name} is not registered for serialization.");
         var item = new JObject { ["type"] = type.Name };
+        version = Math.Max(version, element is DataList ? 3 : 1);
         if (element.Name.Length > 0)
         {
             item["name"] = element.Name;
@@ -481,7 +518,7 @@ public static class UILayoutSerializer
             };
             return true;
         }
-        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidCastException or JsonException or OverflowException or NullReferenceException)
+        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidCastException or JsonException or OverflowException or NullReferenceException or InvalidOperationException)
         {
             problem = $"Expected {target.Name}: {ex.Message}";
             return false;

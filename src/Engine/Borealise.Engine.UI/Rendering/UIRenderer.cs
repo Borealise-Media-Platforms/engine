@@ -190,10 +190,26 @@ public sealed class UIRenderer : IDisposable
         PushOwnClip(element, painter, transformed);
         element.Paint(painter, style);
         PopOwnClip(painter, transformed);
+        var fades = element is Widgets.ScrollView view ? view.Fades : default;
+        if (fades != default)
+        {
+            painter.PushFade(element.ContentBounds, fades.Before, fades.After, ((Widgets.ScrollView)element).Horizontal);
+        }
+
         var children = element.ChildrenInDrawOrder();
         for (var i = 0; i < children.Count; i++) // indexed: no enumerator per element per frame
         {
             Paint(children[i], painter, ref visible);
+        }
+
+        if (element is Widgets.DataList list)
+        {
+            PaintSamples(list, painter, ref visible);
+        }
+
+        if (fades != default)
+        {
+            painter.PopFade();
         }
 
         PushOwnClip(element, painter, transformed);
@@ -212,6 +228,27 @@ public sealed class UIRenderer : IDisposable
         }
 
         painter.PopOpacity();
+    }
+
+    /// <summary>In the editor a list made from data shows its row a few times more, faint: how the next ones will stand.</summary>
+    private static void PaintSamples(Widgets.DataList list, UIPainter painter, ref int visible)
+    {
+        if (list.Sample is not { } row)
+        {
+            return;
+        }
+
+        painter.PushClip(list.ChildClip);
+        painter.PushOpacity(0.45f);
+        foreach (var by in list.SamplePlaces())
+        {
+            painter.PushTransform(by, 1f, Vector2.Zero);
+            Paint(row, painter, ref visible);
+            painter.PopTransform();
+        }
+
+        painter.PopOpacity();
+        painter.PopClip();
     }
 
     private static void PushOwnClip(UIElement element, UIPainter painter, bool transformed)
