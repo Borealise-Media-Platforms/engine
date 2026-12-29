@@ -431,6 +431,8 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
   - .NET's WebAssembly tools are installed after asking (`WebTools`). When .NET belongs to the system the window gives the command
     to run instead, and on Linux it names a missing libatomic or Python before the download.
   - "Try It" serves `Builds/web` on this computer only (`LocalSite`), for as long as the editor runs.
+- **Run on a Phone (`AndroidRunner`, `PhoneDialog`).** Build menu: chooses a connected phone (cable or Wi-Fi), builds an app to try the game with, sends what
+  changed, starts it and passes its log to the Console; Stop ends it there. See [trying a game on a phone](../build-system/android-export.md#trying-a-game-on-a-phone).
 - **Publish for Android (`AndroidPublisher`, `AndroidPublishDialog`).** Build menu: makes an APK in `Builds/android`. When Android's tools are
   missing it names them, their size and Google's licences, and installs them after the user agrees. Both windows are a `PublishDialog` over a `GamePublisher`.
 - **Same pipeline.** Everything `brls` does is available here; the command line remains for automation and CI.

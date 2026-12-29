@@ -67,6 +67,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     private bool _runWhenDone;
     private WebPublisher? _web;
     private AndroidPublisher? _android;
+    private AndroidRunner? _phone;
 
     /// <summary>Profile used by <see cref="StartBuild"/>; defaults to "release" (or the first profile).</summary>
     public string Profile { get; set; } = project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == "release")?.Name ?? project.EffectiveBuildProfiles[0].Name;
@@ -128,7 +129,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
     public string EffectiveScriptingBackend =>
         ScriptingBackend ?? project.EffectiveBuildProfiles.FirstOrDefault(p => p.Name == Profile)?.ScriptingBackend ?? "jit";
 
-    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null || _web is { IsWorking: true } || _android is { IsWorking: true };
+    public bool IsBusy => _build is not null || _validation is not null || _bundle is not null || _web is { IsWorking: true } || _android is { IsWorking: true } || _phone is { IsWorking: true };
 
     /// <summary>Publish for the Browser: the build, the ZIP and the tools they need.</summary>
     public WebPublisher Web => _web ??= new WebPublisher(project, Report, zip => LogWebReady(_logger, zip), () => WebPublishWork.For(project, _web!.SiteDirectory, _logger));
@@ -150,11 +151,29 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         Android.Start();
     }
 
+    /// <summary>Run on a Phone: the build, the phone and the game's log there.</summary>
+    public AndroidRunner Phone => _phone ??= new AndroidRunner(project, Report, _ => LogOnPhone(_logger, _phone!.LastName ?? "the phone"), (level, text) => LogPhone(_logger, level, text), () => AndroidRunWork.For(project, _logger));
+
+    /// <param name="remove">The user agreed to lose the game that is on the phone, and its saves.</param>
+    /// <exception cref="InvalidOperationException">A build or validation is already running.</exception>
+    public void StartOnPhone(bool remove)
+    {
+        EnsureIdle();
+        if (remove)
+        {
+            Phone.RemoveAndRun();
+        }
+        else
+        {
+            Phone.Start();
+        }
+    }
+
     /// <summary>"Building (12 s)", "Validating (2 s)", or null when idle.</summary>
     public string? Status => _build is not null ? $"Building{(Steps is [.., var now] ? $": {now.Stage.Name()}" : "")} ({_clock.Elapsed.TotalSeconds:0} s)"
         : _validation is not null ? $"Validating ({_clock.Elapsed.TotalSeconds:0} s)"
         : _bundle is not null ? $"Packaging bundle ({_clock.Elapsed.TotalSeconds:0} s)"
-        : _web?.Status ?? _android?.Status;
+        : _web?.Status ?? _android?.Status ?? _phone?.Status;
 
     /// <summary>The last content bundle built (<see cref="StartBundle"/>).</summary>
     public BundleResult? LastBundle { get; private set; }
@@ -334,6 +353,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
         _game?.Dispose(); // it goes on: somebody may be playing
         _web?.Dispose();
         _android?.Dispose();
+        _phone?.Dispose();
     }
 
     /// <summary>Starts a game where it runs: here, or in the browser. One for another system can only be shown.</summary>
@@ -361,7 +381,7 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
         if (target != (OperatingSystem.IsWindows() ? GameTargets.Windows : GameTargets.Linux))
         {
-            var (where, folder) = (target == GameTargets.Android ? "Android (copy the APK to a phone, or use Build > Publish for Android)" : target, Path.GetDirectoryName(executable)!);
+            var (where, folder) = (target == GameTargets.Android ? "Android (Build > Run on a Phone tries it on one)" : target, Path.GetDirectoryName(executable)!);
             LogRunsElsewhere(_logger, where, folder);
             return;
         }
@@ -399,6 +419,12 @@ public sealed partial class BuildController(GameProject project, ILoggerFactory 
 
     [LoggerMessage(EventId = 5409, Level = LogLevel.Information, Message = "Ready for Android: {Apk}")]
     private static partial void LogAndroidReady(ILogger logger, string apk);
+
+    [LoggerMessage(EventId = 5413, Level = LogLevel.Information, Message = "The game runs on {Phone}; its log follows")]
+    private static partial void LogOnPhone(ILogger logger, string phone);
+
+    [LoggerMessage(EventId = 5414, Message = "Phone: {Text}")]
+    private static partial void LogPhone(ILogger logger, LogLevel level, string text);
 
     [LoggerMessage(EventId = 5400, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, string diagnostic);

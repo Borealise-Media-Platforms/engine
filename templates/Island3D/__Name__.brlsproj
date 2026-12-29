@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "name": "{{Name}}",
+  "version": "0.1.0",
   "profile": "3d",
   "startupScene": "Scenes/Island.brls",
   "window": { "title": "{{Name}}", "width": 1280, "height": 720, "vSync": true, "resizable": true },

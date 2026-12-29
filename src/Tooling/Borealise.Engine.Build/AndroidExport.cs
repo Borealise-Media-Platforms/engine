@@ -69,9 +69,13 @@ public static class AndroidExport
     /// <param name="key">The game's key on this computer; the environment's goes first.</param>
     /// <param name="bundle">Also makes the app bundle for Google Play.</param>
     /// <param name="permissions">What the game's code needs to ask the player for.</param>
+    /// <param name="trial">An app to try the game with on one phone, without the packages.</param>
+    /// <param name="keyPrint">Names the packages' key, which <paramref name="packageKey"/> hides differently in every build.</param>
+    /// <param name="previous">The folder of the last trial: its APK is used again when it would come out the same.</param>
     /// <param name="icon">The resource folder of <see cref="AndroidIcon"/>; null keeps Android's default icon.</param>
     public static async Task<IReadOnlyList<BuildDiagnostic>> PublishApkAsync(string engineRoot, BuildProfile profile, string executableName, string title, string? packageKey,
-        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, AndroidOrientation orientation = AndroidOrientation.Landscape, string? applicationId = null, AndroidPermissions permissions = default, AndroidKey? key = null, bool bundle = false)
+        PackageVerificationKey verificationKey, string workDirectory, string dataDirectory, string packageDirectory, string bootstrap, PipelineVersion? version, CancellationToken cancellationToken, CrashReporting.SentryTarget? sentry = null, Version? gameVersion = null, string? icon = null, AndroidOrientation orientation = AndroidOrientation.Landscape, string? applicationId = null, AndroidPermissions permissions = default, AndroidKey? key = null, bool bundle = false,
+        AndroidTrial? trial = null, string? keyPrint = null, string? previous = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(verificationKey);
@@ -87,10 +91,47 @@ public static class AndroidExport
         }
 
         List<BuildDiagnostic> signingProblems = [];
-        var signing = AndroidSigning.FromEnvironment(Environment.GetEnvironmentVariable, signingProblems) ?? (key is null ? null : AndroidSigning.FromComputer(key));
+        var signing = trial is not null ? null : AndroidSigning.FromEnvironment(Environment.GetEnvironmentVariable, signingProblems) ?? (key is null ? null : AndroidSigning.FromComputer(key));
         if (signingProblems.HasErrors())
         {
             return signingProblems; // before the minutes of building
+        }
+
+        (applicationId, title) = trial is null ? (applicationId, title) : ((applicationId ?? "com.brlsengine." + executableName.ToLowerInvariant()) + ".trial", title + " (trial)");
+        List<string> made = // what the APK depends on beside the packages, the build's number and the hidden key
+        [
+            $"-p:BrlsTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
+            $"-p:BrlsGameName={executableName}",
+            $"-p:BrlsGameTitle={Escaped(title)}",
+            $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
+            $"-p:BrlsBootstrap={bootstrap}",
+            $"-p:ApplicationVersion={(trial is null ? VersionCode(gameVersion) : 1)}",
+            $"-p:ApplicationDisplayVersion={(gameVersion is null ? "1.0" : gameVersion.ToString(3))}",
+            $"-p:BrlsOrientation={orientation}",
+            .. permissions.HostProperties(),
+            .. trial?.HostProperties() ?? [],
+        ];
+        if (applicationId is not null)
+        {
+            made.Add($"-p:BrlsApplicationId={applicationId}");
+        }
+
+        if (icon is not null)
+        {
+            made.Add($"-p:BrlsIconResources={icon}");
+        }
+
+        var target = Path.Combine(packageDirectory, ApkFile(executableName));
+        var stamp = trial is null ? null : AndroidTrial.Stamp(engineRoot, [.. made, profile.Configuration, keyPrint ?? ""], bootstrap, icon);
+        if (stamp is not null)
+        {
+            var (oldApk, oldStamp) = (Path.Combine(previous ?? "", ApkFile(executableName)), Path.Combine(previous ?? "", AndroidTrial.StampFile));
+            await File.WriteAllTextAsync(Path.Combine(packageDirectory, AndroidTrial.StampFile), stamp, cancellationToken).ConfigureAwait(false);
+            if (previous is not null && File.Exists(oldApk) && File.Exists(oldStamp) && await File.ReadAllTextAsync(oldStamp, cancellationToken).ConfigureAwait(false) == stamp)
+            {
+                File.Copy(oldApk, target, overwrite: true);
+                return [];
+            }
         }
 
         // A kept artifacts folder let the SDK's Java-callable-wrapper pass go stale: after an engine change the APK
@@ -110,32 +151,18 @@ public static class AndroidExport
             "publish", hostProject, "-c", profile.Configuration, "-o", publish,
             "--artifacts-path", artifacts,
             "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true",
-            $"-p:BrlsTarget={Target}", // flows to referenced libraries (no Windows or Linux native libraries in the APK)
-            $"-p:BrlsGameName={executableName}",
-            $"-p:BrlsGameTitle={Escaped(title)}",
-            $"-p:BrlsGameData={dataDirectory}",
+            .. made,
             $"-p:BrlsPackageKey={packageKey}",
-            $"-p:BrlsVerificationKey={Convert.ToHexString(Convert.FromBase64String(verificationKey.ToBase64()))}",
-            $"-p:BrlsBootstrap={bootstrap}",
-            $"-p:ApplicationVersion={VersionCode(gameVersion)}",
-            $"-p:ApplicationDisplayVersion={(gameVersion is null ? "1.0" : gameVersion.ToString(3))}",
-            $"-p:BrlsOrientation={orientation}",
-            .. permissions.HostProperties(),
             "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true",
         ];
+        if (trial is null)
+        {
+            arguments.Add($"-p:BrlsGameData={dataDirectory}");
+        }
+
         if (bundle)
         {
             arguments.Add("-p:BrlsBundle=true");
-        }
-
-        if (applicationId is not null)
-        {
-            arguments.Add($"-p:BrlsApplicationId={applicationId}");
-        }
-
-        if (icon is not null)
-        {
-            arguments.Add($"-p:BrlsIconResources={icon}");
         }
 
         arguments.AddRange(ToolchainProperties());
@@ -171,10 +198,13 @@ public static class AndroidExport
             return [BuildDiagnostic.Error("BRLB403", $"dotnet publish made no signed APK in {publish}.")];
         }
 
-        var target = Path.Combine(packageDirectory, ApkFile(executableName));
         if (signing is null)
         {
             File.Copy(apk, target, overwrite: true);
+            if (trial is null)
+            {
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB133", $"The app is signed with this computer's test key. {(bundle ? "Google Play refuses that, and p" : "P")}hones take updates only from the same key: before you give the game away, make its own in Build Settings, Android, Create Key."));
+            }
         }
         else
         {
@@ -187,8 +217,80 @@ public static class AndroidExport
             diagnostics.AddRange(await FinishBundleAsync(publish, Path.Combine(packageDirectory, BundleFile(executableName)), signing, cancellationToken).ConfigureAwait(false));
         }
 
+        if (!diagnostics.HasErrors())
+        {
+            diagnostics.AddRange(SmallPages(target, bundle));
+        }
+
         return diagnostics;
     }
+
+    /// <summary>
+    /// BRLB139: 64-bit libraries that newer phones, with memory pages of 16 KB, cannot load. Google Play refuses an app with one, so with a
+    /// bundle it is an error.
+    /// </summary>
+    public static IReadOnlyList<BuildDiagnostic> SmallPages(string apk, bool bundle)
+    {
+        using var zip = System.IO.Compression.ZipFile.OpenRead(apk);
+        var small = zip.Entries.Where(e => e.FullName.EndsWith(".so", StringComparison.Ordinal) && (e.FullName.StartsWith("lib/arm64-v8a/", StringComparison.Ordinal) || e.FullName.StartsWith("lib/x86_64/", StringComparison.Ordinal)))
+            .Where(e =>
+            {
+                using var stream = e.Open();
+                using var memory = new MemoryStream();
+                stream.CopyTo(memory);
+                return !HasLargePages(memory.ToArray());
+            }).Select(e => e.FullName).ToList();
+        var text = $"Phones with memory pages of 16 KB cannot load {string.Join(", ", small)}. Get a version of it built for them (NDK 28, or the linker's -z max-page-size=16384).";
+        return small.Count == 0 ? [] : [bundle ? BuildDiagnostic.Error("BRLB139", text) : BuildDiagnostic.Warning("BRLB139", text)];
+    }
+
+    /// <summary>Whether every part of a 64-bit ELF library that is loaded starts at a multiple of 16 KB. What is no such library passes.</summary>
+    public static bool HasLargePages(ReadOnlySpan<byte> library)
+    {
+        if (library.Length < 64 || !library[..4].SequenceEqual("\u007fELF"u8) || library[4] != 2 || library[5] != 1)
+        {
+            return true;
+        }
+
+        var at = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(library[32..]);
+        var size = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(library[54..]);
+        var count = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(library[56..]);
+        for (var i = 0; i < count; i++)
+        {
+            var from = at + ((ulong)i * size);
+            if (size < 56 || from + 56 > (ulong)library.Length)
+            {
+                return true;
+            }
+
+            var part = library[(int)from..];
+            if (System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(part) == 1 && System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(part[48..]) < 16384)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// BRLB137 (a bundle for Google Play of a game without a version) and BRLB138 (a version that is not above the one given away last): neither
+    /// store nor phone takes an update with a lower number.
+    /// </summary>
+    /// <param name="last">The highest number built with the game's key on this computer; null for none.</param>
+    public static IEnumerable<BuildDiagnostic> CheckVersion(Version? version, bool bundle, int? last)
+    {
+        if (bundle && version is null)
+        {
+            yield return BuildDiagnostic.Error("BRLB137", "Google Play needs a version that grows with every update. Give the game one in Project Settings, such as 0.1.0.");
+        }
+        else if (last is { } before && VersionCode(version) is var code && (code < before || (bundle && code == before)))
+        {
+            yield return BuildDiagnostic.Warning("BRLB138", $"The last build of this game had the version {VersionOf(before)}, and this one is {(code == before ? "the same" : $"{VersionOf(code)}, which is lower")}: {(bundle ? "Google Play and phones refuse" : "phones refuse")} it as an update. Use {VersionOf(before + 1)} or higher in Project Settings.");
+        }
+    }
+
+    private static string VersionOf(int code) => $"{code / 10_000_000}.{code / 100_000 % 100}.{code % 100_000}";
 
     private static async Task<IReadOnlyList<BuildDiagnostic>> FinishBundleAsync(string publish, string target, AndroidSigning? signing, CancellationToken cancellationToken)
     {
@@ -204,7 +306,7 @@ public static class AndroidExport
         }
 
         File.Copy(bundle, target, overwrite: true);
-        return [BuildDiagnostic.Warning("BRLB133", "The app bundle is signed with this computer's test key, which Google Play refuses. Make the game's own key: Build Settings, Android, Create Key.")];
+        return [];
     }
 
     /// <summary>For a value of an MSBuild property on the command line: "Run; Hide, 100%" would end at the semicolon.</summary>

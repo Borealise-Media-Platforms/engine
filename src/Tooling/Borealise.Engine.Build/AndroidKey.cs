@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Security.Cryptography;
 using Borealise.Engine.Runtime;
@@ -21,6 +21,23 @@ public sealed record AndroidKey(string Folder)
     public string Keystore => Path.Combine(Folder, KeystoreFile);
 
     public string Password => Path.Combine(Folder, PasswordFile);
+
+    /// <summary>The highest version number built with this key, so that a lower one is noticed (<see cref="AndroidExport.CheckVersion"/>).</summary>
+    public int? LastVersion
+    {
+        get => File.Exists(VersionFile) && int.TryParse(File.ReadAllText(VersionFile), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var code) ? code : null;
+    }
+
+    private string VersionFile => Path.Combine(Folder, "last-version.txt");
+
+    /// <summary>A build with this key came out. Without the key nothing is kept: it was a test.</summary>
+    public void Built(int versionCode)
+    {
+        if (Exists && versionCode > (LastVersion ?? 0))
+        {
+            File.WriteAllText(VersionFile, versionCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
 
     public bool Exists => File.Exists(Keystore) && File.Exists(Password);
 

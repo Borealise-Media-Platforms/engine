@@ -48,6 +48,9 @@ internal static class BuildAdvice
         ["BRLB222"] = "Select the model in Project and look at its import errors.",
         ["BRLB301"] = "Choose the scripts project again in Project Settings, or put the file back where it was.",
         ["BRLB409"] = "Close the game and every window or terminal that is open in its folder, then build again.",
+        ["BRLB133"] = "Build Settings > Android > Create Key. Keep a copy of it: without the key nobody gets updates.",
+        ["BRLB137"] = "Edit > Project Settings > Version.",
+        ["BRLB138"] = "Edit > Project Settings > Version.",
         ["BRLB418"] = "Build > Publish for Android installs what is missing.",
     };
 

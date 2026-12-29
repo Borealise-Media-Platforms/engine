@@ -322,6 +322,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),
             "Publish for Android" => new Dialogs.AndroidPublishDialog(_game),
+            "Run on a Phone" => new Dialogs.PhoneDialog(_game),
             "Open Scene" => new Dialogs.OpenSceneDialog(_game),
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),

@@ -68,6 +68,12 @@ public static class Cli
           tools android [--accept-licenses]
           tools android-key <project>
                                 Get what Android builds need: .NET's android workload, Google's Android SDK and a JDK
+          android devices       Phones that are connected
+          android run <project> [--device <serial>] [--remove]
+                                Try the game on a phone, with its log here (--remove: first remove the app that is there, with its saves)
+          android pair <address> <code>
+          android connect <address>
+                                A phone over Wi-Fi, with what its "Wireless debugging" screen shows
           package build <project> [--profile name] [--configuration ...] [--output folder] [--signing-key key.pem]
                                 Build only the content packages (.brlspack) and their signed manifest
           package inspect <file.brlspack> [--project <project>] [--entries]
@@ -136,6 +142,7 @@ public static class Cli
                 "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file", "--take-new"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
                 "validate" => CommandLine.Parse(args, [], [], optionalValues: ["--run"]),
                 "tools" => CommandLine.Parse(args, [], ["--accept-licenses"]),
+                "android" => CommandLine.Parse(args, ["--device"], ["--remove"]),
                 "version" => CommandLine.Parse(args, [], ["--json", "--verbose"]),
                 _ => throw new FormatException($"Unknown command '{args[0]}'."),
             };
@@ -165,6 +172,7 @@ public static class Cli
                 "analyze" => await AnalyzeAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "package" => await PackageCommand.RunAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "tools" => await ToolsAsync(command, output, cancellationToken).ConfigureAwait(false),
+                "android" => await AndroidCommand.RunAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "version" => VersionCommand.Run(command, output),
                 _ => await ValidateAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
             };

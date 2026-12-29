@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Borealise.Engine.Versioning;
@@ -28,6 +28,9 @@ public static class AndroidTools
 
     /// <summary>The JDK builds use: JAVA_HOME when Android's tools take its version, else a folder of this user's.</summary>
     public static string Jdk => Environment.GetEnvironmentVariable("JAVA_HOME") is { Length: > 0 } home && HasJdk(home) ? home : Path.Combine(Folder, "jdk");
+
+    /// <summary>The program that talks to phones; the installer gets it with the SDK.</summary>
+    public static string Adb => Path.Combine(Sdk, "platform-tools", OperatingSystem.IsWindows() ? "adb.exe" : "adb");
 
     /// <summary>A program of that JDK: "java", "keytool", "jarsigner".</summary>
     internal static string Java(string program) => Path.Combine(Jdk, "bin", OperatingSystem.IsWindows() ? program + ".exe" : program);
@@ -94,7 +97,7 @@ public static class AndroidTools
             return $".NET's android workload could not be installed:\n{workload}\nIf .NET belongs to the system, run this yourself: {(OperatingSystem.IsWindows() ? "" : "sudo ")}\"{DotnetProgram.Path}\" workload install android";
         }
 
-        if (HasSdk(Sdk) && HasJdk(Jdk))
+        if (HasSdk(Sdk) && HasJdk(Jdk) && File.Exists(Adb))
         {
             return null;
         }

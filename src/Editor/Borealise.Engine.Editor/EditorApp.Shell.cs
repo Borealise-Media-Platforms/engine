@@ -273,6 +273,8 @@ internal sealed partial class EditorApp
 
     internal void ShellPublishForAndroid() => PublishForAndroid();
 
+    internal void ShellRunOnPhone(bool remove) => RunOnPhone(remove);
+
     /// <summary>A package import for the shell's Import Package window, which disposes it when closed.</summary>
     internal PackageImportSession ShellPackageSession() => new(_context, _scripts);
 

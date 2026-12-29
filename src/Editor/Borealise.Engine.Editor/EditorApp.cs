@@ -766,6 +766,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 }, Enabled: idle),
                 new("Validate Project", Action: () => GuardUnsaved(_build.StartValidation), Enabled: idle),
                 MenuEntry.Separator,
+                new("Run on a Phone...", Action: () => OpenWindow("Run on a Phone", () => EditorLog.Warning(_logger, "This needs the editor's own window; use 'brls android run'."))),
+                .. _build.Phone is { RunsOn: { } phone }
+                    ? (MenuEntry[])[new($"Stop on {phone.Model}", Action: () => _ = _build.Phone.StopGameAsync())]
+                    : _build.Phone.LastName is { } last ? [new($"Run on {last}", Action: () => RunOnPhone(remove: false), Enabled: idle)] : [],
+                MenuEntry.Separator,
                 new("Publish for the Browser...", Action: PublishForTheBrowser),
                 new("Publish for Android...", Action: PublishForAndroid),
                 MenuEntry.Separator,
@@ -1461,6 +1466,17 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     /// <summary>Makes the APK for a phone, like <see cref="PublishForTheBrowser"/>.</summary>
     private void PublishForAndroid() => Publish("Publish for Android", _build.Android, _build.StartAndroidPublish, "android");
+
+    /// <summary>Puts the project on the phone used last, or the one that is there, and shows how it goes.</summary>
+    private void RunOnPhone(bool remove) => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
+    {
+        if (!_build.IsBusy)
+        {
+            _build.StartOnPhone(remove);
+        }
+
+        OpenWindow("Run on a Phone", () => { });
+    }));
 
     private void Publish(string window, GamePublisher job, Action start, string target)
     {

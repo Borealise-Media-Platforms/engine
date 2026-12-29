@@ -35,6 +35,9 @@ public sealed record BuildOptions
     /// <summary>A build to try, not to give away: packed quickly and without the code that makes it start faster, into <c>Builds/quick</c>.</summary>
     public bool Quick { get; init; }
 
+    /// <summary>With the android target: an app to try the game with on a phone, and its packages beside it (<see cref="AndroidTrialRun"/>).</summary>
+    public AndroidTrial? Trial { get; init; }
+
     /// <summary>Told when the build goes on to another stage, on whatever thread it runs.</summary>
     public Action<BuildStage>? Progress { get; init; }
 
@@ -153,6 +156,12 @@ public sealed partial class GameBuilder(ILogger logger)
 
         var key = ContentKeys.LoadOrCreate(project, diagnostics);
         using var signer = SigningKeys.Resolve(project, profile, options.SigningKey, diagnostics);
+        var androidKey = android && options.Trial is null ? AndroidKey.For(AndroidExport.ApplicationId(project)) : null;
+        if (androidKey is not null)
+        {
+            diagnostics.AddRange(AndroidExport.CheckVersion(project.NumericVersion, project.Android.GooglePlay, androidKey.LastVersion)); // before the minutes of building
+        }
+
         if (output is null || key is null || signer is null || diagnostics.HasErrors())
         {
             return Fail(profile);
@@ -526,16 +535,20 @@ public sealed partial class GameBuilder(ILogger logger)
         {
             Go(BuildStage.AndroidApp);
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
-                work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile),
+                work, data, stage, apkBootstrap!, version, cancellationToken, options.Trial is not null ? null : SentryOf(project, executableName, buildId, profile),
                 project.NumericVersion ?? (scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version),
-                AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics), project.Android.Orientation ?? (project.Profile == ProjectProfile.App ? AndroidOrientation.Any : AndroidOrientation.Landscape), project.Android.ApplicationId, AndroidPermissions.Of(scriptsOutput),
-                AndroidKey.For(AndroidExport.ApplicationId(project)), project.Android.GooglePlay).ConfigureAwait(false));
+                AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics), project.Android.Orientation ?? (project.Profile == ProjectProfile.App ? AndroidOrientation.Any : AndroidOrientation.Landscape), options.Trial is null ? project.Android.ApplicationId : AndroidExport.ApplicationId(project), AndroidPermissions.Of(scriptsOutput),
+                androidKey, project.Android.GooglePlay && options.Trial is null, options.Trial, profile.Encrypt ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(EmbeddedPackageKey.Encode(key, new byte[16])))) : null, output).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
             }
 
-            Directory.Delete(data, recursive: true);
+            if (options.Trial is null)
+            {
+                Directory.Delete(data, recursive: true);
+                androidKey?.Built(AndroidExport.VersionCode(project.NumericVersion));
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested(); // the last moment: from here on the new game takes the place of the old one
@@ -971,9 +984,9 @@ public sealed partial class GameBuilder(ILogger logger)
         }
     }
 
-    /// <summary>An Android build's output: its APK alone, and the build report beside the folder.</summary>
+    /// <summary>An Android build's output: its APK alone or with the bundle for Google Play, and the build report beside the folder.</summary>
     private static bool IsAndroidBuild(string output) =>
-        File.Exists(BuildReport.PathFor(output)) && Directory.EnumerateFileSystemEntries(output).All(e => e.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && File.Exists(e));
+        File.Exists(BuildReport.PathFor(output)) && Directory.EnumerateFileSystemEntries(output).All(e => Path.GetExtension(e).ToUpperInvariant() is ".APK" or ".AAB" && File.Exists(e));
 
     /// <summary>Refuses output folders that would destroy something other than a previous build.</summary>
     private static string? ResolveOutput(GameProject project, BuildProfile profile, BuildOptions options, List<BuildDiagnostic> diagnostics)
