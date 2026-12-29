@@ -21,7 +21,6 @@ internal sealed class SheetView : Control
     private static readonly IPen GridPen = new Pen(new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly IPen MousePen = new Pen(new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly IPen ChosenPen = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x30)), 2);
-    private static readonly IBrush Behind = new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x32));
     private readonly EditorApp _editor;
     private (Guid Texture, DateTime Written) _shown;
     private Bitmap? _sheet;
@@ -165,7 +164,7 @@ internal sealed class SheetView : Control
         }
 
         var all = new Rect(0, 0, _sheet.PixelSize.Width * Zoom, _sheet.PixelSize.Height * Zoom);
-        context.FillRectangle(Behind, all);
+        context.FillRectangle(ShellTheme.Behind, all);
         context.DrawImage(_sheet, new Rect(_sheet.Size), all);
         if (grid.CellWidth * Zoom >= 6)
         {

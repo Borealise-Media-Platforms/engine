@@ -15,7 +15,6 @@ namespace Borealise.Engine.Editor.Shell.Sprites;
 /// <summary>A frame of a sprite animation as large as there is room, held at its pivot as in the game, which a drag moves.</summary>
 internal sealed class SpritePreview : Control
 {
-    private static readonly IBrush Behind = new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x32));
     private static readonly IPen CrossPen = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x30)), 1.5);
     private static readonly IPen FramePen = new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly EngineVector2 Middle = new(0.5f, 0.5f);
@@ -56,7 +55,7 @@ internal sealed class SpritePreview : Control
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        context.FillRectangle(Behind, new Rect(Bounds.Size));
+        context.FillRectangle(ShellTheme.Behind, new Rect(Bounds.Size));
         if (Document is not { } document || Sheet is not { } sheet || Frame < 0 || Frame >= document.Frames.Count)
         {
             return;

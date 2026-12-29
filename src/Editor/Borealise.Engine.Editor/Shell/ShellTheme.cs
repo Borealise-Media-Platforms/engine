@@ -30,7 +30,17 @@ internal static class ShellTheme
 
     /// <summary>In place of <see cref="Muted"/> on a chosen row (<see cref="AccentSoft"/>).</summary>
     public static readonly IBrush MutedOnChosen = Brush(0xC2, 0xC8, 0xD2);
-    public static readonly IBrush Accent = Brush(0x2F, 0x8F, 0xE0);
+    public static readonly Color AccentColor = Color.FromRgb(0x2F, 0x8F, 0xE0);
+    public static readonly IBrush Accent = new SolidColorBrush(AccentColor);
+
+    /// <summary>A header inside a panel, a little lighter than the panel.</summary>
+    public static readonly IBrush Card = Brush(0x25, 0x27, 0x2D);
+    public static readonly IBrush CardOver = Brush(0x2D, 0x30, 0x37);
+
+    /// <summary>Behind pictures that may have clear parts.</summary>
+    public static readonly IBrush Behind = Brush(0x2A, 0x2C, 0x32);
+
+    public const double HeaderHeight = 26;
     public static readonly IBrush AccentSoft = Brush(0x1D, 0x4F, 0x7C);
 
     /// <summary>Around the view while a game plays, and behind what then changes only the game.</summary>
@@ -74,6 +84,18 @@ internal static class ShellTheme
         Setters = { new Setter(ListBoxItem.PaddingProperty, new Thickness(6, 1)), new Setter(Layoutable.MinHeightProperty, 0d) },
     };
 
+    /// <summary>What Fluent asks for by name: foldouts as low as our rows, one look of fields, one color of what is chosen.</summary>
+    public static IEnumerable<(string Key, object Value)> Resources() =>
+    [
+        ("ExpanderMinHeight", HeaderHeight), ("ExpanderHeaderPadding", new Thickness(4, 0, 0, 0)), ("ExpanderContentPadding", new Thickness(6, 4)), ("ExpanderChevronMargin", new Thickness(0)), ("ExpanderChevronButtonSize", 18d),
+        ("ExpanderHeaderBackground", Card), ("ExpanderHeaderBackgroundPointerOver", CardOver), ("ExpanderHeaderBackgroundPressed", CardOver), ("ExpanderContentBackground", Brushes.Transparent),
+        ("ExpanderHeaderBorderBrush", Brushes.Transparent), ("ExpanderHeaderBorderBrushPointerOver", Brushes.Transparent), ("ExpanderHeaderBorderBrushPressed", Brushes.Transparent), ("ExpanderContentBorderBrush", Brushes.Transparent),
+        ("TextControlBackground", ChromeDark), ("TextControlBackgroundPointerOver", ChromeDark), ("TextControlBackgroundFocused", ChromeDark), ("TextControlBorderBrush", Line), ("TextControlBorderBrushPointerOver", Muted),
+        ("ComboBoxBackground", ChromeDark), ("ComboBoxBorderBrush", Line), ("ComboBoxBorderBrushPointerOver", Muted), ("CheckBoxMinHeight", 22d), ("TextControlThemeMinHeight", 24d), ("ComboBoxMinHeight", 24d),
+        ("TreeViewItemBackgroundSelected", AccentSoft), ("TreeViewItemBackgroundSelectedPointerOver", AccentSoft), ("TreeViewItemBackgroundSelectedPressed", AccentSoft),
+        ("SystemControlHighlightListAccentLowBrush", AccentSoft), ("SystemControlHighlightListAccentMediumBrush", AccentSoft), ("SystemControlHighlightListAccentHighBrush", AccentSoft),
+    ];
+
     /// <summary>The shell's styles over Fluent's: a disabled icon button only dims, without Fluent's grey box.</summary>
     public static Styles Styles()
     {
@@ -94,7 +116,28 @@ internal static class ShellTheme
             Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 0, 0, 6)) },
         };
 
-        return [Dim<Button>(), Dim<ToggleButton>(), ClearOfBar<TabItem>(), ClearOfBar<Avalonia.Controls.Primitives.TabStripItem>()];
+        // The arrow of a foldout stands before its name, as in Structure.
+        // Not(...) is always true here: a condition is what lets a style win over the values in Fluent's own template.
+        static Selector InFold(Selector? x) => x.OfType<Expander>().Not(y => y.OfType<Expander>().Class("fluent")).Template().OfType<ToggleButton>().Template();
+        Style arrow = new(x => InFold(x).OfType<Border>().Name("ExpandCollapseChevronBorder"))
+        {
+            Setters = { new Setter(Grid.ColumnProperty, 0), new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Left) },
+        };
+        Style name = new(x => InFold(x).OfType<Avalonia.Controls.Presenters.ContentPresenter>())
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(20, 0, 0, 0)) },
+        };
+        Style words = new(x => x.OfType<Expander>())
+        {
+            Setters = { new Setter(Avalonia.Controls.Primitives.TemplatedControl.FontSizeProperty, 12d) },
+        };
+
+        Style list = new(x => x.OfType<ListBox>())
+        {
+            Setters = { new Setter(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, Brushes.Transparent) },
+        };
+
+        return [arrow, name, words, list, Dim<Button>(), Dim<ToggleButton>(), ClearOfBar<TabItem>(), ClearOfBar<Avalonia.Controls.Primitives.TabStripItem>()];
     }
 
     /// <summary>A thin vertical line between groups of the toolbar.</summary>

@@ -17,7 +17,6 @@ internal sealed class TileShapeView : Control
     private static readonly IBrush Solid = new SolidColorBrush(Color.FromArgb(0x58, 0x3A, 0xA0, 0xFF));
     private static readonly IPen Edge = new Pen(new SolidColorBrush(Color.FromRgb(0x7A, 0xC4, 0xFF)), 1.5);
     private static readonly IPen Frame = new Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1);
-    private static readonly IBrush Behind = new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x32));
     private int _dragged = -1;
 
     /// <summary>The corners, from (0, 0) at the bottom left to (1, 1).</summary>
@@ -71,7 +70,7 @@ internal sealed class TileShapeView : Control
     {
         ArgumentNullException.ThrowIfNull(context);
         var room = Room;
-        context.FillRectangle(Moved is null ? Brushes.Transparent : Behind, new Rect(Bounds.Size));
+        context.FillRectangle(Moved is null ? Brushes.Transparent : ShellTheme.Behind, new Rect(Bounds.Size));
         if (Tile is { } tile)
         {
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))

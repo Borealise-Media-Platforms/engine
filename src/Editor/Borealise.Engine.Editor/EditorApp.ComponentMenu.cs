@@ -12,6 +12,11 @@ internal sealed partial class EditorApp
 {
     private CopiedComponent? _copiedComponent;
 
+    /// <summary>The depth and the other turns of a Transform show in a 2D project as well.</summary>
+    internal bool ShellShows3D { get; private set; }
+
+    internal bool ShellIs2D => _context?.Session.Project.Profile == Modules.ProjectProfile.TwoD;
+
     /// <summary>With several objects selected everything here but the order and the script goes to the same component of each.</summary>
     internal IReadOnlyList<MenuEntry> ShellComponentEntries(Component component)
     {
@@ -47,6 +52,11 @@ internal sealed partial class EditorApp
                 new("Move down", Action: () => Move(1), Enabled: alone && at < gameObject.Components.Count - 1),
                 MenuEntry.Separator,
             ]);
+        }
+
+        if (component is Transform && ShellIs2D)
+        {
+            entries.Add(new("Show 3D values", Action: () => ShellShows3D = !ShellShows3D, Checked: ShellShows3D));
         }
 
         if (!missing)

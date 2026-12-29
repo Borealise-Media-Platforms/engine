@@ -33,10 +33,12 @@ internal sealed partial class PropertiesPanel : DockPanel
     private readonly ScrollViewer _scroll;
     private readonly List<(CheckBox Switch, Component Component)> _switches = [];
     private readonly StackPanel _header = new();
+    private readonly TextBlock _title = new() { Text = "Properties", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text }; // with an object its name says enough
     private readonly HashSet<string> _folded = []; // component names: folded on one object, folded on the next
     private readonly StackPanel _ofObject = new(); // its name, its switch and the search: nothing without an object
     private bool _filtering;
     private bool _built;
+    private bool _flat;
     private GameObject? _shown;
     private Control? _beforeName; // what had the keyboard before the name was asked for: Enter and Escape give it back
     private int _count;
@@ -49,13 +51,12 @@ internal sealed partial class PropertiesPanel : DockPanel
         _editor = editor;
         Background = ShellTheme.Chrome;
         Width = 340;
-        var title = new TextBlock { Text = "Properties", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text, Margin = new Thickness(0, 0, 0, 6) };
         var nameRow = new DockPanel();
         DockPanel.SetDock(_active, Dock.Left);
         nameRow.Children.AddRange([_active, _name]);
         ToolTip.SetTip(_active, "Active: off, the object and what is in it are not in the game");
         _ofObject.Children.AddRange([nameRow, _search]);
-        _header.Children.AddRange([title, _ofObject]);
+        _header.Children.AddRange([_title, _ofObject]);
         KeepKeyboardOnClick();
         var top = new Border { Child = _header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
         SetDock(top, Dock.Top);
@@ -91,7 +92,7 @@ internal sealed partial class PropertiesPanel : DockPanel
 
             if (e.Key == Avalonia.Input.Key.Escape)
             {
-                _name.Text = _shown?.Name ?? "";
+                _name.Text = _name.PlaceholderText is null ? _shown?.Name ?? "" : "";
             }
 
             e.Handled = true;
@@ -153,10 +154,11 @@ internal sealed partial class PropertiesPanel : DockPanel
         }
 
         var prefab = PrefabLinks.RootOf(selected) is { } copy ? (copy.Id, copy.Prefab) : default;
-        if (!_built || !ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components) || all.Count != _count || prefab != _prefab)
+        if (!_built || !ReferenceEquals(selected, _shown) || !components.SequenceEqual(_components) || all.Count != _count || prefab != _prefab || (selected is not null && IsFlat(all) != _flat))
         {
             _built = true;
             (_shown, _components, _count, _prefab) = (selected, components, all.Count, prefab);
+            _flat = IsFlat(all);
             Rebuild();
         }
 
@@ -166,9 +168,12 @@ internal sealed partial class PropertiesPanel : DockPanel
         }
 
         _active.IsChecked = shown.ActiveSelf;
-        if (!_name.IsFocused && _name.Text != shown.Name)
+        // Objects with different names keep them until a new one is typed for all.
+        var name = _count > 1 && all.Any(o => o.Name != shown.Name) ? "" : shown.Name;
+        _name.PlaceholderText = name.Length == 0 ? PropertyEditors.Various : null;
+        if (!_name.IsFocused && _name.Text != name)
         {
-            _name.Text = shown.Name;
+            _name.Text = name;
         }
 
         foreach (var (toggle, component) in _switches)
@@ -201,6 +206,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         _missing.Clear();
         _keeps.Clear();
         _ofObject.IsVisible = _shown is not null;
+        _title.IsVisible = _shown is null;
         if (_shown is not { } shown)
         {
             _name.Text = "";
@@ -210,7 +216,7 @@ internal sealed partial class PropertiesPanel : DockPanel
 
         if (_count > 1)
         {
-            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; {PropertyEditors.Various} means that their values differ.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
+            _categories.Children.Add(new TextBlock { Text = $"{_count} objects, changed together. {PropertyEditors.Various} is where they differ.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
         }
 
         else if (PrefabLinks.RootOf(shown) is { } copy)
@@ -275,7 +281,8 @@ internal sealed partial class PropertiesPanel : DockPanel
             _switches.Add((enabled, component));
         }
 
-        header.Children.Add(new TextBlock { Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        // Without a switch the name still stands in line with the others.
+        header.Children.Add(new TextBlock { Margin = new Thickness(component is null or MissingComponent or Transform ? 26 : 0, 0, 0, 0), Text = title, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         var expander = new Expander
         {
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -301,7 +308,15 @@ internal sealed partial class PropertiesPanel : DockPanel
         return expander;
     }
 
-    private PropertyRow[] TransformRows(Transform t) =>
+    /// <summary>In a 2D project the depth, the two other turns and the scale into the depth are left out, unless one of them is set: nothing works in hiding.</summary>
+    private bool IsFlat(IReadOnlyList<GameObject> all) => _editor.ShellIs2D && !_editor.ShellShows3D && all.All(o => TransformAxes.IsFlat(o.Transform));
+
+    private PropertyRow[] TransformRows(Transform t) => _flat ?
+    [
+        PropertyEditors.Vector("Position", 2, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
+        PropertyEditors.Number("Rotation", () => t.LocalEulerAngles.Z, v => EditAxis("Rotate", new Vector3(t.LocalEulerAngles.X, t.LocalEulerAngles.Y, (float)v), 2, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: _ => AxisDiffers(o => o.Transform.LocalEulerAngles, 2)),
+        PropertyEditors.Vector("Scale", 2, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis)),
+    ] :
     [
         PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
         PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), (v, axis) => EditAxis("Rotate", Vector(v), axis, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: axis => AxisDiffers(o => o.Transform.LocalEulerAngles, axis)),
@@ -393,7 +408,7 @@ internal sealed partial class PropertiesPanel : DockPanel
 
     private void Rename()
     {
-        if (_name.Text is { Length: > 0 } name && _shown is { } shown && name != shown.Name)
+        if (_name.Text is { Length: > 0 } name && _shown is { } shown && (name != shown.Name || _name.PlaceholderText is not null))
         {
             var all = _editor.ShellActOn(shown);
             _editor.Shell(() => _editor.ShellContext.Rename(all, name));
