@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Borealise.Engine.Editor.Services;
@@ -128,15 +128,11 @@ internal sealed class TerrainBrushPanels(EditorApp editor, TerrainRows rows, Act
             ]);
         }
 
-        var assets = editor.ShellContext.Session.Assets;
-        panel.Children.Add(rows.Add(PropertyEditors.Pick(
-            "Add a model",
-            () => [.. assets.Assets.Where(a => a.Type == AssetTypes.Model).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a))],
-            () => "Choose...",
+        panel.Children.Add(rows.Add(Assets.AssetField.Row(editor, "Add a model", Assets.AssetWish.Of(AssetTypes.Model, none: null), () => AssetRef.None,
             value =>
             {
-                var model = (Borealise.Engine.Assets.AssetRecord)value!;
-                Editor.PropAsset = store.AddAsset(MeshAssetData.Create(Path.GetFileNameWithoutExtension(model.Path), new AssetRef(model.Guid).ToString()));
+                var model = editor.ShellContext.Session.Assets.Get(value.Guid)!;
+                Editor.PropAsset = store.AddAsset(MeshAssetData.Create(Path.GetFileNameWithoutExtension(model.Path), value.ToString()));
                 rows.Commit("Add Prop Asset");
                 rebuild();
             })));

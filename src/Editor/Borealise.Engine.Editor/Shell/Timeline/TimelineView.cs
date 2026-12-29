@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Avalonia;
@@ -352,10 +352,7 @@ internal sealed class TimelineView : ShellPanel
         if (action is CutsceneAction.Sound or CutsceneAction.Animate)
         {
             var type = action == CutsceneAction.Sound ? AssetTypes.Audio : AssetTypes.Animation;
-            var assets = Context.Session.Assets;
-            Put(PropertyEditors.Pick(action == CutsceneAction.Sound ? "Sound" : "Animation",
-                () => [.. assets.Assets.Where(a => a.Type == type).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
-                () => assets.TryGetPath(step.Asset.Guid, out var path) ? Path.GetFileName(path) : "(none)", v => Edit(() => step.Asset = v is AssetRef asset ? asset : AssetRef.None)));
+            Put(Assets.AssetField.Row(_editor, action == CutsceneAction.Sound ? "Sound" : "Animation", Assets.AssetWish.Of(type), () => step.Asset, v => Edit(() => step.Asset = v)));
         }
 
         if (step.Lasts && action != CutsceneAction.Say)

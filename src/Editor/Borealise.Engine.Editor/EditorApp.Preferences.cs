@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Microsoft.Extensions.Logging;
@@ -33,6 +33,9 @@ internal sealed partial class EditorApp
         _scripts.CompilesOnSave = preferences.CompileOnSave;
         _context.Session.History.Capacity = preferences.UndoSteps;
     }
+
+    /// <summary>Keeps what the user set in a panel (the size of the tiles) for the next start.</summary>
+    internal void ShellSavePreferences() => SaveSceneSettings();
 
     private void SaveSceneSettings()
     {

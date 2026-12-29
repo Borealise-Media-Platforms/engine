@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -159,6 +159,38 @@ internal sealed partial class EditorApp
 
     internal bool ShellDragEnding { get; set; }
 
+    /// <summary>What is dragged along with <see cref="ShellDragAsset"/>, when several files are: the Scene view takes them all.</summary>
+    internal IReadOnlyList<string> ShellDragMore { get; set; } = [];
+
+    /// <summary>Shows an asset in the Project panel, without selecting it: Properties stay on the object.</summary>
+    internal Action<Guid>? ShellReveal { get; set; }
+
+    private Shell.Assets.Thumbnails? _thumbnails;
+
+    /// <summary>The small pictures of files, one store for every place that shows them.</summary>
+    internal Shell.Assets.Thumbnails ShellThumbnails => _thumbnails ??= new Shell.Assets.Thumbnails(this);
+
+    /// <summary>Looks for new and changed files in the next frame instead of in two seconds.</summary>
+    internal void ShellRefreshAssets() => Shell(() => _lastAssetRefresh = double.NegativeInfinity);
+
+    /// <summary>The meshes of a model, by name.</summary>
+    internal IReadOnlyList<string> ShellMeshes(Assets.AssetRecord model) => _inspector.ModelMeshNames(model);
+
+    /// <summary>The project file was saved from Project Settings: a profile chosen for the build may be gone.</summary>
+    internal void ShellProjectSaved()
+    {
+        var profiles = project.EffectiveBuildProfiles;
+        if (profiles.All(p => p.Name != _build.Profile))
+        {
+            _build.Profile = (profiles.FirstOrDefault(p => p.Name == "release") ?? profiles[0]).Name;
+        }
+
+        ShellProjectChanged?.Invoke();
+    }
+
+    /// <summary>Project Settings were saved.</summary>
+    internal event Action? ShellProjectChanged;
+
     private void SubmitShellDrag()
     {
         if (ShellDragAsset is { } path && ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceExtern))
@@ -175,10 +207,13 @@ internal sealed partial class EditorApp
         {
             if (ShellSurfaceView == ShellSurface.Scene && ShellDragAsset is { } path)
             {
-                _sceneView.Drop(path, _context.Window.Input.MousePosition); // no ImGui drop target under the shell's Scene tab
+                foreach (var one in ShellDragMore.Append(path)) // no ImGui drop target under the shell's Scene tab
+                {
+                    _sceneView.Drop(one, _context.Window.Input.MousePosition);
+                }
             }
 
-            (ShellDragAsset, ShellDragEnding) = (null, false);
+            (ShellDragAsset, ShellDragMore, ShellDragEnding) = (null, [], false);
         }
     }
 
@@ -425,25 +460,11 @@ internal sealed partial class EditorApp
     public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
 
     /// <summary>
-    /// What a reference member can point at: None, then the active scene's objects (or their component of the member's
-    /// type), or the assets it accepts, a model by each of its meshes.
+    /// What a reference to an object can point at: None, then the active scene's objects, or their component of the member's type.
     /// </summary>
     public IReadOnlyList<(string Name, object? Value)> ShellReferenceChoices(InspectableMember member)
     {
-        var assetKind = member.Kind == MemberKind.AssetReference;
-        List<(string Name, object? Value)> choices = [("None", assetKind ? AssetRef.None : null)];
-        if (assetKind)
-        {
-            foreach (var asset in _context.Session.Assets.Assets.Where(a => member.AcceptsAssetType(a.Type)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase))
-            {
-                choices.AddRange(asset.Type == Serialization.AssetTypes.Model
-                    ? _inspector.ModelMeshNames(asset).Select(mesh => ($"{asset.Path} / {mesh}", (object?)new AssetRef(asset.Guid, Runtime.ModelCache.MeshSubAssetPrefix + mesh)))
-                    : [(asset.Path, new AssetRef(asset.Guid))]);
-            }
-
-            return choices;
-        }
-
+        List<(string Name, object? Value)> choices = [("None", null)];
         foreach (var gameObject in _context.ActiveScene.GameObjects)
         {
             if (MemberInspector.ResolveReference(member, gameObject) is { } value)

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -95,6 +95,15 @@ public sealed class CodePreferences
     internal void KeepSane() => (FontSize, TabSize) = (Math.Clamp(FontSize, 8, 40), Math.Clamp(TabSize, 1, 16));
 }
 
+/// <summary>How the Project panel shows files.</summary>
+public sealed class FilesPreferences
+{
+    /// <summary>The side of a tile; below <see cref="TileLayout.SmallestTile"/> the files are a list.</summary>
+    public double TileSize { get; set; } = 72;
+
+    internal void KeepSane() => TileSize = double.IsFinite(TileSize) ? Math.Clamp(TileSize, TileLayout.Least, TileLayout.Most) : 72;
+}
+
 /// <summary>The editor's settings that belong to the user, not to a project (stored in %AppData%\Borealise.Engine).</summary>
 public sealed class EditorPreferences
 {
@@ -140,6 +149,8 @@ public sealed class EditorPreferences
 
     public CodePreferences Code { get; set; } = new();
 
+    public FilesPreferences Files { get; set; } = new();
+
     /// <summary>Most pictures a second now, 0 without a limit.</summary>
     public int FramesNow(bool inFront, bool playing) =>
         inFront || playing || BackgroundFrameRate == 0 ? FrameRate : FrameRate == 0 ? BackgroundFrameRate : Math.Min(FrameRate, BackgroundFrameRate);
@@ -183,6 +194,7 @@ public sealed class EditorPreferences
         RecoverySeconds = Math.Clamp(RecoverySeconds, 10, 3600);
         (Scene ??= new()).KeepSane();
         (Code ??= new()).KeepSane();
+        (Files ??= new()).KeepSane();
     }
 
     /// <exception cref="IOException">The file could not be written.</exception>

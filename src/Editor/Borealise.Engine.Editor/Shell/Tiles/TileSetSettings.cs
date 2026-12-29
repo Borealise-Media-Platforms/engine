@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -186,9 +186,7 @@ internal sealed class TileSetSettings : StackPanel
             }
         }), 1, integer: true));
 
-        Row(PropertyEditors.Pick("Texture", () => [.. _editor.ShellContext.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Texture).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
-            () => _document is not null && _editor.ShellContext.Session.Assets.TryGetPath(Set.Texture.Guid, out var path) ? Path.GetFileName(path) : "None",
-            v => Edit(() => SetTexture(v is Guid guid ? new AssetRef(guid) : AssetRef.None))));
+        Row(Assets.AssetField.Row(_editor, "Texture", Assets.AssetWish.Of(AssetTypes.Texture, none: null), () => _document is null ? AssetRef.None : Set.Texture, v => Edit(() => SetTexture(v))));
         Number("Tile width", s => s.TileWidth, (s, v) => s.TileWidth = v);
         Number("Tile height", s => s.TileHeight, (s, v) => s.TileHeight = v);
         Number("Margin", s => s.Margin, (s, v) => s.Margin = v);

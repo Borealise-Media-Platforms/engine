@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection;
 using Avalonia;
@@ -91,15 +91,8 @@ internal sealed class ParticleFields(EditorApp editor, Action changed, bool plan
         return PropertyEditors.Choice(label, [.. names.Select(InspectableMember.Nicify)], () => InspectableMember.Nicify(get()!.ToString()!), v => set(Enum.Parse(type, names.First(n => InspectableMember.Nicify(n) == v))));
     }
 
-    private PropertyRow AssetRow(string label, string type, Func<object?> get, Action<object?> set)
-    {
-        var assets = editor.ShellContext.Session.Assets;
-        return PropertyEditors.Pick(
-            label,
-            () => [("None", AssetRef.None), .. assets.Assets.Where(a => AssetTypes.Fits(a.Type, type)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
-            () => get() is AssetRef { IsNone: false } r ? assets.Get(r.Guid)?.Path ?? "Missing" : $"None ({type})",
-            set);
-    }
+    private PropertyRow AssetRow(string label, string type, Func<object?> get, Action<object?> set) =>
+        Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(type), () => get() is AssetRef asset ? asset : AssetRef.None, v => set(v));
 
     private StackPanel Burst(ParticleBurst burst)
     {

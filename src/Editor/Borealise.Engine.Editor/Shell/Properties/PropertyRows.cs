@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Borealise.Engine.Mathematics;
@@ -35,7 +35,7 @@ internal static class PropertyRows
             MemberKind.Int => PropertyEditors.Number(name, () => (int)Get()!, v => set((int)Math.Clamp(v, int.MinValue, int.MaxValue)), 1, integer: true),
             MemberKind.Bool => PropertyEditors.Switch(name, () => (bool)Get()!, v => set(v)),
             MemberKind.String => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v)),
-            MemberKind.AssetPath => PropertyEditors.Text(name, () => (string?)Get() ?? "", v => set(v.Length == 0 ? null : v)),
+            MemberKind.AssetPath => Assets.AssetField.PathRow(editor, name, Assets.AssetWish.For(member), () => (string?)Get(), set),
             MemberKind.Vector2 => PropertyEditors.Vector(name, 2, () => Two((Vector2)Get()!), v => set(new Vector2((float)v[0], (float)v[1])), 0.05),
             MemberKind.Vector3 => PropertyEditors.Vector(name, 3, () => Three((Vector3)Get()!), v => set(new Vector3((float)v[0], (float)v[1], (float)v[2])), 0.05),
             MemberKind.Rect => PropertyEditors.Vector(name, 4, () => Four((Rect)Get()!), v => set(new Rect((float)v[0], (float)v[1], (float)v[2], (float)v[3])), 1, ["X", "Y", "W", "H"]),
@@ -44,8 +44,9 @@ internal static class PropertyRows
             MemberKind.List => List(editor, member, name, Get, set, depth),
             MemberKind.Color => PropertyEditors.Color(name, () => (Mathematics.Color)Get()!, v => set(v)),
             MemberKind.Enum => PropertyEditors.Choice(name, Enum.GetNames(member.Type), () => Get()?.ToString() ?? "", v => set(Enum.Parse(member.Type, v))),
-            MemberKind.GameObjectReference or MemberKind.ComponentReference or MemberKind.AssetReference =>
-                PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set, member.Kind == MemberKind.AssetReference ? null : o => MemberInspector.ResolveReference(member, o)),
+            MemberKind.AssetReference => Assets.AssetField.Row(editor, name, Assets.AssetWish.For(member), () => Get() is AssetRef asset ? asset : AssetRef.None, v => set(v)),
+            MemberKind.GameObjectReference or MemberKind.ComponentReference =>
+                PropertyEditors.Pick(name, () => editor.ShellReferenceChoices(member), () => editor.ShellDescribe(Get()), set, o => MemberInspector.ResolveReference(member, o)),
             _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Not editable in Properties yet"),
         };
     }

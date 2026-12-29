@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -112,7 +112,7 @@ internal sealed class AssetView : StackPanel
         }
         else if (record.Type == AssetTypes.Material)
         {
-            Children.Add(_material = new MaterialEditor(_editor.ShellAssetEditors.Material, guid));
+            Children.Add(_material = new MaterialEditor(_editor, _editor.ShellAssetEditors.Material, guid));
         }
         else if (record.Type == AssetTypes.Model)
         {
