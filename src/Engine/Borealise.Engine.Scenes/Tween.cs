@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.Core.Timing;
@@ -215,6 +215,18 @@ internal sealed class TweenSystem(Scene scene) : GameSystem
         }
     }
 
+    /// <summary>Hands over what changes the objects that are in <paramref name="target"/> by now.</summary>
+    public void MoveTo(Scene target)
+    {
+        var moved = _tweens.Concat(_new).Where(t => t.IsRunning && !t.Owner.IsDestroyed && t.Owner.Scene == target).ToList();
+        if (moved.Count > 0)
+        {
+            For(target)._new.AddRange(moved);
+            _tweens.RemoveAll(moved.Contains);
+            _new.RemoveAll(moved.Contains);
+        }
+    }
+
     public override void Update(World world, FrameTime time)
     {
         _tweens.AddRange(_new);
@@ -226,11 +238,11 @@ internal sealed class TweenSystem(Scene scene) : GameSystem
 
         foreach (var tween in _tweens.OrderBy(t => t.TakeBack is null ? 0 : 1))
         {
-            if (tween.Owner.IsDestroyed || tween.Owner.Scene != scene)
+            if (tween.Owner.IsDestroyed)
             {
                 tween.Stop();
             }
-            else
+            else if (tween.Owner.Scene == scene) // else it left during this frame, and the change with it
             {
                 scene.RunGameCode(() => tween.Update(time), nameof(Tween), tween.What, tween.Owner.Name);
             }
