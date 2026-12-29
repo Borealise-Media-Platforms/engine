@@ -450,13 +450,12 @@ public static class EditorPackageImporter
     /// writes the receipt. All of it or nothing: when something cannot be written, the project is as it was. The files replaced or removed are kept
     /// in <c>Library/Recovery/Packages</c>.
     /// </summary>
-    /// <param name="engineRoot">The engine created projects compile against (<see cref="EngineLocation.FindRoot"/>).</param>
     /// <param name="takeNew">Files (relative to the project) that become the package's although the plan would leave the project's; one of <see cref="EditorPackageImportPlan.Kept"/> is deleted.</param>
     /// <returns>The plan that was carried out.</returns>
     /// <exception cref="EditorPackageException">The plan has problems; nothing was changed.</exception>
     /// <exception cref="IOException">A file could not be written; the project is as it was.</exception>
     /// <exception cref="UnauthorizedAccessException">Likewise.</exception>
-    public static EditorPackageImportPlan Import(GameProject project, EditorPackageFile package, string engineRoot, IReadOnlyCollection<string>? takeNew = null)
+    public static EditorPackageImportPlan Import(GameProject project, EditorPackageFile package, IReadOnlyCollection<string>? takeNew = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(package);
@@ -514,7 +513,7 @@ public static class EditorPackageImporter
 
             if (plan.CreatesEditorProject)
             {
-                Create(EditorPackageFile.EditorArea, ".Editor.csproj", () => CreateEditorProject(project, engineRoot));
+                Create(EditorPackageFile.EditorArea, ".Editor.csproj", () => CreateEditorProject(project));
             }
 
             import.Swap();
@@ -614,18 +613,17 @@ public static class EditorPackageImporter
     }
 
     /// <summary>The editor project an import creates: it references the game scripts and the editor extension API, and is set as <c>scripts.editorProject</c>.</summary>
-    private static void CreateEditorProject(GameProject project, string engineRoot)
+    private static void CreateEditorProject(GameProject project)
     {
         var scripts = project.ResolveProjectFile(project.Scripts!.Project!);
         var file = System.IO.Path.Combine(project.RootDirectory, EditorPackageFile.EditorArea, Identifier(project) + ".Editor.csproj");
-        var extensions = EngineLocation.IsInstalled(engineRoot)
-            ? $"""<Reference Include="{System.IO.Path.Combine(engineRoot, "Editor", "Borealise.Engine.Editor.Extensions.dll")}" Private="false" />"""
-            : $"""<ProjectReference Include="{System.IO.Path.Combine(engineRoot, "src", "Editor", "Borealise.Engine.Editor.Extensions", "Borealise.Engine.Editor.Extensions.csproj")}" Private="false" />""";
         if (!File.Exists(file))
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
             File.WriteAllText(file, $"""
                 <Project Sdk="Microsoft.NET.Sdk">
+                  <!-- Where the engine is on this computer; the editor and brls write it. -->
+                  <Import Project="../Library/Engine.props" Condition="Exists('../Library/Engine.props')" />
                   <!-- The project's editor code (docs/editor/extensions.md): windows, Tools menu items and inspector sections.
                        Built and loaded by the editor with the game scripts; never part of a game build. -->
                   <PropertyGroup>
@@ -635,7 +633,8 @@ public static class EditorPackageImporter
                   </PropertyGroup>
                   <ItemGroup>
                     <ProjectReference Include="{System.IO.Path.GetRelativePath(System.IO.Path.GetDirectoryName(file)!, scripts).Replace('\\', '/')}" />
-                    {extensions}
+                    {EngineReferences.ExtensionsFromSource}
+                    {EngineReferences.ExtensionsInstalled}
                   </ItemGroup>
                 </Project>
 

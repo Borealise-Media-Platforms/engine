@@ -69,7 +69,7 @@ internal sealed class PackageImportSession(EditorContext context, ScriptReloadCo
     {
         try
         {
-            var plan = EditorPackageImporter.Import(context.Session.Project, _package!, EngineLocation.FindRoot(), TakeNew);
+            var plan = EditorPackageImporter.Import(context.Session.Project, _package!, TakeNew);
             EditorLog.PackageImported(context.Logger, plan.Manifest.Name, plan.Manifest.Version, plan.Files.Count, plan.Removed.Count, plan.CreatesEditorProject);
             if (plan.CreatesScriptsProject || plan.CreatesEditorProject)
             {

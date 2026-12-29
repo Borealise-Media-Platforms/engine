@@ -157,7 +157,7 @@ internal static class PackageCommand
                     output.WriteLine($"warning: {file}: this version no longer has it, but you changed it or may have; {(takeNew.Contains(file) ? "removed" : "kept (--take-new removes it)")}");
                 }
 
-                EditorPackageImporter.Import(destination, package, EngineLocation.FindRoot(), takeNew);
+                EditorPackageImporter.Import(destination, package, takeNew);
                 output.WriteLine($"Imported {plan.Manifest.Name} {plan.Manifest.Version}{(plan.InstalledVersion is { } old ? $" (was {old})" : "")}: {plan.Files.Count} files"
                     + $"{(plan.Removed.Count > 0 ? $", {plan.Removed.Count} old files removed" : "")}{(plan.CreatesScriptsProject ? ", scripts project created" : "")}{(plan.CreatesEditorProject ? ", editor project created" : "")}.");
                 return Cli.Ok;

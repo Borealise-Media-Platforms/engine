@@ -91,7 +91,7 @@ public sealed class EditorPackageTests : IDisposable
             Assert.True(plan.HasCode);
             Assert.True(plan.CreatesEditorProject);
             Assert.Null(plan.InstalledVersion);
-            EditorPackageImporter.Import(project, package, _root);
+            EditorPackageImporter.Import(project, package);
         }
 
         Assert.True(File.Exists(Path.Combine(project.RootDirectory, "Assets", "Kit", "Tile.png.meta")));
@@ -114,7 +114,7 @@ public sealed class EditorPackageTests : IDisposable
             Assert.False(plan.CreatesEditorProject);
             Assert.Equal(["Scripts/Kit/Old.cs"], plan.Removed);
             Assert.DoesNotContain(plan.Files, f => f.ReplacesOtherFile);
-            EditorPackageImporter.Import(reloaded, upgrade, _root);
+            EditorPackageImporter.Import(reloaded, upgrade);
         }
 
         Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Scripts", "Kit", "Old.cs")));
@@ -127,7 +127,7 @@ public sealed class EditorPackageTests : IDisposable
     private void Install(GameProject project, string version, params (string File, string Text)[] files)
     {
         using var package = EditorPackageFile.Open(Package(version, files));
-        EditorPackageImporter.Import(project, package, _root);
+        EditorPackageImporter.Import(project, package);
     }
 
     private string Package(string version, params (string File, string Text)[] files)
@@ -160,7 +160,7 @@ public sealed class EditorPackageTests : IDisposable
             Assert.Equal(["Assets/Kit/both.txt", "Assets/Kit/deleted.txt", "Assets/Kit/mine.txt"], plan.Files.Where(f => f.KeepsMine).Select(f => f.Target));
             Assert.Equal(["Assets/Kit/gone.txt"], plan.Removed);
             Assert.Equal(["Assets/Kit/gone-changed.txt"], plan.Kept);
-            EditorPackageImporter.Import(project, package, _root);
+            EditorPackageImporter.Import(project, package);
         }
 
         Assert.Equal(("my own", "my own", "new", "my own"), (Of(project, "Assets/Kit/both.txt"), Of(project, "Assets/Kit/mine.txt"), Of(project, "Assets/Kit/theirs.txt"), Of(project, "Assets/Kit/gone-changed.txt")));
@@ -171,7 +171,7 @@ public sealed class EditorPackageTests : IDisposable
         using (var package = EditorPackageFile.Open(Package("3", ("Assets/Kit/both.txt", "newer"), ("Assets/Kit/mine.txt", "one"), ("Assets/Kit/deleted.txt", "newer"))))
         {
             string[] taken = ["Assets/Kit/both.txt", "Assets/Kit/deleted.txt"];
-            EditorPackageImporter.Import(project, package, _root, taken);
+            EditorPackageImporter.Import(project, package, taken);
         }
 
         Assert.Equal(("newer", "newer", "my own"), (Of(project, "Assets/Kit/both.txt"), Of(project, "Assets/Kit/deleted.txt"), Of(project, "Assets/Kit/mine.txt")));
@@ -216,7 +216,7 @@ public sealed class EditorPackageTests : IDisposable
         Assert.Empty(plan.Removed);
 
         string[] all = ["Assets/Kit/other.txt", "Assets/Kit/gone.txt"];
-        EditorPackageImporter.Import(project, package, _root, all);
+        EditorPackageImporter.Import(project, package, all);
         Assert.Equal("new", Of(project, "Assets/Kit/other.txt"));
         Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Assets/Kit/gone.txt")));
         Assert.Equal("Assets/Kit/other.txt", JObject.Parse(Of(project, "ProjectSettings/Packages/Kit.json"))["files"]![0]!.Value<string>()); // as an older engine reads it
@@ -236,7 +236,7 @@ public sealed class EditorPackageTests : IDisposable
         var before = Everything(project);
 
         using var package = EditorPackageFile.Open(Package("2", ("Assets/Kit/a.txt", "two"), ("Assets/Kit/new/b.txt", "two"), ("Editor/Kit/W.cs", "class W {}"), ("Scripts/Kit/K.cs", "class K2 {}"), ("Scripts/Kit/Late.cs", "class Late {}")));
-        Assert.ThrowsAny<Exception>(() => EditorPackageImporter.Import(project, package, _root));
+        Assert.ThrowsAny<Exception>(() => EditorPackageImporter.Import(project, package));
 
         Assert.Equal(before, Everything(project));
         Assert.Null(project.Scripts!.EditorProject);
@@ -276,7 +276,7 @@ public sealed class EditorPackageTests : IDisposable
         var plan = EditorPackageImporter.Plan(project, package);
         Assert.False(plan.CanImport);
         Assert.Contains(plan.Problems, p => p.Contains("Assets/Mine.png.meta", StringComparison.Ordinal));
-        Assert.Throws<EditorPackageException>(() => EditorPackageImporter.Import(project, package, _root));
+        Assert.Throws<EditorPackageException>(() => EditorPackageImporter.Import(project, package));
         Assert.False(Directory.Exists(Path.Combine(project.RootDirectory, "Assets", "Kit"))); // nothing changed
     }
 
@@ -289,7 +289,7 @@ public sealed class EditorPackageTests : IDisposable
         project = GameProject.Load(project.ProjectFile);
         using var package = EditorPackageFile.Open(WritePackage("Kit", "1.0"));
 
-        var plan = EditorPackageImporter.Import(project, package, _root);
+        var plan = EditorPackageImporter.Import(project, package);
 
         Assert.True(plan.CreatesScriptsProject);
         var reloaded = GameProject.Load(project.ProjectFile);
