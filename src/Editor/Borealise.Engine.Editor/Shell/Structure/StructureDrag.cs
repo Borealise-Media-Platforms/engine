@@ -65,7 +65,7 @@ internal sealed class StructureDrag
     };
 
     /// <summary>Under a row whose next one is further out, the depth the pointer is at: never further in than the row, nor out than the next.</summary>
-    public static int DepthAt(double x, int row, int next) => Math.Clamp((int)Math.Floor((x - StructureRow.Indent) / StructureRow.Step), Math.Min(next, row), row);
+    public static int DepthAt(double x, int row, int next) => Math.Clamp(StructureRow.DepthOf(x), Math.Min(next, row), row);
 
     /// <summary>Ends a drag without moving anything; false when there was none.</summary>
     public bool Cancel()
@@ -226,7 +226,7 @@ internal sealed class StructureDrag
         _landing.IsVisible = landing is { Row: null };
         if (landing is { Row: null } between)
         {
-            _landing.Margin = new Thickness(StructureRow.Indent + (between.Depth * StructureRow.Step), Math.Max(0, between.Y - 1), 0, 0);
+            _landing.Margin = new Thickness(StructureRow.Inset(between.Depth), Math.Max(0, between.Y - 1), 0, 0);
         }
     }
 }

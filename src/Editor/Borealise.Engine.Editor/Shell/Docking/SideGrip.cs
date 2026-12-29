@@ -16,7 +16,6 @@ internal sealed class SideGrip : Border
     private readonly Control _panel;
     private readonly Dock _edge;
     private double? _from;
-    private bool _chosen;
 
     /// <param name="edge">The panel's side it lies on.</param>
     public SideGrip(Control panel, Dock edge)
@@ -28,21 +27,18 @@ internal sealed class SideGrip : Border
 
     public static double Dragged(double width, double by, Dock edge) => Math.Clamp(width + (edge == Dock.Right ? by : -by), Narrowest, Widest);
 
-    /// <summary>The width the window has for the panel; a width chosen by hand stays.</summary>
-    public void Fit(double width)
-    {
-        if (!_chosen)
-        {
-            _panel.Width = width;
-        }
-    }
+    /// <summary>The width the window has for the panel now: less than was chosen, in a small one.</summary>
+    public void Fit(double width) => _panel.Width = width;
 
-    /// <summary>The width chosen by hand; null while it follows the window.</summary>
+    /// <summary>The width chosen by hand, kept also while a small window shows less of it; null while it follows the window.</summary>
     public double? Chosen
     {
-        get => _chosen ? _panel.Width : null;
-        set => (_panel.Width, _chosen) = value is { } width ? (Math.Clamp(width, Narrowest, Widest), true) : (_panel.Width, false);
+        get;
+        set => field = value is { } width ? Math.Clamp(width, Narrowest, Widest) : null;
     }
+
+    /// <summary>The most it can be dragged to now, so that the scene keeps its room.</summary>
+    public Func<double> Most { get; set; } = () => Widest;
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -58,7 +54,8 @@ internal sealed class SideGrip : Border
         if (_from is { } from)
         {
             var at = At(e);
-            (_panel.Width, _from, _chosen) = (Dragged(_panel.Width, at - from, _edge), at, true);
+            (_panel.Width, _from) = (Math.Min(Dragged(_panel.Width, at - from, _edge), Math.Max(Narrowest, Most())), at);
+            Chosen = _panel.Width;
         }
     }
 
