@@ -26,7 +26,8 @@ internal static class PropertyEditors
 
     private const string VariousTip = "The selected objects have different values here";
 
-    private static readonly IBrush[] AxisBrushes = [new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xC8, 0x3C, 0x3C)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x3C, 0xA0, 0x46)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x32, 0x6E, 0xD2)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x80, 0x80, 0x88))];
+    /// <summary>Behind the white X, Y, Z and W.</summary>
+    internal static readonly IBrush[] AxisBrushes = [new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xC8, 0x3C, 0x3C)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x2E, 0x80, 0x38)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x32, 0x6E, 0xD2)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x6C, 0x6C, 0x74))];
     private static readonly string[] AxisNames = ["X", "Y", "Z", "W"];
 
     public static PropertyRow Number(string label, Func<double> get, Action<double> set, double step, bool integer = false, Func<int, bool>? differs = null)
@@ -168,7 +169,7 @@ internal static class PropertyEditors
 
     public static PropertyRow Switch(string label, Func<bool> get, Action<bool> set, Func<int, bool>? differs = null)
     {
-        var check = new CheckBox { Focusable = false, MinHeight = 0, Padding = new Thickness(0) };
+        var check = new CheckBox { MinHeight = 0, Padding = new Thickness(0) };
         var various = false;
         check.Click += (_, _) => set(various || check.IsChecked == true); // some on and some off: a click turns all on
         return new PropertyRow(label, check, () =>

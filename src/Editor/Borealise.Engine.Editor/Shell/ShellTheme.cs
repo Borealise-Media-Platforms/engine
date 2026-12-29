@@ -24,9 +24,12 @@ internal static class ShellTheme
 
     public static readonly IBrush Chrome = Brush(0x1B, 0x1C, 0x20);
     public static readonly IBrush ChromeDark = Brush(0x13, 0x14, 0x17);
-    public static readonly IBrush Line = Brush(0x2C, 0x2E, 0x34);
+    public static readonly IBrush Line = Brush(0x3A, 0x3D, 0x45);
     public static readonly IBrush Text = Brush(0xD6, 0xD8, 0xDE);
-    public static readonly IBrush Muted = Brush(0x8A, 0x8E, 0x98);
+    public static readonly IBrush Muted = Brush(0x96, 0x9A, 0xA4);
+
+    /// <summary>In place of <see cref="Muted"/> on a chosen row (<see cref="AccentSoft"/>).</summary>
+    public static readonly IBrush MutedOnChosen = Brush(0xC2, 0xC8, 0xD2);
     public static readonly IBrush Accent = Brush(0x2F, 0x8F, 0xE0);
     public static readonly IBrush AccentSoft = Brush(0x1D, 0x4F, 0x7C);
 
