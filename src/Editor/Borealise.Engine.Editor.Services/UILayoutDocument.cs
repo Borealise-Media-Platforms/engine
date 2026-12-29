@@ -429,7 +429,10 @@ public sealed partial class UILayoutDocument
         return child.Parent is { } parent ? Owner(parent) : null;
     }
 
-    /// <summary>Puts the middle of a new element at a point, tied to the corner, side or middle it is close to, so it stays there on other screens.</summary>
+    /// <summary>
+    /// Puts the middle of a new element at a point, tied to the corner, side or middle it is close to, so it stays there on other screens; in
+    /// a row or a column between the ones there.
+    /// </summary>
     private static UIElement MiddleAt(UIElement element, Vector2 point)
     {
         if (UIPlacement.IsFree(element))
@@ -439,6 +442,11 @@ public sealed partial class UILayoutDocument
             element.Anchor = new Vector2(Near(point.X - area.X, area.Width), Near(point.Y - area.Y, area.Height));
             element.Left = UIUnit.Pixels(MathF.Round(point.X - area.X - (area.Width * element.Anchor.X)));
             element.Top = UIUnit.Pixels(MathF.Round(point.Y - area.Y - (area.Height * element.Anchor.Y)));
+        }
+        else if (element.Parent is { } line && UIPlacement.IndexAt(line, [element], point) is var index && index < line.Children.Count - 1)
+        {
+            line.RemoveChild(element); // among the others of a row or a column, where the line showed it
+            line.InsertChild(index, element);
         }
 
         return element;

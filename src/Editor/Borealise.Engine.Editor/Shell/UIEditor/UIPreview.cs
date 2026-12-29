@@ -20,12 +20,13 @@ namespace Borealise.Engine.Editor.Shell.UIEditor;
 /// </summary>
 internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
 {
-    private const double Handle = 8, StartsAfter = 4, Reach = 6, WheelStep = 60, GridFrom = 8;
+    private const double Handle = 8, StartsAfter = 4, Reach = 6, WheelStep = 60, GridFrom = 8, Rim = 8;
     private static readonly Pen PixelLine = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 1);
     private static readonly IBrush Badge = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0xB0, 0, 0, 0));
     private static readonly IBrush Accent = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x3B, 0x9C, 0xFF));
     private static readonly Pen Outline = new(Accent, 1.5), Guide = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0x9D)), 1), HoverPen = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x90, 0x3B, 0x9C, 0xFF)), 1);
     private static readonly Pen Place = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0xC8, 0x3D)), 3);
+    private static readonly IBrush Ghost = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x40, 0x3B, 0x9C, 0xFF));
     private static readonly Pen HeldPen = new(Place.Brush, 1, DashStyle.Dash);
     private static readonly (UIEdges Edges, double X, double Y, StandardCursorType Cursor)[] Handles =
     [
@@ -42,11 +43,21 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
     private UIElement? _hover;
     private (float? X, float? Y) _guides;
     private (UIElement Holder, Point At, string Name)? _drop;
+    private (UIElement Holder, int Index)? _into;
 
     /// <summary>What a press began: the elements with where they were, and the sides that move.</summary>
-    private sealed record Drag(Point From, UIEdges Edges, List<(UIElement Element, EngineRect Was)> Moving)
+    /// <param name="Over">What held things there at the start: as long as the pointer is over it, nothing gets another parent.</param>
+    private sealed record Drag(Point From, UIEdges Edges, List<(UIElement Element, EngineRect Was)> Moving, UIElement? Over)
     {
         public bool Started { get; set; }
+
+        /// <summary>Where the pointer is now, from where it began, in layout pixels.</summary>
+        public EnginePoint By { get; set; }
+
+        /// <summary>Where the drag has put each of them: the layout knows it only a frame later.</summary>
+        public Dictionary<UIElement, EngineRect> Now { get; } = Moving.ToDictionary(m => m.Element, m => m.Was);
+
+        public List<UIElement> Elements { get; } = [.. Moving.Select(m => m.Element)];
     }
 
     public UIPreview() => Focusable = true;
@@ -161,6 +172,7 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         }
 
         _drag = null;
+        _into = null;
         _guides = default;
         if (drag.Started)
         {
@@ -237,7 +249,34 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         if (_drop is { } drop)
         {
             context.DrawRectangle(Place, On(drop.Holder.Bounds));
+            if (Lines(drop.Holder) is { } line)
+            {
+                DrawLine(line, UIPlacement.IndexAt(line, [], ToLayout(drop.At)), []);
+            }
+
             context.DrawText(new FormattedText(drop.Name, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.White), drop.At + new Point(12, 10));
+        }
+
+        if (_into is { } into && _drag is { } drag)
+        {
+            context.DrawRectangle(Place, On(into.Holder.Bounds));
+            foreach (var element in drag.Elements.Where(e => !UIPlacement.IsFree(e)))
+            {
+                context.DrawRectangle(Ghost, Outline, On(drag.Now[element]));
+            }
+
+            if (Lines(into.Holder) is { } line)
+            {
+                DrawLine(line, into.Index, drag.Elements);
+            }
+        }
+
+        void DrawLine(UIElement parent, int index, IReadOnlyCollection<UIElement> moved)
+        {
+            if (UIPlacement.DropLine(parent, moved, index) is var (from, to))
+            {
+                context.DrawLine(Place, new Point(image.X + (from.X * scale), image.Y + (from.Y * scale)), new Point(image.X + (to.X * scale), image.Y + (to.Y * scale)));
+            }
         }
 
         if (_guides.X is { } gx)
@@ -369,9 +408,8 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         }
         else if (button.IsLeftButtonPressed && document.Selected is { } selected && selected != document.Root)
         {
-            var moving = edges != UIEdges.None || !UIPlacement.IsFree(selected) ? [selected] : document.Selection.Where(UIPlacement.IsFree).ToList();
-            moving.RemoveAll(m => moving.Exists(o => o != m && IsInside(m, o))); // it goes along with what it is in
-            _drag = new Drag(at, edges == UIEdges.None ? UIEdges.All : edges, [.. moving.Select(m => (m, m.Bounds))]);
+            var moving = edges != UIEdges.None ? [selected] : document.SelectedParts.OrderBy(p => p == selected ? 0 : 1).ToList(); // the first is the one that meets the others' edges
+            _drag = new Drag(at, edges == UIEdges.None ? UIEdges.All : edges, [.. moving.Select(m => (m, m.Bounds))], edges == UIEdges.None ? document.HolderAt(point, moving, (float)(Rim / OnPicture().Scale), UILayoutDocument.HolderOfChild(selected)) : null);
             e.Pointer.Capture(this);
         }
     }
@@ -419,7 +457,9 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
 
         drag.Started = true;
         var scale = OnPicture().Scale;
-        Move(document, drag, (float)(by.X / scale), (float)(by.Y / scale), ToLayout(at), e.KeyModifiers.HasFlag(KeyModifiers.Alt) ? 0f : (float)(Reach / scale));
+        drag.By = new EnginePoint((float)(by.X / scale), (float)(by.Y / scale));
+        _into = drag.Edges == UIEdges.All ? Into(document, drag, ToLayout(at), (float)(Rim / scale), stay: e.KeyModifiers.HasFlag(KeyModifiers.Control)) : null;
+        Move(drag, drag.By.X, drag.By.Y, e.KeyModifiers.HasFlag(KeyModifiers.Alt) || _into is not null ? 0f : (float)(Reach / scale));
         Changing?.Invoke();
         InvalidateVisual();
     }
@@ -452,34 +492,61 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
             return;
         }
 
-        _drag = null;
-        _guides = default;
+        var into = _into;
+        (_drag, _into, _guides) = (null, null, default);
         InvalidateVisual();
         if (drag.Started)
         {
+            if (into is { } place)
+            {
+                Document?.MoveInto(drag.Elements, place.Holder, place.Index, e => drag.Now[e]);
+            }
+
             Changed?.Invoke();
         }
     }
 
-    private void Move(UILayoutDocument document, Drag drag, float x, float y, EnginePoint pointer, float reach)
+    /// <summary>What the elements go into when they are let go here, and before which of its children; null when they stay with what holds them.</summary>
+    /// <param name="stay">Whatever is there: they only move.</param>
+    private static (UIElement Holder, int Index)? Into(UILayoutDocument document, Drag drag, EnginePoint pointer, float rim, bool stay)
     {
-        var (first, was) = drag.Moving[0];
-        if (first.Parent is not { } parent)
+        var first = drag.Elements[0];
+        var own = UILayoutDocument.HolderOfChild(first)!;
+        var there = document.HolderAt(pointer, drag.Elements, rim, own);
+        var holder = stay || there == drag.Over ? own : there;
+        if (Lines(holder) is { } line)
         {
-            return;
+            return (holder, UIPlacement.IndexAt(line, drag.Elements, pointer));
         }
 
-        if (!UIPlacement.IsFree(first) && drag.Edges == UIEdges.All)
+        return holder == own ? null : (holder, UILayoutDocument.EditableChildren(holder).Count);
+    }
+
+    /// <summary>What lines up the children of an element: itself, or the content of a list; null when they may be anywhere.</summary>
+    private static UIElement? Lines(UIElement holder) => (holder is UI.Widgets.ScrollView scroll ? scroll.Content : holder) is { Layout: not LayoutMode.Absolute } line ? line : null;
+
+    private void Move(Drag drag, float x, float y, float reach)
+    {
+        var (first, was) = drag.Moving.Find(m => UIPlacement.IsFree(m.Element));
+        if (drag.Edges != UIEdges.All)
         {
-            document.MoveTo(UIPlacement.IndexAt(parent, first, pointer));
-            return;
+            (first, was) = drag.Moving[0];
+        }
+
+        foreach (var (element, from) in drag.Moving)
+        {
+            drag.Now[element] = UIPlacement.Pull(from, x, y, UIEdges.All);
+        }
+
+        if (first?.Parent is not { } parent)
+        {
+            return; // what is in a row or a column moves when it is let go
         }
 
         var to = UIPlacement.Pull(was, x, y, drag.Edges);
         if (reach > 0f)
         {
-            var moving = drag.Moving.Select(m => m.Element).ToList();
-            var others = UILayoutDocument.EditableChildren(parent).Where(c => c.Visible && !moving.Contains(c)).Select(c => c.Bounds).Append(parent.ContentBounds).Append(parent.Bounds);
+            var others = UILayoutDocument.EditableChildren(parent).Where(c => c.Visible && !drag.Elements.Contains(c)).Select(c => c.Bounds).Append(parent.ContentBounds).Append(parent.Bounds);
             (to, var lineX, var lineY) = UIPlacement.Snap(to, others, reach, drag.Edges);
             _guides = (lineX, lineY);
         }
@@ -502,9 +569,10 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
             return;
         }
 
-        foreach (var (element, from) in drag.Moving)
+        foreach (var (element, from) in drag.Moving.Where(m => UIPlacement.IsFree(m.Element)))
         {
-            UIPlacement.SetRect(element, new EngineRect(from.X + to.X - was.X, from.Y + to.Y - was.Y, element.Bounds.Width, element.Bounds.Height));
+            var now = drag.Now[element] = new EngineRect(from.X + to.X - was.X, from.Y + to.Y - was.Y, element.Bounds.Width, element.Bounds.Height);
+            UIPlacement.SetRect(element, now);
         }
     }
 

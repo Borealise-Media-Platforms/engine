@@ -495,7 +495,7 @@ public sealed class UILayoutDocumentTests : IDisposable
         Assert.Same(column, second.Parent);
         Arrange(document);
         Assert.False(UIPlacement.IsFree(second));
-        Assert.Equal(0, UIPlacement.IndexAt(column, second, new Vector2(column.Bounds.X, column.Bounds.Y)));
+        Assert.Equal(0, UIPlacement.IndexAt(column, [second], new Vector2(column.Bounds.X, column.Bounds.Y)));
         Assert.True(document.MoveTo(0));
         Assert.False(document.MoveTo(0));
         Assert.Equal([second, first], column.Children);

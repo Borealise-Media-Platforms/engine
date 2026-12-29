@@ -183,11 +183,12 @@ public static class UIPlacement
         static UIUnit Kept(UIUnit was, float now) => was.Kind == UIUnitKind.Percent ? was : UIUnit.Pixels(MathF.Round(now)); // a stretched one was as wide as the column
     }
 
-    /// <summary>Where among its siblings an element belongs that is dropped at a point, in a row, a column or a grid.</summary>
-    public static int IndexAt(UIElement parent, UIElement moved, Vector2 point)
+    /// <summary>Where in a row, a column or a grid something belongs that is dropped at a point, counted among the children that do not move.</summary>
+    public static int IndexAt(UIElement parent, IReadOnlyCollection<UIElement> moved, Vector2 point)
     {
         ArgumentNullException.ThrowIfNull(parent);
-        var others = UILayoutDocument.EditableChildren(parent).Where(c => c != moved).ToList();
+        var all = UILayoutDocument.EditableChildren(parent).Where(c => !moved.Contains(c)).ToList();
+        var others = all.Where(c => c.Visible).ToList();
         for (var i = 0; i < others.Count; i++)
         {
             var bounds = others[i].Bounds;
@@ -199,11 +200,35 @@ public static class UIPlacement
             };
             if (before)
             {
-                return i;
+                return all.IndexOf(others[i]);
             }
         }
 
-        return others.Count;
+        return all.Count;
+    }
+
+    /// <summary>The line between the children of a row, a column or a grid where something dropped as the one at <paramref name="index"/> goes; null when there are no others.</summary>
+    public static (Vector2 From, Vector2 To)? DropLine(UIElement parent, IReadOnlyCollection<UIElement> moved, int index)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        var all = UILayoutDocument.EditableChildren(parent).Where(c => !moved.Contains(c)).ToList();
+        var after = all.Skip(index).FirstOrDefault(c => c.Visible)?.Bounds;
+        var before = all.Take(index).LastOrDefault(c => c.Visible)?.Bounds;
+        if ((after ?? before) is not { } near)
+        {
+            return null;
+        }
+
+        if (parent.Layout == LayoutMode.Column)
+        {
+            var y = after is { } below ? before is { } above ? (above.Y + above.Height + below.Y) / 2f : below.Y - (parent.Gap / 2f) : near.Y + near.Height + (parent.Gap / 2f);
+            var left = MathF.Min(after?.X ?? near.X, before?.X ?? near.X);
+            return (new Vector2(left, y), new Vector2(MathF.Max((after ?? near).X + (after ?? near).Width, (before ?? near).X + (before ?? near).Width), y));
+        }
+
+        var isLine = parent.Layout == LayoutMode.Row || (before is { } b && after is { } a && b.Y + b.Height > a.Y); // else the next one begins a row of the grid
+        var x = after is { } right ? before is { } left2 && isLine ? (left2.X + left2.Width + right.X) / 2f : right.X - (parent.Gap / 2f) : near.X + near.Width + (parent.Gap / 2f);
+        return (new Vector2(x, near.Y), new Vector2(x, near.Y + near.Height));
     }
 
     /// <summary>

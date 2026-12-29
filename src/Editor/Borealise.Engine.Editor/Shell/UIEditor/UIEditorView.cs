@@ -336,6 +336,25 @@ internal sealed class UIEditorView : ShellPanel
         }
     }
 
+    /// <summary>Lines up what is selected in a new panel (<see cref="UILayoutDocument.Group"/>).</summary>
+    private void Group(LayoutMode? mode)
+    {
+        UILineUp? made = null;
+        Act(d => made = d.Group(mode));
+        if (made is { Overlap: true })
+        {
+            Fail("Some of them lay over each other, so they moved apart.");
+        }
+
+        _preview.Focus();
+    }
+
+    private void Ungroup()
+    {
+        Act(d => d.Ungroup());
+        _preview.Focus();
+    }
+
     private void Paste(Action<UILayoutDocument, UIClip> paste)
     {
         if (_clip is { } clip)
@@ -415,6 +434,8 @@ internal sealed class UIEditorView : ShellPanel
             Avalonia.Input.Key.S => Save,
             _ when e.Source is TextBox => null, // the field undoes its own typing
             Avalonia.Input.Key.D => () => Act(d => d.Duplicate()),
+            Avalonia.Input.Key.G when e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Ungroup,
+            Avalonia.Input.Key.G => () => Group(null),
             Avalonia.Input.Key.C => Copy,
             Avalonia.Input.Key.X => Cut,
             Avalonia.Input.Key.V => () => Paste((d, clip) => d.Paste(clip, inside: e.KeyModifiers.HasFlag(KeyModifiers.Shift))),
@@ -512,6 +533,18 @@ internal sealed class UIEditorView : ShellPanel
             add.Items.Add(Item(type, d => d.AddAt(type, at)));
         }
 
+        MenuItem Stack(string text, LayoutMode? mode, string? keys = null)
+        {
+            var item = new MenuItem { Header = text, InputGesture = keys is null ? null : KeyGesture.Parse(keys) };
+            item.Click += (_, _) => Group(mode);
+            return item;
+        }
+
+        var group = new MenuItem
+        {
+            Header = "Group", IsEnabled = child,
+            Items = { Stack("As they lie", null, "Ctrl+G"), new Separator(), Stack("Column", LayoutMode.Column), Stack("Row", LayoutMode.Row), Stack("Grid", LayoutMode.Grid), Stack("Panel, everything stays", LayoutMode.Absolute) },
+        };
         return new ContextMenu
         {
             Items =
@@ -519,6 +552,7 @@ internal sealed class UIEditorView : ShellPanel
                 add, new Separator(), Item("Cut", _ => Cut(), "Ctrl+X", child), Item("Copy", _ => Copy(), "Ctrl+C", child),
                 here ? Item("Paste here", _ => Paste((d, clip) => d.PasteAt(clip, at)), null, _clip is not null) : Item("Paste beside", _ => Paste((d, clip) => d.Paste(clip)), "Ctrl+V", _clip is not null),
                 Item("Paste inside", _ => Paste((d, clip) => d.Paste(clip, inside: true)), "Ctrl+Shift+V", _clip is not null), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
+                group, Item("Ungroup", d => d.Ungroup(), "Ctrl+Shift+G", _document.SelectedParts.Any(p => p is UI.Widgets.Panel && p.Children.Count > 0)), new Separator(),
                 Item("Bring forward", d => d.Move(1), null, child), Item("Send back", d => d.Move(-1), null, child),
             },
         };
