@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -8,7 +8,7 @@ namespace Borealise.Engine.Editor.Tests;
 
 public sealed class CodeCompletionTests
 {
-    private static readonly string[] References =
+    internal static readonly string[] References =
     [
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(f => Path.GetFileName(f) is var name && (name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Borealise.Engine.", StringComparison.Ordinal))),
@@ -18,7 +18,7 @@ public sealed class CodeCompletionTests
     {
         Assert.True(SdkCompiler.IsAvailable, "Tests run with the .NET SDK, so its compiler has to be found.");
         var at = marked.IndexOf('$', StringComparison.Ordinal);
-        return CodeCompletion.Complete(marked.Remove(at, 1), at, others, References);
+        return CodeCompletion.Complete(marked.Remove(at, 1), at, others.Select((t, i) => new ScriptText($"{i}.cs", t)), References);
     }
 
     private static string Script(string body) => $"using Borealise.Engine;\nusing Borealise.Engine.Mathematics;\n\nnamespace Moss;\n\npublic sealed class Hero : Component\n{{\n    public float Speed = 1f;\n{body}\n}}\n";
