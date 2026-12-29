@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -139,6 +139,26 @@ public class TransformTests
         var a = new Scene().CreateGameObject().Transform;
         var b = new Scene().CreateGameObject().Transform;
         Assert.Throws<InvalidOperationException>(() => a.SetParent(b));
+    }
+
+    [Fact]
+    public void SetSiblingIndex_ReordersRootsAndChildren()
+    {
+        var scene = new Scene();
+        var a = scene.CreateGameObject("A");
+        var b = scene.CreateGameObject("B");
+        var c = scene.CreateGameObject("C");
+        c.Transform.SetSiblingIndex(0);
+        Assert.Equal([c, a, b], scene.RootObjects);
+        c.Transform.SetSiblingIndex(99); // past the end is the last
+        Assert.Equal([a, b, c], scene.RootObjects);
+
+        b.Transform.SetParent(a.Transform);
+        c.Transform.SetParent(a.Transform);
+        c.Transform.SetSiblingIndex(0);
+        Assert.Equal([c.Transform, b.Transform], a.Transform.Children);
+        Assert.Equal(1, b.Transform.GetSiblingIndex());
+        Assert.Throws<ArgumentOutOfRangeException>(() => c.Transform.SetSiblingIndex(-1));
     }
 
     [Fact]

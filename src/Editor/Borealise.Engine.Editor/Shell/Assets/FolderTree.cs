@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -57,13 +57,29 @@ internal sealed class FolderTree : TreeView
         _building = false;
     }
 
-    /// <summary>The Assets folder under the pointer ("" for the root), for drops; null over a scripts folder or nothing.</summary>
-    public string? AssetsFolderAt(PointerEventArgs e)
+    /// <summary>The folder at a point of the tree, for drops; null over nothing.</summary>
+    public FolderKey? FolderAt(Avalonia.Point at) =>
+        (this.InputHitTest(at) as Avalonia.Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.Tag as FolderKey;
+
+    /// <summary>Marks the folder something would be dropped into; null: none.</summary>
+    public void Light(FolderKey? folder)
     {
-        ArgumentNullException.ThrowIfNull(e);
-        var item = (this.InputHitTest(e.GetPosition(this)) as Avalonia.Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
-        return item?.Tag is FolderKey { InScripts: false } key ? key.Relative : null;
+        if (folder == _lit)
+        {
+            return;
+        }
+
+        _lit = folder;
+        foreach (var item in ItemsSource?.Cast<TreeViewItem>().SelectMany(Flatten) ?? [])
+        {
+            if (item.Header is Panel header)
+            {
+                header.Background = folder is not null && Equals(item.Tag, folder) ? ShellTheme.AccentSoft : null;
+            }
+        }
     }
+
+    private FolderKey? _lit;
 
     private static IEnumerable<FolderKey> Folders(string root, bool scripts) =>
         Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories)

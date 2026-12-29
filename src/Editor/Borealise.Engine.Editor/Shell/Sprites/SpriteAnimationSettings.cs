@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Avalonia;
@@ -54,8 +54,7 @@ internal sealed class SpriteAnimationSettings : StackPanel
         _frame.Children.AddRange([pivots, Note("0 seconds: as long as the clip's speed says. Drag the cross in the picture to move the pivot. Scripts hear events in OnAnimationEvent.")]);
 
         Children.Add(Heading("Sheet"));
-        Put(this, PropertyEditors.Pick("Texture", () => [.. _editor.ShellContext.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Texture).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
-            () => _document is { } d && _editor.ShellContext.Session.Assets.TryGetPath(d.Sheet.Texture, out var path) ? Path.GetFileName(path) : "None", SetTexture));
+        Put(this, Assets.AssetField.Row(_editor, "Texture", Assets.AssetWish.Of(AssetTypes.Texture, none: null), () => _document is { } d ? new AssetRef(d.Sheet.Texture) : AssetRef.None, v => SetTexture(v.Guid)));
         Cut("Frame width", s => s.CellWidth, (s, v) => s with { CellWidth = Math.Max(1, v) });
         Cut("Frame height", s => s.CellHeight, (s, v) => s with { CellHeight = Math.Max(1, v) });
         Cut("Margin", s => s.Margin, (s, v) => s with { Margin = v });
@@ -91,9 +90,9 @@ internal sealed class SpriteAnimationSettings : StackPanel
         Reset();
     }), 1, integer: true));
 
-    private void SetTexture(object? value) => Edit(d =>
+    private void SetTexture(Guid guid) => Edit(d =>
     {
-        var (first, guid) = (d.Sheet.Texture == Guid.Empty || d.Frames.Count == 0, value is Guid chosen ? chosen : Guid.Empty);
+        var first = d.Sheet.Texture == Guid.Empty || d.Frames.Count == 0;
         d.Sheet = d.Sheet with { Texture = guid };
         _sheet.Show(d.Sheet);
         if (_sheet.SheetSize is { Width: > 0 } size)

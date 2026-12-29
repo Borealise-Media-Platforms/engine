@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 
@@ -29,6 +29,14 @@ internal abstract class ShellPanel : DockPanel
 
     /// <summary>Asked on each refresh, shown or not: true brings the tab to the front (a script stopping).</summary>
     public virtual bool WantsFront() => false;
+
+    /// <summary>The files open in it, as full paths, the one in front last: they are opened again at the next start (<see cref="Reopen"/>).</summary>
+    public virtual IReadOnlyList<Services.OpenFile> OpenFiles => [];
+
+    /// <summary>Opens the files it had the last time; they exist.</summary>
+    public virtual void Reopen(IReadOnlyList<Services.OpenFile> files)
+    {
+    }
 
     /// <summary>It shows the settings of what is selected in it itself: the Properties of the scene's objects make room.</summary>
     public virtual bool HasOwnProperties => false;

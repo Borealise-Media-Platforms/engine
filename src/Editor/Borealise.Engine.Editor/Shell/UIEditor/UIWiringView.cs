@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -35,7 +35,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
     {
         ArgumentNullException.ThrowIfNull(document);
         var session = editor.ShellContext.Session;
-        var element = document.Selected;
+        var element = document.Selection.Count > 1 ? null : document.Selected; // what one shows and does is its own
         var known = session.Assets.TryGetGuid(Path.GetRelativePath(session.Project.AssetsDirectory, document.FullPath).Replace('\\', '/'), out _layout);
         var screen = known ? Screen : null;
         var playing = editor.ShellContext.PlayMode.IsPlaying;
@@ -142,8 +142,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         switch (Deed()?.Does)
         {
             case UIDeed.LoadScene:
-                Row(PropertyEditors.Pick("Scene", () => [.. editor.ShellContext.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Scene).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
-                    () => editor.ShellDescribe(Deed()?.Scene), v => Do(link => link.Scene = (AssetRef)v!)));
+                Row(Assets.AssetField.Row(editor, "Scene", Assets.AssetWish.Of(AssetTypes.Scene, none: null), () => Deed()?.Scene ?? AssetRef.None, v => Do(link => link.Scene = v)));
                 break;
             case UIDeed.Show or UIDeed.Hide or UIDeed.ShowOrHide:
                 Row(PropertyEditors.Pick("What", () => [.. Scene.GameObjects.OrderBy(o => o.GetComponent<UIDocument>() is null ? 1 : 0).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Select(o => (o.Name, (object?)o))],

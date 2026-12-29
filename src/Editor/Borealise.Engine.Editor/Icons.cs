@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 // Generated from lucide-static 1.69.0 font/codepoints.json (ISC, see Resources/Fonts/lucide-LICENSE.txt).
 // To add an icon: find its name at https://lucide.dev/icons and its codepoint in that package's codepoints.json.
@@ -30,16 +30,21 @@ internal static class Icons
     public const string Atom = "\uE3D7"; // atom
     public const string AudioLines = "\uE55A"; // audio-lines
     public const string Bone = "\uE358"; // bone
+    public const string Bookmark = "\uE060"; // bookmark
+    public const string BookmarkCheck = "\uE51F"; // bookmark-check
     public const string Box = "\uE061"; // box
     public const string BoxSelect = "\uE1CB"; // box-select
     public const string Boxes = "\uE2D0"; // boxes
     public const string Braces = "\uE36A"; // braces
     public const string Brush = "\uE1D3"; // brush
+    public const string BrushCleaning = "\uE666"; // brush-cleaning
     public const string Bug = "\uE20C"; // bug
+    public const string CaseSensitive = "\uE3D9"; // case-sensitive
     public const string Check = "\uE06C"; // check
     public const string ChevronDown = "\uE06D"; // chevron-down
     public const string ChevronLeft = "\uE06E"; // chevron-left
     public const string ChevronRight = "\uE06F"; // chevron-right
+    public const string ChevronUp = "\uE070"; // chevron-up
     public const string CircleAlert = "\uE077"; // circle-alert
     public const string CircleDashed = "\uE4B0"; // circle-dashed
     public const string CircleDot = "\uE345"; // circle-dot
@@ -81,6 +86,7 @@ internal static class Icons
     public const string Gamepad2 = "\uE0DF"; // gamepad-2
     public const string Globe = "\uE0E8"; // globe
     public const string Grid3x3 = "\uE0E9"; // grid-3x3
+    public const string GripVertical = "\uE0EB"; // grip-vertical
     public const string Group = "\uE464"; // group
     public const string Hammer = "\uE0EC"; // hammer
     public const string Hand = "\uE1D7"; // hand
@@ -93,6 +99,7 @@ internal static class Icons
     public const string Lightbulb = "\uE1C2"; // lightbulb
     public const string Link = "\uE102"; // link
     public const string ListChecks = "\uE1D0"; // list-checks
+    public const string ListCollapse = "\uE59B"; // list-collapse
     public const string ListTree = "\uE408"; // list-tree
     public const string Lock = "\uE10B"; // lock
     public const string LockOpen = ""; // lock-open
@@ -104,6 +111,7 @@ internal static class Icons
     public const string MousePointerClick = "\uE120"; // mouse-pointer-click
     public const string Move = "\uE121"; // move
     public const string Move3D = "\uE2E5"; // move-3d
+    public const string OctagonPause = "\uE21B"; // octagon-pause
     public const string Orbit = "\uE3E7"; // orbit
     public const string Package = "\uE129"; // package
     public const string PaintBucket = "\uE2E6"; // paint-bucket
@@ -122,6 +130,8 @@ internal static class Icons
     public const string RectangleHorizontal = "\uE376"; // rectangle-horizontal
     public const string Redo2 = "\uE2A0"; // redo-2
     public const string RefreshCw = "\uE145"; // refresh-cw
+    public const string Replace = "\uE3DB"; // replace
+    public const string ReplaceAll = "\uE3DC"; // replace-all
     public const string Rotate3D = "\uE2EA"; // rotate-3d
     public const string RotateCcw = "\uE148"; // rotate-ccw
     public const string RotateCw = "\uE149"; // rotate-cw
@@ -135,6 +145,7 @@ internal static class Icons
     public const string ShieldCheck = "\uE1FF"; // shield-check
     public const string Slash = "\uE51D"; // slash
     public const string SlidersHorizontal = "\uE29A"; // sliders-horizontal
+    public const string Smartphone = "\uE163"; // smartphone
     public const string Sparkles = "\uE412"; // sparkles
     public const string Speaker = "\uE166"; // speaker
     public const string Spline = "\uE38B"; // spline
@@ -152,8 +163,10 @@ internal static class Icons
     public const string VectorSquare = "\uE67C"; // vector-square
     public const string Video = "\uE1A5"; // video
     public const string Volume2 = "\uE1AB"; // volume-2
+    public const string VolumeX = "\uE1AC"; // volume-x
     public const string WandSparkles = "\uE357"; // wand-sparkles
     public const string Waypoints = "\uE542"; // waypoints
+    public const string WholeWord = "\uE3DF"; // whole-word
     public const string Wind = "\uE1B0"; // wind
     public const string Workflow = "\uE425"; // workflow
     public const string X = "\uE1B2"; // x

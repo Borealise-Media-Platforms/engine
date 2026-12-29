@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Avalonia;
@@ -143,6 +143,10 @@ internal sealed class SpriteAnimationView : ShellPanel
     private IReadOnlyList<Draft> Drafts => _document is { IsDirty: true } document ? [new Draft(Path.GetFileName(document.FullPath), Save, document.FullPath, () => document.Committed)] : [];
 
     private EditorContext Context => _editor.ShellContext;
+
+    public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
+
+    public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => Context.OpenSpriteAnimationRequest = files[^1].File;
 
     public override bool WantsFront()
     {

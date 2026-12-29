@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Avalonia.Controls;
 
 namespace Borealise.Engine.Editor.Shell.Structure;
 
-/// <summary>The Structure tree's edits: a row's context menu, reparenting by drag, folding.</summary>
+/// <summary>The Structure tree's edits: a row's context menu, moving by drag, folding.</summary>
 internal sealed partial class StructurePanel
 {
     /// <summary>A row's menu: Create (as a child), then what the Scene view's menu has. Filled when it opens, so it lists the current component types.</summary>
@@ -55,6 +55,7 @@ internal sealed partial class StructurePanel
     /// </summary>
     private void Click(GameObject gameObject, Avalonia.Input.PointerPressedEventArgs e)
     {
+        _chosenHere = gameObject.Id;
         var several = _editor.ShellSelectedAll.Count > 1 && _editor.ShellIsSelected(gameObject.Id);
         if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control))
         {
@@ -79,6 +80,7 @@ internal sealed partial class StructurePanel
     {
         if (_editor.ShellScene?.FindById(id) is { } gameObject)
         {
+            _chosenHere = id;
             _editor.ShellSelect(gameObject);
         }
     }
@@ -96,28 +98,48 @@ internal sealed partial class StructurePanel
         }
     }
 
-    private void Reparent(Guid moved, Guid? parent)
+    /// <summary>Puts the dragged object, or the selection it is part of, at a place in the tree. False when it cannot go there; without <paramref name="now"/> that is only asked.</summary>
+    private bool Put(Guid dragged, Guid? at, TreePlace place, bool now)
     {
-        if (_editor.ShellScene is not { } scene || scene.FindById(moved) is not { } gameObject)
+        if (_editor.ShellScene is not { } scene || scene.FindById(dragged) is not { } gameObject || (at is { } id && scene.FindById(id) is null))
         {
-            return;
+            return false;
         }
 
-        var target = parent is { } id ? scene.FindById(id) : null;
-        var going = GroupDrag.TopLevel(_editor.ShellActOn(gameObject)).Where(o => StructureDrag.CanReparent(o, target)).ToArray();
-        if ((parent is null || target is not null) && going.Length > 0)
+        var (going, target) = (_editor.ShellActOn(gameObject), at is { } there ? scene.FindById(there) : null);
+        if (!TreeOrder.CanMove(going, target, place))
         {
-            _editor.ShellEdit("Reparent", () =>
+            return false;
+        }
+
+        if (now)
+        {
+            _editor.Shell(() =>
             {
-                foreach (var one in going)
+                if (TreeOrder.Move(going, target, place))
                 {
-                    one.Transform.SetParent(target?.Transform);
+                    _editor.ShellContext.Changed("Move in Structure", typeof(Transform));
                 }
             });
-            if (target is not null)
+            if (target is not null && place is TreePlace.Inside or TreePlace.InsideFirst)
             {
-                _open.Add(target.Id); // show where it went
+                _open.Add(target!.Id); // show where it went
             }
+        }
+
+        return true;
+    }
+
+    /// <summary>The arrow keys: right opens, left closes, and from a closed one goes to what it is in.</summary>
+    private void Fold(GameObject gameObject, bool open)
+    {
+        if (gameObject.Transform.Children.Count > 0 && _open.Contains(gameObject.Id) != open)
+        {
+            Refold(gameObject.Id);
+        }
+        else if (!open && gameObject.Transform.Parent is { } parent)
+        {
+            _editor.ShellSelect(parent.GameObject);
         }
     }
 

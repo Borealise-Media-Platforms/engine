@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Assets;
@@ -147,6 +147,7 @@ public sealed partial class GameRuntime(
         _screenLayers = ModuleIntegration.CreateScreenLayers(_options.Modules, new ScreenServices(window, _renderer, _resources, _assets, _uiFont));
         Application.SetHostWindow(new RuntimeWindow(window, _device, _assets));
         Application.GameName = project.Name;
+        Application.GameVersion = project.Version ?? "";
         Save.SetFolder(SaveFolder(project.Name));
         GameLanguages.Load(_assets, loggerFactory.CreateLogger("Language")); // after the saves: the player's choice is there
         FileDialog.SetHost(SystemFileDialogs.Find());

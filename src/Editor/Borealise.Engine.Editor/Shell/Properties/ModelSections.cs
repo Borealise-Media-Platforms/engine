@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -17,7 +17,7 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 /// it contains, and relinking references to meshes renamed in the source. Every change goes through the workflow,
 /// which writes the model's meta and reimports it.
 /// </summary>
-internal sealed class ModelSections(ModelInspector inspector, ModelWorkflow workflow, ModelData model, Borealise.Engine.Assets.AssetDatabase assets, List<Action> refreshes)
+internal sealed class ModelSections(EditorApp editor, ModelInspector inspector, ModelWorkflow workflow, ModelData model, Borealise.Engine.Assets.AssetDatabase assets, List<Action> refreshes)
 {
     public IEnumerable<Control> Build() =>
     [
@@ -31,11 +31,9 @@ internal sealed class ModelSections(ModelInspector inspector, ModelWorkflow work
     {
         foreach (var material in model.Materials)
         {
-            var row = PropertyEditors.Pick(
-                material.Name,
-                () => [("Imported (no remap)", null), .. assets.Assets.Where(a => a.Type == AssetTypes.Material).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
-                () => material.Override is { } o ? assets.TryGetPath(o, out var path) ? path : $"missing ({o})" : "Imported",
-                value => inspector.Act($"Remap {material.Name}", () => workflow.RemapMaterial(material.Name, value as Guid?)));
+            var row = Assets.AssetField.Row(editor, material.Name, Assets.AssetWish.Of(AssetTypes.Material, "Imported (no remap)"),
+                () => material.Override is { } o ? new AssetRef(o) : AssetRef.None,
+                value => inspector.Act($"Remap {material.Name}", () => workflow.RemapMaterial(material.Name, value.IsNone ? null : value.Guid)));
             ToolTip.SetTip(row, $"From {material.SourceModel}. Pick a project material to use instead.");
             refreshes.Add(row.Refresh);
             row.Refresh();

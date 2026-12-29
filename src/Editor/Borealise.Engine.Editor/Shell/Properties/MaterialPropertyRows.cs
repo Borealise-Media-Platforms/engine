@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -18,7 +18,7 @@ namespace Borealise.Engine.Editor.Shell.Properties;
 /// defaults), or those a custom shader declares. A property set in the material gets a Reset button that returns it to
 /// the shader's default.
 /// </summary>
-internal sealed class MaterialPropertyRows(MaterialInspector inspector, MaterialDocument document, Action<Action> edit, List<Action> refreshes)
+internal sealed class MaterialPropertyRows(EditorApp editor, MaterialInspector inspector, MaterialDocument document, Action<Action> edit, List<Action> refreshes)
 {
     private MaterialDefinition Definition => document.Definition;
 
@@ -74,16 +74,13 @@ internal sealed class MaterialPropertyRows(MaterialInspector inspector, Material
     /// <summary>A texture slot: picked from the project's textures, with None to clear it.</summary>
     private PropertyRow Texture(string name, string label)
     {
-        var assets = inspector.Assets;
-        return PropertyEditors.Pick(
-            label,
-            () => [("None", null), .. assets.Assets.Where(a => AssetTypes.Fits(a.Type, AssetTypes.Texture)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)a.Guid))],
-            () => Definition.Properties.TryGetValue(name, out var value) && value.Texture is { } guid ? inspector.PathOf(guid) is { Length: > 0 } path ? path : "(missing)" : "None",
+        return Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(AssetTypes.Texture),
+            () => Definition.Properties.TryGetValue(name, out var now) && now.Texture is { } texture ? new AssetRef(texture) : AssetRef.None,
             value => edit(() =>
             {
-                if (value is Guid guid)
+                if (!value.IsNone)
                 {
-                    Definition.Properties[name] = MaterialValue.TextureAsset(guid);
+                    Definition.Properties[name] = MaterialValue.TextureAsset(value.Guid);
                 }
                 else
                 {

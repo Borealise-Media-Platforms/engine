@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -37,6 +37,8 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
     private readonly Docking.PanelTabs _bottom = new();
     private readonly Docking.CenterTabs _center;
     private readonly Docking.SceneBar _sceneBar;
+    private readonly Docking.GameBar _gameBar;
+    private readonly Border _playFrame; // the view is a native window: a sign can only be around it
     private readonly Grid _middle = new() { ClipToBounds = true, RowDefinitions = new RowDefinitions("*,4,240") };
     private readonly GridSplitter _splitter = new() { Background = ShellTheme.Line, ResizeDirection = GridResizeDirection.Rows };
     private Control _menu = null!;
@@ -55,7 +57,8 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             _view,
             [(Icons.Box, "Scene", ShellSurface.Scene), (Icons.Gamepad2, "Game", ShellSurface.Game)],
             surface => game.ShellSurfaceView = surface,
-            _sceneBar = new Docking.SceneBar(game))
+            _sceneBar = new Docking.SceneBar(game),
+            _gameBar = new Docking.GameBar(game))
         {
             Preferences = () => game.ShellContext?.Preferences,
             Shortcut = RunShortcut,
@@ -102,12 +105,15 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         // The engine's view over the bottom dock, with a splitter between them.
         Grid.SetRow(_splitter, 1);
         Grid.SetRow(_bottom, 2);
-        _middle.Children.AddRange([_center, _splitter, _bottom]);
+        _playFrame = new Border { Child = _center, BorderThickness = new Avalonia.Thickness(2), BorderBrush = ShellTheme.Chrome };
+        _middle.Children.AddRange([_playFrame, _splitter, _bottom]);
         DockPanel.SetDock(_keyboardRest, Dock.Top);
         root.Children.AddRange([_keyboardRest, menu, _toolbar, _status, _side, _properties, _middle]);
         Content = root;
+        PlaceAsBefore();
         SizeChanged += (_, e) => FitPanels(e.NewSize.Width);
-        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts) && e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
+        KeyDown += (_, e) => e.Handled = e.Handled || ((!_view.IsFocused || game.ShellTakesShortcuts || e.Key == Avalonia.Input.Key.P) && // Play, Pause and Next Frame also while the game has the keyboard
+             e.KeyModifiers != KeyModifiers.None && RunShortcut(e));
         _toolbar.AddHandler(PointerPressedEvent, (_, _) => CommitTyped(), Avalonia.Interactivity.RoutingStrategies.Tunnel); // its buttons take no focus
         _view.MenuAsked += mouse => OnScene(() => OpenSceneMenu(mouse));
         _view.DoubleClicked += mouse => OnScene(() => _game.ShellSceneView.GoInside(mouse));
@@ -245,7 +251,14 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             _side.ShowSelected();
             _bottom.ShowSelected();
             _center.Refresh();
+            _playFrame.BorderBrush = state.Playing ? ShellTheme.Playing : ShellTheme.Chrome;
             _properties.IsVisible = !_testLayout && !_center.HasOwnProperties;
+            FollowMemory(now);
+            if (_gameBar.IsVisible)
+            {
+                _gameBar.Show();
+            }
+
             if (_sceneBar.IsVisible)
             {
                 _sceneBar.Show();
@@ -277,6 +290,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         {
             "About" => new Dialogs.AboutDialog(),
             "Preferences" => new Dialogs.PreferencesDialog(_game, _center),
+            "Project Settings" => Dialogs.ProjectSettingsDialog.For(_game),
             "Diagnostics" => new Dialogs.DiagnosticsDialog(_game.ShellContext),
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),
@@ -325,6 +339,11 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
 
     private void Stop()
     {
+        if (_engine is { IsRunning: true })
+        {
+            Remember();
+        }
+
         _game.TakeGraphics();
         _engine?.Stop();
         _view.Engine = null;

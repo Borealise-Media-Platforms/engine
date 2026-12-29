@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -47,9 +47,24 @@ internal sealed partial class EditorApp
         {
             if (putBack)
             {
-                _recovery.PutBack(work);
+                bool IsProject(UnsavedText file) => Path.Combine(project.RootDirectory, file.File) == project.ProjectFile;
+                var written = _recovery.PutBack(work, f => !IsProject(f) || project.Check(f.Text).Count == 0); // half-typed settings would keep the project from opening
                 _context.Session.Assets.Refresh();
-                EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", work.Files.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
+                if (written.Any(IsProject))
+                {
+                    project.SaveSettings(File.ReadAllText(project.ProjectFile)); // it was read before the work came back
+                }
+
+                if (written.Count > 0)
+                {
+                    EditorLog.Warning(_logger, $"Unsaved work was put back into {string.Join(", ", written.Select(f => f.File))}. What was there before is in {_recovery.Before}.");
+                }
+
+                if (work.Files.Any(f => IsProject(f) && !written.Contains(f)))
+                {
+                    EditorLog.Warning(_logger, $"The unsaved project settings had a mistake in them and were not put back. They are in {_recovery.Refused}.");
+                }
+
                 if (work.Files.Select(f => InAssets(f.File)).FirstOrDefault(f => f?.EndsWith(".brls", StringComparison.OrdinalIgnoreCase) == true) is { } scene)
                 {
                     _startupScene = scene; // go on where the work was
@@ -60,7 +75,7 @@ internal sealed partial class EditorApp
                 _recovery.PutAside();
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Serialization.SerializationException)
         {
             EditorLog.ActionFailed(_logger, ex, "Recover unsaved work");
         }

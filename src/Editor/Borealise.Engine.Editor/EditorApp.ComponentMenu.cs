@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Scenes;
@@ -32,6 +32,12 @@ internal sealed partial class EditorApp
                 new(copied is null || newType is null ? "Paste as new" : $"Paste {copied.Name} as new", Action: () => PasteValues([.. without.Select(o => o.AddComponent(newType!))], copied!, "Paste Component"), Enabled: without.Length > 0),
                 MenuEntry.Separator,
             ]);
+        }
+
+        if (!missing && _context.PlayMode.CanKeep(gameObject))
+        {
+            var kept = _context.PlayMode.Kept.IsKept(component);
+            entries.AddRange([new("Keep after Stop", Action: () => Keep(all, !kept), Checked: kept), MenuEntry.Separator]);
         }
 
         if (component is not Transform)
@@ -87,7 +93,7 @@ internal sealed partial class EditorApp
             }
         }
 
-        _context.Changed(label);
+        _context.Changed(label, to.Count > 0 ? to[0].GetType() : null);
     }
 
     private void EditScript(Type type)
@@ -105,6 +111,19 @@ internal sealed partial class EditorApp
 
     /// <summary>Opens a script at a line in the shell's Script Editor.</summary>
     internal void EditScript(string file, int line) => ShellOpenScriptAt?.Invoke(file, line);
+
+    /// <summary>Opens the file a message of the Console is about, in the editor the preferences say.</summary>
+    internal void ShellOpenPlace(LogPlace place)
+    {
+        if (_context.Preferences.OpenScriptsExternally && SyntaxHighlighter.LanguageOf(place.File) is not null)
+        {
+            _context.OpenExternally(place.File, place.Line);
+        }
+        else
+        {
+            EditScript(place.File, place.Line);
+        }
+    }
 
     internal Action<string, int>? ShellOpenScriptAt { get; set; }
 

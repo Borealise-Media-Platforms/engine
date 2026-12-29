@@ -34,8 +34,8 @@ Every build starts with an empty `artifacts-android` folder: a kept one let the 
 stale after an engine change, and the APK came out without its JNI marshal methods — the game then died at `onCreate`
 (`UnsatisfiedLinkError`) instead of starting.
 
-A build takes several minutes. The APK carries the game's version (the scripts assembly's: `0.1.886` is version code
-100886), so Android installs a newer build over an older one.
+A build takes several minutes. The APK carries the game's version: the one in **Edit > Project Settings** (`version` in the project file), or the
+scripts assembly's when there is none (`0.1.886` is version code 100886). Give every update a higher one, so Android installs a newer build over an older one.
 
 ### Signing
 

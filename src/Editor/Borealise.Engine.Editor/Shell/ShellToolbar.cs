@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -42,8 +42,8 @@ internal sealed class ShellToolbar : Border
         _local = ShellTheme.Toggle(Icons.Cuboid, "Local: handles follow the object's rotation (off: world axes)", editor.ShellToggleLocal);
         _snap = ShellTheme.Toggle(Icons.Magnet, "Snap to the grid without Ctrl (Ctrl then turns it off)", editor.ShellToggleSnap);
         _play = ShellTheme.Toggle(Icons.Play, "Play (Ctrl+P)", editor.ShellTogglePlay);
-        _pause = ShellTheme.Toggle(Icons.Pause, "Pause", editor.ShellTogglePause);
-        _step = ShellTheme.IconButton(Icons.StepForward, "Step one frame", editor.ShellStep);
+        _pause = ShellTheme.Toggle(Icons.Pause, "Pause (Ctrl+Shift+P)", editor.ShellTogglePause);
+        _step = ShellTheme.IconButton(Icons.StepForward, "One frame forward (Ctrl+Alt+P); pauses a running game", editor.ShellStep);
         var recompile = ShellTheme.IconButton(Icons.RefreshCw, "Recompile scripts", editor.ShellRecompile, 26);
         _handles = Group(ShellTheme.Separator(), _pivot, _local, _snap);
 
@@ -88,8 +88,10 @@ internal sealed class ShellToolbar : Border
         ToolTip.SetTip(_play, state.Playing ? "Stop (Ctrl+P)" : "Play (Ctrl+P)");
         _pause.IsEnabled = state.Playing;
         _pause.Show(state.Paused);
-        _step.IsEnabled = state.Paused;
-        _time.Text = state.Playing ? $"t = {state.PlayTime:0.00}s" : "";
+        _step.IsEnabled = state.Playing;
+        _time.Text = state.Playing ? $"t = {state.PlayTime:0.00}s   {(state.Kept == 0 ? "Changes go back at Stop" : state.Kept == 1 ? "1 change is kept at Stop" : $"{state.Kept} changes are kept at Stop")}" : "";
+        _time.Foreground = state.Playing ? ShellTheme.Warning : ShellTheme.Muted;
+        Background = state.Playing ? ShellTheme.PlayingSoft : ShellTheme.Chrome;
         _scripts.Text = state.Scripts;
         _scripts.Foreground = state.ScriptState switch
         {

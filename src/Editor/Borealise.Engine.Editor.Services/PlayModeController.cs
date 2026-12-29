@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Timing;
@@ -34,6 +34,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
     private (string Name, Action<Scene> Build)? _pendingBuild;
     private bool _quitRequested;
     private bool _stepRequested;
+    private string? _playScenePath;
 
     public PlayState State { get; private set; } = PlayState.Editing;
 
@@ -43,6 +44,15 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
 
     /// <summary>The scene panels should display: the play copy while playing, otherwise the edit scene.</summary>
     public Scene ActiveScene => PlayScene ?? session.Scene;
+
+    /// <summary>What the user marked to stay after <see cref="Stop"/>.</summary>
+    public KeptChanges Kept { get; } = new(session);
+
+    /// <summary>
+    /// Whether something about this object of the running game can be kept: it is in the edited scene, or was made while that scene
+    /// plays. A scene the game went on to has a file of its own.
+    /// </summary>
+    public bool CanKeep(GameObject gameObject) => IsPlaying && (!Kept.IsMade(gameObject) || (_playScenePath is { } path && path == session.ScenePath) || (_playScenePath is null && session.ScenePath is null));
 
     /// <summary>Input seen by the running game. The editor feeds it only while the Game view has focus.</summary>
     public InputState Input { get; } = new();
@@ -87,6 +97,9 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Runtime.GameLanguages.Load(session.Assets, loggerFactory.CreateLogger("Language"));
         Story.Begin();
         Application.GameName = session.Project.Name;
+        Application.GameVersion = session.Project.Version ?? "";
+        Kept.Clear();
+        _playScenePath = session.ScenePath;
         Start(copy.Scene);
         State = PlayState.Playing;
         LogEntered(_logger, copy.Scene.Name);
@@ -111,7 +124,31 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Diagnostics = null;
         AdvancedThisFrame = false;
         State = PlayState.Editing;
+        _stepRequested = false;
         LogExited(_logger);
+        KeepWhatWasMarked();
+    }
+
+    private void KeepWhatWasMarked()
+    {
+        try
+        {
+            var (done, lost) = Kept.Apply();
+            if (done.Count > 0)
+            {
+                var what = string.Join(", ", done);
+                LogKept(_logger, what);
+            }
+
+            foreach (var reference in lost)
+            {
+                LogReferenceLost(_logger, reference);
+            }
+        }
+        catch (Exception ex) when (ex is SerializationException or Newtonsoft.Json.JsonException or InvalidOperationException)
+        {
+            LogNotKept(_logger, ex);
+        }
     }
 
     /// <summary>What games played in the editor keep (<see cref="Save"/>).</summary>
@@ -144,17 +181,32 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         }
     }
 
-    /// <summary>While paused, advances exactly one fixed step and one frame on the next <see cref="Tick"/>.</summary>
+    /// <summary>Advances exactly one fixed step and one frame on the next <see cref="Tick"/>; a running game is paused with it.</summary>
     public void Step()
     {
-        if (State == PlayState.Paused)
+        if (IsPlaying)
         {
-            _stepRequested = true;
+            (State, _stepRequested) = (PlayState.Paused, true);
         }
     }
 
-    /// <summary>Advances the running game by measured real time. Call once per editor frame.</summary>
+    /// <summary>
+    /// Advances the running game by measured real time. Call once per editor frame. An error of a script is logged by its scene; one
+    /// that comes from elsewhere (a system, code building a scene) ends this frame, and the game goes on with the next.
+    /// </summary>
     public void Tick(double elapsedSeconds)
+    {
+        try
+        {
+            Advance(elapsedSeconds);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogFrameFailed(_logger, ex);
+        }
+    }
+
+    private void Advance(double elapsedSeconds)
     {
         AdvancedThisFrame = false;
         if (PlayScene is null)
@@ -188,7 +240,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         // The UI goes first and takes the keyboard and mouse it uses away from gameplay, as in the standalone runtime.
         if (UI.UISystem.For(PlayScene) is { } ui && ViewportSize is { X: > 0, Y: > 0 })
         {
-            ui.Update(Input, ViewportSize, 1f, time.UnscaledDeltaTime);
+            ui.Update(Input, ViewportSize, PixelsPerPoint, time.UnscaledDeltaTime);
         }
 
         for (var i = 0; i < steps; i++)
@@ -306,6 +358,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             return;
         }
 
+        _playScenePath = "(built)"; // no scene of the project
         Start(scene, carryFrom: PlayScene);
     }
 
@@ -319,6 +372,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         try
         {
             var result = session.Serializer.Deserialize(File.ReadAllText(session.Project.ResolveAsset(path)), path);
+            _playScenePath = path.Replace('\\', '/');
             Start(result.Scene, carryFrom: PlayScene);
         }
         catch (Exception ex) when (ex is SerializationException or IOException or ArgumentException)
@@ -340,8 +394,11 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
     /// <summary>The editor's engine modules: each play scene is handed to them (<see cref="Runtime.ModuleIntegration.SceneLoaded"/>) before it starts.</summary>
     public IReadOnlyList<Scenes.IEngineModule> Modules { get; set; } = [];
 
-    /// <summary>Size of the Game view in pixels: the game UI lays out to it.</summary>
+    /// <summary>Size of the game's window, in the units of its mouse: the game UI lays out to it.</summary>
     public Mathematics.Vector2 ViewportSize { get; set; }
+
+    /// <summary>Pixels the game is drawn with to one of these units; more than one on a phone.</summary>
+    public float PixelsPerPoint { get; set; } = 1f;
 
     /// <param name="carryFrom">The scene being replaced: its DontDestroyOnLoad objects move in, then it is unloaded.</param>
     private void Start(Scene scene, Scene? carryFrom = null)
@@ -371,6 +428,18 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         _freshScene = true;
         scene.Start();
     }
+
+    [LoggerMessage(EventId = 5391, Level = LogLevel.Information, Message = "Kept from the game: {What}. Ctrl+Z takes it back.")]
+    private static partial void LogKept(ILogger logger, string what);
+
+    [LoggerMessage(EventId = 5392, Level = LogLevel.Warning, Message = "{Reference} pointed at something that was made while playing and is gone now. It points at what it did before the game, or at nothing.")]
+    private static partial void LogReferenceLost(ILogger logger, string reference);
+
+    [LoggerMessage(EventId = 5393, Level = LogLevel.Error, Message = "The changes marked in the game could not be kept")]
+    private static partial void LogNotKept(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 5394, Level = LogLevel.Error, Message = "The game's frame ended with an error; it goes on with the next one")]
+    private static partial void LogFrameFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 5390, Level = LogLevel.Error, Message = "Could not clear the saved games in '{Folder}'")]
     private static partial void LogSavesNotCleared(ILogger logger, Exception exception, string folder);

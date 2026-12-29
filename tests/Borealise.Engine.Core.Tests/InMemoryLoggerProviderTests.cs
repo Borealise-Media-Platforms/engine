@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Core.Logging;
@@ -59,6 +59,17 @@ public class InMemoryLoggerProviderTests
 
         Assert.NotNull(received);
         Assert.Same(error, received.Exception);
+    }
+
+    [Fact]
+    public void ClearIsTold_WhenItIsEmpty()
+    {
+        using var provider = new InMemoryLoggerProvider();
+        provider.CreateLogger("Test").LogInformation("one");
+        var left = -1;
+        provider.Cleared += () => left = provider.Snapshot().Count;
+        provider.Clear();
+        Assert.Equal(0, left);
     }
 
     [Fact]

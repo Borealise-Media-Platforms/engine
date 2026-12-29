@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Core.Logging;
@@ -30,7 +30,8 @@ internal sealed record ShellState(
     string Scripts,
     ScriptState ScriptState,
     string? Build,
-    LogEntry? LastLog);
+    LogEntry? LastLog,
+    int Kept);
 
 /// <summary>
 /// The editor's side of the Avalonia shell: its menus, its state and the commands the shell's toolbar gives. The shell
@@ -130,14 +131,15 @@ internal sealed partial class EditorApp
         }
     }
 
-    /// <summary>The shell's Scene or Game tab: its view drawn over the whole back buffer.</summary>
-    private void PresentView(RenderTarget2D target)
+    /// <summary>The shell's Scene or Game tab: its view drawn over the back buffer, the game's where its screen is.</summary>
+    private void PresentView(RenderTarget2D target, Rect? place = null)
     {
         var (width, height) = (_context.Window.FramebufferWidth, _context.Window.FramebufferHeight);
         var camera = new Camera2D(width, height);
         camera.UsePixelUnits();
         camera.Position = new Vector2(width * 0.5f, height * 0.5f);
-        _context.Renderer.Begin(camera).Draw(target, Vector2.Zero, new Vector2(width, height), Color.White, pivot: Vector2.Zero);
+        var (at, size) = place is { } p ? (p.Position, p.Size) : (Vector2.Zero, new Vector2(width, height));
+        _context.Renderer.Begin(camera).Draw(target, at, size, Color.White, pivot: Vector2.Zero);
         _context.Renderer.End();
     }
 
@@ -159,6 +161,38 @@ internal sealed partial class EditorApp
 
     internal bool ShellDragEnding { get; set; }
 
+    /// <summary>What is dragged along with <see cref="ShellDragAsset"/>, when several files are: the Scene view takes them all.</summary>
+    internal IReadOnlyList<string> ShellDragMore { get; set; } = [];
+
+    /// <summary>Shows an asset in the Project panel, without selecting it: Properties stay on the object.</summary>
+    internal Action<Guid>? ShellReveal { get; set; }
+
+    private Shell.Assets.Thumbnails? _thumbnails;
+
+    /// <summary>The small pictures of files, one store for every place that shows them.</summary>
+    internal Shell.Assets.Thumbnails ShellThumbnails => _thumbnails ??= new Shell.Assets.Thumbnails(this);
+
+    /// <summary>Looks for new and changed files in the next frame instead of in two seconds.</summary>
+    internal void ShellRefreshAssets() => Shell(() => _lastAssetRefresh = double.NegativeInfinity);
+
+    /// <summary>The meshes of a model, by name.</summary>
+    internal IReadOnlyList<string> ShellMeshes(Assets.AssetRecord model) => _inspector.ModelMeshNames(model);
+
+    /// <summary>The project file was saved from Project Settings: a profile chosen for the build may be gone.</summary>
+    internal void ShellProjectSaved()
+    {
+        var profiles = project.EffectiveBuildProfiles;
+        if (profiles.All(p => p.Name != _build.Profile))
+        {
+            _build.Profile = (profiles.FirstOrDefault(p => p.Name == "release") ?? profiles[0]).Name;
+        }
+
+        ShellProjectChanged?.Invoke();
+    }
+
+    /// <summary>Project Settings were saved.</summary>
+    internal event Action? ShellProjectChanged;
+
     private void SubmitShellDrag()
     {
         if (ShellDragAsset is { } path && ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceExtern))
@@ -175,10 +209,13 @@ internal sealed partial class EditorApp
         {
             if (ShellSurfaceView == ShellSurface.Scene && ShellDragAsset is { } path)
             {
-                _sceneView.Drop(path, _context.Window.Input.MousePosition); // no ImGui drop target under the shell's Scene tab
+                foreach (var one in ShellDragMore.Append(path)) // no ImGui drop target under the shell's Scene tab
+                {
+                    _sceneView.Drop(one, _context.Window.Input.MousePosition);
+                }
             }
 
-            (ShellDragAsset, ShellDragEnding) = (null, false);
+            (ShellDragAsset, ShellDragMore, ShellDragEnding) = (null, [], false);
         }
     }
 
@@ -302,7 +339,8 @@ internal sealed partial class EditorApp
         _scripts.StatusText,
         _scripts.State,
         _build.Status,
-        Volatile.Read(ref _lastLog));
+        Volatile.Read(ref _lastLog),
+        _context.PlayMode.IsPlaying ? _context.PlayMode.Kept.Count : 0);
 
     /// <summary>Runs <paramref name="command"/> at the start of the next frame.</summary>
     public void Shell(Action command) => _shellCommands.Enqueue(command);
@@ -342,10 +380,11 @@ internal sealed partial class EditorApp
         _context.Session.Registry.Types.Where(t => t.Value != typeof(Transform)).OrderBy(t => t.Key, StringComparer.Ordinal);
 
     /// <summary>Applies an edit at the start of the next frame and records it for undo under <paramref name="label"/>.</summary>
-    public void ShellEdit(string label, Action apply) => Shell(() =>
+    /// <param name="edited">The type of component it changes, when it is one.</param>
+    public void ShellEdit(string label, Action apply, Type? edited = null) => Shell(() =>
     {
         apply();
-        _context.Changed(label);
+        _context.Changed(label, edited);
     });
 
     /// <summary>
@@ -372,15 +411,30 @@ internal sealed partial class EditorApp
     });
 
     /// <summary>Sets a member as the Inspector does: through its checks (a rejected value is logged, not applied).</summary>
-    /// <remarks>Goes to the same component of every selected object. A list or another object with parts stays with the one shown: two objects must not share it.</remarks>
-    public void ShellSetMember(Component component, InspectableMember member, object? value) => Shell(() =>
+    /// <remarks>
+    /// The same change goes to this component of every selected object, which keeps the rest of its value (<see cref="MemberChanges"/>): its
+    /// own Y when X was set. A list goes to those whose list was the same.
+    /// </remarks>
+    /// <param name="touched">The part of the value that was given; empty for the whole.</param>
+    public void ShellSetMember(Component component, InspectableMember member, object? value, string touched = "") => Shell(() =>
     {
-        var shared = value is null or string or ValueType or AssetRef;
-        foreach (var one in shared ? ShellSame(component) : [component])
+        if (component.IsDestroyed)
         {
-            if (member.TrySetValue(one, value, out var error))
+            return;
+        }
+
+        var before = member.GetValue(component);
+        foreach (var one in ShellSame(component))
+        {
+            var its = value;
+            if (one != component && !MemberChanges.For(member, before, value, member.GetValue(one), touched, out its))
             {
-                _context.Changed("Edit Property");
+                continue;
+            }
+
+            if (member.TrySetValue(one, its, out var error))
+            {
+                _context.Changed("Edit Property", component.GetType());
             }
             else
             {
@@ -425,25 +479,11 @@ internal sealed partial class EditorApp
     public void ShellSelect(GameObject gameObject) => Shell(() => _context.Session.Selection.Select(gameObject));
 
     /// <summary>
-    /// What a reference member can point at: None, then the active scene's objects (or their component of the member's
-    /// type), or the assets it accepts, a model by each of its meshes.
+    /// What a reference to an object can point at: None, then the active scene's objects, or their component of the member's type.
     /// </summary>
     public IReadOnlyList<(string Name, object? Value)> ShellReferenceChoices(InspectableMember member)
     {
-        var assetKind = member.Kind == MemberKind.AssetReference;
-        List<(string Name, object? Value)> choices = [("None", assetKind ? AssetRef.None : null)];
-        if (assetKind)
-        {
-            foreach (var asset in _context.Session.Assets.Assets.Where(a => member.AcceptsAssetType(a.Type)).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase))
-            {
-                choices.AddRange(asset.Type == Serialization.AssetTypes.Model
-                    ? _inspector.ModelMeshNames(asset).Select(mesh => ($"{asset.Path} / {mesh}", (object?)new AssetRef(asset.Guid, Runtime.ModelCache.MeshSubAssetPrefix + mesh)))
-                    : [(asset.Path, new AssetRef(asset.Guid))]);
-            }
-
-            return choices;
-        }
-
+        List<(string Name, object? Value)> choices = [("None", null)];
         foreach (var gameObject in _context.ActiveScene.GameObjects)
         {
             if (MemberInspector.ResolveReference(member, gameObject) is { } value)
@@ -472,7 +512,7 @@ internal sealed partial class EditorApp
         {
             one.Enabled = enabled;
         }
-    });
+    }, component.GetType());
 
     /// <summary>The Hierarchy's Create entries, for a new child of <paramref name="parent"/> (null: at the root).</summary>
     public IReadOnlyList<MenuEntry> ShellCreateEntries(GameObject? parent) => _hierarchy.CreateEntries(parent?.Transform);

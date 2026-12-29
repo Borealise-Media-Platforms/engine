@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -501,7 +501,7 @@ public sealed partial class GameBuilder(ILogger logger)
         {
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
                 work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile),
-                scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version,
+                project.NumericVersion ?? (scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version),
                 AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics), project.Android.Orientation ?? (project.Profile == ProjectProfile.App ? AndroidOrientation.Any : AndroidOrientation.Landscape), project.Android.ApplicationId, AndroidPermissions.Of(scriptsOutput),
                 AndroidKey.For(AndroidExport.ApplicationId(project)), project.Android.GooglePlay).ConfigureAwait(false));
             if (diagnostics.HasErrors())

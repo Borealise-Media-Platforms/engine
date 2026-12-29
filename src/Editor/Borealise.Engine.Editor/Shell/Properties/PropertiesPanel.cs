@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -38,6 +38,7 @@ internal sealed partial class PropertiesPanel : DockPanel
     private int _count;
     private (Guid Root, AssetRef Prefab) _prefab;
     private Component[] _components = [];
+    private readonly Dictionary<Component, IReadOnlyList<Component>> _same = []; // for one round of refreshing: every row asks
 
     public PropertiesPanel(EditorApp editor)
     {
@@ -51,9 +52,10 @@ internal sealed partial class PropertiesPanel : DockPanel
         _header.Children.AddRange([title, nameRow, _search]);
         var top = new Border { Child = _header, Padding = new Thickness(8), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
         SetDock(top, Dock.Top);
+        SetDock(_playing, Dock.Top);
         _asset = new AssetView(editor);
         _scroll = new ScrollViewer { Content = _categories, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        Children.AddRange([top, _scroll]);
+        Children.AddRange([_playing, top, _scroll]);
         _grip = new Docking.SideGrip(this, Dock.Left);
         SetDock(_grip, Dock.Left);
         Children.Insert(0, _grip);
@@ -106,9 +108,17 @@ internal sealed partial class PropertiesPanel : DockPanel
     /// <summary>The width the window would give it.</summary>
     public void Fit(double width) => _grip.Fit(width);
 
+    /// <summary>The width chosen by hand, if one was.</summary>
+    public double? Chosen
+    {
+        get => _grip.Chosen;
+        set => _grip.Chosen = value;
+    }
+
     /// <summary>Follows the selection: rebuilds the rows when it or its components changed, else refreshes their values.</summary>
     public void Show()
     {
+        _playing.IsVisible = _editor.ShellContext?.PlayMode.IsPlaying == true && _editor.ShellSelectedAsset is null; // an asset is a file, and is changed for good
         if (_editor.ShellSelectedAsset is { } asset)
         {
             _scroll.Content = _asset;
@@ -117,6 +127,7 @@ internal sealed partial class PropertiesPanel : DockPanel
             return;
         }
 
+        _same.Clear();
         _add.AddWhenCompiled();
         _scroll.Content = _categories;
         _header.IsVisible = true;
@@ -152,6 +163,7 @@ internal sealed partial class PropertiesPanel : DockPanel
             toggle.IsChecked = component.Enabled; // undo and Play Mode change it too
         }
 
+        RefreshKeeps();
         RefreshMissing();
         foreach (var row in _rows)
         {
@@ -174,6 +186,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         _tools.Clear();
         _switches.Clear();
         _missing.Clear();
+        _keeps.Clear();
         _name.IsEnabled = _active.IsEnabled = _search.IsEnabled = _shown is not null;
         if (_shown is not { } shown)
         {
@@ -184,7 +197,7 @@ internal sealed partial class PropertiesPanel : DockPanel
 
         if (_count > 1)
         {
-            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; the values are those of '{shown.Name}'.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
+            _categories.Children.Add(new TextBlock { Text = $"{_count} objects selected. A change here goes to all of them; {PropertyEditors.Various} means that their values differ.", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(10, 8) });
         }
 
         else if (PrefabLinks.RootOf(shown) is { } copy)
@@ -229,6 +242,11 @@ internal sealed partial class PropertiesPanel : DockPanel
             more = ShellTheme.IconButton(Icons.EllipsisVertical, "Copy, paste, move, reset, remove", () => ShellMenu.Open(more, _editor.ShellComponentEntries(component), _editor.Shell), 22);
             DockPanel.SetDock(more, Dock.Right);
             header.Children.Add(more);
+            if (component is not MissingComponent)
+            {
+                header.Children.Add(KeepButton(component));
+            }
+
             header.ContextRequested += (_, e) =>
             {
                 ShellMenu.Open(header, _editor.ShellComponentEntries(component), _editor.Shell, atPointer: true);
@@ -263,10 +281,22 @@ internal sealed partial class PropertiesPanel : DockPanel
 
     private PropertyRow[] TransformRows(Transform t) =>
     [
-        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), v => EditAxes("Move", t.LocalPosition, Vector(v), o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05),
-        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), v => EditAxes("Rotate", t.LocalEulerAngles, Vector(v), o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5),
-        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), v => EditAxes("Scale", t.LocalScale, Vector(v), o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01),
+        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
+        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), (v, axis) => EditAxis("Rotate", Vector(v), axis, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: axis => AxisDiffers(o => o.Transform.LocalEulerAngles, axis)),
+        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis)),
     ];
+
+    private bool AxisDiffers(Func<GameObject, Vector3> get, int axis)
+    {
+        if (_count < 2 || _shown is not { } shown)
+        {
+            return false;
+        }
+
+        float On(GameObject o) => MemberChanges.Numbers(get(o))[axis];
+        var here = On(shown);
+        return _editor.ShellSelectedAll.Any(o => !On(o).Equals(here));
+    }
 
     /// <summary>The prefab this object is a copy of (or a part of one), and what can be done about it.</summary>
     private StackPanel PrefabBar(GameObject copy)
@@ -301,7 +331,9 @@ internal sealed partial class PropertiesPanel : DockPanel
     }
 
     private PropertyRow[] MemberRows(Component component) =>
-        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, value => _editor.ShellSetMember(component, member, value)))];
+        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, (value, touched) => _editor.ShellSetMember(component, member, value, touched), () => Same(component)))];
+
+    private IReadOnlyList<Component> Same(Component component) => _same.TryGetValue(component, out var known) ? known : _same[component] = _editor.ShellSame(component);
 
     private void Filter()
     {
@@ -328,7 +360,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         }
     }
 
-    private void Edit(string label, Action<GameObject> apply)
+    private void Edit(string label, Action<GameObject> apply, Type? edited = null)
     {
         if (_shown is { } target)
         {
@@ -339,16 +371,16 @@ internal sealed partial class PropertiesPanel : DockPanel
                 {
                     apply(one);
                 }
-            });
+            }, edited);
         }
     }
 
-    /// <summary>Only the numbers that changed go to the others: setting X puts objects in a column, their Y stays.</summary>
-    private void EditAxes(string label, Vector3 before, Vector3 after, Func<GameObject, Vector3> get, Action<GameObject, Vector3> set) => Edit(label, o =>
+    /// <summary>Only the number that was typed goes to the others: setting X puts objects in a column, their Y stays.</summary>
+    private void EditAxis(string label, Vector3 value, int axis, Func<GameObject, Vector3> get, Action<GameObject, Vector3> set) => Edit(label, o =>
     {
         var old = get(o);
-        set(o, ReferenceEquals(o, _shown) ? after : new Vector3(after.X != before.X ? after.X : old.X, after.Y != before.Y ? after.Y : old.Y, after.Z != before.Z ? after.Z : old.Z));
-    });
+        set(o, ReferenceEquals(o, _shown) ? value : new Vector3(axis == 0 ? value.X : old.X, axis == 1 ? value.Y : old.Y, axis == 2 ? value.Z : old.Z));
+    }, typeof(Transform));
 
     private static double[] Array3(Vector3 v) => [v.X, v.Y, v.Z];
 

@@ -19,13 +19,13 @@ How the editor is built, for people who change it, is in [internals](internals.m
 
 | Place | What it is for |
 |---|---|
-| **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
+| **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
-| **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera |
+| **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
 | **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
-| **Project**, below | Your files. Drag a picture, a prefab or a model onto the scene. Right-click to create, rename, reimport or delete |
-| **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | What went wrong, cutscenes, sound groups, and a stopped mission script |
+| **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
+| **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
 
 The toolbar has saving, undo, the scene tools and Play. Its layout switch leaves only Scene, Game and Play, for trying the game;
 a second click brings the rest back.
@@ -43,7 +43,8 @@ a second click brings the rest back.
 | X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
 
-**Properties, in short.** Drag a number's name to change it, or type it. Rest the mouse on a name to read what its author wrote about
+**Properties, in short.** Drag a number's name to change it, or type it. A number field takes sums too: `1920/2`, `5*3+1`, `(7-1)*0.5`.
+Escape gives up what was typed. In a text of several lines Enter makes a new line, and Ctrl+Enter or leaving the box applies it. Rest the mouse on a name to read what its author wrote about
 it. An object, a component or a file is chosen from a list, or dragged onto its field. A component's dots hold Copy, Paste, Move,
 Reset and Remove. A component whose script is gone keeps its values and offers the likeliest replacement.
 
@@ -54,7 +55,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Moving:** drag any selected object, or its handles, and the others move, turn and scale along. The arrow keys nudge the selection by 0.1 in 2D, with Shift by 1, and by the snap step while snapping is on.
 - **Snapping (2D):** the magnet in the toolbar snaps to the grid; Ctrl held during a drag does the opposite of the magnet. The steps are in the Scene bar (0.5 units, 15 degrees, 0.1 scale at first).
 - **F** zooms the Scene view to the selection. Copy, Cut, Paste, Duplicate and Delete act on all selected objects, as one undo step.
-- **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. Lists are changed on the shown object only.
+- **Properties** shows the components that all selected objects have, with the values of the one selected last. A change goes to all of them; in Transform only the numbers that changed do, so setting X keeps every object's own Y. It is the same with every field of several numbers and with the settings of your own classes. A dash (—) stands where the objects have different values; typing over it gives all of them the same one. A changed list goes to the objects that had the same list, and the others keep theirs.
 
 `Selection`, `GroupDrag` and `SceneEditing.InFrame` in `Editor.Services` hold the logic.
 
@@ -78,7 +79,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
 - **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
-- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one.
+- **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one, and dragging the dots before an entry moves it to where the line shows.
 
 ## Scene files and unsaved changes
 
@@ -105,7 +106,30 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **What is kept:** restoring keeps the scene file and the selection (by object id), and the history holds the last 100 steps.
 - **Unsaved state:** undoing back to the saved state clears the unsaved `*` mark.
 - **When it is cleared:** opening or creating a scene clears the history.
-- **Play Mode:** undo is off while playing, because Play Mode edits are discarded on Stop anyway.
+- **Play Mode:** undo is off while playing, because Play Mode edits are discarded on Stop anyway. What you [keep](#keeping-changes) is one step after Stop.
+
+## Structure
+
+- **Order and parents.** Drag a row, or several selected ones. On the middle of a row they go inside it, last. Between two rows a line shows where they land, as far in as the objects around it. Under the last child of something, move the pointer left to come out of it. Below all rows is the end of the scene.
+- **While dragging**, the tree scrolls near its edges, a closed row opens when the pointer rests on it, and Escape puts everything back. Objects stay where they are in the world. One drag is one undo step.
+- **Order matters** for UI: later is drawn on top.
+- **Selecting in the scene** opens what the object is in and scrolls to its row.
+- **Keys:** up and down select, right and left open and close, F2 renames, Delete deletes.
+
+## Console
+
+- **Double-click** a message (or press Enter) to open the file and line it is about: your script in a call stack, a compiler's error, or the line that logged it. Right-click > **Open** lists the whole stack. The preferences say whether it opens here or in your own editor.
+- **Collapse** keeps a message that repeats on one line, with a count.
+- **Clear on Play** and **Pause on error** are switches in its bar. Both are off at first, and remembered. Without Pause on error the game goes on when a script fails.
+- **Finding:** Info, Warnings and Errors show or hide a level, and the field finds text in the message, the error, the class or the namespace.
+- The last 10 000 messages are kept.
+
+## The editor comes back as you left it
+
+For each project the editor remembers the open scene, the files open in the tabs and the tab in front, the size and place of its window, the
+sizes of the panels, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
+start afresh. A file that is gone is left out, a scene that is gone gives way to the project's first one, and on a screen that is
+not connected the window opens in the middle of the main one.
 
 ## Runtime diagnostics in Play Mode
 
@@ -124,12 +148,20 @@ The Script Editor is docked next to the Scene and Game views.
 - **Completion in C#:** a list of what can be written opens after a dot, with the first letter of a word, after `override ` (the component's events, written whole)
   and with Ctrl+Space; Enter or Tab takes the marked entry. It knows the engine, .NET and the project's other scripts as saved. The compiler behind it is the one of the
   installed .NET SDK (`SdkCompiler`), which scripts need anyway, so the editor does not ship it; without an SDK there is no list.
+- **Finding:** Ctrl+F finds, Ctrl+H replaces. Every match is marked in the text; Enter or F3 goes to the next one, with Shift to the one before.
+  The buttons are for the same letter case (Alt+C) and whole words (Alt+W). In the lower box Enter replaces one match and Ctrl+Enter all of them,
+  which is one undo step. Escape closes the bar.
+- **Going places:** Ctrl+G goes to a line. F12, or Ctrl+click, goes to where the name is declared, in this script or another of the project, and
+  Alt+Left comes back. What belongs to the engine or .NET has no script to open; the line under the text says where it is from.
 
 - **Saving:** Ctrl+S saves the file while the Script Editor has focus (and saves the scene otherwise). Tabs mark unsaved files.
 - **Changes from outside:** a clean tab reloads when the file changes on disk; a tab with unsaved edits keeps them and shows a warning.
 - **Checking:**
   - `.brlss` is compiled as you type; click a diagnostic to jump to its line.
-  - Saving a `.cs` file triggers the usual recompile and hot reload. Its compile errors are listed under that file.
+  - `.cs` errors are underlined shortly after you stop typing, and listed under the text; rest the mouse on one to read it. Only this
+    script is checked, against the project's other scripts, in the background (`CodeAnalysis`). An error the build did not have for the same
+    code, such as a name made by a source generator, is not shown.
+  - Saving a `.cs` file triggers the usual recompile and hot reload. The build's errors and warnings are listed under that file.
 - **New files:** **+ C# component** creates `Scripts/<Name>.cs` with a component skeleton, and **+ Mission** creates `Assets/Missions/<Name>.brlss`.
 - **Open externally** opens the file in the external editor at the caret's line (see below).
 - **Closing** a tab with unsaved edits asks about them first, and so do Play, a build and closing the editor.
@@ -156,14 +188,14 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - **Create > UI Layout** (right-click empty space in the Project panel's file list) makes a full-screen layout in the current folder and opens it.
   - `--edit Assets/UI/Menu.brlsui` opens one on start.
 - **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. What their buttons do and their numbers show is chosen in the inspector, under **Shows** and **When pressed**; their action names (`play`, `resume`, `restart`, `menu`, `quit`) and data names (`points`, `health`) are there for scripts too. They are ordinary widgets: take them apart as you like.
-- **Element tree** (bottom left). Click to select, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on the selected element. The root cannot be deleted.
+- **Element tree** (bottom left). Click to select, with Ctrl or Shift several, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on what is selected. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
   - **Click** selects, **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
   - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
   - In a row, a column or a grid a drag **changes the order**. **Place freely** in the inspector lets go of everything in that parent, where it is.
-  - The **right button** opens a menu: **Add here**, Duplicate, Delete, Bring forward, Send back.
-  - **Arrows** move by a pixel, with Shift by ten. **Ctrl+D** duplicates, **Delete** removes, **Esc** gives up a drag or selects the parent.
+  - The **right button** opens a menu: **Add here**, Cut, Copy, Paste, Paste inside, Duplicate, Delete, Bring forward, Send back.
+  - **Arrows** move by a pixel, with Shift by ten. **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste, also into another layout, with everything inside; **Ctrl+Shift+V** pastes into the selected element. **Ctrl+D** duplicates, **Ctrl+A** selects everything beside the selected element, **Delete** removes, **Esc** gives up a drag or selects the parent.
   - **Other screens** under it show the same layout on a phone (on its side and upright) and a tablet. What does not fit on one is framed in red and counted; a click edits the layout on that screen. A thing dropped near a corner or a side is tied to it, so it stays there on all of them. The sizes are those a game's window has: on a phone density-independent pixels.
 - **Theme** (in the toolbar) shows the colors, corners and font of all the game's screens in place of the inspector: see [themes](../ui/ui-system.md#themes-of-a-game).
 - **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
@@ -173,7 +205,11 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - every stored property of the widget, including the **Action** name that game code binds;
   - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
-  - Units take `120`, `50%` or `auto`, and asset fields take a path; press Enter to apply.
+  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and asset fields take a path; press Enter to apply.
+  - **Several elements:** what all of them have is shown, and a change goes to all of them as one step. A dash (—) stands where they differ. Name,
+    data bindings, **Shows** and **When pressed** are for one element at a time.
+- **Copies** get names of their own (`Play`, `Play2`), since scripts find elements by name. What a copied button does stays shared with the first one until
+  it is changed.
 - **Saving and undo:** Ctrl+S saves and Ctrl+Z / Ctrl+Y undo and redo while the window has focus. A drag or a typed value becomes one step. **Save*** marks unsaved changes.
   - What a button does and what an element shows is partly in the layout and partly in the scene. It is one step for both: Ctrl+Z here or in the
     scene takes back both, and saving the layout saves the scene too when it has new links.
@@ -181,6 +217,30 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **A missing font** does not stop a layout from opening, here or in the game: the default font shows, the inspector says `(missing)`, and the
   reference stays in the file until another font is chosen.
 - **Closing** the layout or the editor, Play and a build ask about unsaved changes first.
+
+## Files
+
+The Project panel shows the files of a folder as tiles with small pictures: a picture itself, the first frame of an animation, the first
+sprite of a prefab, the sheet of a tile set. The slider makes them larger or smaller, down to a plain list; the size is remembered.
+
+- **Finding:** the search looks through the whole project, for every word you type, in any order. The list beside it leaves one kind: pictures, sounds, prefabs, scripts... Double-click a folder that was found to go into it. Escape ends the search, Ctrl+F starts it.
+- **Selecting several:** Ctrl + click adds one, Shift + click takes all up to it, Ctrl+A takes everything shown. The arrows, Page Up and Down, Home and End work too.
+- **Copies:** Ctrl+D puts a copy beside each file or folder ("coin 1.png"). It has the same import settings and is an asset of its own. What refers to the first one still does; a copied animation or prefab still uses the pictures the first one uses. Scripts are left out, since two classes of one name do not compile.
+- **Moving:** drag what is selected onto a folder, in the tree or among the tiles. What refers to the files follows, also the start scene and the icon in the project file. A file whose name is taken there stays where it was, and a line above the tiles says so.
+- **From the desktop:** drop files and folders onto the panel or one of its folders, or choose **Import Files...** in the menu. They are copied; yours stay where they are. When a name is taken the editor asks: **Keep both**, **Replace** (the old file goes to the trash, and whatever used it shows the new one) or **Skip these**. Dropping under **Scripts** copies into the C# project.
+- **Asset fields:** in Properties and in the tools, click a field to choose from a list with pictures and a search, or drag a file onto it. A field that needs another kind of file turns red and says what it needs. None or the Delete key empties it. The button at its end shows the file in the Project panel, and the selection stays.
+
+## Project Settings
+
+**Edit > Project Settings** holds what belongs to the game and is shared with the team through the project file (`.brlsproj`): the name,
+version, icon and start scene, the window, the splash and loading screens, the build profiles, and a few advanced values. Nothing is
+written before **Save** (Ctrl+S). **Revert** goes back to the file.
+
+- A wrong value is told at the bottom, and cannot be saved.
+- When something else changed the file meanwhile (Git, a text editor) it is not written over. **Read again** takes the new file and puts your changes on top.
+- What the window does not show stays in the file as it is. A value that is the usual one is not written at all.
+- The version is one to three numbers, such as `1.2.0`. Android shows and compares it; scripts read `Application.GameVersion`.
+- Play, a build and closing the editor ask about changes that are not saved.
 
 ## Preferences
 
@@ -354,8 +414,38 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
 ## Play Mode
 
 1. **Play** saves the edit scene to JSON in memory and loads it back into a new scene. The copy is exactly what a build would load, shares no objects with the edit scene, and keeps object ids, so the selection follows into the copy.
-2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. Keys, mouse and a gamepad reach it; the gamepad is read through GLFW beside the shell's window (`HostedWindow.ReadsGamepad`). `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy, and the toolbar says so.
-3. **Stop** unloads the copy, running `OnDisable` and `OnDestroy`. The edit scene was never started, so nothing needs restoring and the unsaved-changes flag is unchanged.
+2. **While playing**, the copy runs on its own `GameClock` and `FixedTimestep`, which start at zero. Keys, mouse and a gamepad reach it; the gamepad is read through GLFW beside the shell's window (`HostedWindow.ReadsGamepad`). `SceneManager.LoadScene` replaces only the copy. Edits made in the panels change the copy; the orange frame, the toolbar and Properties say so. An error in a script is logged, and the game goes on.
+3. **Stop** unloads the copy, running `OnDisable` and `OnDestroy`. The edit scene was never started, so nothing needs restoring and the unsaved-changes flag is unchanged, unless you kept something.
+
+| Keys | |
+|---|---|
+| Ctrl+P | Play, Stop |
+| Ctrl+Shift+P | Pause, go on |
+| Ctrl+Alt+P | One frame forward; pauses a running game |
+
+They work while the game has the keyboard too.
+
+### Keeping changes
+
+While the game plays, each component in Properties has a **Keep** button. At Stop the kept components go into the edited scene as they were, in one undo step; everything else goes back.
+
+- A component is kept as it is when you press Keep. What you change on it afterwards is kept as well; what the game does to it is not.
+- **An object made while playing** is kept whole, with what is under it, under the same parent. When that parent is not kept, it goes to the top of the scene, in the same place.
+- **An object the game destroys** after Keep still gets its changes.
+- **A reference** to something made while playing and not kept goes back to what it was before Play. The Console names it.
+- In another scene the game went on to, Keep is off: that scene is not the one being edited.
+- Closing the editor stops the game first, and asks about the kept changes like any others. When the editor crashes while playing, they are lost.
+
+### The game's screen
+
+The button at the left of the bar over the game chooses what it is shown on:
+
+- **Free size** fills the view.
+- **A ratio** (16:9, 21:9, 9:16...) is as large as fits.
+- **A resolution** draws exactly those pixels and makes them fit. **Own size** has two fields for yours.
+- **A phone or a tablet**, upright or on its side, has the size a game's window has there in points, so the UI is as large as on the device. The picture is as sharp as the view allows.
+
+The arrow turns the screen. The speaker mutes the game in the editor only.
 
 ## Limitations
 

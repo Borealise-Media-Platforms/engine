@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -35,6 +35,13 @@ internal sealed class SideGrip : Border
         {
             _panel.Width = width;
         }
+    }
+
+    /// <summary>The width chosen by hand; null while it follows the window.</summary>
+    public double? Chosen
+    {
+        get => _chosen ? _panel.Width : null;
+        set => (_panel.Width, _chosen) = value is { } width ? (Math.Clamp(width, Narrowest, Widest), true) : (_panel.Width, false);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

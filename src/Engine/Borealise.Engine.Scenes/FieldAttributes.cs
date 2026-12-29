@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
+// SPDX-License-Identifier: MIT
+// Part of Borealise.Engine. Last modified 2026-12-29.
+
+namespace Borealise.Engine;
+
+/// <summary>
+/// Keeps a number between two values in the editor and shows a slider for it: <c>[Range(0, 10)] public float Speed = 3f;</c>. On a list it is
+/// about each number in it. The game itself may set any value.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class RangeAttribute(double min, double max) : Attribute
+{
+    public double Min { get; } = Math.Min(min, max);
+
+    public double Max { get; } = Math.Max(min, max);
+}
+
+/// <summary>A heading over a field in the editor's Properties: <c>[Header("Jumping")]</c>.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class HeaderAttribute(string text) : Attribute
+{
+    public string Text { get; } = text;
+}
+
+/// <summary>
+/// What the editor says about a field when the mouse rests on its name. Without it that is the field's own <c>/// &lt;summary&gt;</c>, which
+/// also shows in the Script Editor.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class TooltipAttribute(string text) : Attribute
+{
+    public string Text { get; } = text;
+}
+
+/// <summary>A text of several lines: the editor gives it a box of this height, over the whole width.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class MultilineAttribute(int lines = 3) : Attribute
+{
+    public int Lines { get; } = Math.Clamp(lines, 1, 40);
+}
+
+/// <summary>An empty space over a field in the editor's Properties, in pixels.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class SpaceAttribute(float height = 10f) : Attribute
+{
+    public float Height { get; } = Math.Clamp(height, 0f, 400f);
+}

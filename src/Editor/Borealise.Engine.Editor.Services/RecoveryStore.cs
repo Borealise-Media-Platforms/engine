@@ -34,6 +34,9 @@ public sealed class RecoveryStore(string projectDirectory)
     /// <summary>Files as they were before <see cref="PutBack"/> wrote over them.</summary>
     public string Before => Path.Combine(Folder, "Before");
 
+    /// <summary>Work that <see cref="PutBack"/> was told not to write: its file could not be opened with it.</summary>
+    public string Refused => Path.Combine(Folder, "Refused");
+
     /// <summary>Keeps these, in place of what was kept until now; none: everything is saved. True when something was written.</summary>
     /// <exception cref="IOException">The copy cannot be written.</exception>
     public bool Keep(IReadOnlyList<UnsavedText> files)
@@ -82,16 +85,27 @@ public sealed class RecoveryStore(string projectDirectory)
 
     /// <summary>Writes the work into its files. What they held goes to <see cref="Before"/>. A path outside the project is left out.</summary>
     /// <exception cref="IOException">A file cannot be written; the work is still kept.</exception>
-    public void PutBack(RecoveredWork work)
+    /// <param name="fits">Whether a text can go into its file; one that cannot goes to <see cref="Refused"/>.</param>
+    /// <returns>The files that were written.</returns>
+    public IReadOnlyList<UnsavedText> PutBack(RecoveredWork work, Func<UnsavedText, bool>? fits = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         var root = Path.GetFullPath(projectDirectory);
+        var written = new List<UnsavedText>();
         foreach (var file in work.Files)
         {
             var full = Path.GetFullPath(Path.Combine(root, file.File));
             var relative = Path.GetRelativePath(root, full);
             if (Path.IsPathRooted(relative) || relative.StartsWith("..", StringComparison.Ordinal))
             {
+                continue;
+            }
+
+            if (fits?.Invoke(file) == false)
+            {
+                var aside = Path.Combine(Refused, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(aside)!);
+                EditorFiles.WriteText(aside, file.Text);
                 continue;
             }
 
@@ -104,9 +118,11 @@ public sealed class RecoveryStore(string projectDirectory)
 
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             EditorFiles.WriteText(full, file.Text);
+            written.Add(file);
         }
 
         File.Delete(Current);
+        return written;
     }
 
     /// <summary>The work is not wanted. It is put aside, not deleted: the answer may have been a slip.</summary>

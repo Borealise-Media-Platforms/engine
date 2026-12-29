@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -46,6 +46,9 @@ internal sealed class PanelTabs : DockPanel
 
         return index >= 0;
     }
+
+    /// <summary>The title of the tab shown.</summary>
+    public string? Front => Selected?.Title;
 
     /// <summary>The frame's update of the panel shown.</summary>
     public void FrameSelected() => Selected?.Frame();

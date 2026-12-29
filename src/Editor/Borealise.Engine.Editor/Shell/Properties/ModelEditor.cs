@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -81,7 +81,7 @@ internal sealed class ModelEditor : StackPanel
         _body.Children.Add(new ModelSettingsRows(_inspector, _refreshes, () => _shown = null).Build());
         if (_inspector.Model is { } model)
         {
-            _body.Children.AddRange(new ModelSections(_inspector, workflow, model, _editor.ShellContext.Session.Assets, _refreshes).Build());
+            _body.Children.AddRange(new ModelSections(_editor, _inspector, workflow, model, _editor.ShellContext.Session.Assets, _refreshes).Build());
         }
 
         if (_inspector.Report.Count > 0)

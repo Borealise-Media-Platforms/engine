@@ -71,7 +71,7 @@ that nothing backend leaks in and nothing gameplay is left out).
 
 ## Build profiles
 
-Profiles live in the `.brlsproj` file. A project without profiles gets `debug` and `release` for the system you build on
+Profiles live in the `.brlsproj` file; **Edit > Project Settings > Builds** edits them. A project without profiles gets `debug` and `release` for the system you build on
 (Windows or Linux), and a release for the other one: `linux` on Windows, `windows` on Linux.
 
 ```json

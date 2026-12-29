@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Graphics.Text;
@@ -85,6 +85,92 @@ public sealed class UILayoutDocumentTests : IDisposable
             document.Undo();
             Assert.Empty(document.Root.Children); // one step
         }
+    }
+
+    [Fact]
+    public void Copies_GoIntoAnotherLayout_WithTheirChildrenAndNamesOfTheirOwn()
+    {
+        var from = Create();
+        var window = from.Add("Panel");
+        window.Name = "Window";
+        var play = (Button)from.Add("Button");
+        (play.Name, play.Text) = ("Play", "Go");
+        Assert.True(from.SetFont(play, FontAsset));
+        from.Selected = window;
+        from.Toggle(play); // inside the window, so it comes along once
+        var clip = from.Copy()!;
+        Assert.Single(clip.Parts);
+
+        var path = Path.Combine(_root, "Other.brlsui");
+        UILayoutDocument.CreateNew(path);
+        var to = new UILayoutDocument(path, asset => asset == FontAsset ? _font : null);
+        Assert.Null(to.Copy()); // never the root
+        var first = Assert.Single(to.Paste(clip));
+        var second = Assert.Single(to.Paste(clip)); // beside the first, not into it
+        Assert.Equal([first, second], to.Root.Children);
+        Assert.Equal(("Window", "Play", "Window2", "Play2"), (first.Name, first.Children[0].Name, second.Name, second.Children[0].Name));
+        Assert.Equal("Go", ((Button)second.Children[0]).Text);
+        Assert.Equal(FontAsset, to.FontOf(second.Children[0]));
+        Assert.NotEqual(first.Left, second.Left); // seen beside each other
+        to.Selected = first;
+        Assert.Same(first, Assert.Single(to.Paste(clip, inside: true)).Parent);
+        to.Commit();
+        to.Undo();
+        Assert.Empty(to.Root.Children);
+        to.Redo();
+        to.Save();
+        Assert.Equal(to.Serialize(), new UILayoutDocument(path, asset => asset == FontAsset ? _font : null).Serialize());
+    }
+
+    [Fact]
+    public void SeveralElements_AreCutAndDuplicatedTogether_AndStaySelectedOverAnUndo()
+    {
+        var document = Create();
+        UIElement Named(string name)
+        {
+            document.Selected = document.Root;
+            var made = document.Add("Label");
+            made.Name = name;
+            return made;
+        }
+
+        var (a, b, c) = (Named("A"), Named("B"), Named("C9"));
+        document.Select([c, a, document.Root]);
+        Assert.Equal([c, a], document.Selection);
+        Assert.Equal([a, c], document.SelectedParts);
+        document.Duplicate();
+        Assert.Equal(["A", "A2", "B", "C9", "C10"], document.Root.Children.Select(e => e.Name));
+        Assert.Equal(["A2", "C10"], document.Selection.Select(e => e.Name));
+        document.Commit();
+        Assert.Equal(2, document.Cut()!.Parts.Count);
+        Assert.Equal([a, b, c], document.Root.Children);
+        document.Commit();
+        document.Select([a, b]);
+        a.Visible = false;
+        document.Commit();
+        document.Undo();
+        Assert.Equal(["A", "B"], document.Selection.Select(e => e.Name));
+    }
+
+    [Fact]
+    public void AChangeForSeveralElements_KeepsWhatIsTheirOwn()
+    {
+        var (button, label, list) = (new Button { Margin = new Thickness(1, 2, 3, 4) }, new Label { Margin = new Thickness(5, 6, 7, 8) }, new Dropdown());
+        Assert.Equal(typeof(Label), UIChanges.CommonType([label, new Label()]));
+        Assert.True(UIChanges.CommonType([button, label]).IsAssignableFrom(typeof(Label)));
+        var margin = typeof(UIElement).GetProperty(nameof(UIElement.Margin))!;
+        Assert.True(UIChanges.Differs([button, label], margin, 1));
+        UIChanges.Set([button, label], margin, new Thickness(1, 20, 3, 4));
+        Assert.Equal(new Thickness(5, 20, 7, 8), label.Margin);
+        Assert.False(UIChanges.Differs([button, label], margin, 1));
+        Assert.True(UIChanges.Differs([button, label], margin, 0));
+        UIChanges.Set([button, label], margin, button.Margin, 0); // typed over the dash, the same as the first one has
+        Assert.Equal(new Thickness(1, 20, 7, 8), label.Margin);
+
+        var other = new Dropdown();
+        UIChanges.Set([list, other], typeof(Dropdown).GetProperty(nameof(Dropdown.Options))!, new List<string> { "Easy", "Hard" }); // it has no setter
+        Assert.Equal(["Easy", "Hard"], other.Options);
+        Assert.NotSame(list.Options, other.Options);
     }
 
     [Fact]

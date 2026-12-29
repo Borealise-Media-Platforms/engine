@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -248,6 +248,20 @@ public sealed class Transform : Component
     }
 
     public int GetSiblingIndex() => Parent?._children.IndexOf(this) ?? GameObject.Scene.RootIndexOf(GameObject);
+
+    /// <summary>Puts this object at a place among its siblings, 0 the first; past the end is the last.</summary>
+    public void SetSiblingIndex(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (Parent is null)
+        {
+            GameObject.Scene.MoveRoot(GameObject, index);
+            return;
+        }
+
+        Parent._children.Remove(this);
+        Parent._children.Insert(Math.Min(index, Parent._children.Count), this);
+    }
 
     public Transform? Find(string childName) => _children.FirstOrDefault(c => c.GameObject.Name == childName);
 

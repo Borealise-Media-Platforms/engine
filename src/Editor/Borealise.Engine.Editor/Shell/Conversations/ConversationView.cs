@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -109,6 +109,17 @@ internal sealed class ConversationView : ShellPanel
     private EditorContext Context => _editor.ShellContext;
 
     private string FileName => Context.Session.Assets.TryGetPath(_asset, out var path) ? Path.GetFileName(path) : "a deleted file";
+
+    public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is not null && Context.Session.Assets.Get(_asset) is not null ? [new(Context.Session.Assets.FullPath(_asset))] : [];
+
+    public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files)
+    {
+        var assets = Context.Session.Assets;
+        if (assets.TryGetGuid(Path.GetRelativePath(assets.AssetsDirectory, files[^1].File).Replace('\\', '/'), out var asset))
+        {
+            Context.OpenConversationRequest = asset;
+        }
+    }
 
     public override bool WantsFront()
     {

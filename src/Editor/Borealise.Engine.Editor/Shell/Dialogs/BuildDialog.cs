@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Build;
 using Borealise.Engine.Runtime;
@@ -72,12 +72,16 @@ internal sealed class BuildDialog : ShellDialog
         ShowKey();
         var android = new StackPanel { Spacing = 6 };
         android.Children.AddRange([new TextBlock { Text = "Android", FontWeight = Avalonia.Media.FontWeight.SemiBold }, appId, wrong, held, play, key]);
-        Content = Body(_settings, _summary, Note("Profiles are defined in the project file (\"buildProfiles\"); see docs/build-system/building.md."), row, browser, android, _state);
+        var profiles = Button("Edit the Profiles...", () => editor.ShellWindows?.Invoke("Project Settings"));
+        ToolTip.SetTip(profiles, "Edit > Project Settings, the page Builds");
+        Content = Body(_settings, _summary, profiles, row, browser, android, _state);
         _timer.Tick += (_, _) => ShowState();
         Opened += (_, _) => _timer.Start();
+        editor.ShellProjectChanged += Fill; // the profiles may be others after Project Settings
         Closed += (_, _) =>
         {
             _timer.Stop();
+            editor.ShellProjectChanged -= Fill;
             SaveAndroid();
         };
         ShowState();

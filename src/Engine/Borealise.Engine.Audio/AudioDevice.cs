@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -121,6 +121,9 @@ public interface IAudioDevice : IDisposable
     string Name { get; }
 
     float MasterVolume { get; set; }
+
+    /// <summary>Nothing is heard, while everything goes on playing and the meters still move (the editor's mute).</summary>
+    bool Muted { get; set; }
 
     Vector2 ListenerPosition { get; set; }
 

@@ -63,6 +63,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
 - `LocalToWorldMatrix` and `WorldToLocalMatrix` are cached and invalidated down the subtree when a transform or an ancestor changes.
 - `LocalEulerAngles` returns the angles last set while the rotation is unchanged, so inspectors can edit one angle without the others jumping (and `LocalRotation2D += x` keeps accumulating).
 - `SetParent(parent, worldPositionStays = true)` rejects cycles and parenting across scenes.
+- `SetSiblingIndex(index)` changes the order among siblings, 0 first; roots have an order too.
 - With a rotated parent that also has non-uniform scale, the matrix is exact, but `LossyScale` is an approximation.
 
 ## Scene files (`.brls`, schema 3)
@@ -106,7 +107,7 @@ Schema 2 files (2D transforms: `{x, y}` positions and scales, rotation in degree
 
 ```text
 MyGame/
-├── MyGame.brlsproj   { "schemaVersion": 2, "name", "profile": "2d" | "3d" | "app", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
+├── MyGame.brlsproj   { "schemaVersion": 2, "name", "version" (optional, "1.2.0"), "profile": "2d" | "3d" | "app", "startupScene", "window": {...}, "fixedTimestep", "streaming": { "textures", "textureBudgetMB", "unusedSeconds" }, "content": { "dlc", "mods", "dlcCode": { "<DLC name>": "<csproj>" } } }
 └── Assets/
     ├── Scenes/Main.brls
     └── Textures/player.png

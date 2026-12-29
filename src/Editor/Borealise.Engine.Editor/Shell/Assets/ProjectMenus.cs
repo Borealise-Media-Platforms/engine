@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -15,13 +15,46 @@ namespace Borealise.Engine.Editor.Shell.Assets;
 /// background, Create (a folder, animator controller, UI layout, material, particle system, and a prefab of the selected
 /// GameObject, which the ImGui panel made from a Hierarchy drag) and the folder shown.
 /// </summary>
-internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Control anchor, Func<FolderKey> folder, Action<ProjectEntry> open, Action changed)
+internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Control anchor, Func<FolderKey> folder, Action<ProjectEntry> open, Action<IReadOnlyList<ProjectEntry>> duplicate, Action import, Action changed)
 {
     private EditorContext Context => editor.ShellContext;
 
-    public ContextMenu For(ProjectEntry entry)
+    /// <summary>The menu of what is picked.</summary>
+    public ContextMenu For(IReadOnlyList<ProjectEntry> entries)
     {
-        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(entries);
+        if (entries.Count == 1)
+        {
+            return For(entries[0]);
+        }
+
+        var several = new List<Control>();
+        if (entries.Any(CanDuplicate))
+        {
+            several.Add(Item(Icons.Copy, "Duplicate", () => duplicate(entries), "Ctrl+D"));
+        }
+
+        if (entries.Any(e => e.Guid is not null))
+        {
+            several.Add(Item(Icons.RefreshCw, "Reimport", () =>
+            {
+                foreach (var guid in entries.Select(e => e.Guid).OfType<Guid>())
+                {
+                    Context.Session.Assets.Reimport(guid);
+                }
+            }));
+        }
+
+        if (entries.All(CanChange))
+        {
+            several.Add(Item(Icons.Trash2, $"Delete {entries.Count} files...", () => Delete(entries), "Delete"));
+        }
+
+        return new ContextMenu { ItemsSource = several };
+    }
+
+    private ContextMenu For(ProjectEntry entry)
+    {
         var full = FullPath(entry);
         var items = new List<Control>();
         if (entry.IsText)
@@ -45,12 +78,17 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         {
             items.Add(new Separator());
             items.Add(Item(Icons.TextCursorInput, "Rename...", () => Rename(entry), "F2"));
+            if (CanDuplicate(entry))
+            {
+                items.Add(Item(Icons.Copy, "Duplicate", () => duplicate([entry]), "Ctrl+D"));
+            }
+
             if (entry.Guid is { } guid)
             {
                 items.Add(Item(Icons.RefreshCw, "Reimport", () => Context.Session.Assets.Reimport(guid)));
             }
 
-            items.Add(Item(Icons.Trash2, "Delete...", () => Delete(entry), "Delete"));
+            items.Add(Item(Icons.Trash2, "Delete...", () => Delete([entry]), "Delete"));
         }
 
         return new ContextMenu { ItemsSource = items };
@@ -84,6 +122,7 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
             items.Add(create);
         }
 
+        items.Add(Item(Icons.Plus, "Import Files...", import));
         items.AddRange(OnDisk(Path.Combine(here.InScripts ? actions.ScriptsRoot! : Context.Session.Assets.AssetsDirectory, here.Relative)));
         return new ContextMenu { ItemsSource = items };
     }
@@ -93,6 +132,13 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
     {
         ArgumentNullException.ThrowIfNull(entry);
         return entry.InScripts ? !entry.IsFolder && Path.GetExtension(entry.Name).Equals(".cs", StringComparison.OrdinalIgnoreCase) : entry.IsFolder || entry.Guid is not null;
+    }
+
+    /// <summary>Whether Duplicate is offered: not for scripts, where a second class of the same name would not compile.</summary>
+    public static bool CanDuplicate(ProjectEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return !entry.InScripts && CanChange(entry);
     }
 
     public void Rename(ProjectEntry entry)
@@ -120,30 +166,42 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         });
     }
 
-    public void Delete(ProjectEntry entry)
+    public void Delete(IReadOnlyList<ProjectEntry> entries)
     {
-        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(entries);
         var assets = Context.Session.Assets;
-        var inside = entry.IsFolder ? assets.Assets.Where(a => a.Path.StartsWith(entry.Path + "/", StringComparison.OrdinalIgnoreCase)).ToList() : [];
-        var what = entry.InScripts ? entry.Name : entry.Path;
-        var lines = new List<Control> { new TextBlock { Text = $"Delete '{what}'{(inside.Count > 0 ? $" and the {inside.Count} asset(s) in it" : "")}? You can bring it back from the trash.", TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
-        var going = entry.Guid is { } guid ? [guid] : inside.Select(a => a.Guid).ToHashSet();
+        string[] paths = [.. entries.Where(e => !e.InScripts).Select(e => e.Path)];
+        bool Goes(string asset) => paths.Any(p => Services.ProjectFiles.IsInside(asset, p));
+        var going = assets.Assets.Where(a => Goes(a.Path)).Select(a => a.Guid).ToHashSet();
+        var inFolders = going.Count - entries.Count(e => e.Guid is not null);
+        var what = entries.Count == 1 ? $"'{(entries[0].InScripts ? entries[0].Name : entries[0].Path)}'" : $"these {entries.Count}";
+        var lines = new List<Control> { new TextBlock { Text = $"Delete {what}{(inFolders > 0 ? $" and the {inFolders} asset(s) in {(entries.Count(e => e.IsFolder) == 1 ? "the folder" : "the folders")}" : "")}? You can bring {(entries.Count == 1 ? "it" : "them")} back from the trash.", TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
+        if (entries.Count > 1)
+        {
+            lines.Add(new TextBlock { Text = string.Join('\n', entries.Take(8).Select(e => "  " + e.Name)) + (entries.Count > 8 ? $"\n  and {entries.Count - 8} more" : ""), Foreground = ShellTheme.Muted });
+        }
+
+        if (Context.Session.GameAssets.Where(Goes).Distinct().ToList() is { Count: > 0 } needed)
+        {
+            lines.Add(new TextBlock { Text = $"The project itself needs {string.Join(", ", needed)} and does not open without it. Choose another in Edit > Project Settings first.", Foreground = ShellTheme.Error, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        }
+
         var dependents = going.SelectMany(assets.GetDependents).Where(d => !going.Contains(d.Guid)).DistinctBy(d => d.Guid).ToList();
         if (dependents.Count > 0)
         {
             lines.Add(new TextBlock { Text = $"Referenced by {dependents.Count} asset(s); those references will break:", Foreground = ShellTheme.Warning });
-            lines.AddRange(dependents.Select(d => new TextBlock { Text = "  " + d.Path, Foreground = ShellTheme.Muted }));
+            lines.AddRange(dependents.Take(8).Select(d => new TextBlock { Text = "  " + d.Path, Foreground = ShellTheme.Muted }));
         }
 
         Show("Delete", lines, "Delete", () =>
         {
-            if (entry.Guid is { } asset)
+            var done = paths.Length == 0 || actions.Delete(paths);
+            foreach (var script in entries.Where(e => e.InScripts))
             {
-                actions.Delete(asset);
-                return null;
+                done &= actions.DeleteScript(script.Path);
             }
 
-            return (entry.InScripts ? actions.DeleteScript(entry.Path) : actions.DeleteFolder(entry.Path)) ? null : "It could not be deleted; the Console says why.";
+            return done ? null : "Not everything could be deleted; the Console says why.";
         });
     }
 

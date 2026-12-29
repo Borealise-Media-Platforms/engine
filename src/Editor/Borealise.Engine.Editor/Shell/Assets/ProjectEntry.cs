@@ -1,46 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Borealise.Engine.Assets;
 using Borealise.Engine.Serialization;
 
 namespace Borealise.Engine.Editor.Shell.Assets;
 
 /// <summary>
-/// A line of the Project view's list: a folder, an asset (with its type, and why its import failed) or a file of the C#
+/// A file of the Project view: a folder, an asset (with its type, and why its import failed) or a file of the C#
 /// scripts project. <see cref="Path"/> is relative to Assets, or the full path in the scripts project.
 /// </summary>
-internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, bool InScripts, Guid? Guid = null, string? Type = null, string? Problems = null)
+/// <param name="Hash">The content, as the asset database knows it: with a new one the tile is drawn again.</param>
+/// <param name="Part">In a picker: the part of the asset it stands for (a mesh of a model).</param>
+internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, bool InScripts, Guid? Guid = null, string? Type = null, string? Problems = null, string? Hash = null, string? Part = null)
 {
-    /// <summary>The row shown for an entry: its icon (a texture's own image) and name, red when its import failed.</summary>
-    public static Control Row(ProjectEntry? entry, Func<string, Bitmap?> thumbnail)
-    {
-        ArgumentNullException.ThrowIfNull(thumbnail);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Background = Brushes.Transparent };
-        if (entry is null)
-        {
-            return row; // a container being recycled
-        }
+    /// <summary>What tells it from every other entry.</summary>
+    public string Key => $"{(InScripts ? "s" : "a")}:{Path}{(Part is null ? "" : "#" + Part)}";
 
-        if (entry.Type == AssetTypes.Texture && thumbnail(entry.Path) is { } image)
-        {
-            row.Children.Add(new Image { Source = image, Width = 16, Height = 16 });
-        }
-        else
-        {
-            row.Children.Add(new TextBlock { Text = entry.Icon, FontFamily = ShellTheme.IconFont, FontSize = 13, Width = 16, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center });
-        }
-
-        row.Children.Add(new TextBlock { Text = entry.Name, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = entry.Problems is null ? ShellTheme.Text : ShellTheme.Error });
-        ToolTip.SetTip(row, entry.Problems ?? entry.Type ?? (entry.IsFolder || entry.InScripts ? null : "Not imported"));
-        return row;
-    }
+    public string Tip => Problems is { } problems ? $"{Path}\n{problems}" : $"{(InScripts ? Name : Path)}{(Type is { } type ? $"\n{type}" : IsFolder || InScripts || Path.Length == 0 ? "" : "\nNot imported")}";
 
     public string Icon => IsFolder ? Icons.Folder
         : InScripts ? System.IO.Path.GetExtension(Name).ToLowerInvariant() switch
@@ -50,6 +28,7 @@ internal sealed record ProjectEntry(string Name, string Path, bool IsFolder, boo
             ".json" => Icons.FileJson,
             _ => Icons.File,
         }
+        : Path.Length == 0 ? Icons.X // None, in a picker
         : Panels.ProjectPanel.AssetIcon(Type);
 
     /// <summary>Text assets the Script Editor opens (and the external editor, from the menu).</summary>

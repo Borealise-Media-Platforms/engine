@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 
@@ -32,6 +32,9 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ILogSink
     /// <summary>Raised on the logging thread after an entry is stored. Handlers must be fast and must not log.</summary>
     public event Action<LogEntry>? EntryAdded;
 
+    /// <summary>Raised after <see cref="Clear"/>, on the thread that asked for it.</summary>
+    public event Action? Cleared;
+
     public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
 
     public IReadOnlyList<LogEntry> Snapshot()
@@ -48,6 +51,8 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ILogSink
         {
             _entries.Clear();
         }
+
+        Cleared?.Invoke();
     }
 
     /// <summary>Stores an entry the hub already filtered (<see cref="MinimumLevel"/> does not apply).</summary>
@@ -55,7 +60,7 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ILogSink
 
     public void Dispose()
     {
-        EntryAdded = null;
+        (EntryAdded, Cleared) = (null, null);
     }
 
     private void Add(LogEntry entry)

@@ -216,7 +216,7 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
                 if (_gizmo.Drag(selected.Transform, _camera, mouse, input.Ctrl != AlwaysSnap))
                 {
                     _group.Follow(selected.Transform);
-                    context.Changed("Transform");
+                    context.Changed("Transform", typeof(Transform));
                 }
             }
             else

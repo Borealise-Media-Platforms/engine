@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -85,8 +85,7 @@ internal sealed class UIThemeView(EditorApp editor, Func<UIThemeEditing> themes,
         Number("Border Width", t => t.BorderWidth, (t, v) => t with { BorderWidth = v }, 0f, 20f, 0.05);
         Number("Rounding", t => t.Rounding, (t, v) => t with { Rounding = v }, 0f, 100f, 0.2);
         Number("Text Size", t => t.TextSize, (t, v) => t with { TextSize = v }, 4f, 200f, 0.2);
-        Row(PropertyEditors.Pick("Font", () => [("The engine's", AssetRef.None), .. editor.ShellContext.Session.Assets.Assets.Where(a => a.Type == AssetTypes.Font).OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase).Select(a => (a.Path, (object?)new AssetRef(a.Guid)))],
-            () => Now.Font.IsNone ? "The engine's" : editor.ShellDescribe(Now.Font), v => Set(t => t with { Font = (AssetRef)v! })));
+        Row(Assets.AssetField.Row(editor, "Font", Assets.AssetWish.Of(AssetTypes.Font, "The engine's"), () => Now.Font, v => Set(t => t with { Font = v })));
     }
 
     private UIThemeColors Now => Themes.Shown ?? UIThemeColors.Ready[0];
