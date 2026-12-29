@@ -42,11 +42,12 @@ public enum Ease
 /// await Transform.MoveTo(up, 0.4f, Ease.Out);
 /// await Transform.ScaleTo(1.3f, 0.1f);
 /// </code>
-/// Code that awaits a tween which is stopped, or whose object goes, does not go on.
+/// When it is stopped, or another one takes over, the code goes on at once. When its object goes, the code ends there as with <see cref="Wait"/>.
 /// </summary>
 public sealed class Tween
 {
-    private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Action? _goOn;
+    private bool _ended;
     private readonly Action<float> _apply;
     private readonly float _seconds;
     private readonly Ease _ease;
@@ -98,6 +99,29 @@ public sealed class Tween
     {
         IsRunning = false;
         TakeBack?.Invoke();
+        GoOn();
+    }
+
+    /// <summary>Its object is gone, and the code that awaits it ends.</summary>
+    internal void End()
+    {
+        (IsRunning, _ended) = (false, true);
+        var ends = _goOn;
+        _goOn = null;
+        if (ends is not null)
+        {
+            Owner.Scene.RunGameCode(ends, nameof(Tween), What, Owner.Name);
+        }
+    }
+
+    /// <summary>What awaits it goes on with the next frame.</summary>
+    private void GoOn()
+    {
+        if (_goOn is { } next)
+        {
+            _goOn = null;
+            Owner.Scene.Post(next);
+        }
     }
 
     /// <summary>For what is added on top of where the object is (a shake): takes it off again. Such tweens run after all others.</summary>
@@ -106,7 +130,45 @@ public sealed class Tween
     /// <summary>It goes on only while this says so.</summary>
     internal Func<bool>? While { get; set; }
 
-    public TaskAwaiter GetAwaiter() => _done.Task.GetAwaiter();
+    public Awaiter GetAwaiter() => new(this);
+
+    /// <summary>For <c>await</c>.</summary>
+    public readonly struct Awaiter(Tween tween) : ICriticalNotifyCompletion, IEquatable<Awaiter>
+    {
+        private readonly Tween _tween = tween;
+
+        public bool IsCompleted => !_tween.IsRunning;
+
+        /// <exception cref="WaitEndedException">Its object is gone.</exception>
+        public void GetResult()
+        {
+            if (_tween._ended)
+            {
+                throw new WaitEndedException();
+            }
+        }
+
+        public void OnCompleted(Action continuation) => UnsafeOnCompleted(continuation);
+
+        public void UnsafeOnCompleted(Action continuation)
+        {
+            _tween._goOn += continuation;
+            if (!_tween.IsRunning)
+            {
+                _tween.GoOn();
+            }
+        }
+
+        public bool Equals(Awaiter other) => _tween == other._tween;
+
+        public override bool Equals(object? obj) => obj is Awaiter other && Equals(other);
+
+        public override int GetHashCode() => _tween.GetHashCode();
+
+        public static bool operator ==(Awaiter left, Awaiter right) => left.Equals(right);
+
+        public static bool operator !=(Awaiter left, Awaiter right) => !left.Equals(right);
+    }
 
     /// <summary>How far along the way a part of the time is, 0 to 1 (<see cref="Ease.Back"/> and <see cref="Ease.Elastic"/> go past 1).</summary>
     public static float At(Ease ease, float part)
@@ -154,7 +216,7 @@ public sealed class Tween
                 IsRunning = false;
                 Apply(1f);
                 _then?.Invoke();
-                _done.TrySetResult();
+                GoOn();
                 return;
             }
 
@@ -215,6 +277,19 @@ internal sealed class TweenSystem(Scene scene) : GameSystem
         }
     }
 
+    /// <summary>The object is gone.</summary>
+    public void End(GameObject owner)
+    {
+        for (var i = 0; i < _tweens.Count + _new.Count; i++)
+        {
+            var tween = i < _tweens.Count ? _tweens[i] : _new[i - _tweens.Count];
+            if (tween.Owner == owner && tween.IsRunning)
+            {
+                tween.End();
+            }
+        }
+    }
+
     /// <summary>Hands over what changes the objects that are in <paramref name="target"/> by now.</summary>
     public void MoveTo(Scene target)
     {
@@ -240,7 +315,7 @@ internal sealed class TweenSystem(Scene scene) : GameSystem
         {
             if (tween.Owner.IsDestroyed)
             {
-                tween.Stop();
+                tween.End();
             }
             else if (tween.Owner.Scene == scene) // else it left during this frame, and the change with it
             {

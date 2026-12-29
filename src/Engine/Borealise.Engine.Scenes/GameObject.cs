@@ -172,6 +172,9 @@ public sealed class GameObject
     /// <summary>Destroys this object and its children at the end of the frame (immediately in edit mode).</summary>
     public void Destroy() => Scene.Destroy(this);
 
+    /// <summary>Destroys it after so many seconds of the game, also when it is switched off by then: a spark, a bullet that hit nothing.</summary>
+    public void Destroy(float seconds) => Scene.Destroy(this, seconds);
+
     /// <summary>
     /// Keeps this object and its children when a new scene is loaded: they move into the new scene with their state
     /// (no second Awake or OnEnable), like Unity's DontDestroyOnLoad. Only root objects can persist; for a child this

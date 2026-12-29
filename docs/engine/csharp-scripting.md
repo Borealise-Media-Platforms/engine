@@ -60,6 +60,28 @@ public sealed class Jumper : Component
 They are for the editor only. Nothing of them is saved in a scene, and a game does not read them: its code may set a number outside its range.
 A script that also uses `System.ComponentModel.DataAnnotations` has to write `[Borealise.Engine.Range(0, 10)]`.
 
+## Waiting
+
+```csharp
+public override async void Start()
+{
+    await Wait.Seconds(this, 2f);              // of the game: stands still in a pause
+    await Wait.RealSeconds(this, 2f);          // also in a pause
+    await Wait.Until(this, () => _open);       // asked once a frame
+    await Wait.NextFrame(this);
+    await Wait.FixedUpdate(this);              // before the next step of the physics
+    GameObject.Destroy(5f);                    // in five seconds of the game
+}
+```
+
+- The first word says whose waiting it is. When that component or its object goes, the method ends where it waits. Its `finally` and `using`
+  blocks run, and the console says nothing.
+- `Wait.Stop(this)` ends everything the component waits for.
+- While the component or its object is switched off, the waiting stands still.
+- A new scene ends the waiting, except on objects with `DontDestroyOnLoad`: they take it along.
+- .NET's own delay knows neither the pause nor that the object is gone. The script editor marks it.
+- `Time.TimeSinceStart` counts from the start of the game, `Time.TimeSinceSceneStart` from the start of the scene.
+
 ## Loading
 
 `GameAssemblyHost` loads each generation of game code into its own collectible `GameAssemblyLoadContext`:

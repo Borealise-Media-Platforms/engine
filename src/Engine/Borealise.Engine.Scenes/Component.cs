@@ -110,6 +110,9 @@ public abstract class Component
     /// <summary>Destroys this component at the end of the frame (immediately in edit mode).</summary>
     public void Destroy() => GameObject.Scene.Destroy(this);
 
+    /// <summary>Destroys this component after so many seconds of the game.</summary>
+    public void Destroy(float seconds) => GameObject.Scene.Destroy(this, seconds);
+
     /// <summary>Keeps <paramref name="target"/> (a root object) when a new scene loads; see <see cref="GameObject.DontDestroyOnLoad"/>.</summary>
     public static void DontDestroyOnLoad(GameObject target)
     {

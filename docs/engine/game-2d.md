@@ -75,7 +75,10 @@ public async void Open()
 }
 ```
 
-A tween belongs to its object and ends with it; code that waits for it then does not go on. A new movement of an object takes over from the one before.
+A tween belongs to its object and ends with it; code that waits for it ends there too. Code that waits for a tween
+that is stopped goes on. A new movement of an object takes over from the one before.
+
+Waiting for time or for something to happen is `Wait` ([waiting](csharp-scripting.md#waiting)).
 
 Without code: **`TweenMotion`** moves, turns and scales its object for ever. A coin that floats, a saw, a title that breathes.
 

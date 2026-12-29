@@ -168,9 +168,18 @@ public sealed partial class Scene
 
     internal FrameTime FrameTime { get; private set; }
 
+    private double? _startedAt; // on the clock of the host, which goes on from scene to scene
+
+    internal double SecondsSinceStart => _startedAt is { } at ? FrameTime.TotalTime - at : 0d;
+
+    internal WaitSystem? Waits { get; set; }
+
     internal float FixedDeltaTime { get; private set; } = 1f / 60f;
 
     internal bool InFixedUpdate { get; private set; }
+
+    /// <summary>The steps of a frame have begun and the frame has not.</summary>
+    internal bool StepsBeforeFrame { get; private set; }
 
     public GameObject CreateGameObject(string name = "GameObject", Transform? parent = null)
     {
@@ -273,6 +282,35 @@ public sealed partial class Scene
         }
     }
 
+    /// <summary>Destroys it after so many seconds of the game, also when it is switched off by then.</summary>
+    public void Destroy(GameObject gameObject, float seconds)
+    {
+        ArgumentNullException.ThrowIfNull(gameObject);
+        if (seconds <= 0f || !IsRunning)
+        {
+            Destroy(gameObject);
+        }
+        else if (gameObject.Scene == this && !gameObject.IsDestroyed)
+        {
+            WaitSystem.For(this).Doom(gameObject, seconds);
+        }
+    }
+
+    /// <inheritdoc cref="Destroy(GameObject, float)"/>
+    /// <exception cref="InvalidOperationException">Attempt to destroy a Transform; destroy the GameObject instead.</exception>
+    public void Destroy(Component component, float seconds)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        if (seconds <= 0f || !IsRunning || component is Transform)
+        {
+            Destroy(component);
+        }
+        else if (component.GameObject.Scene == this && !component.IsDestroyed)
+        {
+            WaitSystem.For(this).Doom(component, seconds);
+        }
+    }
+
     /// <exception cref="InvalidOperationException">Attempt to destroy a Transform; destroy the GameObject instead.</exception>
     public void Destroy(Component component)
     {
@@ -340,6 +378,7 @@ public sealed partial class Scene
         try
         {
             FixedDeltaTime = fixedDeltaTime;
+            StepsBeforeFrame = true;
             Systems.BeginFixedUpdate(World);
             RunPendingStarts();
             InFixedUpdate = true;
@@ -369,6 +408,8 @@ public sealed partial class Scene
         try
         {
             FrameTime = time;
+            _startedAt ??= time.TotalTime - time.DeltaTime;
+            StepsBeforeFrame = false;
             Systems.BeginUpdate(World, time);
             if (Input is { } input)
             {
@@ -432,6 +473,9 @@ public sealed partial class Scene
                 DestroyNow(root);
             }
 
+            Waits?.Clear();
+            Synchronization.Clear(); // what ended with the objects has said so there
+            _startedAt = null;
             IsRunning = false;
         }
         finally
@@ -696,6 +740,10 @@ public sealed partial class Scene
             {
                 work.Callback(work.State);
             }
+            catch (WaitEndedException)
+            {
+                // The end of an async void method whose component is gone: nothing went wrong.
+            }
             catch (Exception ex) when (ex is not OutOfMemoryException && !RethrowScriptExceptions)
             {
                 Report(ex, "Posted work", "continuation", Name);
@@ -766,6 +814,7 @@ public sealed partial class Scene
         }
 
         gameObject.IsDestroyed = true;
+        Systems.Get<TweenSystem>()?.End(gameObject);
         gameObject.Transform.Parent?.DetachChild(gameObject.Transform);
         gameObject.Transform.ClearParentForDestroy();
         _roots.Remove(gameObject);
@@ -806,6 +855,7 @@ public sealed partial class Scene
         }
 
         component.IsDestroyed = true;
+        Waits?.End(component);
     }
 
     private void PruneDestroyed()

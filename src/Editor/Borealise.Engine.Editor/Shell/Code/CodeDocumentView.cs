@@ -260,7 +260,7 @@ internal sealed class CodeDocumentView : DockPanel
             var errors = await Task.Run(() => SdkCompiler.IsAvailable ? Errors(text, good, Document.FullPath, around) : null).ConfigureAwait(true);
             if (errors is not null && text == _editor.Document.Text)
             {
-                (_live, _checked) = (true, [.. errors.Select(e => new CodeProblem(e.Line, e.Column, true, $"{e.Code}: {e.Message}", e.From, e.Length))]);
+                (_live, _checked) = (true, [.. errors.Select(e => new CodeProblem(e.Line, e.Column, true, $"{e.Code}: {e.Message}", e.From, e.Length)), .. ScriptHints.Of(text).Select(h => new CodeProblem(h.Line, h.Column, false, h.Message))]);
                 ShowProblems();
             }
         }

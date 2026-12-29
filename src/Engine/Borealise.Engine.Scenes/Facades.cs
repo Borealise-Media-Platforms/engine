@@ -59,8 +59,11 @@ public static class Time
 
     public static float FixedDeltaTime => SceneContext.Current.FixedDeltaTime;
 
-    /// <summary>Scaled seconds since the scene started running.</summary>
+    /// <summary>Scaled seconds since the game started; it goes on from scene to scene (<see cref="TimeSinceSceneStart"/> does not).</summary>
     public static float TimeSinceStart => (float)SceneContext.Current.FrameTime.TotalTime;
+
+    /// <summary>Scaled seconds since this scene started running.</summary>
+    public static float TimeSinceSceneStart => (float)SceneContext.Current.SecondsSinceStart;
 
     public static long FrameCount => SceneContext.Current.FrameTime.FrameCount;
 
