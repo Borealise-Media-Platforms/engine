@@ -70,6 +70,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
         _center.Add(new Tiles.TileSetView(game));
+        _center.Add(new Sheets.SpriteCutView(game));
         _center.Add(new Sprites.SpriteAnimationView(game));
         _center.Add(new InputMaps.InputActionsView(game));
         game.ShellFocusScene = () => _view.Focus();
