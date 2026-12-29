@@ -60,6 +60,9 @@ internal sealed class TileGrid : Control
     /// <summary>A double click or Enter.</summary>
     public event Action<ProjectEntry>? Opened;
 
+    /// <summary>The arrow of a picture with cuts was clicked: show them, or hide them.</summary>
+    public event Action<ProjectEntry>? Unfolded;
+
     public IReadOnlyList<ProjectEntry> Entries
     {
         get => _entries;
@@ -226,6 +229,12 @@ internal sealed class TileGrid : Control
             return;
         }
 
+        if (entry is { Cuts: > 0 } && Unfolded is { } unfold && Arrow(Layout, Layout.Hit(point.Position.X, point.Position.Y)).Contains(point.Position))
+        {
+            unfold(entry);
+            return;
+        }
+
         var (toggle, range) = (e.KeyModifiers.HasFlag(KeyModifiers.Control), e.KeyModifiers.HasFlag(KeyModifiers.Shift));
         if (entry is null)
         {
@@ -309,6 +318,14 @@ internal sealed class TileGrid : Control
                 DrawTile(context, entry, cell, back);
             }
 
+            if (entry.Cuts > 0 && Unfolded is not null)
+            {
+                var arrow = Arrow(layout, i);
+                context.DrawRectangle(ShellTheme.ChromeDark, null, arrow, 3, 3);
+                var glyph = Text(entry.Unfolded ? Icons.ChevronDown : Icons.ChevronRight, 12, Icon, ShellTheme.Text, double.PositiveInfinity, 1);
+                context.DrawText(glyph, new Point(arrow.Center.X - (glyph.Width / 2), arrow.Center.Y - (glyph.Height / 2)));
+            }
+
             if (entry.Key == _ping || entry.Key == _target)
             {
                 context.DrawRectangle(null, Marked, cell.Deflate(2), 4, 4);
@@ -333,11 +350,23 @@ internal sealed class TileGrid : Control
         }
     }
 
+    /// <summary>Where the arrow of a picture with cuts is: at the right of its tile, halfway up the picture; in a list at the end of its line.</summary>
+    private Rect Arrow(TileLayout layout, int index)
+    {
+        var (x, y) = layout.At(index);
+        return layout.IsList ? new Rect(x + layout.CellWidth - 22, y + ((layout.CellHeight - 16) / 2), 18, 16) : new Rect(x + layout.CellWidth - 20, y + 6 + ((_size - 22) / 2), 18, 22);
+    }
+
     private void DrawTile(DrawingContext context, ProjectEntry entry, Rect cell, IBrush? back)
     {
         if (back is not null)
         {
             context.DrawRectangle(back, null, cell.Deflate(2), 4, 4);
+        }
+
+        if (entry.Part is not null)
+        {
+            context.FillRectangle(CutBack, new Rect(cell.X, cell.Y + 4, cell.Width, _size + 4)); // one band behind the cuts of a picture
         }
 
         Picture(context, entry, new Rect(cell.X + ((cell.Width - _size) / 2), cell.Y + 6, _size, _size));
@@ -352,7 +381,7 @@ internal sealed class TileGrid : Control
 
     private void Picture(DrawingContext context, ProjectEntry entry, Rect place)
     {
-        if (entry.Guid is { } guid && _thumbnails.For(guid) is { } picture)
+        if (entry.Guid is { } guid && _thumbnails.For(guid, entry.Place) is { } picture)
         {
             Draw(context, picture, place);
             return;
@@ -362,6 +391,7 @@ internal sealed class TileGrid : Control
         context.DrawText(glyph, new Point(place.Center.X - (glyph.Width / 2), place.Center.Y - (glyph.Height / 2)));
     }
 
+    private static readonly IBrush CutBack = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
     private static readonly IBrush FolderBrush = new SolidColorBrush(Color.FromRgb(0xB8, 0x9A, 0x5E));
 
     /// <summary>A picture in the middle of a place, as large as fits; a small one keeps its pixels sharp.</summary>

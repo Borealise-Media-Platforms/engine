@@ -50,6 +50,7 @@ public sealed class InspectableMember
         (Name, Owner) = (member.Name, member.DeclaringType);
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
+        TakesCuts = AssetType == Serialization.AssetTypes.Texture && member.GetCustomAttribute<AssetTypeAttribute>() is { WholeOnly: false };
         Kind = Classify(Type, AssetExtensions is not null);
         (Header, Tooltip) = (member.GetCustomAttribute<HeaderAttribute>()?.Text, member.GetCustomAttribute<TooltipAttribute>()?.Text);
         Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
@@ -164,6 +165,9 @@ public sealed class InspectableMember
 
     /// <summary>Required asset type for <see cref="MemberKind.AssetReference"/>; null accepts any asset.</summary>
     public string? AssetType { get; }
+
+    /// <summary>Whether a picture cut out of a texture can be put here, not only a whole one.</summary>
+    public bool TakesCuts { get; }
 
     public bool AcceptsAssetType(string? assetType) =>
         Kind == MemberKind.AssetReference && assetType is not null && (AssetType is null || Serialization.AssetTypes.Fits(assetType, AssetType));

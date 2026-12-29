@@ -51,7 +51,13 @@ internal sealed class PolygonTool : ComponentTool
         try
         {
             var image = Graphics.Image.Decode(File.ReadAllBytes(Path.Combine(_editor.ShellContext.Session.Assets.AssetsDirectory, path)), path);
-            var (width, height, pixels) = AssetPreview.Small(image, sprite.SourceRect is { Width: >= 1f, Height: >= 1f } part ? part : null);
+            Mathematics.Rect? part = sprite.SourceRect is { Width: >= 1f, Height: >= 1f } inside ? inside : null;
+            if (_editor.ShellCut(sprite.Texture) is { Rect: var cut })
+            {
+                part = part is { } within ? new Mathematics.Rect(cut.X + within.X, cut.Y + within.Y, within.Width, within.Height) : cut;
+            }
+
+            var (width, height, pixels) = AssetPreview.Small(image, part);
             var outline = PictureOutline.Of(width, height, pixels);
             if (outline.Count == 0)
             {

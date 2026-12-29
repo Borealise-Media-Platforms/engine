@@ -978,11 +978,16 @@ internal sealed partial class SceneViewPanel : IDisposable
     }
 
     /// <summary>An asset dropped at <paramref name="mouse"/> (view pixels): a prefab or model instance, or a sprite.</summary>
-    public void Drop(string path, Vector2 mouse)
+    /// <param name="path">A path in Assets; of a cut with its part: <c>Sheet.png#sprite/7f3a</c>.</param>
+    /// <param name="right">So far to the right of the mouse, in world units.</param>
+    /// <returns>How wide the picture is that was put there; 0 for anything else.</returns>
+    public float Drop(string path, Vector2 mouse, float right = 0f)
     {
-        if (_context.ResolveAsset(path) is { } asset)
+        var at = path.LastIndexOf('#' + Assets.SpriteCut.SubAssetPrefix, StringComparison.Ordinal);
+        var (file, cut) = at < 0 ? (path, null) : (path[..at], path[(at + 1)..]);
+        if (_context.ResolveAsset(file) is { } asset)
         {
-            var world = _camera.ScreenToWorld(mouse);
+            var world = _camera.ScreenToWorld(mouse) + new Vector2(right, 0f);
             var world3D = Is3D ? _view3D.DropPoint(mouse) : new Mathematics.Vector3(world.X, world.Y, 0f);
             if (asset.Type == Serialization.AssetTypes.Prefab)
             {
@@ -998,9 +1003,11 @@ internal sealed partial class SceneViewPanel : IDisposable
             }
             else if (Serialization.AssetTypes.Fits(asset.Type, Serialization.AssetTypes.Texture))
             {
-                CreateSprite(path, asset.Guid, world);
+                return CreateSprite(file, new AssetRef(asset.Guid, cut), world);
             }
         }
+
+        return 0f;
     }
 
     private void DrawGrid(SpriteBatch batch, float upp)
@@ -1045,19 +1052,27 @@ internal sealed partial class SceneViewPanel : IDisposable
     }
 
     /// <summary>Sprite sized from the texture's pixel size and its pixels-per-unit import setting.</summary>
-    private void CreateSprite(string path, Guid texture, Vector2 world)
+    private float CreateSprite(string path, AssetRef picture, Vector2 world)
     {
         var assets = _context.Session.Assets;
-        var record = assets.Get(texture)!;
-        var ppu = assets.GetTextureSettings(texture).PixelsPerUnit;
-        var size = record.Properties.TryGetValue("width", out var w) && record.Properties.TryGetValue("height", out var h)
+        var record = assets.Get(picture.Guid)!;
+        var settings = assets.GetTextureSettings(picture.Guid);
+        var ppu = settings.PixelsPerUnit;
+        var cut = settings.Sprites.FirstOrDefault(c => c.SubAsset == picture.SubAsset);
+        var size = cut is not null ? cut.Rect.Size / ppu : record.Properties.TryGetValue("width", out var w) && record.Properties.TryGetValue("height", out var h)
             ? new Vector2(float.Parse(w, System.Globalization.CultureInfo.InvariantCulture), float.Parse(h, System.Globalization.CultureInfo.InvariantCulture)) / ppu
             : Vector2.One;
 
-        var gameObject = _context.CreateGameObject(Path.GetFileNameWithoutExtension(path));
+        var gameObject = _context.CreateGameObject(cut?.Name ?? Path.GetFileNameWithoutExtension(path));
         gameObject.Transform.Position = world;
         var sprite = gameObject.AddComponent<SpriteRenderer>();
-        sprite.Texture = new AssetRef(texture);
+        sprite.Texture = picture;
         sprite.Size = size;
+        if (cut is not null)
+        {
+            sprite.Pivot = cut.Pivot;
+        }
+
+        return size.X;
     }
 }

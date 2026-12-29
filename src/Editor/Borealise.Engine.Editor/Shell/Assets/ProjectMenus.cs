@@ -29,12 +29,24 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
         }
 
         var several = new List<Control>();
+        if (entries.All(e => e.Part is not null && e.Guid == entries[0].Guid) && entries[0].Guid is { } sheet)
+        {
+            several.Add(Item(Icons.Clapperboard, $"Make an animation of {entries.Count} cuts", () =>
+            {
+                var cuts = entries.Select(e => editor.ShellCut(e.Asset)).OfType<Borealise.Engine.Assets.SpriteCut>().ToList();
+                if (actions.CreateSpriteAnimation((Path.GetDirectoryName(entries[0].Path) ?? "").Replace('\\', '/'), sheet, cuts) is { } problem)
+                {
+                    EditorLog.Warning(Context.Logger, problem);
+                }
+            }));
+        }
+
         if (entries.Any(CanDuplicate))
         {
             several.Add(Item(Icons.Copy, "Duplicate", () => duplicate(entries), "Ctrl+D"));
         }
 
-        if (entries.Any(e => e.Guid is not null))
+        if (entries.Any(e => e.Guid is not null && e.Part is null))
         {
             several.Add(Item(Icons.RefreshCw, "Reimport", () =>
             {
@@ -139,7 +151,7 @@ internal sealed class ProjectMenus(EditorApp editor, ProjectActions actions, Con
     public static bool CanChange(ProjectEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return entry.InScripts ? !entry.IsFolder && Path.GetExtension(entry.Name).Equals(".cs", StringComparison.OrdinalIgnoreCase) : entry.IsFolder || entry.Guid is not null;
+        return entry.InScripts ? !entry.IsFolder && Path.GetExtension(entry.Name).Equals(".cs", StringComparison.OrdinalIgnoreCase) : entry.IsFolder || (entry.Guid is not null && entry.Part is null);
     }
 
     /// <summary>Whether Duplicate is offered: not for scripts, where a second class of the same name would not compile.</summary>

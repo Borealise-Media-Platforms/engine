@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Cutter**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
@@ -93,7 +93,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 ## Tiles, sprite sheets, prefabs and lists
 
 - **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
-- **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
+- **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size, margin and spacing and click a cell to show only it. A texture cut in the [Sprite Cutter](#sprite-cutter) shows its cuts there instead. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
 - **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: what is different on this copy, Open, Apply to all, Revert, Unlink. Double-click a prefab to edit it by itself; Ctrl+S updates every copy. A variant follows another prefab except where you changed it. See [prefabs](../engine/assets.md#prefabs).
 - **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one, and dragging the dots before an entry moves it to where the line shows.
 
@@ -248,6 +248,7 @@ The Project panel shows the files of a folder as tiles with small pictures: a pi
 sprite of a prefab, the sheet of a tile set. The slider makes them larger or smaller, down to a plain list; the size is remembered.
 
 - **Finding:** the search looks through the whole project, for every word you type, in any order. The list beside it leaves one kind: pictures, sounds, prefabs, scripts... Double-click a folder that was found to go into it. Escape ends the search, Ctrl+F starts it.
+- **Cut pictures:** the arrow on a picture that was cut into sprites shows its cuts after it. Drag one to the scene, to a field or into the UI Editor like a file; several dropped on the scene stand next to each other. Right-click several for an animation of them: they must have one size and stand in a grid. The search finds cuts by their names.
 - **Selecting several:** Ctrl + click adds one, Shift + click takes all up to it, Ctrl+A takes everything shown. The arrows, Page Up and Down, Home and End work too.
 - **Copies:** Ctrl+D puts a copy beside each file or folder ("coin 1.png"). It has the same import settings and is an asset of its own. What refers to the first one still does; a copied animation or prefab still uses the pictures the first one uses. Scripts are left out, since two classes of one name do not compile.
 - **Moving:** drag what is selected onto a folder, in the tree or among the tiles. What refers to the files follows, also the start scene and the icon in the project file. A file whose name is taken there stays where it was, and a line above the tiles says so.
@@ -285,11 +286,24 @@ to **As in front** to turn that off.
 
 ## A tool in its own window
 
-Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
+Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Cutter, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
 A tool without an open file waits under the **+**; the x on its tab puts it back there, and asks about unsaved files first.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
+
+## Sprite Cutter
+
+Cuts one picture into many sprites. Double-click a picture in the Project panel, or select it and press **Cut into sprites**. The cuts belong to the picture ([how they are kept](../engine/assets.md#pictures-cut-out-of-a-texture)).
+
+- **By a grid.** Set the size of a cell, or how many columns and rows there are, the margin and the spacing. Dashed lines show what **Cut** would do. Empty cells are left out.
+- **By shapes.** Finds the pieces that do not touch. **Join within** makes one of pieces only so many pixels apart, **Smallest shape** leaves crumbs out.
+- **By hand.** Drag on an empty place to draw a cut. Alt+click a shape to cut it out exactly.
+- **Changing cuts.** Drag a cut to move it, its corners and sides to resize it, the circle for its pivot, the green lines for its border. The arrows move the chosen ones by a pixel, with Shift by 8. Ctrl and Shift choose several, Ctrl+A all; what you type then goes to all of them, and a name gets a number at its end.
+- **Cutting again** keeps the names of cuts that stay where they were, and what uses them. Before used cuts go, the editor says where they are used.
+- **A picture of another size** than when it was cut: a line above it offers to scale the cuts with it. Cuts outside the picture are red.
+
+The wheel zooms, the middle button or Space moves the picture, F goes to the chosen cuts. Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo.
 
 ## Sprite Animation editor
 

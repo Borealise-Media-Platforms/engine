@@ -182,6 +182,33 @@ internal sealed partial class EditorApp
     /// <summary>Looks for new and changed files in the next frame instead of in two seconds.</summary>
     internal void ShellRefreshAssets() => Shell(() => _lastAssetRefresh = double.NegativeInfinity);
 
+    private readonly Dictionary<Guid, (string Settings, IReadOnlyList<Assets.SpriteCut> Cuts)> _cuts = [];
+
+    /// <summary>The pictures cut out of a texture; none of another file.</summary>
+    internal IReadOnlyList<Assets.SpriteCut> ShellCuts(Assets.AssetRecord record)
+    {
+        if (record.Type != Serialization.AssetTypes.Texture)
+        {
+            return [];
+        }
+
+        if (!_cuts.TryGetValue(record.Guid, out var known) || known.Settings != record.SettingsHash)
+        {
+            _cuts[record.Guid] = known = (record.SettingsHash, _context.Session.Assets.GetTextureSettings(record.Guid).Sprites); // asked for with every frame
+        }
+
+        return known.Cuts;
+    }
+
+    /// <summary>The cut a reference names; null when it names none, or one that is gone.</summary>
+    internal Assets.SpriteCut? ShellCut(AssetRef asset) =>
+        asset.SubAsset is { } part && _context.Session.Assets.Get(asset.Guid) is { } record ? ShellCuts(record).FirstOrDefault(c => c.SubAsset == part) : null;
+
+    /// <summary>How the part of an asset is called that a reference names; null when it names none.</summary>
+    internal string? ShellPartName(AssetRef asset) => asset.SubAsset is not { } part ? null
+        : !part.StartsWith(Assets.SpriteCut.SubAssetPrefix, StringComparison.Ordinal) ? part.Replace(Runtime.ModelCache.MeshSubAssetPrefix, "", StringComparison.Ordinal)
+        : ShellCut(asset)?.Name ?? "a cut that is gone";
+
     /// <summary>The meshes of a model, by name.</summary>
     internal IReadOnlyList<string> ShellMeshes(Assets.AssetRecord model) => _inspector.ModelMeshNames(model);
 
@@ -216,9 +243,10 @@ internal sealed partial class EditorApp
         {
             if (ShellSurfaceView == ShellSurface.Scene && ShellDragAsset is { } path)
             {
-                foreach (var one in ShellDragMore.Append(path)) // no ImGui drop target under the shell's Scene tab
+                var right = 0f;
+                foreach (var one in ShellDragMore.Prepend(path)) // no ImGui drop target under the shell's Scene tab
                 {
-                    _sceneView.Drop(one, _context.Window.Input.MousePosition);
+                    right += _sceneView.Drop(one, _context.Window.Input.MousePosition, right); // pictures stand next to each other
                 }
             }
 
@@ -549,7 +577,7 @@ internal sealed partial class EditorApp
         GameObject g => g.Name,
         Component c => $"{c.GameObject.Name} ({c.GetType().Name})",
         AssetRef { IsNone: true } => "None",
-        AssetRef r => (_context.Session.Assets.Get(r.Guid)?.Path ?? $"Missing ({r.Guid})") + (r.SubAsset is { } sub ? $" / {sub.Replace(Runtime.ModelCache.MeshSubAssetPrefix, "", StringComparison.Ordinal)}" : ""),
+        AssetRef r => (_context.Session.Assets.Get(r.Guid)?.Path ?? $"Missing ({r.Guid})") + (ShellPartName(r) is { } part ? $" / {part}" : ""),
         _ => "None",
     };
 

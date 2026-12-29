@@ -56,7 +56,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 
         if (value == typeof(AssetRef) && AssetRow is { } field)
         {
-            return field(label, Assets.AssetWish.Of(AssetTypes.Texture), () => get() is AssetRef asset ? asset : AssetRef.None, v => Set(v.IsNone && nullable is not null ? null : v), null, differs); // fonts are not among the properties
+            return field(label, Assets.AssetWish.Of(AssetTypes.Texture) with { Cuts = true }, () => get() is AssetRef asset ? asset : AssetRef.None, v => Set(v.IsNone && nullable is not null ? null : v), null, differs); // fonts are not among the properties
         }
 
         if (nullable is null)

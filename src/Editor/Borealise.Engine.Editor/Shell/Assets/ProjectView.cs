@@ -42,6 +42,7 @@ internal sealed class ProjectView : ShellPanel
     private readonly AssetDrag _drag;
     private ProjectActions _actions = null!;
     private ProjectMenus _menus = null!;
+    private readonly HashSet<Guid> _opened = []; // pictures whose cuts are shown after them
     private FolderKey _folder = new(false, "");
     private Guid? _seen; // the asset the editor had selected when the files were last matched to it
     private (int Assets, int Problems, bool Searching) _counts;
@@ -62,6 +63,16 @@ internal sealed class ProjectView : ShellPanel
         _grid = new TileGrid(editor.ShellThumbnails);
         _grid.Chosen += Chosen;
         _grid.Opened += Open;
+        _grid.Unfolded += entry =>
+        {
+            if (entry.Guid is { } guid && !_opened.Remove(guid))
+            {
+                _opened.Add(guid);
+            }
+
+            _searched = default;
+            Show();
+        };
         _grid.KeyDown += OnKeys;
         _grid.ContextRequested += (_, e) =>
         {
@@ -269,8 +280,22 @@ internal sealed class ProjectView : ShellPanel
         return
         [
             .. folders.Select(f => new ProjectEntry(f, ProjectActions.Combine(folder, f), IsFolder: true, InScripts: false)),
-            .. files.Select(f => ProjectActions.Combine(folder, f)).Select(path => Entry(path, Record(path))),
+            .. files.Select(f => ProjectActions.Combine(folder, f)).SelectMany(path => WithCuts(path, Record(path))),
         ];
+    }
+
+    /// <summary>The file, and after it its cuts when they are shown.</summary>
+    private IEnumerable<ProjectEntry> WithCuts(string path, AssetRecord? record)
+    {
+        var entry = Entry(path, record);
+        if (record is null || _editor.ShellCuts(record) is not { Count: > 0 } cuts)
+        {
+            return [entry];
+        }
+
+        var open = _opened.Contains(record.Guid);
+        entry = entry with { Cuts = cuts.Count, Unfolded = open };
+        return open ? cuts.Select(c => ProjectEntry.Of(record, c)).Prepend(entry) : [entry];
     }
 
     private AssetRecord? Record(string path) => _editor.ShellContext.Session.Assets is var assets && assets.TryGetGuid(path, out var guid) ? assets.Get(guid) : null;
@@ -299,6 +324,11 @@ internal sealed class ProjectView : ShellPanel
         {
             found = found.Concat(_disk.Folders.Where(d => AssetKind.Matches(Path.GetFileName(d), text))
                 .Select(d => new ProjectEntry(Path.GetFileName(d), AssetPaths.ToRelative(assets.AssetsDirectory, d), IsFolder: true, InScripts: false)));
+        }
+
+        if (text.Length > 0 && kind.Has(AssetTypes.Texture))
+        {
+            found = found.Concat(assets.Assets.SelectMany(a => _editor.ShellCuts(a).Where(c => AssetKind.Matches(c.Name, text)).Select(c => ProjectEntry.Of(a, c))));
         }
 
         if (scripts is not null && kind.Has(AssetKind.CSharp))
@@ -487,16 +517,18 @@ internal sealed class ProjectView : ShellPanel
     private IReadOnlyList<ProjectEntry> Dragged(PointerEventArgs e)
     {
         var inside = new Rect(_grid.View.Viewport).Contains(e.GetPosition(_grid.View));
-        return inside && _grid.EntryAt(e.GetPosition(_grid)) is { InScripts: false } entry && _grid.Picked.Has(entry.Key) && ProjectMenus.CanChange(entry)
-            ? [entry, .. _grid.PickedEntries.Where(p => p != entry && ProjectMenus.CanChange(p))]
+        return inside && _grid.EntryAt(e.GetPosition(_grid)) is { InScripts: false } entry && _grid.Picked.Has(entry.Key) && Drags(entry)
+            ? [entry, .. _grid.PickedEntries.Where(p => p != entry && Drags(p))]
             : [];
     }
+
+    private static bool Drags(ProjectEntry entry) => entry.Part is not null || ProjectMenus.CanChange(entry);
 
     private bool OverFolder(PointerEventArgs e, bool drop)
     {
         var folder = FolderAt(e.GetPosition);
         var files = _drag.Files;
-        var usable = folder is { InScripts: false } && !files.All(f => Holds(folder, f)) && !files.Any(f => f.IsFolder && ProjectFiles.IsInside(folder.Relative, f.Path));
+        var usable = folder is { InScripts: false } && !files.Any(f => f.Part is not null) && !files.All(f => Holds(folder, f)) && !files.Any(f => f.IsFolder && ProjectFiles.IsInside(folder.Relative, f.Path));
         Light(usable && !drop ? folder : null);
         if (usable && drop)
         {

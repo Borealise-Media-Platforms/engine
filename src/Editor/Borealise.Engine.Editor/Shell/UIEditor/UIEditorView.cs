@@ -116,7 +116,7 @@ internal sealed class UIEditorView : ShellPanel
         {
             if (PictureOf(file) is { } picture)
             {
-                Act(d => d.AddPicture(new AssetRef(picture.Guid), Path.GetFileNameWithoutExtension(picture.Path), at));
+                Act(d => d.AddPicture(file.Asset, file.Part is null ? Path.GetFileNameWithoutExtension(picture.Path) : file.Name, at));
                 _preview.Focus();
             }
         };

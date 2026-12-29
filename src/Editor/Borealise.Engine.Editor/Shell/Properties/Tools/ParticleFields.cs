@@ -92,7 +92,7 @@ internal sealed class ParticleFields(EditorApp editor, Action changed, bool plan
     }
 
     private PropertyRow AssetRow(string label, string type, Func<object?> get, Action<object?> set) =>
-        Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(type), () => get() is AssetRef asset ? asset : AssetRef.None, v => set(v));
+        Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(type) with { Cuts = planar && type == Serialization.AssetTypes.Texture }, () => get() is AssetRef asset ? asset : AssetRef.None, v => set(v));
 
     private StackPanel Burst(ParticleBurst burst)
     {

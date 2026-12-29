@@ -130,10 +130,12 @@ public class Image : UIElement
     /// <summary>The texture that is drawn: <see cref="Texture"/>, else the loaded <see cref="Asset"/>.</summary>
     public Texture2D? Resolved => Drawn?.Texture;
 
+    /// <summary>How large the picture is, in texels: of a cut only its part of the texture. Zero while there is none.</summary>
+    public Vector2 PictureSize => Drawn is { } picture ? (_sourceRect ?? picture.Rect).Size : Vector2.Zero;
+
     private TexturePart? Drawn => _texture is { } texture ? TexturePart.Whole(texture) : _asset is { } asset ? Context?.LoadSprite(asset) : null;
 
-    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight) =>
-        Drawn is { } picture ? (_sourceRect ?? picture.Rect).Size : Vector2.Zero;
+    protected internal override Vector2 MeasureContent(float availableWidth, float availableHeight) => PictureSize;
 
     protected internal override void Paint(UIPainter painter, in ResolvedStyle style)
     {

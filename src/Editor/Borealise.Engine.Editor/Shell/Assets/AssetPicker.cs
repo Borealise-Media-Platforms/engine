@@ -31,11 +31,15 @@ internal static class AssetPicker
         {
             if (wish.Meshes && asset.Type == AssetTypes.Model)
             {
-                all.AddRange(editor.ShellMeshes(asset).Select(mesh => (Entry(asset, $"{asset.Name} / {mesh}", mesh), new AssetRef(asset.Guid, Runtime.ModelCache.MeshSubAssetPrefix + mesh))));
+                all.AddRange(editor.ShellMeshes(asset).Select(mesh => (Entry(asset, $"{asset.Name} / {mesh}", Runtime.ModelCache.MeshSubAssetPrefix + mesh), new AssetRef(asset.Guid, Runtime.ModelCache.MeshSubAssetPrefix + mesh))));
             }
             else
             {
                 all.Add((Entry(asset, asset.Name, null), new AssetRef(asset.Guid)));
+                if (wish.Cuts)
+                {
+                    all.AddRange(editor.ShellCuts(asset).Select(cut => ProjectEntry.Of(asset, cut)).Select(entry => (entry, entry.Asset)));
+                }
             }
         }
 

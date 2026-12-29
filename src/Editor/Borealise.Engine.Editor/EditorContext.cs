@@ -224,8 +224,8 @@ internal sealed partial class EditorContext
     /// <summary>A sprite animation (<c>.brlsanim</c>, full path) to open in the Sprite Animation editor next frame.</summary>
     public string? OpenSpriteAnimationRequest { get; set; }
 
-    /// <summary>A picture (full path) to open in the Sprite Cutter next frame.</summary>
-    public string? OpenSpriteCutsRequest { get; set; }
+    /// <summary>A picture (full path) to open in the Sprite Cutter next frame, and the cut to choose there (<c>sprite/...</c>).</summary>
+    public (string File, string? Cut)? OpenSpriteCutsRequest { get; set; }
 
     /// <summary>A file or folder was renamed or moved in the Project panel (full paths, old and new); open tabs follow it.</summary>
     public event Action<string, string>? FileMoved;

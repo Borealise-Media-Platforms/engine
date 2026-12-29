@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Borealise.Engine.Assets;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Serialization;
+using Rect = Borealise.Engine.Mathematics.Rect;
 
 namespace Borealise.Engine.Editor.Shell.Assets;
 
@@ -22,16 +23,17 @@ internal sealed class Thumbnails(EditorApp editor)
     private const int MostKept = 600;
     private const int MostWaiting = 200;
     private const long LargestFile = 64L << 20;
-    private readonly Dictionary<Guid, Kept> _kept = [];
+    private readonly Dictionary<(Guid Guid, Rect? Part), Kept> _kept = [];
     private readonly List<Wanted> _waiting = []; // the last one is next
-    private readonly HashSet<(Guid, string)> _asked = [];
+    private readonly HashSet<(Guid, Rect?, string)> _asked = [];
+    private (string File, string Hash, Graphics.Image Image)? _sheet; // while many cuts of one picture are made
     private long _clock;
     private bool _working;
 
     /// <summary>A picture asked for before is there now.</summary>
     public event Action? Ready;
 
-    private sealed record Wanted(Guid Guid, string Hash, string Type, string File);
+    private sealed record Wanted(Guid Guid, Rect? Part, string Hash, string Type, string File);
 
     private sealed class Kept(string hash, Bitmap? picture)
     {
@@ -43,7 +45,8 @@ internal sealed class Thumbnails(EditorApp editor)
     }
 
     /// <summary>The picture of an asset; null when it has none, or not yet (then <see cref="Ready"/> tells).</summary>
-    public Bitmap? For(Guid guid)
+    /// <param name="part">Only this part of a picture.</param>
+    public Bitmap? For(Guid guid, Rect? part = null)
     {
         if (editor.ShellContext.Session.Assets.Get(guid) is not { } record || (record.Type != AssetTypes.Texture && !AssetPreview.IsFor(record.Type)))
         {
@@ -51,7 +54,7 @@ internal sealed class Thumbnails(EditorApp editor)
         }
 
         var hash = record.SourceHash;
-        if (_kept.TryGetValue(guid, out var kept))
+        if (_kept.TryGetValue((guid, part), out var kept))
         {
             kept.Used = ++_clock;
             if (kept.Hash == hash)
@@ -60,12 +63,12 @@ internal sealed class Thumbnails(EditorApp editor)
             }
         }
 
-        if (_asked.Add((guid, hash)))
+        if (_asked.Add((guid, part, hash)))
         {
-            _waiting.Add(new Wanted(guid, hash, record.Type, editor.ShellContext.Session.Assets.FullPath(guid)));
+            _waiting.Add(new Wanted(guid, part, hash, record.Type, editor.ShellContext.Session.Assets.FullPath(guid)));
             if (_waiting.Count > MostWaiting)
             {
-                _asked.Remove((_waiting[0].Guid, _waiting[0].Hash)); // scrolled away long ago; it is asked for again when it shows
+                _asked.Remove((_waiting[0].Guid, _waiting[0].Part, _waiting[0].Hash)); // scrolled away long ago; it is asked for again when it shows
                 _waiting.RemoveAt(0);
             }
 
@@ -86,8 +89,8 @@ internal sealed class Thumbnails(EditorApp editor)
             var next = _waiting[^1];
             _waiting.RemoveAt(_waiting.Count - 1);
             var picture = await MakeAsync(next).ConfigureAwait(true); // back on the UI thread, which owns the lists
-            _asked.Remove((next.Guid, next.Hash));
-            _kept[next.Guid] = new Kept(next.Hash, picture) { Used = ++_clock };
+            _asked.Remove((next.Guid, next.Part, next.Hash));
+            _kept[(next.Guid, next.Part)] = new Kept(next.Hash, picture) { Used = ++_clock };
             if (_kept.Count > MostKept)
             {
                 foreach (var old in _kept.OrderBy(k => k.Value.Used).Take(MostKept / 4).Select(k => k.Key).ToList())
@@ -99,7 +102,7 @@ internal sealed class Thumbnails(EditorApp editor)
             Ready?.Invoke();
         }
 
-        _working = false;
+        (_working, _sheet) = (false, null);
     }
 
     private async Task<Bitmap?> MakeAsync(Wanted wanted)
@@ -108,7 +111,17 @@ internal sealed class Thumbnails(EditorApp editor)
         {
             if (wanted.Type == AssetTypes.Texture)
             {
-                return await Task.Run(() => Whole(wanted.File)).ConfigureAwait(true);
+                if (wanted.Part is not { } cut)
+                {
+                    return await Task.Run(() => Whole(wanted.File)).ConfigureAwait(true);
+                }
+
+                if (_sheet is not { } sheet || sheet.File != wanted.File || sheet.Hash != wanted.Hash)
+                {
+                    _sheet = sheet = (wanted.File, wanted.Hash, await Task.Run(() => Graphics.Image.Load(wanted.File)).ConfigureAwait(true));
+                }
+
+                return await Task.Run(() => Engine(sheet.Image, cut)).ConfigureAwait(true);
             }
 
             var preview = await Task.Run(() => AssetPreview.Of(wanted.Type, wanted.File)).ConfigureAwait(true);
@@ -118,8 +131,14 @@ internal sealed class Thumbnails(EditorApp editor)
                 return null;
             }
 
-            var sheet = assets.FullPath(preview.Texture);
-            return await Task.Run(() => preview.Part is null ? Whole(sheet) : Engine(sheet, preview.Part)).ConfigureAwait(true);
+            var picture = assets.FullPath(preview.Texture);
+            var part = preview.Part;
+            if (preview.Cut is not null && editor.ShellCut(new AssetRef(preview.Texture, preview.Cut)) is { Rect: var place })
+            {
+                part = part is { } inside ? new Rect(place.X + inside.X, place.Y + inside.Y, inside.Width, inside.Height) : place;
+            }
+
+            return await Task.Run(() => part is null ? Whole(picture) : Engine(Graphics.Image.Load(picture), part)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -138,7 +157,7 @@ internal sealed class Thumbnails(EditorApp editor)
 
         if (Path.GetExtension(file).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".bmp"))
         {
-            return Engine(file, null);
+            return Engine(Graphics.Image.Load(file), null);
         }
 
         using var stream = File.OpenRead(file);
@@ -157,9 +176,9 @@ internal sealed class Thumbnails(EditorApp editor)
     }
 
     /// <summary>With the engine's own decoder: formats only it knows, and a part of a sheet.</summary>
-    private static Bitmap Engine(string file, Mathematics.Rect? part)
+    private static Bitmap Engine(Graphics.Image image, Rect? part)
     {
-        var (width, height, pixels) = AssetPreview.Small(Graphics.Image.Load(file), part);
+        var (width, height, pixels) = AssetPreview.Small(image, part);
         var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
         try
         {

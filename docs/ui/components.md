@@ -290,7 +290,7 @@ blends from `left` to `right` across it, smoothly (artwork melting into a panel)
 `BackgroundImage(texture, slice, scale)` draws a texture asset behind any element instead of its background colour
 (the colour, when set, tints it). `slice` is the frame on each side in texels: the corners keep their size, the edges
 stretch along one axis and the centre both ways, so one small frame fits any box (speech bubbles, panels, pixel-art
-windows). `scale` is logical pixels per texel; use a whole number and a point-filtered texture for pixel art. When the
+windows). A [cut picture](../engine/assets.md#pictures-cut-out-of-a-texture) brings its own frame: leave `slice` out. `scale` is logical pixels per texel; use a whole number and a point-filtered texture for pixel art. When the
 box is smaller than the frame, the corners shrink evenly. The math is `NineSlice.Pieces`; the painter draws it with
 `UIPainter.DrawNineSlice`.
 

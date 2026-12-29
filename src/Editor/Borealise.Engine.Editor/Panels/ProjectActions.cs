@@ -121,6 +121,32 @@ internal sealed class ProjectActions(EditorContext context)
         }
     }
 
+    /// <summary>A new sprite animation of pictures cut out of one texture, in this order, opened in its editor. Says why when it cannot be made.</summary>
+    public string? CreateSpriteAnimation(string folder, Guid texture, IReadOnlyList<SpriteCut> cuts)
+    {
+        ArgumentNullException.ThrowIfNull(cuts);
+        try
+        {
+            var image = Graphics.Image.Load(Assets.FullPath(texture));
+            if (Services.SpriteSheet.Of(image.Width, image.Height, [.. cuts.Select(c => c.Rect)]) is not var (sheet, cells))
+            {
+                return "An animation needs cuts of one size that stand in a grid.";
+            }
+
+            if (CreateAnimation(folder, cuts[0].Name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').TrimEnd('_', '-', ' ') is { Length: > 0 } name ? name : cuts[0].Name, sheet.ClipJson(texture, cells)) is { } guid)
+            {
+                context.OpenSpriteAnimationRequest = Assets.FullPath(guid);
+                return null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            EditorLog.ActionFailed(context.Logger, ex, "Read the sheet");
+        }
+
+        return "It could not be made; the Console says why.";
+    }
+
     /// <summary>How a texture seems to be cut into frames; the usual size when it cannot be read.</summary>
     public Services.SheetGrid Cut(Guid texture)
     {

@@ -106,11 +106,24 @@ public AssetRef OrbPrefab;   // persisted as "asset:<guid>", or null when empty
 ```
 
 A reference can name a part of an asset, a **sub-asset**: `"asset:<guid>#mesh/Body"` is the mesh `Body` of a model
-(`AssetRef.SubAsset`). Dependencies and the scene preloader read the GUID part.
+(`AssetRef.SubAsset`), `"asset:<guid>#sprite/7f3a"` a [picture cut out of a texture](#pictures-cut-out-of-a-texture). Dependencies and the scene preloader read the GUID part.
 
 - **Built-in uses:** `SpriteRenderer.Texture` is an `AssetRef`.
 - **Gameplay API:** `Prefab.Instantiate(prefab, position)` and `SceneManager.LoadScene(AssetRef)`.
-- **At runtime:** `ResourceCache.GetTexture(AssetRef)` loads the texture with the sampler from its import settings.
+- **At runtime:** `ResourceCache.GetTexture(AssetRef)` loads the texture with the sampler from its import settings, always the whole one. `ResourceCache.GetSprite(AssetRef)` gives what the reference shows: the texture and the part of it, the pivot and the border.
+
+## Pictures cut out of a texture
+
+One picture can hold many sprites. The [Sprite Cutter](../editor/editor.md#sprite-cutter) cuts it, and the cuts are kept in the texture's import settings, in its `.meta`:
+
+```json
+"sprites": [ { "id": "7f3a", "name": "walk_0", "rect": [0, 0, 16, 24], "pivot": [0.5, 0], "border": [0, 0, 0, 0] } ]
+```
+
+- `rect` is x, y, width and height in pixels from the top-left; `pivot` counts from the bottom-left, 0 to 1; `border` is the frame that keeps its size when the picture is stretched: left, top, right, bottom.
+- References name the `id`, so a cut can be renamed, moved and resized without breaking anything. A reference to a cut that is gone shows the sign of a missing picture and is logged.
+- **What shows cuts:** `SpriteRenderer.Texture`, 2D particles, and in the UI images, backgrounds and dropdowns. `SourceRect` counts from the corner of the cut. `SpriteRenderer.ShowWholeOf(picture)` changes the picture together with its size and pivot.
+- **What takes whole textures only:** normal maps, tile sets, models and materials. `[AssetType(AssetTypes.Texture, WholeOnly = true)]` says so for a field of yours.
 
 ## Prefabs
 

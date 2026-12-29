@@ -112,7 +112,7 @@ internal sealed class SpriteCutView : ShellPanel
 
     private EditorContext Context => _editor.ShellContext;
 
-    public override void Reopen(IReadOnlyList<Services.OpenFile> files) => Context.OpenSpriteCutsRequest = files[^1].File;
+    public override void Reopen(IReadOnlyList<Services.OpenFile> files) => Context.OpenSpriteCutsRequest = (files[^1].File, null);
 
     public override void CloseFiles()
     {
@@ -125,10 +125,14 @@ internal sealed class SpriteCutView : ShellPanel
 
     public override bool WantsFront()
     {
-        if (Context?.OpenSpriteCutsRequest is { } path)
+        if (Context?.OpenSpriteCutsRequest is var (path, cut))
         {
             Context.OpenSpriteCutsRequest = null;
-            _editor.GuardDrafts(path == _document?.FullPath ? [] : Drafts, () => Open(path));
+            _editor.GuardDrafts(path == _document?.FullPath ? [] : Drafts, () =>
+            {
+                Open(path);
+                Choose(cut);
+            });
         }
 
         var front = _front;
@@ -164,6 +168,17 @@ internal sealed class SpriteCutView : ShellPanel
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or KeyNotFoundException)
         {
             Fail($"{Path.GetFileName(fullPath)}: {ex.Message}", ex, $"Open {fullPath} in the Sprite Cutter");
+        }
+    }
+
+    private void Choose(string? part)
+    {
+        if (part is not null && _document?.Cuts.FindIndex(c => c.SubAsset == part) is >= 0 and var cut)
+        {
+            _canvas.Chosen.Clear();
+            _canvas.Chosen.Add(cut);
+            _list.Reveal(cut);
+            ChoseOn(canvas: false);
         }
     }
 

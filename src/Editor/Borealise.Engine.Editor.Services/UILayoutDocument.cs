@@ -352,13 +352,13 @@ public sealed partial class UILayoutDocument
         var image = new Image { Name = name, Asset = picture };
         Put(image);
         MiddleAt(image, point);
-        if (image.Resolved is { Width: > 0, Height: > 0 } texture && image.Parent is { } holder)
+        if (image.PictureSize is { X: > 0f, Y: > 0f } size && image.Parent is { } holder)
         {
             var room = holder.ContentBounds;
-            var scale = MathF.Min(1f, MathF.Min(room.Width / texture.Width, room.Height / texture.Height));
+            var scale = MathF.Min(1f, MathF.Min(room.Width / size.X, room.Height / size.Y));
             if (scale is > 0f and < 1f)
             {
-                (image.Width, image.Height) = (UIUnit.Pixels(MathF.Round(texture.Width * scale)), UIUnit.Pixels(MathF.Round(texture.Height * scale)));
+                (image.Width, image.Height) = (UIUnit.Pixels(MathF.Round(size.X * scale)), UIUnit.Pixels(MathF.Round(size.Y * scale)));
             }
         }
 
