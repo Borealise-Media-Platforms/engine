@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Platform.Web;
@@ -38,8 +38,9 @@ public sealed class TouchTests
         var input = new InputState();
         var words = new int[WebEvents.HeaderWords + 6];
         words[0] = 2;
-        (words[6], words[7], words[8]) = (WebEvents.Finger, (0 * 2) + 1, unchecked((int)(((5000u * 8) << 16) | (300 * 8))));
-        (words[9], words[10], words[11]) = (WebEvents.Finger, (1 * 2) + 1, (100 * 8) << 16 | 4);
+        var at = WebEvents.HeaderWords;
+        (words[at], words[at + 1], words[at + 2]) = (WebEvents.Finger, (0 * 2) + 1, unchecked((int)(((5000u * 8) << 16) | (300 * 8))));
+        (words[at + 3], words[at + 4], words[at + 5]) = (WebEvents.Finger, (1 * 2) + 1, (100 * 8) << 16 | 4);
         WebEvents.Apply(words, input);
         Assert.Equal([new Vector2(5000, 300), new Vector2(100, 0.5f)], input.Touches.Select(t => t.Position));
     }

@@ -161,7 +161,7 @@ While something listens, `KeyboardInputProcessor.KeyPressed` reports every key p
   window's edge. A browser does it only after a click, and Escape ends it there; the game gets that Escape too. In the editor's Game tab
   the cursor stays free. While there is something to click, call `Input.NeedPointer()` every frame: the cursor comes back for as long.
 - `Input.Touches` lists every finger: `Id`, `Position` (window pixels, like the mouse), `Delta`, `Start` and `Phase` (`Began`, `Held`, `Ended`). A tap shorter than a frame is still seen down, then up. The first finger is the left mouse button as well, so games made for a mouse work. Android and browsers report fingers.
-- **`TouchControls`** (a component of the UI module) puts a stick and buttons on the screen of a phone. To the game they are a gamepad (`InputState.SetScreenGamepad`): one played with `GetAxis` and `GetGamepadButtonDown` needs no other code. `LeftStick`, `RightStick`, `Buttons`, `Labels`, `Size` and `Opacity` are its settings; `Show = Always` shows them on a computer too, with the mouse as a finger. Turn the component off while a menu is open.
+- **`TouchControls`** (a component of the UI module) puts a stick and buttons on the screen of a phone. To the game they are a gamepad (`InputState.SetScreenGamepad`): one played with `GetAxis` and `GetGamepadButtonDown` needs no other code. `LeftStick`, `RightStick`, `Buttons`, `Labels`, `Size`, `Opacity` and `AvoidsCutouts` (off a phone's camera and corners, on by default) are its settings; `Show = Always` shows them on a computer too, with the mouse as a finger. Turn the component off while a menu is open.
 
 ### Gamepad
 

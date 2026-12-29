@@ -166,9 +166,11 @@ public sealed class UISystem : GameSystem
 
     /// <summary>Updates contexts top to bottom and takes keyboard/mouse from gameplay where the UI uses them.</summary>
     /// <param name="windowSize">Viewport size in window pixels.</param>
-    public void Update(InputState input, Vector2 windowSize, float framebufferScale, float deltaSeconds)
+    /// <param name="insets">What a phone takes from its edges.</param>
+    public void Update(InputState input, Vector2 windowSize, float framebufferScale, float deltaSeconds, ScreenInsets insets = default)
     {
         ArgumentNullException.ThrowIfNull(input);
+        SafeInsets = insets;
         CompleteLoads();
         if (windowSize.X > 0f && windowSize.Y > 0f)
         {
@@ -197,7 +199,7 @@ public sealed class UISystem : GameSystem
             var context = _updating[i].Context;
             context.MovesFocusOnTab = tabOwner is null || tabOwner == context;
             (context.IsSteered, context.FollowsWalking, context.MayGoBack) = (context == steered, _walking, !escapeUsed);
-            context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
+            context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked, insets);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
             if (context.WantsKeyboard && context.Focused is Widgets.TextInputBase field)
@@ -254,6 +256,76 @@ public sealed class UISystem : GameSystem
         _caption!.Text = said;
     }
 
+    /// <summary>Where a label is that has no place on the screen.</summary>
+    internal static readonly Vector2 Nowhere = new(-100000f, -100000f);
+
+    private readonly List<WorldLabel> _labels = [];
+    private UIContext? _labelLayer;
+
+    /// <summary>What a phone takes from the screen's edges now, in window pixels.</summary>
+    internal ScreenInsets SafeInsets { get; private set; }
+
+    /// <summary>All labels are in one context, so that a hundred of them are one layout and one drawing.</summary>
+    internal void AddLabel(WorldLabel label, UIElement holder)
+    {
+        if (_labelLayer is null or { IsDisposed: true })
+        {
+            _labelLayer = CreateContext();
+            _labelLayer.SortOrder = -200; // under the game's screens and the touch controls
+            _labelLayer.Root.HitTestVisible = false;
+            _labelLayer.ActionInvoked += (element, action) => _labels.Find(l => l.Has(element))?.Press(action);
+            FollowTheme(_labelLayer);
+        }
+
+        _labels.Add(label);
+        _labelLayer.Root.AddChild(holder);
+    }
+
+    internal void RemoveLabel(WorldLabel label) => _labels.Remove(label);
+
+    /// <summary>As the last thing before drawing: the camera and the objects are where the frame shows them.</summary>
+    internal void PlaceLabels()
+    {
+        if (_labels.Count == 0 || _labelLayer is not { IsDisposed: false } layer)
+        {
+            return;
+        }
+
+        if (layer.Scale != UISize.Chosen / 100f)
+        {
+            layer.Scale = UISize.Chosen / 100f; // only a change: setting it lays everything out again
+        }
+
+        layer.LayoutIfDirty();
+        var camera = Scene.MainCamera;
+        foreach (var label in _labels)
+        {
+            label.Place(layer, camera, SafeInsets);
+        }
+    }
+
+    /// <summary>Gives a context the look the game's screens have, now and when it changes.</summary>
+    internal void FollowTheme(UIContext context) => context.Root.Bind(() => Services.Themes.Current, (_, colors) =>
+    {
+        if (colors is not null)
+        {
+            context.Theme = UITheme.Of(colors, FontOf(colors));
+        }
+    }, "game theme");
+
+    private Font? FontOf(UIThemeColors colors)
+    {
+        try
+        {
+            return colors.Font.IsNone ? null : LoadFont(colors.Font);
+        }
+        catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or InvalidDataException)
+        {
+            Log.Error($"The font of the theme '{colors.Name}' could not be loaded.", ex);
+            return null;
+        }
+    }
+
     private void ReadTouchControls(InputState input, Vector2 window)
     {
         var (reading, pointer) = (default(GamepadReading), false);
@@ -307,6 +379,7 @@ public sealed class UISystem : GameSystem
     public void Render(UIRenderer renderer, int framebufferWidth, int framebufferHeight)
     {
         ArgumentNullException.ThrowIfNull(renderer);
+        PlaceLabels();
         SortForDrawing(_drawing);
         renderer.BeginFrame();
         foreach (var (context, _, _) in _drawing)

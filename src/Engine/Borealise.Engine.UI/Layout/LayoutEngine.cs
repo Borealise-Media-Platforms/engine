@@ -466,7 +466,8 @@ public static class LayoutEngine
         }
 
         var style = element.ResolveStyle();
-        var chrome = new Vector2(style.Padding.Horizontal + (2 * style.BorderWidth), style.Padding.Vertical + (2 * style.BorderWidth));
+        var padding = Padding(element, style);
+        var chrome = new Vector2(padding.Horizontal + (2 * style.BorderWidth), padding.Vertical + (2 * style.BorderWidth));
         var ownWidth = element.Width.Resolve(parentWidth);
         var ownHeight = element.Height.Resolve(parentHeight);
         if (stretchWidth && ((element.FlexGrow > 0f && (ownWidth == 0f || element.FlexFrom == FlexFrom.Zero)) || element.FlexShrink > 0f))
@@ -532,17 +533,22 @@ public static class LayoutEngine
         public (Vector2 Key, Vector2 Size) Second;
     }
 
+    /// <summary>Its own, and on a phone the room for the camera and the corners when it keeps to the safe area.</summary>
+    private static Thickness Padding(UIElement element, ResolvedStyle style) =>
+        element is { KeepsToSafeArea: true, Context: { } context } && context.SafeInsets is var safe
+            ? new Thickness(style.Padding.Left + safe.Left, style.Padding.Top + safe.Top, style.Padding.Right + safe.Right, style.Padding.Bottom + safe.Bottom) : style.Padding;
+
     /// <summary>Gives an element its border box, computes content and clip boxes, then arranges its children.</summary>
     internal static void Arrange(UIElement element, Rect bounds, Rect parentClip)
     {
         var style = element.ResolveStyle();
         element.Bounds = bounds;
-        var inset = style.BorderWidth;
+        var (inset, padding) = (style.BorderWidth, Padding(element, style));
         element.ContentBounds = new Rect(
-            bounds.X + inset + style.Padding.Left,
-            bounds.Y + inset + style.Padding.Top,
-            Math.Max(0f, bounds.Width - (2 * inset) - style.Padding.Horizontal),
-            Math.Max(0f, bounds.Height - (2 * inset) - style.Padding.Vertical));
+            bounds.X + inset + padding.Left,
+            bounds.Y + inset + padding.Top,
+            Math.Max(0f, bounds.Width - (2 * inset) - padding.Horizontal),
+            Math.Max(0f, bounds.Height - (2 * inset) - padding.Vertical));
         element.PaintClip = parentClip;
         element.ClipBounds = Intersect(parentClip, bounds);
         element.ChildClip = element.Overflow == Overflow.Clip ? element.ClipBounds : parentClip;

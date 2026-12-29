@@ -111,12 +111,19 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             }
         }, differs: _ => elements.Any(e => FontText(document, e) != FontText(document, element))));
         var root = element == document.Root;
+        if (root)
+        {
+            var safe = PropertyEditors.Switch("Safe Area", () => element.KeepsToSafeArea, v => Edit(() => element.KeepsToSafeArea = v));
+            ToolTip.SetTip(safe, "On a phone what is in this panel stays off the camera in the screen, the round corners and the strip for gestures. Its background still goes to the edges.");
+            Add(safe);
+        }
+
         if (!root && elements.All(e => e.Parent is not null))
         {
             Children.Add(Section("Place", true, Place(elements, type)));
         }
 
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name) && !Ways.Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name) && !Ways.Contains(p.Name) && p.Name != nameof(UIElement.KeepsToSafeArea)).Select(p => Value(p, elements)).OfType<Control>()]));
         if (!several && !root && element.Focusable)
         {
             Children.Add(Section("Gamepad and arrows", Ways.Any(w => Way(w, element).Length > 0), [.. Ways.Select(w => Track(WayRow(document, element, w)))]));

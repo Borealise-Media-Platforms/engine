@@ -245,6 +245,12 @@ public partial class UIElement
     /// <summary>The UI Editor does not warn about it: it reaches out of the screen on purpose. The game does nothing with this.</summary>
     public bool WithoutWarnings { get; set; }
 
+    /// <summary>
+    /// On a phone its content stays off the camera in the screen, the round corners and the strip for gestures, while its background goes to the
+    /// edges (<see cref="Screen.SafeArea"/>). For the main panel, which fills the screen. Elsewhere it does nothing. Off by default.
+    /// </summary>
+    public bool KeepsToSafeArea { get; set => SetLayout(ref field, value); }
+
     public Font? Font { get => Style.Font; set { Style.Font = value; InvalidateLayout(); } }
 
     public float? FontSize { get => Style.FontSize; set { Style.FontSize = value; InvalidateLayout(); } }

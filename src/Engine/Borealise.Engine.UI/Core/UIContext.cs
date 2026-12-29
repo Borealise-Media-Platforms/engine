@@ -250,7 +250,7 @@ public sealed partial class UIContext : IDisposable
     internal bool HasFocusable => _input.HasFocusable;
 
     /// <param name="pointerBlocked">A context above already took the pointer: hover and clicks are off for this one.</param>
-    internal void Update(InputView input, Vector2 windowSize, float framebufferScale, float deltaSeconds, bool pointerBlocked)
+    internal void Update(InputView input, Vector2 windowSize, float framebufferScale, float deltaSeconds, bool pointerBlocked, ScreenInsets insets = default)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
@@ -264,6 +264,7 @@ public sealed partial class UIContext : IDisposable
             MarkLayoutDirty();
         }
 
+        SetSafeInsets(insets);
         LayoutIfDirty();
         if (Visible)
         {

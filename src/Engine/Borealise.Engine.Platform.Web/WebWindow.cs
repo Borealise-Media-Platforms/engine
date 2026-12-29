@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -83,6 +83,9 @@ public sealed class WebWindow : IGameWindow
     public int WindowWidth { get; private set; }
 
     public int WindowHeight { get; private set; }
+
+    /// <summary>The browser's safe-area-inset values.</summary>
+    public Mathematics.ScreenInsets SafeInsets { get; private set; }
 
     /// <summary>Not asked: a page cannot ask the game before it closes.</summary>
     public Func<bool>? CloseRequested { get; set; }
@@ -209,6 +212,7 @@ public sealed class WebWindow : IGameWindow
         var count = WebInterop.Drain(_events);
         var words = MemoryMarshal.Cast<byte, int>(_events.AsSpan(0, count * 4));
         (FramebufferWidth, FramebufferHeight, WindowWidth, WindowHeight, _fullscreen) = (words[1], words[2], words[3], words[4], words[5] != 0);
+        SafeInsets = new Mathematics.ScreenInsets(words[6], words[7], words[8], words[9]);
         WebEvents.Apply(words, Input);
     }
 }

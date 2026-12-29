@@ -26,6 +26,9 @@ public sealed record GameScreen(string Name, GameScreenKind Kind, int Width = 0,
 {
     public const int Least = 16, Most = 7680;
 
+    /// <summary>What the camera, the round corners and the strip for gestures take from its edges.</summary>
+    public ScreenInsets Insets { get; init; }
+
     public static GameScreen Free { get; } = new("Free size", GameScreenKind.Free);
 
     /// <summary>The ones offered; the phones and the tablet have the sizes the UI Editor shows layouts on.</summary>
@@ -42,6 +45,8 @@ public sealed record GameScreen(string Name, GameScreenKind Kind, int Width = 0,
         new("2560 x 1440", GameScreenKind.Pixels, 2560, 1440),
         new("Phone upright", GameScreenKind.Device, 412, 915),
         new("Phone on its side", GameScreenKind.Device, 915, 412),
+        new("Phone with a camera in it, upright", GameScreenKind.Device, 411, 914) { Insets = new ScreenInsets(10, 40, 10, 24) },
+        new("Phone with a camera in it, on its side", GameScreenKind.Device, 914, 411) { Insets = new ScreenInsets(40, 10, 10, 24) },
         new("Small phone upright", GameScreenKind.Device, 360, 640),
         new("Small phone on its side", GameScreenKind.Device, 640, 360),
         new("Tablet", GameScreenKind.Device, 1024, 768),

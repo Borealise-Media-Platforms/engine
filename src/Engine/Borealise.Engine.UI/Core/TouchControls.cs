@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -60,6 +60,10 @@ public sealed class TouchControls : Component
     [SerializeField]
     public float Opacity { get; set; } = 0.45f;
 
+    /// <summary>Off the camera in a phone's screen, its round corners and the strip for gestures.</summary>
+    [SerializeField]
+    public bool AvoidsCutouts { get; set; } = true;
+
     public override void OnEnable() => UISystem.For(GameObject.Scene)?.TouchControls.Add(this);
 
     public override void OnDisable()
@@ -91,7 +95,7 @@ public sealed class TouchControls : Component
             return default;
         }
 
-        Build(system, window);
+        Build(system, window, AvoidsCutouts ? system.SafeInsets : default);
         IReadOnlyList<Touch> touches = input.Touches;
         if (touches.Count == 0 && Show == TouchControlsShow.Always && (input.IsMouseButtonDown(MouseButton.Left) || input.WasMouseButtonReleased(MouseButton.Left)))
         {
@@ -142,9 +146,9 @@ public sealed class TouchControls : Component
         return reading;
     }
 
-    private void Build(UISystem system, Vector2 window)
+    private void Build(UISystem system, Vector2 window, ScreenInsets insets)
     {
-        var shape = HashCode.Combine(LeftStick, RightStick, Size, string.Join(',', Buttons), string.Join('\n', Labels));
+        var shape = HashCode.Combine(insets, LeftStick, RightStick, Size, string.Join(',', Buttons), string.Join('\n', Labels));
         if (_context is { IsDisposed: false } && window == _laidOut && shape == _shape)
         {
             _context.Visible = true;
@@ -158,13 +162,13 @@ public sealed class TouchControls : Component
         _held.Clear();
         _controls.Clear();
         var unit = Math.Clamp(MathF.Min(window.X, window.Y) * 0.1f, 28f, 56f) * MathF.Max(0.25f, Size);
-        var (edge, floor) = (unit * 0.6f, window.Y - (unit * 0.6f));
+        var (edge, floor) = (unit * 0.6f, window.Y - MathF.Max(unit * 0.6f, insets.Bottom));
         if (LeftStick)
         {
-            _controls.Add(new Control { Center = new Vector2(edge + (unit * 1.7f), floor - (unit * 1.7f)), Radius = unit * 1.7f });
+            _controls.Add(new Control { Center = new Vector2(MathF.Max(edge, insets.Left) + (unit * 1.7f), floor - (unit * 1.7f)), Radius = unit * 1.7f });
         }
 
-        var corner = new Vector2(window.X - edge, floor);
+        var corner = new Vector2(window.X - MathF.Max(edge, insets.Right), floor);
         if (RightStick)
         {
             _controls.Add(new Control { Center = corner - new Vector2(unit * 1.7f, unit * 1.7f), Radius = unit * 1.7f, Right = true });

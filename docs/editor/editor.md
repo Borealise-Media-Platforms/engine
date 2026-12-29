@@ -477,6 +477,7 @@ The button at the left of the bar over the game chooses what it is shown on:
 - **A ratio** (16:9, 21:9, 9:16...) is as large as fits.
 - **A resolution** draws exactly those pixels and makes them fit. **Own size** has two fields for yours.
 - **A phone or a tablet**, upright or on its side, has the size a game's window has there in points, so the UI is as large as on the device. The picture is as sharp as the view allows.
+- The **phones with a camera in it** draw the camera and the strip for gestures over the game and tell it their safe area ([UI](../ui/ui-system.md#phones-with-a-camera-in-the-screen)).
 
 The arrow turns the screen. The speaker mutes the game in the editor only.
 

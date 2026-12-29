@@ -139,13 +139,7 @@ public sealed class UIDocument : Component, ISwitched
         Context.SortOrder = SortOrder;
         Context.FitDesign(DesignedFor, Fit);
         FitPlayer(Context);
-        Context.Root.Bind(() => system.Services.Themes.Current, (_, colors) =>
-        {
-            if (colors is not null)
-            {
-                Context.Theme = UITheme.Of(colors, FontOf(system, colors));
-            }
-        }, "game theme");
+        system.FollowTheme(Context);
         if (Layout.IsNone)
         {
             Log.Warn($"UIDocument on '{GameObject.Name}' has no layout.");
@@ -163,22 +157,9 @@ public sealed class UIDocument : Component, ISwitched
         }
     }
 
-    private Font? FontOf(UISystem system, UIThemeColors colors)
-    {
-        try
-        {
-            return colors.Font.IsNone ? null : system.LoadFont(colors.Font);
-        }
-        catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or InvalidDataException)
-        {
-            Log.Error($"The font of the theme '{colors.Name}' could not be loaded.", ex);
-            return null;
-        }
-    }
-
     public override void Start()
     {
-        _feed = new UIValueFeed(this, message => Log.Warn(message));
+        _feed = new UIValueFeed(GameObject.Name, Values, Data, message => Log.Warn(message));
         _feed.Connect(); // after every Awake
     }
 
@@ -380,7 +361,7 @@ public static class UIComponents
     public static ComponentRegistry Register(ComponentRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.Register<UIDocument>().Register<TouchControls>().Register<ConversationBox>().Register<Talk>();
+        return registry.Register<UIDocument>().Register<TouchControls>().Register<ConversationBox>().Register<Talk>().Register<WorldLabel>();
     }
 }
 
@@ -425,7 +406,7 @@ public sealed class UIModule : IEngineModule, Runtime.IScreenIntegration, IDiagn
                 using var sample = Core.Diagnostics.Profiler.Sample("UI");
                 var window = services.Window;
                 var framebufferScale = window.WindowWidth > 0 ? (float)window.FramebufferWidth / window.WindowWidth : 1f;
-                ui.Update(window.Input, new Mathematics.Vector2(window.WindowWidth, window.WindowHeight), framebufferScale, deltaSeconds);
+                ui.Update(window.Input, new Mathematics.Vector2(window.WindowWidth, window.WindowHeight), framebufferScale, deltaSeconds, window.SafeInsets);
             }
         }
 

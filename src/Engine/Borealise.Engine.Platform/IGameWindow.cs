@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Core.Timing;
 
@@ -32,6 +32,9 @@ public interface IGameWindow
     int WindowWidth { get; }
 
     int WindowHeight { get; }
+
+    /// <summary>What a phone takes from the edges of the window: a camera in the screen, round corners, the strip for gestures. In window pixels.</summary>
+    Mathematics.ScreenInsets SafeInsets => default;
 
     /// <summary>
     /// Asked when the user closes the window. Return false to keep it open (e.g. to confirm unsaved changes);

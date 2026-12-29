@@ -145,6 +145,32 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
 Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
 A link to something that is gone is reported in the console and does nothing.
 
+#### Labels over objects
+
+`WorldLabel` keeps a name, a health bar or a hint over its object. It shows a layout (`Layout`) or a plain `Text`, and goes and comes with the object.
+
+- `Offset` is from the object's position to the middle of the label's lower edge, in world units.
+- `Size` makes it larger or smaller. `FullSizeAt` lets it follow the distance: the distance from the camera at which it has its size, or in 2D the camera's
+  Orthographic Size. 0 keeps it one size.
+- `KeepOnScreen` stops it at the edge of the screen (of the safe area on a phone). Behind the camera it hides all the same.
+- `Values` link the layout's data names to components, as those of a `UIDocument`; without an object they read the label's own (`Health.Share`). In code:
+  `label.Data.Set("hp", hp)` with a signal.
+- It lies under the game's screens and lets clicks through. With `TakesClicks` its buttons work and `Pressed` tells their action.
+- The main camera shows it. All labels are placed after the camera moved, on whole pixels, without laying anything out again.
+
+For an arrow or a mark of your own, `context.PointFor(camera, worldPosition)` says where a place in the world is in a context's logical pixels, whatever the
+screen's density and the UI scale; null behind the camera. Ask in `LateUpdate`.
+
+#### Phones with a camera in the screen
+
+`KeepsToSafeArea` of the main panel (**Safe Area** in the UI Editor) keeps its content off the camera, the round corners and the strip for gestures, while its
+background goes to the edges. It is off by default and does nothing on a computer. `Screen.SafeArea` is the same for scripts, in window pixels; it changes when
+the phone is turned or unfolded. `TouchControls` keep off by themselves (`AvoidsCutouts`).
+
+- Android tells it from version 11. From Android 15 on the game always goes to the edges; before, Android itself may leave a black strip beside the camera.
+- In a browser it is the page's `safe-area-inset`, which the engine's page asks for with `viewport-fit=cover`. A page of your own needs that too.
+- The editor's Game view has two phones with a camera to try it on.
+
 #### Themes of a game
 
 **Theme** in the UI Editor's toolbar sets the look of every `UIDocument` screen at once: a color each for text, faint text, the accent,
