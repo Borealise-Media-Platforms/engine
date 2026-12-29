@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine.Modules;
 
@@ -98,7 +98,7 @@ public static class BuiltinModules
         Requires = ["core", "graphics", "runtime"],
         RuntimeAssemblies = ["Borealise.Engine.UI", "Borealise.Engine.Reactivity"],
         AssetTypes = ["UILayout"],
-        Components = ["Borealise.Engine.UIDocument", "Borealise.Engine.TouchControls", "Borealise.Engine.ConversationBox", "Borealise.Engine.Talk"],
+        Components = ["Borealise.Engine.UIDocument", "Borealise.Engine.TouchControls", "Borealise.Engine.WorldLabel", "Borealise.Engine.ConversationBox", "Borealise.Engine.Talk"],
     };
 
     public static ModuleDefinition DevTools { get; } = new("devtools", "Developer tools", "In-game debug UI (ImGui). The project switch decides; without one, Debug builds include it and Release builds do not.")
@@ -116,7 +116,7 @@ public static class BuiltinModules
         RuntimeAssemblies = ["Borealise.Engine.World2D", "Borealise.Engine.World2D.Rendering"],
         AssetTypes = ["Animation", "TileSet"],
         Components = ["Borealise.Engine.SpriteRenderer", "Borealise.Engine.SpriteAnimator", "Borealise.Engine.SpriteAnimatorController", "Borealise.Engine.Tilemap", "Borealise.Engine.Light2D", "Borealise.Engine.GlobalLight2D", "Borealise.Engine.ShadowCaster2D", "Borealise.Engine.Minimap2D", "Borealise.Engine.MinimapMarker2D", "Borealise.Engine.PostProcess2D",
-            "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D", "Borealise.Engine.SpriteEffect", "Borealise.Engine.MapObject"],
+            "Borealise.Engine.CameraFollow2D", "Borealise.Engine.CameraZone2D", "Borealise.Engine.Parallax2D", "Borealise.Engine.SpriteEffect", "Borealise.Engine.MapObject", "Borealise.Engine.SortingGroup2D"],
     };
 
     public static ModuleDefinition World3D { get; } = new("world.3d", "3D world", "Meshes, models and their animation, 3D lights, shadows, environment and sky, and their rendering.")
@@ -143,7 +143,7 @@ public static class BuiltinModules
         Requires = ["world.2d"],
         RuntimeAssemblies = ["Borealise.Engine.Physics2D", "Box2D.NET"],
         Components = ["Borealise.Engine.Rigidbody2D", "Borealise.Engine.BoxCollider2D", "Borealise.Engine.CircleCollider2D", "Borealise.Engine.CapsuleCollider2D", "Borealise.Engine.PolygonCollider2D", "Borealise.Engine.TilemapCollider2D",
-            "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.MovingPlatform2D",
+            "Borealise.Engine.HingeJoint2D", "Borealise.Engine.RopeJoint2D", "Borealise.Engine.SpringJoint2D", "Borealise.Engine.Agent2D", "Borealise.Engine.CharacterController2D", "Borealise.Engine.Walker2D", "Borealise.Engine.Ladder2D", "Borealise.Engine.MovingPlatform2D",
             "Borealise.Engine.Door2D", "Borealise.Engine.Trigger2D", "Borealise.Engine.Pickup2D", "Borealise.Engine.Inventory2D"],
     };
 
