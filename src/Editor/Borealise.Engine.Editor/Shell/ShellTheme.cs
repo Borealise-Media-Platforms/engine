@@ -31,7 +31,7 @@ internal static class ShellTheme
     /// <summary>In place of <see cref="Muted"/> on a chosen row (<see cref="AccentSoft"/>).</summary>
     public static readonly IBrush MutedOnChosen = Brush(0xC2, 0xC8, 0xD2);
     public static readonly Color AccentColor = Color.FromRgb(0x2F, 0x8F, 0xE0);
-    public static readonly IBrush Accent = new SolidColorBrush(AccentColor);
+    public static readonly IBrush Accent = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(AccentColor);
 
     /// <summary>The accent behind white words.</summary>
     public static readonly IBrush AccentDeep = Brush(0x25, 0x6D, 0xAD);
@@ -163,5 +163,5 @@ internal static class ShellTheme
         }
     }
 
-    private static SolidColorBrush Brush(byte r, byte g, byte b) => new(Color.FromRgb(r, g, b));
+    private static Avalonia.Media.Immutable.ImmutableSolidColorBrush Brush(byte r, byte g, byte b) => new(Color.FromRgb(r, g, b));
 }

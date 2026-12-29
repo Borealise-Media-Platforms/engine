@@ -27,7 +27,7 @@ internal static class PropertyEditors
     private const string VariousTip = "The selected objects have different values here";
 
     /// <summary>Behind the white X, Y, Z and W.</summary>
-    internal static readonly IBrush[] AxisBrushes = [new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xC8, 0x3C, 0x3C)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x2E, 0x80, 0x38)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x32, 0x6E, 0xD2)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x6C, 0x6C, 0x74))];
+    internal static readonly IBrush[] AxisBrushes = [new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.FromRgb(0xC8, 0x3C, 0x3C)), new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.FromRgb(0x2E, 0x80, 0x38)), new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.FromRgb(0x32, 0x6E, 0xD2)), new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.FromRgb(0x6C, 0x6C, 0x74))];
     private static readonly string[] AxisNames = ["X", "Y", "Z", "W"];
 
     /// <param name="empty">What an empty field means, such as no limit; that value shows as an empty field.</param>
