@@ -13,7 +13,9 @@ namespace Borealise.Engine.Build;
 /// <summary>What <see cref="TextTable.Update"/> found.</summary>
 /// <param name="Missing">Each language besides the game's own, and how many texts it lacks.</param>
 /// <param name="Wrong">The translations whose braces are broken or ask for a value the text does not have ("{1}" for "{0} coins"): the game shows the text instead.</param>
-public sealed record TextTableResult(string File, int Texts, int New, int Unused, IReadOnlyList<(string Language, int Missing)> Missing, IReadOnlyList<(string Language, string Text)> Wrong);
+/// <param name="OtherMarks">The translations that do not have the same marks as the text (<c>[b]</c>, <c>[icon=coin]</c>).</param>
+public sealed record TextTableResult(string File, int Texts, int New, int Unused, IReadOnlyList<(string Language, int Missing)> Missing, IReadOnlyList<(string Language, string Text)> Wrong,
+    IReadOnlyList<(string Language, string Text)> OtherMarks);
 
 /// <summary>
 /// Collects what a game says and writes into the table of its translations, <c>Assets/Texts.csv</c> (see <see cref="Language"/>): conversations,
@@ -62,7 +64,8 @@ public static partial class TextTable
         var texts = rows.Skip(1).Where(r => r[0] != "language name").ToList();
         return new TextTableResult(Path.GetRelativePath(project.RootDirectory, file).Replace('\\', '/'), texts.Count, added.Count, texts.Count(r => !found.Contains(r[0])),
             [.. head.Skip(1).Select((l, i) => (l, texts.Count(r => r[i + 1].Length == 0)))],
-            [.. texts.Where(r => Values(r[0]) > 0).SelectMany(r => head.Skip(1).Select((l, i) => (l, r[0], Said: r[i + 1]))).Where(t => t.Said.Length > 0 && (Values(t.Said) is not { } count || count > Values(t.Item2))).Select(t => (t.l, t.Item2))]);
+            [.. texts.Where(r => Values(r[0]) > 0).SelectMany(r => head.Skip(1).Select((l, i) => (l, r[0], Said: r[i + 1]))).Where(t => t.Said.Length > 0 && (Values(t.Said) is not { } count || count > Values(t.Item2))).Select(t => (t.l, t.Item2))],
+            [.. texts.SelectMany(r => head.Skip(1).Select((l, i) => (Language: l, Text: r[0], Said: r[i + 1]))).Where(t => t.Said.Length > 0 && !UI.RichText.Marks(t.Text).SequenceEqual(UI.RichText.Marks(t.Said))).Select(t => (t.Language, t.Text))]);
     }
 
     /// <summary>How many values a text with {0}, {1} in it needs; null when its braces are not that.</summary>

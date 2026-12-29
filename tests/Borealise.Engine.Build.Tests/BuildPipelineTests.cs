@@ -334,7 +334,8 @@ public sealed class BuildPipelineTests : IDisposable
         Asset("Materials/Tint.brlsmat", System.Text.Encoding.UTF8.GetBytes($$"""{ "schemaVersion": 1, "shader": "asset:{{Shader}}", "blend": "Alpha", "uniforms": { "uTint": [1, 0, 0, 1] } }"""), Material);
         Asset("Missions/Unused.brlss", "on start { log(\"spawned by code\") }"u8.ToArray(), "a1000000-0000-4000-8000-000000000005", alwaysInclude: true);
         Asset("Textures/stray.png", png, "a1000000-0000-4000-8000-000000000007"); // nothing uses it: not shipped
-        Asset("Texts.csv", "en,pl\nPlay,Graj\n"u8.ToArray(), "a1000000-0000-4000-8000-000000000008"); // nothing names it, and the game needs it
+        Asset("Textures/coin.png", png, "a1000000-0000-4000-8000-000000000009"); // only a text names it
+        Asset("Texts.csv", "en,pl\nPlay,Graj [icon=coin]\n"u8.ToArray(), "a1000000-0000-4000-8000-000000000008"); // nothing names it, and the game needs it
 
         var main = Path.Combine(assets, "Scenes", "Main.brls");
         var template = File.ReadAllText(main);
@@ -362,6 +363,7 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Equal("level0.brlspack", content.PackageOf("Assets/Shaders/Tint.frag"));        // ...and, through it, the shader
         Assert.Equal("level1.brlspack", content.PackageOf("Assets/Textures/second.png"));
         Assert.Equal("sharedassets.brlspack", content.PackageOf("Assets/Textures/shared.png"));
+        Assert.NotNull(content.PackageOf("Assets/Textures/coin.png"));
         Assert.Equal("resources.brlspack", content.PackageOf("Assets/Missions/Unused.brlss"));
         Assert.Equal("resources.brlspack", content.PackageOf(Assets.AssetDatabase.CompiledEntry(Guid.Parse("a1000000-0000-4000-8000-000000000005")))); // bytecode follows its script
         Assert.Equal("globals.brlspack", content.PackageOf(GameProject.RuntimeConfigEntry));

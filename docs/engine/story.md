@@ -107,7 +107,7 @@ brls texts MyGame en pl de
 ```
 
 collects what the game says: conversations, cutscenes, UI layouts, and the texts in scripts that look like something to read. It adds
-what is new, keeps every translation, takes nothing out, says how many are missing, and names the translations with wrong braces. Run it again whenever you wrote something.
+what is new, keeps every translation, takes nothing out, says how many are missing, and names the translations with wrong braces or with other marks (`[b]`, `[icon=coin]`) than the text. Run it again whenever you wrote something.
 Names of objects shown to the player (who can be talked to) you add yourself.
 
 Conversations, cutscenes and all text of the [game UI](../ui/ui-system.md) are translated by themselves, at once when the language

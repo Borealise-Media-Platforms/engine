@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -42,7 +42,7 @@ public sealed class ProjectUsage
 
 /// <summary>
 /// Build-time usage analysis. The asset graph starts at the startup scene, the assets the project settings name, assets
-/// marked <c>"alwaysInclude"</c> in their .meta, the tables of translations, and assets whose path or <c>asset:</c> reference appears as a string in
+/// marked <c>"alwaysInclude"</c> in their .meta, the tables of translations, pictures named in texts (<c>[icon=coin]</c>), and assets whose path or <c>asset:</c> reference appears as a string in
 /// the C# scripts or the mission scripts (scenes loaded by name, prefabs spawned by path); it follows every reference
 /// the importers recorded (scene to prefab to material to shader and texture). Module evidence comes from what the
 /// reachable content contains: components in scenes and prefabs, asset types, the engine types the C# scripts use, and
@@ -133,6 +133,20 @@ public static partial class UsageAnalyzer
             }
         }
 
+        var pictures = new UI.UIPictures(assets);
+        void KeepIcons(string text, string where)
+        {
+            foreach (Match icon in IconMark().Matches(text))
+            {
+                if (pictures.Find(icon.Groups[1].Value) is { } picture)
+                {
+                    Keep(picture.Guid, $"a picture in a text of {where}");
+                }
+            }
+        }
+
+        codeStrings.ForEach(text => KeepIcons(text, "the C# scripts"));
+
         // Follow references; mission scripts reached on the way may name more content (scene.load("...")).
         var scanned = new HashSet<Guid>();
         while (queue.Count > 0)
@@ -142,6 +156,11 @@ public static partial class UsageAnalyzer
             foreach (var dependency in dependencies.GetValueOrDefault(guid) ?? [])
             {
                 Keep(dependency, $"referenced by {record.Path}");
+            }
+
+            if (Path.GetExtension(record.Path).ToUpperInvariant() is ".BRLSUI" or ".BRLS" or ".BRLSPREFAB" or ".BRLSS" or ".TXT" or ".CSV")
+            {
+                KeepIcons(ReadText(assets, guid), record.Path);
             }
 
             if (record.Type == AssetTypes.Script && scanned.Add(guid))
@@ -232,6 +251,10 @@ public static partial class UsageAnalyzer
         return assets.Assets.FirstOrDefault(a => a.Type is AssetTypes.Scene or AssetTypes.Prefab
             && string.Equals(Path.ChangeExtension(a.Path, null), text, StringComparison.OrdinalIgnoreCase))?.Guid;
     }
+
+    /// <summary>A picture in a text with marks (<see cref="UI.RichText"/>).</summary>
+    [GeneratedRegex(@"(?<!\[)\[icon=([^\]\r\n]{1,72})\]", RegexOptions.IgnoreCase)]
+    private static partial Regex IconMark();
 
     private static string ReadText(AssetDatabase assets, Guid guid) => System.Text.Encoding.UTF8.GetString(assets.ReadAllBytes(guid));
 

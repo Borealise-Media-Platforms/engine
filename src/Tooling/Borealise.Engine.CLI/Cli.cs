@@ -346,6 +346,11 @@ public static class Cli
             output.WriteLine($"  {language}: wrong braces in the translation of \"{text}\"; the game shows the text itself instead");
         }
 
+        foreach (var (language, text) in done.OtherMarks)
+        {
+            output.WriteLine($"  {language}: the translation of \"{text}\" has other marks ([b], [icon=...]) than the text");
+        }
+
         return Ok;
     }
 
