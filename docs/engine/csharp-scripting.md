@@ -53,6 +53,7 @@ public sealed class Jumper : Component
 | `[Range(min, max)]` | A slider beside the number, which the editor keeps between the two. On a list, for each number in it. |
 | `[Header("...")]` | A heading over the field |
 | `[Tooltip("...")]` | What shows when the mouse rests on the name. Without it that is the field's `/// <summary>`. |
+| `[HelpUrl("https://...")]` | On the class: a button in the component's help that opens this page. |
 | `[Multiline(lines)]` | A box for a text of several lines, 3 at first |
 | `[Space(height)]` | An empty space over the field, 10 pixels at first |
 

@@ -257,6 +257,7 @@ public abstract class Collider2D : Component, IOutlined2D
     }
 }
 
+/// <summary>A solid rectangle that others bump into. With a Rigidbody 2D on the object it moves, without one it stays put, as a wall or a floor does.</summary>
 [ComponentId("Borealise.Engine.BoxCollider2D")]
 public sealed class BoxCollider2D : Collider2D
 {
@@ -279,6 +280,7 @@ public sealed class BoxCollider2D : Collider2D
     }
 }
 
+/// <summary>A solid circle that others bump into and that rolls: balls, wheels, coins. With a Rigidbody 2D on the object it moves, without one it stays put.</summary>
 [ComponentId("Borealise.Engine.CircleCollider2D")]
 public sealed class CircleCollider2D : Collider2D
 {

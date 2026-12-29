@@ -46,3 +46,16 @@ public sealed class SpaceAttribute(float height = 10f) : Attribute
 {
     public float Height { get; } = Math.Clamp(height, 0f, 400f);
 }
+
+/// <summary>
+/// The page about a component, opened from its help in the editor: <c>[HelpUrl("https://example.com/fan")] public sealed class Fan : Component</c>.
+/// Only http and https addresses count.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class HelpUrlAttribute(string url) : Attribute
+{
+    public string Url { get; } = url;
+
+    /// <summary>The address, or null when it is none that a browser should be sent to.</summary>
+    public Uri? Address => Uri.TryCreate(Url, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) ? address : null;
+}

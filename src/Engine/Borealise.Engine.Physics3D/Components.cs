@@ -192,6 +192,7 @@ public abstract class Collider : Component
     }
 }
 
+/// <summary>A solid box that others bump into. With a Rigidbody on the object it moves, without one it stays put, as a wall or a floor does.</summary>
 [ComponentId("Borealise.Engine.BoxCollider")]
 public sealed class BoxCollider : Collider
 {
@@ -202,6 +203,7 @@ public sealed class BoxCollider : Collider
     public Vector3 Size { get => _size; set => Set(ref _size, new Vector3(Math.Max(0.001f, value.X), Math.Max(0.001f, value.Y), Math.Max(0.001f, value.Z))); }
 }
 
+/// <summary>A solid ball that others bump into and that rolls. With a Rigidbody on the object it moves, without one it stays put.</summary>
 [ComponentId("Borealise.Engine.SphereCollider")]
 public sealed class SphereCollider : Collider
 {
