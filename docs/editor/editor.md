@@ -22,13 +22,23 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
 
-The toolbar has saving, undo, the scene tools and Play. Its layout switch leaves only Scene, Game and Play, for trying the game;
+The toolbar has saving, undo, the scene tools and Play (which shows a square while the game plays: it stops it). Its layout switch leaves only Scene, Game and Play, for trying the game;
 a second click brings the rest back.
+
+What does not fit on a row of tabs or tools is in the menu under the **»** at its end; a dot on it says that a switch in there is on.
+
+**Room for the scene.** The panels get narrower in a small window, and in a very small one the lower panel and then the left one fold to their
+tabs, so that the scene keeps its place; in a larger window they are back. Click the tab in front on the left to fold that panel, or double-click beside the lower
+tabs; a click on a tab opens it again. The size you drag a panel to is remembered as your wish, also while a smaller window shows less of it. Nothing folds by itself while a game plays.
+**Window > Reset Layout** brings back the usual sizes; open files stay open.
+
+While a game plays in the **Game** tab, the keys are the game's: Ctrl+D there copies nothing in the scene. Ctrl+P, and the other Play keys, still work.
+Click a panel to give the keys back to the editor.
 
 | Keys | |
 |---|---|
@@ -114,6 +124,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **While dragging**, the tree scrolls near its edges, a closed row opens when the pointer rests on it, and Escape puts everything back. Objects stay where they are in the world. One drag is one undo step.
 - **Order matters** for UI: later is drawn on top.
 - **Selecting in the scene** opens what the object is in and scrolls to its row.
+- **Long names** end in "…", and the whole name shows on hover. The eye, the lock and the pin take room only under the mouse or while they are on.
 - **Keys:** up and down select, right and left open and close, F2 renames, Delete deletes.
 
 ## Console
@@ -127,9 +138,9 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 ## The editor comes back as you left it
 
 For each project the editor remembers the open scene, the files open in the tabs and the tab in front, the size and place of its window, the
-sizes of the panels, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
+sizes of the panels and which are folded, the tools you gave a tab, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
 start afresh. A file that is gone is left out, a scene that is gone gives way to the project's first one, and on a screen that is
-not connected the window opens in the middle of the main one.
+not connected the window opens in the middle of the main one. The first time, on a screen too small for its usual size, the window fills the screen.
 
 ## Runtime diagnostics in Play Mode
 
@@ -141,10 +152,10 @@ The game's debug interface runs inside the Game view during Play Mode, with its 
 
 The Script Editor is docked next to the Scene and Game views.
 
-- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.brlss`, `.json`, shaders, `.brlsanim` and `.brlsmat` (`.brlsanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`.
+- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.brlss`, `.json`, shaders, `.brlsanim` and `.brlsmat` (`.brlsanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`, and **New** makes a C# component or a mission from a template and asks for its name.
 - **Content bundles:** right-click a prefab in the Project panel, **Build content bundle...**: give the bundle a name, the kind the game expects (for example `borealise.world`) and the folders whose assets the game already ships (an SDK's). It is packaged in the background with what the prefab references and written to `Builds/bundles/`; the log reports the file or the problems. See [content bundles](../architecture/content-bundles.md).
 - **The Project panel's Scripts root:** below Assets, the folder tree has **Scripts**, the C# scripts project (the folder of `scripts.project`, or `Scripts/`), with its subfolders; build output (`bin`, `obj`, `.vs`, `.vscode`) is hidden. Double-click a file to open it. Right-click a script there, or a script or text asset under Assets: **Open in Script Editor**, **Open in External Editor**, **Show in Explorer**.
-- **Colours:** C# and `.brlss` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
+- **Colours:** C# and `.brlss` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours; other text files have none. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
 - **Completion in C#:** a list of what can be written opens after a dot, with the first letter of a word, after `override ` (the component's events, written whole)
   and with Ctrl+Space; Enter or Tab takes the marked entry. It knows the engine, .NET and the project's other scripts as saved. The compiler behind it is the one of the
   installed .NET SDK (`SdkCompiler`), which scripts need anyway, so the editor does not ship it; without an SDK there is no list.
@@ -262,6 +273,7 @@ to **As in front** to turn that off.
 ## A tool in its own window
 
 Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
+A tool without an open file waits under the **+**; the x on its tab puts it back there, and asks about unsaved files first.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
