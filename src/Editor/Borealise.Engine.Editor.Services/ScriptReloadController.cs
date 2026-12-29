@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -51,13 +51,8 @@ public sealed partial class ScriptReloadController : IDisposable
         _session = session;
         _playMode = playMode;
         _logger = logger;
-        try
+        if (!FindProject())
         {
-            _project = ScriptProject.ForEditor(session.Project) ?? ScriptProject.For(session.Project); // editor extensions build with the scripts
-        }
-        catch (FileNotFoundException ex)
-        {
-            Fail([new ScriptDiagnostic(ScriptDiagnosticSeverity.Error, "SCRIPTS", ex.Message)]);
             return;
         }
 
@@ -123,13 +118,12 @@ public sealed partial class ScriptReloadController : IDisposable
             }
 
             _nextPoll = utcNow + PollInterval;
-            _project = ScriptProject.ForEditor(_session.Project) ?? ScriptProject.For(_session.Project);
-            if (_project is null)
+            if (!FindProject() || _project is null)
             {
                 return;
             }
 
-            StartBuild(); // the project has got its first script: blocks made one
+            StartBuild(); // the project has got its first script (blocks made one), or its missing file is back
         }
 
         if (_build is { IsCompleted: true } build)
@@ -209,6 +203,28 @@ public sealed partial class ScriptReloadController : IDisposable
         }
 
         _shutdown.Dispose();
+    }
+
+    /// <summary>
+    /// Looks for the project the scripts are built with; editor extensions build with the scripts. False when its file is missing: told once, and
+    /// <see cref="Update"/> looks again every second, so the editor stays open to put it right.
+    /// </summary>
+    private bool FindProject()
+    {
+        try
+        {
+            _project = ScriptProject.ForEditor(_session.Project) ?? ScriptProject.For(_session.Project);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (State != ScriptState.Failed || Diagnostics is not [{ Code: "SCRIPTS" } told] || told.Message != ex.Message)
+            {
+                Fail([new ScriptDiagnostic(ScriptDiagnosticSeverity.Error, "SCRIPTS", ex.Message)]);
+            }
+
+            return false;
+        }
     }
 
     private void StartBuild()
