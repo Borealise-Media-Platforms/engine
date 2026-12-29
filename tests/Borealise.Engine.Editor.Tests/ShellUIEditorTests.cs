@@ -10,6 +10,11 @@ using Borealise.Engine.UI;
 
 namespace Borealise.Engine.Editor.Tests;
 
+/// <summary>A game started or stopped by another test loads its language, which draws every UI again: the test that counts the pictures runs alone.</summary>
+[CollectionDefinition(nameof(CountsPictures), DisableParallelization = true)]
+public sealed class CountsPictures;
+
+[Collection(nameof(CountsPictures))]
 public sealed class ShellUIEditorTests
 {
     private static readonly UIValueRows Rows = new(_ => null, _ => "", _ => { });
