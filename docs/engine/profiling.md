@@ -70,6 +70,27 @@ Render                                       0.372    66.029       1
 
 With vsync on, frame time includes waiting for the display. Compare region times, or set `"vSync": false` in the project's window settings when measuring throughput. The first frame's maximum includes JIT compilation.
 
+## Measuring the engine
+
+`tests/Borealise.Engine.Benchmarks` builds a few scenes by code and measures them without a window: sprites, crates in stacks, prefabs that come
+and go, the end of a large scene, a long list, methods that wait.
+
+```bash
+dotnet run --project tests/Borealise.Engine.Benchmarks -c Release               # all, about a minute
+dotnet run --project tests/Borealise.Engine.Benchmarks -c Release -- crates list # some
+```
+
+```text
+scene              size    avg ms    95% ms    max ms     B/frame   GC  x2 size
+crates             1000     2.351     2.462     3.722      16,896    1     2.0x
+```
+
+- `B/frame` is the garbage of a frame and `x2 size` how many times longer a frame of a scene twice as large takes. Compare those two: they are
+  about the same on every machine. More than about 2.5x means that something goes through everything for each thing.
+- The times are only good for comparing runs on the same machine.
+- `sprites` measures the engine's part of drawing: the graphics card gets nothing to do.
+- GitHub runs them for each pull request (job `linux`); the table is in the run's summary.
+
 ## Limitations
 
 - **CPU only.** `Render` measures command recording and submission, not GPU work. GPU time per frame and per scope comes from timestamp queries in the [diagnostics](diagnostics.md) (HUD, Profiler window).

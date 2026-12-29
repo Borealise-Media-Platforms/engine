@@ -241,6 +241,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Engine", "Engine", "{581C1A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Borealise.Engine.Graphics.OpenGL", "src\Engine\Borealise.Engine.Graphics.OpenGL\Borealise.Engine.Graphics.OpenGL.csproj", "{5CB1182D-260A-443F-8DBA-46ABA484E950}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Borealise.Engine.Benchmarks", "tests\Borealise.Engine.Benchmarks\Borealise.Engine.Benchmarks.csproj", "{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1631,6 +1633,18 @@ Global
 		{5CB1182D-260A-443F-8DBA-46ABA484E950}.Release|x64.Build.0 = Release|Any CPU
 		{5CB1182D-260A-443F-8DBA-46ABA484E950}.Release|x86.ActiveCfg = Release|Any CPU
 		{5CB1182D-260A-443F-8DBA-46ABA484E950}.Release|x86.Build.0 = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|x64.Build.0 = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Debug|x86.Build.0 = Debug|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|x64.ActiveCfg = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|x64.Build.0 = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|x86.ActiveCfg = Release|Any CPU
+		{1A1D7A4A-F0BA-40A1-98E0-245E82058E94}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -270,6 +270,14 @@ jobs:
         if: needs.seen.outputs.linux != 'true'
         run: for t in Editor Assets.Models Runtime Architecture; do dotnet test --project tests/Borealise.Engine.$t.Tests -c Release --no-build; done
 
+      # Written down, not judged: runners differ in speed (docs/engine/profiling.md).
+      - name: Measure
+        if: needs.seen.outputs.linux != 'true'
+        shell: bash # with pipefail
+        run: |
+          dotnet run --project tests/Borealise.Engine.Benchmarks -c Release --no-build | tee measured
+          { echo '```'; cat measured; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Package
         run: pwsh scripts/Package-Release.ps1 -Output "$RUNNER_TEMP/release" -Zip
 
