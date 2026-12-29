@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,16 +19,19 @@ internal sealed class StructureRow : Grid
 {
     public const double ColumnWidth = 24;
 
+    /// <summary>Where the names of the roots begin, and how much further those of their children do.</summary>
+    public const double Indent = 4, Step = 14;
+
     private bool _selected, _dropTarget;
 
-    public StructureRow(GameObject gameObject, int depth, bool? open, StructureFlags flags, StructureActions actions)
+    public StructureRow(GameObject gameObject, int depth, bool? open, StructureFlags flags, StructureActions actions, bool pinnedCopy = false)
     {
         ColumnDefinitions = new ColumnDefinitions($"*,{ColumnWidth},{ColumnWidth},{ColumnWidth}");
         Height = 22;
-        Id = gameObject.Id;
+        (Id, Depth, Open, Pinned) = (gameObject.Id, depth, open, pinnedCopy);
         Show(flags.Selected);
         var (icon, color) = HierarchyIcons.Primary(gameObject, open == true);
-        var name = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4 + (depth * 14), 0, 0, 0), Opacity = flags.Active ? 1 : 0.45 };
+        var name = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Indent + (depth * Step), 0, 0, 0), Opacity = flags.Active ? 1 : 0.45 };
         var arrow = Glyph(open switch { true => Icons.ChevronDown, false => Icons.ChevronRight, null => "" }, ShellTheme.Muted, 16);
         arrow.PointerPressed += (_, e) =>
         {
@@ -57,6 +60,14 @@ internal sealed class StructureRow : Grid
     private static readonly IBrush PrefabCopy = new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x7F, 0xB8, 0xFF));
 
     public Guid Id { get; }
+
+    public int Depth { get; }
+
+    /// <summary>Its children are shown under it; null when it has none.</summary>
+    public bool? Open { get; }
+
+    /// <summary>The row at the top of a pinned object, which has another in its place in the tree.</summary>
+    public bool Pinned { get; }
 
     /// <summary>When the row itself was pressed last, not its fold arrow or a switch (<see cref="PointerEventArgs.Timestamp"/>).</summary>
     public ulong PressedAt { get; private set; }

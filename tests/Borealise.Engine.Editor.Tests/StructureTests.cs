@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Structure;
@@ -38,12 +38,12 @@ public sealed class StructureTests
         var child = scene.CreateGameObject("Child", parent.Transform);
         var other = scene.CreateGameObject("Other");
 
-        Assert.False(StructureDrag.CanReparent(parent, parent));
-        Assert.False(StructureDrag.CanReparent(parent, child));
-        Assert.False(StructureDrag.CanReparent(child, parent)); // already there: nothing to undo
-        Assert.False(StructureDrag.CanReparent(other, null));
-        Assert.True(StructureDrag.CanReparent(child, null));
-        Assert.True(StructureDrag.CanReparent(parent, other));
+        Assert.False(TreeOrder.CanMove([parent], parent, TreePlace.Inside));
+        Assert.False(TreeOrder.CanMove([parent], child, TreePlace.Inside));
+        Assert.False(TreeOrder.Move([child], parent, TreePlace.Inside)); // already there: nothing to undo
+        Assert.False(TreeOrder.Move([other], null, TreePlace.After));
+        Assert.True(TreeOrder.CanMove([child], null, TreePlace.After));
+        Assert.True(TreeOrder.CanMove([parent], other, TreePlace.Inside));
     }
 
     [Fact]

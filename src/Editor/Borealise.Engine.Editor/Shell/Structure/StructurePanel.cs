@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -14,7 +14,8 @@ namespace Borealise.Engine.Editor.Shell.Structure;
 /// The scene's objects as a tree under the scene's name (the playing copy's in Play Mode), the objects kept with
 /// DontDestroyOnLoad under their own header, with the eye, lock and pin columns: pinned objects first, then the roots and their
 /// children, folded or open. A search shows the matching objects with the parents that lead to them. The rows are rebuilt
-/// only when something they show changed (<see cref="StructureSnapshot"/>); a click selects, as in the Hierarchy.
+/// only when something they show changed (<see cref="StructureSnapshot"/>); a click selects, as in the Hierarchy. An object
+/// selected elsewhere (in the scene) is revealed: what it is in opens, and its row is scrolled to.
 /// </summary>
 internal sealed partial class StructurePanel : Docking.ShellPanel
 {
@@ -23,7 +24,10 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
     private readonly StackPanel _rows = new();
     private readonly HashSet<Guid> _open = [];
     private readonly StructureActions _actions;
+    private readonly StructureDrag _drag;
     private int _shown;
+    private int _revealed = -1; // the selection that was scrolled to
+    private Guid? _chosenHere;
 
     public StructurePanel(EditorApp editor)
     {
@@ -55,14 +59,30 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         SetDock(top, Dock.Top);
         var edge = new Border { Width = 1, Background = ShellTheme.Line };
         SetDock(edge, Dock.Right);
-        var scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
+        var landing = new Border { BorderBrush = ShellTheme.Accent, BorderThickness = new Thickness(0, 2, 0, 0), Height = 2, IsVisible = false, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Top };
+        var scroll = new ScrollViewer { Content = new Grid { Children = { _rows, landing } }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
         scroll.ContextMenu = EmptyMenu();
-        _ = new StructureDrag(scroll, _rows, Reparent, Released, id => _editor.ShellScene?.FindById(id));
-        _search.TextChanged += (_, _) => Rebuild(force: true);
+        _drag = new StructureDrag(scroll, _rows, landing, Put, Released, id => _editor.ShellScene?.FindById(id), id =>
+        {
+            _open.Add(id);
+            Rebuild();
+        });
+        _search.TextChanged += (_, _) =>
+        {
+            Rebuild(force: true);
+            if (string.IsNullOrWhiteSpace(_search.Text))
+            {
+                Reveal(); // what was found and selected is somewhere in the whole tree now
+            }
+        };
         KeyDown += (_, e) =>
         {
-            if (e.Key == Avalonia.Input.Key.Delete && !_search.IsFocused && _editor.ShellSelected is { } selected)
+            if (e.Key == Avalonia.Input.Key.Escape && _drag.Cancel())
+            {
+                e.Handled = true;
+            }
+            else if (e.Key == Avalonia.Input.Key.Delete && !_search.IsFocused && _editor.ShellSelected is { } selected)
             {
                 _editor.ShellDelete(selected);
                 e.Handled = true;
@@ -77,6 +97,11 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
                 Step(e.Key == Avalonia.Input.Key.Up ? -1 : 1);
                 e.Handled = true;
             }
+            else if (e.Key is Avalonia.Input.Key.Left or Avalonia.Input.Key.Right && !_search.IsFocused && _editor.ShellSelected is { } folded)
+            {
+                Fold(folded, open: e.Key == Avalonia.Input.Key.Right);
+                e.Handled = true;
+            }
         };
         Focusable = true;
     }
@@ -85,7 +110,41 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
 
     public override string Icon => Icons.ListTree;
 
-    public override void Show() => Rebuild();
+    public override void Show()
+    {
+        Rebuild();
+        if (_editor.ShellContext?.Session.Selection is { } selection && selection.Version != _revealed)
+        {
+            _revealed = selection.Version;
+            if (selection.Id is { } id && id != _chosenHere)
+            {
+                Reveal();
+            }
+
+            _chosenHere = null;
+        }
+    }
+
+    /// <summary>Opens what the selected object is in and scrolls to its row. A search stays: what it does not find is not shown.</summary>
+    private void Reveal()
+    {
+        if (_editor.ShellSelected is not { } selected)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_search.Text))
+        {
+            for (var above = selected.Transform.Parent; above is not null; above = above.Parent)
+            {
+                _open.Add(above.GameObject.Id);
+            }
+
+            Rebuild();
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _rows.Children.OfType<StructureRow>().LastOrDefault(r => r.Id == selected.Id)?.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded); // new rows have no place yet
+    }
 
     /// <summary>Rebuilds the rows if the scene, the selection, the switches, the folds or the search changed.</summary>
     private void Rebuild(bool force = false)
@@ -111,7 +170,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         var pinned = scene.GameObjects.Where(o => !o.IsDestroyed && visibility.IsPinned(o)).ToArray();
         foreach (var gameObject in pinned)
         {
-            _rows.Children.Add(Row(gameObject, 0, null, visibility));
+            _rows.Children.Add(Row(gameObject, 0, null, visibility, pinned: true));
         }
 
         if (pinned.Length > 0)
@@ -175,11 +234,11 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         }
     }
 
-    private StructureRow Row(GameObject gameObject, int depth, bool? open, SceneVisibility visibility) =>
+    private StructureRow Row(GameObject gameObject, int depth, bool? open, SceneVisibility visibility, bool pinned = false) =>
         new(gameObject, depth, open, new StructureFlags(
             _editor.ShellIsSelected(gameObject.Id),
             gameObject.ActiveInHierarchy,
             visibility.IsHiddenSelf(gameObject),
             visibility.IsLockedSelf(gameObject),
-            visibility.IsPinned(gameObject)), _actions);
+            visibility.IsPinned(gameObject)), _actions, pinned);
 }
