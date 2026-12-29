@@ -140,6 +140,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)) // textures the game makes (downloaded covers)
         {
             LoadSprite = asset => resources.GetSprite(asset),
+            FindPicture = new UI.UIPictures(session.Assets).Find,
         };
         _context.PlayMode.UIServices = gameUIServices;
 

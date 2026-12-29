@@ -52,6 +52,9 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
     {
         public bool Started { get; set; }
 
+        /// <summary>Shift is held: what is pulled stays in the shape it had.</summary>
+        public bool KeepsShape { get; set; }
+
         /// <summary>Where the pointer is now, from where it began, in layout pixels.</summary>
         public EnginePoint By { get; set; }
 
@@ -361,6 +364,18 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         context.DrawText(text, at);
     }
 
+    /// <summary>The lists an element is in, itself first.</summary>
+    private static IEnumerable<UI.Widgets.ScrollView> Around(UIElement element)
+    {
+        for (var e = element; e is not null; e = e.Parent)
+        {
+            if (e is UI.Widgets.ScrollView list)
+            {
+                yield return list;
+            }
+        }
+    }
+
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -368,6 +383,13 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             Look(() => _zoom.By(MathF.Pow(1.2f, (float)e.Delta.Y), new EnginePoint((float)at.X, (float)at.Y), View, PictureSize));
+            e.Handled = true;
+        }
+        else if (Document?.Selection.SelectMany(Around).FirstOrDefault(s => s.MaxOffset > 0f && s.ClipBounds.Contains(ToLayout(at))) is { } list && e.Delta != default)
+        {
+            list.ScrollOffset -= (float)(e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X) * list.WheelStep; // only to look: where a list is scrolled is not in the layout
+            Changing?.Invoke();
+            InvalidateVisual();
             e.Handled = true;
         }
         else if (!_zoom.IsFit)
@@ -501,6 +523,7 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         var scale = OnPicture().Scale;
         drag.By = new EnginePoint((float)(by.X / scale), (float)(by.Y / scale));
         _into = drag.Edges == UIEdges.All ? Into(document, drag, ToLayout(at), (float)(Rim / scale), stay: e.KeyModifiers.HasFlag(KeyModifiers.Control)) : null;
+        drag.KeepsShape = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         Move(drag, drag.By.X, drag.By.Y, e.KeyModifiers.HasFlag(KeyModifiers.Alt) || _into is not null ? 0f : (float)(Reach / scale));
         Changing?.Invoke();
         InvalidateVisual();
@@ -599,6 +622,11 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
 
         if (drag.Edges != UIEdges.All)
         {
+            if (drag.KeepsShape || UIPlacement.KeepsShape(first))
+            {
+                to = UIPlacement.InShape(was, to, drag.Edges);
+            }
+
             if (UIPlacement.IsFree(first))
             {
                 UIPlacement.SetRect(first, to);

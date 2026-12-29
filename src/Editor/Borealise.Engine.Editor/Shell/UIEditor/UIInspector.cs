@@ -14,6 +14,11 @@ using Thickness = Avalonia.Thickness;
 using TextBlock = Avalonia.Controls.TextBlock;
 using TextBox = Avalonia.Controls.TextBox;
 using Button = Avalonia.Controls.Button;
+using DataList = Borealise.Engine.UI.Widgets.DataList;
+using Image = Borealise.Engine.UI.Widgets.Image;
+using Label = Borealise.Engine.UI.Widgets.Label;
+using ScrollView = Borealise.Engine.UI.Widgets.ScrollView;
+using TextElement = Borealise.Engine.UI.Widgets.TextElement;
 
 namespace Borealise.Engine.Editor.Shell.UIEditor;
 
@@ -30,6 +35,41 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     private static readonly string[] Lined = [nameof(UIElement.FlexGrow), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(UIElement.AlignSelf)];
     private static readonly string[] InPlace = [nameof(UIElement.Width), nameof(UIElement.Height), .. Sizes, .. Free, .. Lined];
     private static readonly string[] Ways = [nameof(UIElement.FocusUp), nameof(UIElement.FocusDown), nameof(UIElement.FocusLeft), nameof(UIElement.FocusRight)];
+    private static readonly string[] Shape = [nameof(UIElement.Aspect), nameof(UI.Widgets.Image.AspectOfPicture)];
+    private static readonly string[] Inside =
+    [
+        nameof(UIElement.Layout), nameof(UIElement.Gap), nameof(UIElement.WrapsLines), nameof(UIElement.LineGap), nameof(UIElement.GridCell), nameof(UIElement.GridColumns), nameof(UIElement.EvenRows),
+        nameof(UIElement.AlignItems), nameof(UIElement.Justify), nameof(UIElement.EvenText),
+    ];
+    private static readonly string[] LongText =
+    [
+        nameof(TextElement.Wrap), nameof(TextElement.MaxLines), nameof(TextElement.ShrinkTo), nameof(TextElement.Slides), nameof(TextElement.Ellipsis), nameof(TextElement.ShowsWhole), nameof(TextElement.KeepsShortWords),
+    ];
+    private static readonly string[] Seldom =
+        [nameof(UIElement.ZIndex), nameof(UIElement.TabIndex), nameof(UIElement.HitTestVisible), nameof(UIElement.Interactive), nameof(UIElement.ModalLayer), nameof(UIElement.Translated), nameof(UIElement.WithoutWarnings)];
+    private static readonly (string Name, float Aspect)[] Shapes = [("None", 0f), ("1:1", 1f), ("16:9", 16f / 9f), ("4:3", 4f / 3f)];
+    private const string OwnShape = "Own", PictureShape = "As The Picture";
+    private static readonly Dictionary<string, string> Tips = new(StringComparer.Ordinal)
+    {
+        [nameof(UIElement.ZIndex)] = "Higher is drawn over the others beside it, whatever their order. The right button > Order sets it when it is needed.",
+        [nameof(UIElement.WrapsLines)] = "What does not fit goes on in the next line.",
+        [nameof(UIElement.LineGap)] = "Between the lines. Empty: as the gap.",
+        [nameof(UIElement.GridCell)] = "The least width of a cell: there are as many columns as fit, and they share the width. 0: the number below counts.",
+        [nameof(UIElement.EvenRows)] = "All rows are as high as the highest.",
+        [nameof(UIElement.EvenText)] = "The texts in it are all as large as the one that had to shrink most.",
+        [nameof(TextElement.Wrap)] = "Goes on in the next line.",
+        [nameof(TextElement.MaxLines)] = "0: as many as it needs.",
+        [nameof(TextElement.ShrinkTo)] = "The text gets smaller until it fits, down to this size. 0: it does not.",
+        [nameof(TextElement.Slides)] = "One line that does not fit slides to its end and back.",
+        [nameof(TextElement.Ellipsis)] = "Ends in ... where it is cut.",
+        [nameof(TextElement.ShowsWhole)] = "Resting the mouse on a text that is cut shows all of it.",
+        [nameof(TextElement.KeepsShortWords)] = "No line ends in a word of one letter, as Polish is set.",
+        [nameof(Label.Markup)] = "The text may have [b]bold[/b], [i], [color=#ffcc00], [color=accent], [size=1.5], [wave], [shake], [icon=picture] and [action=Jump] in it.",
+        [nameof(DataList.Items)] = "The name of the list: a script fills it with Data.SetList. The first thing in here is how a row looks, the second is shown while the list is empty.",
+        [nameof(DataList.RowHeight)] = "How high every row is. 0: as the first thing in here, if its height is in pixels.",
+        [nameof(ScrollView.SnapsToItems)] = "Comes to rest with a thing at its edge, never in the middle of one.",
+        [nameof(ScrollView.ShowsMore)] = "Fades out at the edge where there is more.",
+    };
     private static readonly Dictionary<string, PropertyInfo> ResolvedColors = typeof(ResolvedStyle).GetProperties().Where(p => p.PropertyType == typeof(Mathematics.Color)).ToDictionary(p => p.Name);
     private readonly List<Action> _refreshes = [];
     private UIState _state = UIState.Hover;
@@ -39,7 +79,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     {
         ArgumentNullException.ThrowIfNull(document);
         var elements = document.Selection;
-        var key = string.Join(';', elements.Select(e => $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e)} {e.StateStyles.ContainsKey(_state)} {e.Parent?.Layout} {e.Anchor} {UISizes.Of(e, true)} {UISizes.Of(e, false)}")) + _state;
+        var key = string.Join(';', elements.Select(e => $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e)} {e.StateStyles.ContainsKey(_state)} {e.Parent?.Layout} {e.Anchor} {UISizes.Of(e, true)} {UISizes.Of(e, false)} {ShapeName(e)} {LooksInside(e)} {(e as TextElement)?.Wrap}")) + _state;
         if (!Equals(key, _shown))
         {
             _shown = key;
@@ -123,7 +163,20 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
             Children.Add(Section("Place", true, Place(elements, type)));
         }
 
-        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !(root ? Free.Concat(Lined) : InPlace).Contains(p.Name) && !Ways.Contains(p.Name) && p.Name != nameof(UIElement.KeepsToSafeArea)).Select(p => Value(p, elements)).OfType<Control>()]));
+        if (elements.All(e => UIPlacement.IsContainer(e) || e.Children.Count > 0))
+        {
+            Children.Add(Section("What is in it", true, InIt(elements)));
+        }
+
+        if (elements.All(e => e is TextElement))
+        {
+            var wraps = elements.All(e => ((TextElement)e).Wrap);
+            Children.Add(Section("When the text is too long", true, Rows(type, elements, LongText.Where(n => n != (wraps ? nameof(TextElement.Slides) : nameof(TextElement.MaxLines))))));
+        }
+
+        string[] elsewhere = [.. root ? Free.Concat(Lined) : InPlace, .. Ways, .. Shape, .. Inside, .. LongText, .. Seldom, nameof(UIElement.KeepsToSafeArea)];
+        Children.Add(Section("Properties", true, [.. UILayoutSerializer.EditableProperties(type).Where(p => !elsewhere.Contains(p.Name)).Select(p => Value(p, elements)).OfType<Control>()]));
+        Children.Add(Section("More", false, Rows(type, elements, Seldom)));
         if (!several && !root && element.Focusable)
         {
             Children.Add(Section("Gamepad and arrows", Ways.Any(w => Way(w, element).Length > 0), [.. Ways.Select(w => Track(WayRow(document, element, w)))]));
@@ -138,6 +191,94 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
         Children.Add(Section("State styles", false, StateStyles(elements)));
     }
 
+    /// <summary>The panel that lines up what is in an element: of a list its content.</summary>
+    private static UIElement Holder(UIElement element) => element is ScrollView view ? view.Content : element;
+
+    private static string LooksInside(UIElement element) => Holder(element) is var h ? $"{h.Layout} {h.WrapsLines} {h.EvenRows} {h.GridCell > 0f} {Unused(element)}" : "";
+
+    /// <summary>The gap of a list itself, which does nothing: its content's does.</summary>
+    private static float Unused(UIElement element) => element is ScrollView { Gap: > 0f } view && view.Content.Gap != view.Gap ? view.Gap : 0f;
+
+    private List<Control> Rows(Type type, IReadOnlyList<UIElement> elements, IEnumerable<string> names) =>
+        [.. names.Select(n => type.GetProperty(n)).OfType<PropertyInfo>().Select(p => Value(p, elements)).OfType<Control>()];
+
+    /// <summary>How an element lines up what is in it: only what does something for the way it does it.</summary>
+    private List<Control> InIt(IReadOnlyList<UIElement> elements)
+    {
+        UIElement[] holders = [.. elements.Select(Holder)];
+        var first = holders[0];
+        List<string> names = [nameof(UIElement.Layout)];
+        if (holders.All(h => h.Layout == first.Layout))
+        {
+            string[] more = first.Layout switch
+            {
+                LayoutMode.Grid => [nameof(UIElement.GridCell), .. first.GridCell > 0f ? Array.Empty<string>() : [nameof(UIElement.GridColumns)], nameof(UIElement.Gap), nameof(UIElement.LineGap), nameof(UIElement.EvenRows),
+                    .. first.EvenRows ? [nameof(UIElement.AlignItems)] : Array.Empty<string>(), nameof(UIElement.EvenText)],
+                LayoutMode.Row or LayoutMode.Column => [nameof(UIElement.Gap), nameof(UIElement.AlignItems), nameof(UIElement.Justify), nameof(UIElement.WrapsLines),
+                    .. first.WrapsLines ? [nameof(UIElement.LineGap), nameof(UIElement.EvenRows)] : Array.Empty<string>(), nameof(UIElement.EvenText)],
+                _ => [],
+            };
+            names.AddRange(more);
+        }
+
+        var controls = Rows(typeof(UIElement), holders, names);
+        if (Unused(elements[0]) is > 0f and var gap)
+        {
+            controls.Insert(0, Button("Use it", () => Edit(() =>
+            {
+                foreach (var view in elements.OfType<ScrollView>().Where(v => v.Gap > 0f))
+                {
+                    (view.Content.Gap, view.Gap) = (view.Gap, 0f);
+                }
+            })));
+            controls.Insert(0, Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"This list has a gap of {gap:0.#} that does nothing.")));
+        }
+
+        return controls;
+    }
+
+    private static string ShapeName(UIElement element) => element is Image { AspectOfPicture: true } ? PictureShape : Shapes.FirstOrDefault(s => MathF.Abs(s.Aspect - element.Aspect) < 0.002f).Name ?? OwnShape;
+
+    /// <summary>Its shape: one side given, the other follows.</summary>
+    private IEnumerable<Control> ShapeRows(IReadOnlyList<UIElement> elements)
+    {
+        var first = elements[0];
+        string[] names = [.. Shapes.Select(s => s.Name), OwnShape, .. elements.All(e => e is Image) ? [PictureShape] : Array.Empty<string>()];
+        yield return Track(PropertyEditors.Choice("Proportions", names, () => ShapeName(first), name => Edit(() =>
+        {
+            foreach (var element in elements)
+            {
+                var now = element is Image { PictureSize: { X: > 0f, Y: > 0f } size } && name == PictureShape ? size.X / size.Y
+                    : element.Bounds is { Width: > 0f, Height: > 0f } box ? box.Width / box.Height : 1f;
+                element.Aspect = name is OwnShape or PictureShape ? MathF.Round(now, 4) : Shapes.First(s => s.Name == name).Aspect;
+                if (element is Image image)
+                {
+                    image.AspectOfPicture = name == PictureShape;
+                }
+
+                if (name != Shapes[0].Name && UIPlacement.GivenWidth(element) && !element.Height.IsAuto)
+                {
+                    element.Height = UIUnit.Auto; // it follows from now on
+                }
+            }
+        }), _ => elements.Any(e => ShapeName(e) != ShapeName(first))).About(() => "With one side given, the other follows. The smallest and largest sizes are stronger."));
+        if (ShapeName(first) == OwnShape)
+        {
+            yield return Track(PropertyEditors.Number("Width / Height", () => first.Aspect, v => Edit(() =>
+            {
+                foreach (var element in elements)
+                {
+                    element.Aspect = (float)Math.Max(0.01, v);
+                }
+            }), 0.01, differs: _ => elements.Any(e => e.Aspect != first.Aspect)));
+        }
+
+        if (ShapeName(first) != Shapes[0].Name && !UIPlacement.KeepsShape(first))
+        {
+            yield return Note("Both sides are given, so the proportions do nothing. Set one to Fits Content.");
+        }
+    }
+
     private static string Way(string property, UIElement element) => (string)typeof(UIElement).GetProperty(property)!.GetValue(element)!;
 
     private PropertyRow WayRow(UILayoutDocument document, UIElement element, string property) =>
@@ -150,7 +291,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     private List<Control> Place(IReadOnlyList<UIElement> elements, Type type)
     {
         IEnumerable<Control> Rows(IEnumerable<string> names) => names.Select(n => type.GetProperty(n)).OfType<PropertyInfo>().Select(p => Value(p, elements)).OfType<Control>();
-        List<Control> controls = [new AnchorPicker(elements, edited), Track(Size(elements, width: true)), Track(Size(elements, width: false))];
+        List<Control> controls = [new AnchorPicker(elements, edited), Track(Size(elements, width: true)), Track(Size(elements, width: false)), .. ShapeRows(elements)];
         if (elements.All(UIPlacement.IsFree))
         {
             controls.AddRange(Rows(Free));
@@ -268,7 +409,7 @@ internal sealed class UIInspector(UIValueRows values, Action edited, Action<stri
     private List<Control> Style(IReadOnlyList<UIElement> elements, IReadOnlyList<object> styles) =>
         [.. UILayoutSerializer.StyleProperties.Select(p => Row(p, elements, styles)).OfType<PropertyRow>().Select(Track)];
 
-    private PropertyRow? Value(PropertyInfo property, IReadOnlyList<UIElement> elements) => Row(property, elements, elements) is { } row ? Track(row) : null;
+    private PropertyRow? Value(PropertyInfo property, IReadOnlyList<UIElement> elements) => Row(property, elements, elements) is { } row ? Track(Tips.TryGetValue(property.Name, out var tip) ? row.About(() => tip) : row) : null;
 
     /// <summary>A row for a property of the elements themselves or of a style of each (<paramref name="targets"/>).</summary>
     private PropertyRow? Row(PropertyInfo property, IReadOnlyList<UIElement> elements, IReadOnlyList<object> targets) =>

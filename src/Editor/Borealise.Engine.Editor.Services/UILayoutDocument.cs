@@ -272,6 +272,11 @@ public sealed partial class UILayoutDocument
             text.SetValue(element, typeName); // visible at once
         }
 
+        if (element is Button button)
+        {
+            button.Wrap = true; // a longer translation makes it higher
+        }
+
         return Put(element);
     }
 
@@ -349,16 +354,17 @@ public sealed partial class UILayoutDocument
         }
 
         Selected = ElementAt(point) ?? Root;
-        var image = new Image { Name = name, Asset = picture };
+        var image = new Image { Name = name, Asset = picture, AspectOfPicture = true };
         Put(image);
         MiddleAt(image, point);
         if (image.PictureSize is { X: > 0f, Y: > 0f } size && image.Parent is { } holder)
         {
+            image.Aspect = MathF.Round(size.X / size.Y, 4); // until the picture is loaded
             var room = holder.ContentBounds;
             var scale = MathF.Min(1f, MathF.Min(room.Width / size.X, room.Height / size.Y));
             if (scale is > 0f and < 1f)
             {
-                (image.Width, image.Height) = (UIUnit.Pixels(MathF.Round(size.X * scale)), UIUnit.Pixels(MathF.Round(size.Y * scale)));
+                image.Width = UIUnit.Pixels(MathF.Round(size.X * scale)); // its height follows
             }
         }
 
