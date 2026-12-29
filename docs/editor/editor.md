@@ -86,8 +86,9 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Saving:** Ctrl+S saves; a scene that was never saved prompts for a path relative to Assets. Writes go to `*.tmp` and are then swapped in, so a crash cannot truncate the scene.
 - **Unsaved changes:** New, Open and Exit (including closing the window) ask Save / Don't Save / Cancel while the scene has unsaved changes.
 - **Deleting** in the Project panel moves files to the system's trash, with their `.meta`: brought back to the same place, they are the same assets for every scene.
-- **Another engine version:** the project says in `Settings/EngineVersion.txt` which engine last opened it; keep that file in version control. A newer engine first
-  copies scenes, scripts and settings to `Library/Recovery/Engine-<old version>`. An older one warns in the Console.
+- **Another engine version:** the project says in `Settings/EngineVersion.txt` which engine last opened it; keep that file in version control. Another engine first
+  copies scenes, scripts and settings (files up to 512 KB) to `Library/Recovery/Engine-<old version>`. One that is surely older changes nothing and
+  warns in the Console; so the copy is also made for an engine you built yourself, whose builds count from 1, and when the file cannot be read (a git conflict in it).
 - **After a crash:** everything unsaved (the scene, layouts, animators, scripts) is also kept every minute in `Library/Recovery`. The next start
   offers it: **Put it back** writes it into the files and keeps what was there in `Library/Recovery/Before`; **Leave it** goes on with the files
   as they are.

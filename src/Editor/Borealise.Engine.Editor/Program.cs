@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Shell.Hub;
 using System.Globalization;
@@ -70,7 +70,8 @@ try
 
     try
     {
-        if (Borealise.Engine.Build.ProjectVersion.Open(project.RootDirectory, new Version(Borealise.Engine.EngineVersion.Major, Borealise.Engine.EngineVersion.Minor, Borealise.Engine.EngineVersion.Patch, Borealise.Engine.EngineVersion.Build)) is { } said)
+        if (Borealise.Engine.Build.ProjectVersion.Open(project.RootDirectory, new Version(Borealise.Engine.EngineVersion.Major, Borealise.Engine.EngineVersion.Minor, Borealise.Engine.EngineVersion.Patch, Borealise.Engine.EngineVersion.Build),
+            Borealise.Engine.EngineVersion.Channel) is { } said)
         {
             EditorLog.OtherEngineVersion(logger, said);
         }

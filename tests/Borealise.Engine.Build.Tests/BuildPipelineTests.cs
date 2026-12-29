@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.CLI;
@@ -73,6 +73,34 @@ public sealed class BuildPipelineTests : IDisposable
         Assert.Contains("newer than yours", ProjectVersion.Open(root, new Version(1, 3112, 5, 300)), StringComparison.Ordinal);
         Assert.Equal(new Version(1, 101, 6, 301), ProjectVersion.Of(root));
         Assert.Null(ProjectVersion.Open(root, new Version(1, 101, 6, 301)));
+    }
+
+    [Theory]
+    [InlineData("1.2912.878.325", "1.2912.880.330", true, false)] // a newer release
+    [InlineData("1.2912.878.325", "1.2812.860.300", false, true)] // an older one: only told
+    [InlineData("1.2912.878.325", "1.2912.878.1 development", true, false)] // an own build counts from 1
+    [InlineData("1.2912.878.325", "1.2912.881.2 development", true, false)]
+    [InlineData("1.2912.878.1 development", "1.2912.878.325", true, false)]
+    [InlineData("1.2912.881.4 development", "1.2912.883.1 development", true, false)] // which starts again with every commit
+    [InlineData("1.2912.881.4 development", "1.2912.881.3 development", false, true)]
+    [InlineData("1.2912.878.325", "1.2912.878.325", false, false)]
+    [InlineData("<<<<<<< HEAD\n1.2912.878.325\n=======\n1.2912.880.330\n>>>>>>> main\n", "1.2912.880.330", true, false)]
+    [InlineData("", "1.2912.880.330", true, false)]
+    public void AProject_IsCopied_UnlessTheEngineIsTheSameOrSurelyOlder(string written, string opened, bool copied, bool older)
+    {
+        var root = Path.Combine(_root, "ages");
+        Directory.CreateDirectory(Path.Combine(root, "Settings"));
+        File.WriteAllText(Path.Combine(root, "Game.brlsproj"), "mine");
+        var file = Path.Combine(root, "Settings", "EngineVersion.txt");
+        File.WriteAllText(file, written);
+
+        var parts = opened.Split(' ');
+        var said = ProjectVersion.Open(root, Version.Parse(parts[0]), parts.Length > 1 ? parts[1] : "release");
+
+        Assert.Equal(copied, Directory.Exists(Path.Combine(root, "Library", "Recovery")) && Directory.GetFiles(Path.Combine(root, "Library", "Recovery"), "Game.brlsproj", SearchOption.AllDirectories).Length == 1);
+        Assert.Equal(copied || older, said is not null);
+        Assert.Equal(older, said?.Contains("newer than yours", StringComparison.Ordinal) == true);
+        Assert.Equal(copied ? opened + "\n" : written, File.ReadAllText(file));
     }
 
     [Fact]
