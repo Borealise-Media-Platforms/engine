@@ -40,8 +40,8 @@ Label Number: 83.2 26 11.9 31.8
 ProgressBar Health: 460 16 360 20
 Panel Row: 0 0 768 167.1
 Label Fixed: 0 0 90 23.9
-Label Grows: 98 0 699.3 23.9
-Label Based: 805.3 0 0 167.1
+Label Grows: 98 0 662 23.9
+Label Based: 768 0 0 167.1
 Panel Auto: 0 0 300 207.9
 Label Part: 0 0 300 52
 Label Last: 0 56 150 23.9
@@ -96,10 +96,10 @@ Panel Points: 16 16 89.2 51.8
 Label Caption: 26 30 47.2 23.9
 Label Number: 83.2 26 11.9 31.8
 ProgressBar Health: 26 16 360 20
-Panel Row: 0 0 247.2 358
+Panel Row: 0 0 247.2 167.1
 Label Fixed: 0 0 90 23.9
-Label Grows: 98 0 178.5 95.5
-Label Based: 284.5 0 0 167.1
+Label Grows: 98 0 141.2 119.3
+Label Based: 247.2 0 0 167.1
 Panel Auto: 0 0 300 256.6
 Label Part: 0 0 300 64.2
 Label Last: 0 68.2 150 23.9

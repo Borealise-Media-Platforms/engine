@@ -19,7 +19,7 @@ namespace Borealise.Engine.UI;
 public partial class UIElement
 {
     private readonly List<UIElement> _children = [];
-    private UIUnit _width, _height, _left, _top;
+    private UIUnit _width, _height, _left, _top, _right, _bottom;
     private float _minWidth, _minHeight, _maxWidth = float.PositiveInfinity, _maxHeight = float.PositiveInfinity;
     private Thickness _margin;
     private Vector2 _anchor, _pivot;
@@ -27,7 +27,8 @@ public partial class UIElement
     private Thickness _backgroundSlice;
     private float _backgroundScale = 1f;
     private LayoutMode _layout;
-    private float _gap, _flexGrow;
+    private float _gap, _flexGrow, _flexShrink;
+    private FlexFrom _flexFrom;
     private Justify _justify;
     private Align _alignItems = Align.Stretch;
     private Align? _alignSelf;
@@ -88,6 +89,16 @@ public partial class UIElement
 
     public UIUnit Top { get => _top; set => SetLayout(ref _top, value); }
 
+    /// <summary>
+    /// Distance from the right edge of the parent's content box, for children of <see cref="LayoutMode.Absolute"/> parents. With <see cref="Left"/>
+    /// too, which then counts from the left edge, the element holds both edges and is as wide as they leave, up to <see cref="MaxWidth"/>
+    /// (<see cref="Pivot"/> says where it is then). Without, it stands at the right edge. <see cref="Anchor"/> does nothing on that axis.
+    /// </summary>
+    public UIUnit Right { get => _right; set => SetLayout(ref _right, value); }
+
+    /// <summary>Distance from the bottom edge: as <see cref="Right"/>, with <see cref="Top"/> and <see cref="MaxHeight"/>.</summary>
+    public UIUnit Bottom { get => _bottom; set => SetLayout(ref _bottom, value); }
+
     /// <summary>Point of the parent's content box the element is placed at: (0,0) top-left, (0.5,0.5) center, (1,1) bottom-right.</summary>
     public Vector2 Anchor { get => _anchor; set => SetLayout(ref _anchor, value); }
 
@@ -110,6 +121,15 @@ public partial class UIElement
 
     /// <summary>Share of a row's or column's free space this element takes (0 = none).</summary>
     public float FlexGrow { get => _flexGrow; set => SetLayout(ref _flexGrow, value); }
+
+    /// <summary>
+    /// How much this element gives back when a row or column is too short, down to its smallest size (0 = nothing, but one that grows
+    /// gives back as it grows).
+    /// </summary>
+    public float FlexShrink { get => _flexShrink; set => SetLayout(ref _flexShrink, value); }
+
+    /// <summary>What a growing element starts from: <see cref="FlexFrom.Zero"/> makes equal parts.</summary>
+    public FlexFrom FlexFrom { get => _flexFrom; set => SetLayout(ref _flexFrom, value); }
 
     public int GridColumns { get => _gridColumns; set => SetLayout(ref _gridColumns, Math.Max(1, value)); }
 

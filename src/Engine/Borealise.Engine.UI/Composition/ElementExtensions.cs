@@ -86,6 +86,20 @@ public static partial class ElementExtensions
     public static T Grow<T>(this T e, float weight = 1f)
         where T : UIElement => Set(e, x => x.FlexGrow = weight);
 
+    /// <summary>An equal part of the row or column: all with the same <paramref name="weight"/> are as large, whatever is in them.</summary>
+    public static T EqualPart<T>(this T e, float weight = 1f)
+        where T : UIElement => Set(e, x => (x.FlexGrow, x.FlexFrom) = (weight, FlexFrom.Zero));
+
+    /// <summary>Gives way when the row or column is too short.</summary>
+    public static T Shrink<T>(this T e, float weight = 1f)
+        where T : UIElement => Set(e, x => x.FlexShrink = weight);
+
+    /// <summary>Holds edges of a parent whose children may be anywhere, so far from each; one left out is not held.</summary>
+    public static T HoldEdges<T>(this T e, float? left = null, float? top = null, float? right = null, float? bottom = null)
+        where T : UIElement => Set(e, x => (x.Left, x.Top, x.Right, x.Bottom) = (Edge(left), Edge(top), Edge(right), Edge(bottom)));
+
+    private static UIUnit Edge(float? at) => at is { } pixels ? UIUnit.Pixels(pixels) : UIUnit.Auto;
+
     public static T Padding<T>(this T e, float all)
         where T : UIElement => Set(e, x => x.Padding = Thickness.All(all));
 

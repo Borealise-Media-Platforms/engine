@@ -31,7 +31,7 @@ context.Mount(() => V.Card(
   - controls: `Button`, `IconButton`, `TextField`, `PasswordField`, `Switch`, `Checkbox`, `Slider`, `Tabs`, `Dropdown`, `ListItem`, `Spinner`, `FormField`, `ErrorMessage`, `EmptyState`;
   - control flow: `Show`, `Keyed`, `For`, `Pages`.
 - **Fluent setters** (`ElementExtensions`) return the element with its own type:
-  - layout: `Width`, `Height`, `Size`, `Fill`, `Grow`, `Padding`, `Margin`, `Gap`, `AlignItems`, `Justify`, `Center`, `Anchor`;
+  - layout: `Width`, `Height`, `Size`, `Fill`, `Grow`, `EqualPart`, `Shrink`, `HoldEdges`, `Padding`, `Margin`, `Gap`, `AlignItems`, `Justify`, `Center`, `Anchor`;
   - look: `Background`, `BackgroundImage`, `Border`, `Radius`, `Opacity`, `Foreground`, `Font`, `Class`;
   - state: `Visible`, `Enabled`, `Tooltip`;
   - events: `OnClick`, `OnKey`, `OnFocus`, `OnBlur`, `Action`.

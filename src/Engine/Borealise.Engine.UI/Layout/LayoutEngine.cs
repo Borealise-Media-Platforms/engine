@@ -15,8 +15,8 @@ namespace Borealise.Engine.UI;
 /// </list>
 /// Container modes:
 /// <list type="bullet">
-/// <item><b>Absolute.</b> Anchor, pivot and offset.</item>
-/// <item><b>Row and Column.</b> Gaps, flex-grow, justify, and cross-axis align with stretch.</item>
+/// <item><b>Absolute.</b> Anchor, pivot and offset, or the edges an element holds.</item>
+/// <item><b>Row and Column.</b> Gaps, growing and shrinking (<see cref="Distribute"/>), justify, and cross-axis align with stretch.</item>
 /// <item><b>Grid.</b> Equal columns; rows as tall as their tallest cell.</item>
 /// </list>
 /// </summary>
@@ -83,6 +83,12 @@ public static class LayoutEngine
         var gaps = element.Gap * (count - 1);
         switch (element.Layout)
         {
+            case LayoutMode.Row when Shares(children, row: true):
+                return MeasureShares(element, availableWidth, availableHeight, row: true);
+
+            case LayoutMode.Column when Shares(children, row: false):
+                return MeasureShares(element, availableWidth, availableHeight, row: false);
+
             case LayoutMode.Row:
             {
                 // Growing children get the width the others leave, so wrapping text in them is as tall as it will be.
@@ -177,14 +183,199 @@ public static class LayoutEngine
                         continue;
                     }
 
+                    // One that holds both edges is as large as this makes it, so it asks for nothing.
                     var outer = MeasureOuter(child, availableWidth, availableHeight);
-                    var offset = new Vector2(child.Left.Resolve(availableWidth) ?? 0f, child.Top.Resolve(availableHeight) ?? 0f);
-                    extent = Vector2.Max(extent, outer + Vector2.Max(offset, Vector2.Zero));
+                    var offset = new Vector2(
+                        (child.Right.IsAuto ? child.Left : child.Right).Resolve(availableWidth) ?? 0f, (child.Bottom.IsAuto ? child.Top : child.Bottom).Resolve(availableHeight) ?? 0f);
+                    var wants = outer + Vector2.Max(offset, Vector2.Zero);
+                    extent = Vector2.Max(extent, new Vector2(HoldsWidth(child) ? 0f : wants.X, HoldsHeight(child) ? 0f : wants.Y));
                 }
 
                 return extent;
             }
         }
+    }
+
+    private static bool HoldsWidth(UIElement child) => !child.Left.IsAuto && !child.Right.IsAuto;
+
+    private static bool HoldsHeight(UIElement child) => !child.Top.IsAuto && !child.Bottom.IsAuto;
+
+    /// <summary>The room between the two edges an element holds, without its margins; null when it does not hold both, or there is no end to hold.</summary>
+    private static float? Between(UIUnit start, UIUnit end, float parent, float margins) =>
+        float.IsFinite(parent) && start.Resolve(parent) is { } from && end.Resolve(parent) is { } to ? Math.Max(0f, parent - from - to - margins) : null;
+
+    /// <summary>Where an element of a size is on one axis of a parent whose children may be anywhere, without its first margin.</summary>
+    private static float Place(float at, float parent, UIUnit start, UIUnit end, bool endless, float anchor, float pivot, float size, float margins)
+    {
+        var from = start.Resolve(Whole(start, endless, parent));
+        if (end.Resolve(Whole(end, endless, parent)) is not { } to)
+        {
+            return at + (parent * anchor) + (from ?? 0f) - (size * pivot);
+        }
+
+        return from is { } both
+            ? at + both + ((Math.Max(0f, parent - both - to - margins) - size) * pivot) // a largest or smallest size may leave some room, or too little
+            : at + parent - to - margins - size;
+    }
+
+    /// <summary>Whether what a row's or column's children take can only be known by sharing out its space as <see cref="ArrangeFlex"/> does.</summary>
+    private static bool Shares(List<UIElement> children, bool row)
+    {
+        foreach (var child in children)
+        {
+            if (child.Visible && (child.FlexShrink > 0f || (child.FlexGrow > 0f && (child.FlexFrom == FlexFrom.Zero || float.IsFinite(row ? child.MaxWidth : child.MaxHeight)))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>What a row or column with <see cref="Shares"/> wants: as long as its children are, equal parts all as long as the longest needs.</summary>
+    private static Vector2 MeasureShares(UIElement element, float availableWidth, float availableHeight, bool row)
+    {
+        var lists = _childLists ??= new();
+        var children = lists.TryPop(out var list) ? list : [];
+        foreach (var child in element.ChildList)
+        {
+            if (child.Visible)
+            {
+                children.Add(child);
+            }
+        }
+
+        var n = children.Count;
+        Span<Vector2> sizes = n <= 64 ? stackalloc Vector2[n] : new Vector2[n];
+        float cross = 0f, taken = element.Gap * (n - 1), length = 0f, parts = 0f, part = 0f;
+        for (var i = 0; i < n; i++)
+        {
+            var c = children[i];
+            sizes[i] = Size(c, availableWidth, availableHeight, false, false);
+            var main = row ? sizes[i].X : sizes[i].Y;
+            taken += row ? c.Margin.Horizontal : c.Margin.Vertical;
+            if (c.FlexGrow > 0f && c.FlexFrom == FlexFrom.Zero)
+            {
+                (parts, part) = (parts + c.FlexGrow, MathF.Max(part, main / c.FlexGrow));
+            }
+            else
+            {
+                length += main;
+            }
+        }
+
+        length += parts * part;
+        var available = (row ? availableWidth : availableHeight) - taken;
+        if (row)
+        {
+            Distribute(children, sizes, MathF.Min(length, Math.Max(0f, available)), row);
+        }
+
+        for (var i = 0; i < n; i++)
+        {
+            // Text that got less room than it wanted has more lines.
+            var (c, margin) = (children[i], children[i].Margin);
+            cross = MathF.Max(cross, row ? Size(c, sizes[i].X + margin.Horizontal, availableHeight, true, false).Y + margin.Vertical : sizes[i].X + margin.Horizontal);
+        }
+
+        children.Clear();
+        lists.Push(children);
+        return row ? new Vector2(length + taken, cross) : new Vector2(cross, length + taken);
+    }
+
+    /// <summary>
+    /// Shares out the length of a row or column (without gaps and margins) among its children, and returns what is left, less than 0 when they
+    /// do not fit. Free space goes to those that grow, by their share; what is missing comes from those that shrink or grow. One that comes to
+    /// its smallest or largest size stays there, and the others share the rest.
+    /// </summary>
+    /// <param name="sizes">What each child wants; its length is changed to what it gets.</param>
+    private static float Distribute(List<UIElement> children, Span<Vector2> sizes, float length, bool row)
+    {
+        static float Main(Vector2 v, bool row) => row ? v.X : v.Y;
+        static float Fit(UIElement c, float main, bool row)
+        {
+            var (least, most) = row ? (c.LeastWidth, c.MaxWidth) : (c.LeastHeight, c.MaxHeight);
+            return Math.Clamp(main, least, Math.Max(least, most));
+        }
+
+        var n = children.Count;
+        Span<float> from = n <= 64 ? stackalloc float[n] : new float[n];
+        Span<float> share = n <= 64 ? stackalloc float[n] : new float[n];
+        var free = length;
+        var shrinks = false;
+        for (var i = 0; i < n; i++)
+        {
+            var c = children[i];
+            from[i] = c.FlexGrow > 0f && c.FlexFrom == FlexFrom.Zero ? 0f : Main(sizes[i], row);
+            free -= from[i] == 0f ? Fit(c, 0f, row) : from[i];
+            shrinks |= c.FlexShrink > 0f;
+        }
+
+        var grows = free > 0f;
+        var any = false;
+        for (var i = 0; i < n; i++)
+        {
+            // Where one says how much it gives back, a long one gives more than a short one: else the short one would be gone first.
+            var c = children[i];
+            share[i] = Math.Max(0f, grows ? c.FlexGrow : !shrinks ? c.FlexGrow : (c.FlexShrink > 0f ? c.FlexShrink : c.FlexGrow) * from[i]);
+            any |= share[i] > 0f;
+            if (share[i] <= 0f)
+            {
+                Set(sizes, i, from[i] == 0f ? Fit(c, 0f, row) : from[i], row);
+            }
+        }
+
+        while (any)
+        {
+            var (rest, all) = ((double)length, 0d);
+            for (var i = 0; i < n; i++)
+            {
+                rest -= share[i] > 0f ? from[i] : Main(sizes[i], row);
+                all += share[i];
+            }
+
+            var over = 0d; // what the limits add to, or take from, all of them together
+            for (var i = 0; i < n; i++)
+            {
+                if (share[i] > 0f)
+                {
+                    var wants = from[i] + (rest * share[i] / all);
+                    var gets = Fit(children[i], (float)wants, row);
+                    over += gets - wants;
+                    Set(sizes, i, gets, row);
+                }
+            }
+
+            any = false;
+            for (var i = 0; i < n && Math.Abs(over) > 0.001; i++)
+            {
+                if (share[i] > 0f)
+                {
+                    var by = Main(sizes[i], row) - (from[i] + (rest * share[i] / all));
+                    if (over > 0d ? by > 0d : by < 0d)
+                    {
+                        (share[i], any) = (0f, true); // it stays at its limit
+                    }
+                }
+            }
+
+            var left = false;
+            for (var i = 0; i < n; i++)
+            {
+                left |= share[i] > 0f;
+            }
+
+            any &= left;
+        }
+
+        for (var i = 0; i < n; i++)
+        {
+            length -= Main(sizes[i], row);
+        }
+
+        return MathF.Abs(length) < 0.01f ? 0f : length;
+
+        static void Set(Span<Vector2> sizes, int i, float main, bool row) => sizes[i] = row ? new Vector2(main, sizes[i].Y) : new Vector2(sizes[i].X, main);
     }
 
     /// <summary>A growing child of a row with a width of 0: only the row's free space makes it as wide as it is (equal columns).</summary>
@@ -235,11 +426,12 @@ public static class LayoutEngine
                 var (endlessWidth, endlessHeight) = (element.EndlessWidth, element.EndlessHeight);
                 foreach (var child in children)
                 {
-                    var size = Size(child, Whole(child.Width, endlessWidth, content.Width), Whole(child.Height, endlessHeight, content.Height), false, false);
-                    var anchor = new Vector2(content.X + (content.Width * child.Anchor.X), content.Y + (content.Height * child.Anchor.Y));
-                    var offset = new Vector2(child.Left.Resolve(Whole(child.Left, endlessWidth, content.Width)) ?? 0f, child.Top.Resolve(Whole(child.Top, endlessHeight, content.Height)) ?? 0f);
-                    var position = anchor + offset - new Vector2(size.X * child.Pivot.X, size.Y * child.Pivot.Y) + new Vector2(child.Margin.Left, child.Margin.Top);
-                    Arrange(child, new Rect(position.X, position.Y, size.X, size.Y), element.ChildClip);
+                    var size = Size(
+                        child, HoldsWidth(child) ? content.Width : Whole(child.Width, endlessWidth, content.Width),
+                        HoldsHeight(child) ? content.Height : Whole(child.Height, endlessHeight, content.Height), false, false);
+                    var x = Place(content.X, content.Width, child.Left, child.Right, endlessWidth, child.Anchor.X, child.Pivot.X, size.X, child.Margin.Horizontal);
+                    var y = Place(content.Y, content.Height, child.Top, child.Bottom, endlessHeight, child.Anchor.Y, child.Pivot.Y, size.Y, child.Margin.Vertical);
+                    Arrange(child, new Rect(x + child.Margin.Left, y + child.Margin.Top, size.X, size.Y), element.ChildClip);
                 }
 
                 break;
@@ -276,13 +468,20 @@ public static class LayoutEngine
         var style = element.ResolveStyle();
         var chrome = new Vector2(style.Padding.Horizontal + (2 * style.BorderWidth), style.Padding.Vertical + (2 * style.BorderWidth));
         var ownWidth = element.Width.Resolve(parentWidth);
-        if (stretchWidth && element.FlexGrow > 0f && ownWidth == 0f)
+        var ownHeight = element.Height.Resolve(parentHeight);
+        if (stretchWidth && ((element.FlexGrow > 0f && (ownWidth == 0f || element.FlexFrom == FlexFrom.Zero)) || element.FlexShrink > 0f))
         {
-            ownWidth = null; // a share of a row, at the width it gets (IsShare)
+            ownWidth = null; // a share of a row, at the width it gets (IsShare, Distribute)
+        }
+
+        if (element.Parent is { Layout: LayoutMode.Absolute })
+        {
+            ownWidth = Between(element.Left, element.Right, parentWidth, element.Margin.Horizontal) ?? ownWidth;
+            ownHeight = Between(element.Top, element.Bottom, parentHeight, element.Margin.Vertical) ?? ownHeight;
         }
 
         var width = ownWidth ?? (stretchWidth && float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : (float?)null);
-        var height = element.Height.Resolve(parentHeight) ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
+        var height = ownHeight ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
         // Clamped before the content is measured: wrapped text laid out at 100% and then capped by MaxWidth kept the
         // line count of the wider box and lost the lines that did not fit.
         var (leastWidth, leastHeight) = (element.LeastWidth, element.LeastHeight);
@@ -375,54 +574,15 @@ public static class LayoutEngine
         Span<Vector2> measured = n <= 64 ? stackalloc Vector2[n] : new Vector2[n];
         var used = element.Gap * Math.Max(0, n - 1);
         var (endlessWidth, endlessHeight) = (element.EndlessWidth, element.EndlessHeight);
-        var grow = 0f;
         for (var i = 0; i < n; i++)
         {
             var c = children[i];
             stretch[i] = (c.AlignSelf ?? element.AlignItems) == Align.Stretch && (row ? c.Height : c.Width).IsAuto;
             sizes[i] = measured[i] = Size(c, Whole(c.Width, endlessWidth, content.Width), Whole(c.Height, endlessHeight, content.Height), !row && stretch[i], row && stretch[i]);
-            used += Main(sizes[i]) + (row ? c.Margin.Horizontal : c.Margin.Vertical);
-            grow += c.FlexGrow;
+            used += row ? c.Margin.Horizontal : c.Margin.Vertical;
         }
 
-        var free = mainSize - used;
-        if (free > 0 && grow > 0)
-        {
-            for (var i = 0; i < children.Count; i++)
-            {
-                if (children[i].FlexGrow > 0)
-                {
-                    var extra = free * children[i].FlexGrow / grow;
-                    var (least, most) = row ? (children[i].LeastWidth, children[i].MaxWidth) : (children[i].LeastHeight, children[i].MaxHeight);
-                    var main = Math.Clamp(Main(sizes[i]) + extra, least, Math.Max(least, most));
-                    sizes[i] = row ? new Vector2(main, sizes[i].Y) : new Vector2(sizes[i].X, main);
-                }
-            }
-
-            free = 0;
-        }
-        else if (free < 0 && grow > 0)
-        {
-            // Too little room: flexible children give space back, down to their minimum (grow implies shrink).
-            var deficit = -free;
-            for (var i = 0; i < children.Count && deficit > 0; i++)
-            {
-                if (children[i].FlexGrow > 0)
-                {
-                    var min = row ? children[i].LeastWidth : children[i].LeastHeight;
-                    var take = Math.Min(Main(sizes[i]) - min, -free * children[i].FlexGrow / grow);
-                    if (take > 0)
-                    {
-                        var main = Main(sizes[i]) - take;
-                        sizes[i] = row ? new Vector2(main, sizes[i].Y) : new Vector2(sizes[i].X, main);
-                        deficit -= take;
-                    }
-                }
-            }
-
-            free = -deficit;
-        }
-
+        var free = Distribute(children, sizes, mainSize - used, row);
         if (row)
         {
             // A child that grew or shrank is measured again at its width: wrapping text needs a different height.
@@ -439,9 +599,17 @@ public static class LayoutEngine
         {
             Justify.Center => Math.Max(0, free) / 2f,
             Justify.End => Math.Max(0, free),
+            Justify.SpaceAround => Math.Max(0, free) / n / 2f,
+            Justify.SpaceEvenly => Math.Max(0, free) / (n + 1),
             _ => 0f,
         };
-        var spacing = element.Justify == Justify.SpaceBetween && children.Count > 1 ? Math.Max(0, free) / (children.Count - 1) : 0f;
+        var spacing = element.Justify switch
+        {
+            Justify.SpaceBetween when n > 1 => Math.Max(0, free) / (n - 1),
+            Justify.SpaceAround => Math.Max(0, free) / n,
+            Justify.SpaceEvenly => Math.Max(0, free) / (n + 1),
+            _ => 0f,
+        };
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];

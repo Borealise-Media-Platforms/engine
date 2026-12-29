@@ -27,7 +27,7 @@ namespace Borealise.Engine.UI;
 /// ("asset:&lt;guid&gt;") and string lists.</item>
 /// <item><b>Content.</b> A <see cref="ScrollView"/> has <c>"content": { "gap": 6 }</c>: the properties of the panel its children are in,
 /// <see cref="ScrollView.Content"/>.</item>
-/// <item><b>Versions.</b> A file says the lowest version that can read it: 2 with a <c>content</c>, else 1. The number never changes what a
+/// <item><b>Versions.</b> A file says the lowest version that can read it: 2 with a <c>content</c> or a property of <see cref="NewIn2"/>, else 1. The number never changes what a
 /// key means, so an old file looks as it always did.</item>
 /// <item><b>Fonts.</b> They are font asset references, resolved through a callback. One that cannot be loaded is only a warning:
 /// the element has the default font and remembers it (<see cref="UIElement.MissingFont"/>).</item>
@@ -43,6 +43,13 @@ public static class UILayoutSerializer
     public const string Extension = ".brlsui";
     public const int SchemaVersion = 2;
     private const int ContentVersion = 2; // the first that knows "content"
+
+    /// <summary>Properties and values that engines reading only version 1 do not know.</summary>
+    private static readonly HashSet<string> NewIn2 = new(StringComparer.Ordinal)
+    {
+        nameof(UIElement.Right), nameof(UIElement.Bottom), nameof(UIElement.FlexShrink), nameof(UIElement.FlexFrom), nameof(Justify.SpaceAround), nameof(Justify.SpaceEvenly),
+    };
+
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", nameof(UIElement.MissingFont), "Text", "Placeholder" };
     private static readonly HashSet<string> Passing = new(StringComparer.Ordinal) { nameof(ScrollView.ScrollOffset) }; // read from old files, never written: not part of a layout
@@ -260,7 +267,7 @@ public static class UILayoutSerializer
     }
 
     /// <summary>The properties that are not as on a new element.</summary>
-    private static JObject WriteProperties(UIElement element, UIElement defaults)
+    private static JObject WriteProperties(UIElement element, UIElement defaults, ref int version)
     {
         var properties = new JObject();
         foreach (var info in StoredProperties(element.GetType()))
@@ -279,6 +286,10 @@ public static class UILayoutSerializer
             if (!Equals(current, info.GetValue(defaults)))
             {
                 properties[Camel(info.Name)] = ToJson(current);
+                if (NewIn2.Contains(info.Name) || (current is Justify justify && NewIn2.Contains(justify.ToString())))
+                {
+                    version = Math.Max(version, 2);
+                }
             }
         }
 
@@ -315,12 +326,12 @@ public static class UILayoutSerializer
             item["font"] = missing;
         }
 
-        if (WriteProperties(element, defaults) is { Count: > 0 } properties)
+        if (WriteProperties(element, defaults, ref version) is { Count: > 0 } properties)
         {
             item["properties"] = properties;
         }
 
-        if (element is ScrollView view && WriteProperties(view.Content, new ScrollView { Horizontal = view.Horizontal }.Content) is { Count: > 0 } content)
+        if (element is ScrollView view && WriteProperties(view.Content, new ScrollView { Horizontal = view.Horizontal }.Content, ref version) is { Count: > 0 } content)
         {
             item["content"] = content;
             version = Math.Max(version, ContentVersion);

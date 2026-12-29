@@ -35,7 +35,10 @@ public sealed class LayoutFileTests
         return string.Join('\n', root.Descendants().Select(e => string.Create(CultureInfo.InvariantCulture, $"{e.GetType().Name} {e.Name}: {e.Bounds.X:0.#} {e.Bounds.Y:0.#} {e.Bounds.Width:0.#} {e.Bounds.Height:0.#}")));
     }
 
-    /// <summary>Written by the editor of December 2026, with where everything was then.</summary>
+    /// <summary>
+    /// Written by the editor of December 2026, with where everything was then. One row of Pieces has moved on purpose: a child at its smallest
+    /// size kept the others from giving way, and the row stuck out.
+    /// </summary>
     [Theory]
     [InlineData("PauseMenu")]
     [InlineData("Pause")]

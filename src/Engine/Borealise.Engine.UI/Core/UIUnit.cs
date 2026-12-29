@@ -117,6 +117,22 @@ public enum Justify
     Center,
     End,
     SpaceBetween,
+
+    /// <summary>The same space on both sides of every child: half of it at the ends.</summary>
+    SpaceAround,
+
+    /// <summary>The same space everywhere, at the ends too.</summary>
+    SpaceEvenly,
+}
+
+/// <summary>What a growing child of a row or column starts from before it gets its share (<see cref="UIElement.FlexGrow"/>).</summary>
+public enum FlexFrom
+{
+    /// <summary>Its own size: a longer text stays wider.</summary>
+    Content,
+
+    /// <summary>Nothing: children with the same share are equal, whatever is in them.</summary>
+    Zero,
 }
 
 /// <summary>What happens to children that do not fit.</summary>

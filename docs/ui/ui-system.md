@@ -54,9 +54,11 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
 - **Units.** `UIUnit`: pixels, percent of the parent and auto (`"120"`, `"50%"`, `"auto"`). Inside a `ScrollView` a percentage of the side it scrolls counts as auto: that side has no end. `Thickness` is used for margin and padding.
 - **Layout (`LayoutEngine`).**
   - Modes: `Absolute` (anchor, pivot and offsets), `Row`, `Column` and `Grid`.
+  - Holding edges: `Left` and `Right` together (or `Top` and `Bottom`) make a child of an `Absolute` parent as wide as they leave it: 16 and 16 is 16 pixels on both sides on every screen. `Width` and `Anchor` do nothing on that axis then. With a `MaxWidth` it stops there, and `Pivot` says where in the room it stands (0.5: in the middle). `Right` alone puts it at the right edge.
   - Flex grow and shrink, down to min/max sizes; when the smallest is more than the largest, the smallest counts.
-  - Equal columns: `FlexGrow` 1 and `Width` 0 on each. The row is as tall as their text at the width they get.
-  - Justify and align, gap, and a measure cache.
+  - Equal parts: `FlexGrow` 1 and `FlexFrom` `Zero` on each, in a row or a column. A row that fits its content is as wide as the longest needs in all of them. `Width` 0 in place of `FlexFrom` still works in rows.
+  - `FlexShrink`: how much a child gives back when there is too little room, in proportion to its size. Without it only growing ones do. What one at its smallest or largest size cannot give or take goes to the others.
+  - Justify (`SpaceBetween`, `SpaceAround` and `SpaceEvenly` too) and align, gap, and a measure cache.
   - Layout runs only when something changed; element counts are taken in the same pass.
 - **Events.** `PointerEntered`, `PointerExited`, `PointerPressed`, `PointerReleased` and `PointerClicked` bubble from the target to the root. `KeyPressed` and text input go to the focused element (`GotFocus`/`LostFocus`). The wheel scrolls the innermost `ScrollView` under the pointer. In a scene's UI, event handlers and actions run in the scene's context (`Time`, `Input` and `SceneManager` work), and a handler that throws is logged like a component callback (event 2000) instead of breaking the UI or the game.
 - **Widgets.**
@@ -87,7 +89,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
 - **Layouts (`.brlsui`).**
   - `UILayoutSerializer` saves and loads trees as JSON. It writes only values that differ from the defaults.
   - A `ScrollView` can have `"content": { "layout": "grid", "gap": 6 }`: how it places its children. The keys are those of the panel they are in (`ScrollView.Content`). How far it is scrolled is not part of a layout.
-  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, else 1. It never changes what the other keys mean, so old files look as they did.
+  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, else 1. It never changes what the other keys mean, so old files look as they did.
   - Widget types come from an explicit registry: `UILayoutSerializer.Register<MyWidget>()`.
   - Properties are public settable values of supported types. Fonts and images are `asset:<guid>` references.
   - Unknown types, keys, properties, states and bad values are errors that give their JSON path. Newer schema versions are rejected.
