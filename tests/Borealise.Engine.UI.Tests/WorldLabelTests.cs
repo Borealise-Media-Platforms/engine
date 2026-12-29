@@ -11,6 +11,7 @@ using Borealise.Engine.UI.Widgets;
 
 namespace Borealise.Engine.UI.Tests;
 
+[Collection(UICounters.Name)] // counts layout passes, and the language of the whole process lays out every UI anew
 public sealed class WorldLabelTests : IDisposable
 {
     private static readonly AssetRef Bar = new(Guid.Parse("e1000000-0000-4000-8000-000000000002"));
