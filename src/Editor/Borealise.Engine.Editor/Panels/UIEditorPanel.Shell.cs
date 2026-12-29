@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 
@@ -9,12 +9,12 @@ namespace Borealise.Engine.Editor.Panels;
 /// <summary>
 /// What the shell's UI Editor tab (<c>Shell/UIEditor</c>) uses: the open document, the preview's resolution, and the
 /// preview's pixels. The shell cannot show an engine texture, so while its tab shows, the rendered preview is read
-/// back a few times a second (RGBA rows, top first).
+/// back after a change, a few times a second at most (RGBA rows, top first).
 /// </summary>
 internal sealed partial class UIEditorPanel
 {
-    private static readonly TimeSpan CaptureInterval = TimeSpan.FromMilliseconds(200);
-    private DateTime _lastCapture;
+    private readonly CopyPace _copies = new(TimeSpan.FromMilliseconds(200));
+    private byte[] _pixels = [];
     private (byte[] Pixels, int Width, int Height)? _capture;
 
     /// <summary>The resolutions the preview offers, by name.</summary>
@@ -40,9 +40,21 @@ internal sealed partial class UIEditorPanel
     public (int Width, int Height) PreviewSize => (Resolutions[_resolution].Width, Resolutions[_resolution].Height);
 
     /// <summary>Set while the shell's tab shows: the preview renders without the ImGui window.</summary>
-    public bool ShellShown { get; set; }
+    public bool ShellShown
+    {
+        get;
+        set
+        {
+            if (value && !field)
+            {
+                CaptureSoon();
+            }
 
-    /// <summary>The newest preview pixels since the last call, if any.</summary>
+            field = value;
+        }
+    }
+
+    /// <summary>The newest preview pixels since the last call, if any. The next capture writes over them.</summary>
     public (byte[] Pixels, int Width, int Height)? TakeCapture()
     {
         var capture = _capture;
@@ -51,19 +63,26 @@ internal sealed partial class UIEditorPanel
     }
 
     /// <summary>Asks for a capture on the next render, not waiting for the interval (an edit, a new resolution).</summary>
-    public void CaptureSoon() => (_lastCapture, _devicesAsked) = (DateTime.MinValue, true);
+    public void CaptureSoon()
+    {
+        _copies.Soon();
+        _devicesAsked = true;
+    }
 
     private void CaptureForShell()
     {
-        if (!ShellShown || DateTime.UtcNow - _lastCapture < CaptureInterval || !_context.Device.CanCopyColor)
+        if (!ShellShown || !_context.Device.CanCopyColor || !_copies.Take(DateTime.UtcNow))
         {
             return;
         }
 
-        _lastCapture = DateTime.UtcNow;
         var (width, height) = (_view.Target.Width, _view.Target.Height);
-        var pixels = new byte[width * height * 4];
-        _context.Device.ReadPixels(pixels);
-        _capture = (pixels, width, height);
+        if (_pixels.Length != width * height * 4)
+        {
+            _pixels = new byte[width * height * 4];
+        }
+
+        _context.Device.ReadPixels(_pixels);
+        _capture = (_pixels, width, height);
     }
 }

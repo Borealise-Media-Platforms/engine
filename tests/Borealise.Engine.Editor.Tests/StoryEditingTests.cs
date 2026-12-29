@@ -144,6 +144,10 @@ public sealed class StoryEditingTests : IDisposable
         Assert.Equal([("pl", 13), ("de", 14)], second.Missing);
         Assert.Contains("Hello.,Witaj.,\n", File.ReadAllText(file), StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => TextTable.Update(project, ["polish language"]));
+
+        Assert.Empty(second.Wrong);
+        File.WriteAllText(file, "en,pl,de\n{0} coins,{1} monet,{0} Taler\nA { brace,Klamra {,\n{0} of {1},{1} {,{0}\n");
+        Assert.Equal([("pl", "{0} coins"), ("pl", "{0} of {1}")], TextTable.Update(project, []).Wrong); // the second is not a text with values
     }
 
     [Fact]

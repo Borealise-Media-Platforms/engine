@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Reflection;
@@ -66,6 +66,7 @@ internal sealed partial class UIEditorPanel : IDisposable
         };
         _previewUI = UISystem.Attach(_previewScene, services);
         _preview = _previewUI.CreateContext();
+        context.Resources.TexturesEvicted += _ => CaptureSoon(); // a picture of it was changed on the disk
     }
 
     public bool IsFocused { get; private set; }
@@ -213,8 +214,10 @@ internal sealed partial class UIEditorPanel : IDisposable
             CaptureSoon();
         }
 
-        DrawDevices(_document);
-        DrawOn(_view, _resolution, deltaSeconds); // last: the edited one's places are what the mouse works with
+        var others = DrawDevices(_document);
+        var changed = DrawOn(_view, _resolution, deltaSeconds); // last: the edited one's places are what the mouse works with
+        _moves |= changed && !others;
+        _copies.Note(changed);
         LayoutScale = _preview.Scale;
         CaptureForShell();
     }

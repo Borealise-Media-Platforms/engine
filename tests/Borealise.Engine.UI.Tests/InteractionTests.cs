@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -519,5 +519,58 @@ public sealed class InteractionTests
         button.BackgroundColor = Color.Blue;
         ui.Move(new Vector2(700, 500));
         Assert.Equal(Color.Blue, button.ResolveStyle().Background);
+    }
+
+    [Fact]
+    public void Escape_LetsGoOfAField_ButAButtonLeavesItToTheGame()
+    {
+        using var ui = new UIHarness();
+        var field = ui.Context.Root.AddChild(new TextField { Width = 100, Height = 30 });
+        var button = ui.Context.Root.AddChild(new Button { Text = "Go", Width = 100, Height = 30, Top = 50 });
+        ui.Frame();
+        ui.Click(field);
+        ui.Input.SetKey(Key.Escape, true);
+        ui.Frame();
+        Assert.Equal([Key.Escape], ui.Context.TakenKeys);
+        Assert.Null(ui.Context.Focused);
+        ui.Input.SetKey(Key.Escape, false);
+        ui.Click(button);
+        ui.Input.SetKey(Key.Escape, true);
+        ui.Frame();
+        Assert.Empty(ui.Context.TakenKeys);
+
+        Assert.Same(button, ui.Context.Focused);
+        ui.Context.Visible = false; // a screen that is away has nothing chosen
+        Assert.Null(ui.Context.Focused);
+    }
+
+    [Fact]
+    public void AButtonThatWasSwitchedOff_IsNotPressedByEnterOrSpace()
+    {
+        using var ui = new UIHarness();
+        var bought = 0;
+        var buy = ui.Context.Root.AddChild(new Button { Text = "Buy", Width = 100, Height = 30 });
+        buy.Clicked += () =>
+        {
+            bought++;
+            buy.Enabled = false;
+        };
+        ui.Frame();
+        foreach (var key in new[] { Key.Enter, Key.Space })
+        {
+            buy.Enabled = true;
+            ui.Click(buy);
+            ui.Press(key);
+            Assert.Null(ui.Context.Focused);
+        }
+
+        Assert.Equal(2, bought); // once by each click
+        var list = ui.Context.Root.AddChild(new Dropdown { Width = 100, Height = 30, Top = 60 });
+        list.Options.AddRange(["a", "b"]);
+        ui.Frame();
+        list.Focus();
+        list.Enabled = false;
+        ui.Press(Key.Enter);
+        Assert.False(list.IsOpen);
     }
 }

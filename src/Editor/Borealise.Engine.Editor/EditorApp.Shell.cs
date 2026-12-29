@@ -107,9 +107,13 @@ internal sealed partial class EditorApp
         {
             _sceneView.DrawDirect(_context.Window.FramebufferWidth, _context.Window.FramebufferHeight, ShellEngineFocused);
         }
+        else if (ShellOwned.Contains("Scene"))
+        {
+            _sceneView.Hide();
+        }
         else
         {
-            DrawUnlessOwned("Scene", _sceneView.Draw);
+            _sceneView.Draw();
         }
     }
 

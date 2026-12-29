@@ -98,7 +98,8 @@ public sealed partial class Scene
 
     /// <summary>
     /// Speed of scaled time for this scene (see <see cref="Time.TimeScale"/>); the host applies it to its clock from the
-    /// next frame. 0 pauses gameplay and physics; the game UI keeps running on unscaled time.
+    /// next frame. 0 pauses gameplay and physics; the game UI keeps running on unscaled time. Set while something holds the game still
+    /// (<see cref="HoldTime"/>), it is the speed the game goes on at.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Negative or not finite.</exception>
     public float TimeScale
@@ -112,23 +113,30 @@ public sealed partial class Scene
                 throw new ArgumentOutOfRangeException(nameof(value), value, "Time scale must be finite.");
             }
 
-            _timeScale = value;
+            if (_timeHolders.Count > 0)
+            {
+                _speedAfter = value;
+            }
+            else
+            {
+                _timeScale = value;
+            }
         }
     }
 
     private readonly HashSet<object> _timeHolders = [];
-    private float _speedBefore;
+    private float _speedAfter;
 
     /// <summary>
     /// Stands the game still (<see cref="TimeScale"/> 0) until <paramref name="who"/> lets it go with <see cref="ReleaseTime"/>. Several can
-    /// hold it at once, a conversation and a pause menu: it goes on, as fast as before, when the last one lets go, in any order.
+    /// hold it at once, a conversation and a pause menu: it goes on, as fast as before (or as set since), when the last one lets go, in any order.
     /// </summary>
     public void HoldTime(object who)
     {
         ArgumentNullException.ThrowIfNull(who);
         if (_timeHolders.Add(who) && _timeHolders.Count == 1)
         {
-            (_speedBefore, TimeScale) = (TimeScale, 0f);
+            (_speedAfter, _timeScale) = (_timeScale, 0f);
         }
     }
 
@@ -138,7 +146,7 @@ public sealed partial class Scene
         ArgumentNullException.ThrowIfNull(who);
         if (_timeHolders.Remove(who) && _timeHolders.Count == 0)
         {
-            TimeScale = _speedBefore;
+            _timeScale = _speedAfter;
         }
     }
 

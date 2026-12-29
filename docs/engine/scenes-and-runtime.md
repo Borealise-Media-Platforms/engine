@@ -45,7 +45,7 @@ Callbacks run only while the scene is running (`scene.Start()`). In edit mode th
   - Never block the game thread on a task (`.Result`, `.Wait()`) whose continuation needs the game thread: it deadlocks.
 - `Time.TimeScale` (per scene, default 1, reset by a new scene) scales `Time.DeltaTime` and the fixed steps from the next frame:
   - At 0 the game is paused: `Update` still runs with a zero delta; `FixedUpdate` and physics do not.
-  - `scene.HoldTime(this)` pauses and `scene.ReleaseTime(this)` lets go. Several can hold the game at once (a conversation and a pause menu do): it goes on when the last one lets go.
+  - `scene.HoldTime(this)` pauses and `scene.ReleaseTime(this)` lets go. Several can hold the game at once (a conversation and a pause menu do): it goes on when the last one lets go. A `TimeScale` set in the meantime does not start it; it is the speed the game goes on at.
   - `Time.UnscaledDeltaTime` and the game UI keep running, so pause menus work.
   - The runtime and editor Play Mode both apply it to their clock.
 
@@ -149,6 +149,8 @@ return GameApplication.Run(args,
     Start and a destroy queued that frame still happen. They keep persisting through later loads.
   - Engine services move with them, through `Component.OnMovedToScene(previous)`:
     - physics bodies, keeping their velocity, now colliding with the new scene;
+    - what changes the object over time (`MoveTo`, `Change` and the like) goes on, and a method that waits for it does too: a curtain that closed
+      in the old scene opens in the new one;
     - a playing `AudioSource` keeps playing (its voice and clip move);
     - a `UIDocument` keeps its context and the fonts it uses.
     - a context built in code follows with `context.MoveToScene(GameObject.Scene)` from the component's

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Obfuscation;
 using Borealise.Engine.Obfuscation.Configuration;
@@ -66,6 +66,9 @@ public static class GameObfuscation
     /// An optional preservation rules file (<c>obfuscation.json</c> in the project) whose rules are merged in: a game
     /// lists here the symbols it must keep from rename, such as the member names of its JSON wire contracts.
     /// </param>
+    /// <param name="linkedNames">
+    /// What the game's scenes call by name (<see cref="LinkedNames.Rules"/>): kept in every case, and looked for in the result.
+    /// </param>
     public static ObfuscationOutcome Protect(
         string assemblyFile,
         IReadOnlyList<string> referenceDirectories,
@@ -76,7 +79,8 @@ public static class GameObfuscation
         IReadOnlySet<string>? renameMemberTypes = null,
         IReadOnlyList<string>? pinnedCompanions = null,
         IReadOnlyDictionary<string, string>? pinnedNames = null,
-        string? keepRulesFile = null)
+        string? keepRulesFile = null,
+        IReadOnlyList<PreservationRule>? linkedNames = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(assemblyFile);
         ArgumentNullException.ThrowIfNull(settings);
@@ -113,7 +117,7 @@ public static class GameObfuscation
                 PreserveSerializedFields = true,
                 // JIT renames the scene-data types' members and remaps the keys; AOT keeps names (its bootstrap scenes are not remapped).
                 RenameMemberTypes = preserveTypeNames || renameMemberTypes is null ? [] : new HashSet<string>(renameMemberTypes, StringComparer.Ordinal),
-                Rules = preserveTypeNames ? [new() { Type = "*", Kind = "type", Features = ["rename"], Reason = "aot-type-name" }] : [],
+                Rules = [.. preserveTypeNames ? [new PreservationRule { Type = "*", Kind = "type", Features = ["rename"], Reason = "aot-type-name" }] : (PreservationRule[])[], .. linkedNames ?? []],
                 // The game may keep its own symbols from rename (e.g. the member names of JSON wire contracts, which a
                 // serializer in an engine assembly reads by name and the obfuscator cannot see through that boundary).
                 RulesFile = keepRulesFile,
@@ -122,10 +126,13 @@ public static class GameObfuscation
         };
 
         var result = new ObfuscationEngine(config).Protect();
+        var output = Path.Combine(config.OutputDirectory!, fileName);
         var entries = (result.Mapping?.Entries ?? []).Where(e => e.Assembly == primaryName).ToList();
         var typeRenames = entries
             .Where(e => e.Kind == "Type")
             .ToDictionary(e => e.Original, e => e.Obfuscated, StringComparer.Ordinal);
+
+        var lost = result.Success && linkedNames is { Count: > 0 } ? LinkedNames.Missing(output, linkedNames, typeRenames) : [];
 
         // Member renames keyed by "DeclaringTypeFullName::originalMemberName" -> new member name; the caller turns
         // these into per-component scene JSON key maps (see GameBuilder).
@@ -135,13 +142,13 @@ public static class GameObfuscation
             .ToDictionary(g => g.Key, g => g.First().NewName, StringComparer.Ordinal);
 
         return new ObfuscationOutcome(
-            result.Success,
-            Path.Combine(config.OutputDirectory!, fileName),
+            result.Success && lost.Count == 0,
+            output,
             typeRenames,
             memberRenames,
             result.FinalNames,
             result.MappingPath,
-            result.Diagnostics.Items.Where(d => d.Severity == Severity.Error).Select(d => d.ToString()).ToList(),
+            [.. result.Diagnostics.Items.Where(d => d.Severity == Severity.Error).Select(d => d.ToString()), .. lost.Select(n => $"{n} is linked in the UI Editor but lost its name in the obfuscated code: the button or value would do nothing.")],
             result.Diagnostics.Items.Where(d => d.Severity == Severity.Warning).Select(d => d.ToString()).ToList());
     }
 }

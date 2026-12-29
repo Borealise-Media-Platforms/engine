@@ -14,7 +14,7 @@ using Newtonsoft.Json.Linq;
 namespace Borealise.Engine.UI;
 
 /// <summary>
-/// Reads and writes UI layouts (<c>.brlsui</c>, JSON, schema version 1):
+/// Reads and writes UI layouts (<c>.brlsui</c>, JSON):
 /// <code>
 /// { "schemaVersion": 1, "root": { "type": "Panel", "name": "Menu", "properties": { "width": "50%", "layout": "column" },
 ///   "style": { "background": { "r": 0, "g": 0, "b": 0, "a": 0.8 } }, "states": { "hover": { ... } }, "children": [ ... ] } }
@@ -25,6 +25,10 @@ namespace Borealise.Engine.UI;
 /// <item><b>Properties.</b> The public settable properties of supported types: text, numbers, booleans, enums, units
 /// ("120", "50%", "auto"), thickness (a number or [left, top, right, bottom]), vectors, colors, asset references
 /// ("asset:&lt;guid&gt;") and string lists.</item>
+/// <item><b>Content.</b> A <see cref="ScrollView"/> has <c>"content": { "gap": 6 }</c>: the properties of the panel its children are in,
+/// <see cref="ScrollView.Content"/>.</item>
+/// <item><b>Versions.</b> A file says the lowest version that can read it: 2 with a <c>content</c>, else 1. The number never changes what a
+/// key means, so an old file looks as it always did.</item>
 /// <item><b>Fonts.</b> They are font asset references, resolved through a callback. One that cannot be loaded is only a warning:
 /// the element has the default font and remembers it (<see cref="UIElement.MissingFont"/>).</item>
 /// <item><b>Behaviour.</b> It is bound by <see cref="UIElement.Action"/> names, never by serialized code.</item>
@@ -37,9 +41,11 @@ namespace Borealise.Engine.UI;
 public static class UILayoutSerializer
 {
     public const string Extension = ".brlsui";
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
+    private const int ContentVersion = 2; // the first that knows "content"
     private static readonly Dictionary<string, Func<UIElement>> Types = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal) { nameof(UIElement.Name), "Font", nameof(UIElement.MissingFont), "Text", "Placeholder" };
+    private static readonly HashSet<string> Passing = new(StringComparer.Ordinal) { nameof(ScrollView.ScrollOffset) }; // read from old files, never written: not part of a layout
 
     static UILayoutSerializer()
     {
@@ -72,7 +78,7 @@ public static class UILayoutSerializer
         Types.TryGetValue(typeName, out var create) ? create() : throw new ArgumentException($"Unknown widget type '{typeName}'.", nameof(typeName));
 
     /// <summary>The properties a layout stores for a widget type (besides text, placeholder, font and style).</summary>
-    public static IReadOnlyList<PropertyInfo> EditableProperties(Type type) => [.. SerializableProperties(type)];
+    public static IReadOnlyList<PropertyInfo> EditableProperties(Type type) => [.. StoredProperties(type)];
 
     /// <summary>The widget's text property ("text" in layouts), if it has one.</summary>
     public static PropertyInfo? TextPropertyOf(Type type) => TextProperty(type);
@@ -102,7 +108,7 @@ public static class UILayoutSerializer
         var version = document.Value<int?>("schemaVersion");
         if (version is null or < 1 or > SchemaVersion)
         {
-            throw new SerializationException(sourceName, $"UI layout schema version {version?.ToString(CultureInfo.InvariantCulture) ?? "missing"} is not supported (this engine reads {SchemaVersion}).", []);
+            throw new SerializationException(sourceName, $"UI layout schema version {version?.ToString(CultureInfo.InvariantCulture) ?? "missing"} is not supported (this engine reads 1 to {SchemaVersion}).", []);
         }
 
         if (document["root"] is not JObject root)
@@ -128,7 +134,9 @@ public static class UILayoutSerializer
     public static string Save(UIElement root, Func<Font, AssetRef?>? fontRefs = null)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return BrlsJson.ToText(new JObject { ["schemaVersion"] = SchemaVersion, ["root"] = Write(root, fontRefs) });
+        var version = 1;
+        var item = Write(root, fontRefs, ref version);
+        return BrlsJson.ToText(new JObject { ["schemaVersion"] = version, ["root"] = item });
     }
 
     private static UIElement? Read(JObject item, string path, List<SerializationDiagnostic> diagnostics, Func<AssetRef, Font?>? fonts)
@@ -145,9 +153,9 @@ public static class UILayoutSerializer
         element.Name = item.Value<string>("name") ?? "";
         foreach (var property in item.Properties())
         {
-            if (property.Name is not ("type" or "name" or "properties" or "bind" or "style" or "states" or "children" or "text" or "placeholder" or "font"))
+            if (property.Name is not ("type" or "name" or "properties" or "content" or "bind" or "style" or "states" or "children" or "text" or "placeholder" or "font"))
             {
-                Error($"{path}.{property.Name}", "Unknown key (expected type, name, text, placeholder, font, properties, bind, style, states, children).");
+                Error($"{path}.{property.Name}", "Unknown key (expected type, name, text, placeholder, font, properties, content, bind, style, states, children).");
             }
         }
 
@@ -167,29 +175,18 @@ public static class UILayoutSerializer
 
         if (item["properties"] is JObject properties)
         {
-            foreach (var property in properties.Properties())
+            ReadProperties(element, properties, path + ".properties", Error);
+        }
+
+        if (item["content"] is { } content)
+        {
+            if (element is ScrollView view && content is JObject inside)
             {
-                var info = FindProperty(element.GetType(), property.Name);
-                if (info is null)
-                {
-                    Error($"{path}.properties.{property.Name}", $"{typeName} has no settable property '{property.Name}'.");
-                    continue;
-                }
-
-                if (info.PropertyType == typeof(List<string>) && info.GetValue(element) is List<string> list && property.Value is JArray strings)
-                {
-                    list.AddRange(strings.Values<string>().OfType<string>());
-                    continue;
-                }
-
-                if (TryConvert(property.Value, info.PropertyType, out var value, out var problem))
-                {
-                    info.SetValue(element, value);
-                }
-                else
-                {
-                    Error($"{path}.properties.{property.Name}", problem);
-                }
+                ReadProperties(view.Content, inside, path + ".content", Error); // after the view's own: Horizontal sets some of these
+            }
+            else
+            {
+                Error(path + ".content", element is ScrollView ? "Expected an object of properties." : $"{typeName} has no content (a ScrollView has).");
             }
         }
 
@@ -234,7 +231,62 @@ public static class UILayoutSerializer
         return element;
     }
 
-    private static JObject Write(UIElement element, Func<Font, AssetRef?>? fontRefs)
+    private static void ReadProperties(UIElement element, JObject properties, string path, Action<string, string> error)
+    {
+        foreach (var property in properties.Properties())
+        {
+            var info = FindProperty(element.GetType(), property.Name);
+            if (info is null)
+            {
+                error($"{path}.{property.Name}", $"{element.GetType().Name} has no settable property '{property.Name}'.");
+                continue;
+            }
+
+            if (info.PropertyType == typeof(List<string>) && info.GetValue(element) is List<string> list && property.Value is JArray strings)
+            {
+                list.AddRange(strings.Values<string>().OfType<string>());
+                continue;
+            }
+
+            if (TryConvert(property.Value, info.PropertyType, out var value, out var problem))
+            {
+                info.SetValue(element, value);
+            }
+            else
+            {
+                error($"{path}.{property.Name}", problem);
+            }
+        }
+    }
+
+    /// <summary>The properties that are not as on a new element.</summary>
+    private static JObject WriteProperties(UIElement element, UIElement defaults)
+    {
+        var properties = new JObject();
+        foreach (var info in StoredProperties(element.GetType()))
+        {
+            var current = info.GetValue(element);
+            if (info.PropertyType == typeof(List<string>))
+            {
+                if (current is List<string> { Count: > 0 } list)
+                {
+                    properties[Camel(info.Name)] = new JArray(list);
+                }
+
+                continue;
+            }
+
+            if (!Equals(current, info.GetValue(defaults)))
+            {
+                properties[Camel(info.Name)] = ToJson(current);
+            }
+        }
+
+        return properties;
+    }
+
+    /// <param name="version">Raised to the lowest version that knows everything written.</param>
+    private static JObject Write(UIElement element, Func<Font, AssetRef?>? fontRefs, ref int version)
     {
         var type = element.GetType();
         var defaults = Types.TryGetValue(type.Name, out var create) ? create() : throw new InvalidOperationException($"Widget type {type.Name} is not registered for serialization.");
@@ -263,29 +315,15 @@ public static class UILayoutSerializer
             item["font"] = missing;
         }
 
-        var properties = new JObject();
-        foreach (var info in SerializableProperties(type))
-        {
-            var current = info.GetValue(element);
-            if (info.PropertyType == typeof(List<string>))
-            {
-                if (current is List<string> { Count: > 0 } list)
-                {
-                    properties[Camel(info.Name)] = new JArray(list);
-                }
-
-                continue;
-            }
-
-            if (!Equals(current, info.GetValue(defaults)))
-            {
-                properties[Camel(info.Name)] = ToJson(current);
-            }
-        }
-
-        if (properties.Count > 0)
+        if (WriteProperties(element, defaults) is { Count: > 0 } properties)
         {
             item["properties"] = properties;
+        }
+
+        if (element is ScrollView view && WriteProperties(view.Content, new ScrollView { Horizontal = view.Horizontal }.Content) is { Count: > 0 } content)
+        {
+            item["content"] = content;
+            version = Math.Max(version, ContentVersion);
         }
 
         if (element.HasDataBindings)
@@ -303,10 +341,15 @@ public static class UILayoutSerializer
             item["states"] = new JObject(element.StateStyles.Select(p => new JProperty(Camel(p.Key.ToString()), WriteStyle(p.Value))));
         }
 
-        var children = (element is ScrollView scroll ? scroll.Content.Children : element.Children).Select(c => Write(c, fontRefs)).ToList();
+        var children = new JArray();
+        foreach (var child in element is ScrollView scroll ? scroll.Content.Children : element.Children)
+        {
+            children.Add(Write(child, fontRefs, ref version));
+        }
+
         if (children.Count > 0)
         {
-            item["children"] = new JArray(children);
+            item["children"] = children;
         }
 
         return item;
@@ -376,6 +419,8 @@ public static class UILayoutSerializer
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.GetIndexParameters().Length == 0 && !Skipped.Contains(p.Name) && p.DeclaringType != typeof(object) && IsSupported(p))
             .OrderBy(p => p.Name, StringComparer.Ordinal);
+
+    private static IEnumerable<PropertyInfo> StoredProperties(Type type) => SerializableProperties(type).Where(p => !Passing.Contains(p.Name));
 
     private static bool IsSupported(PropertyInfo p) =>
         (p.CanWrite && p.SetMethod!.IsPublic && IsSupportedType(p.PropertyType) && !IsStyleShortcut(p)) || (p.PropertyType == typeof(List<string>) && p.CanRead);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Mathematics;
@@ -10,13 +10,13 @@ namespace Borealise.Engine.Editor.Panels;
 /// <summary>One screen the layout was tried on: its picture (RGBA rows, top first) and what does not fit on it, in pixels of the picture.</summary>
 internal sealed record DeviceShot(int Resolution, byte[] Pixels, int Width, int Height, IReadOnlyList<Rect> Off);
 
-/// <summary>The same layout on other screens, drawn again only after a change (and now and then, for pictures that finish loading).</summary>
+/// <summary>The same layout on other screens, drawn again only after a change (now and then while something in it moves by itself).</summary>
 internal sealed partial class UIEditorPanel
 {
     private static readonly TimeSpan DevicesInterval = TimeSpan.FromSeconds(2), DevicesAtMost = TimeSpan.FromMilliseconds(150);
     private readonly Dictionary<int, ViewTarget> _deviceViews = [];
     private DateTime _lastDevices;
-    private bool _devicesAsked;
+    private bool _devicesAsked = true, _moves;
     private List<DeviceShot>? _devices;
 
     /// <summary>The indices in <see cref="ResolutionNames"/> shown beside the one that is edited.</summary>
@@ -37,14 +37,15 @@ internal sealed partial class UIEditorPanel
         return shots;
     }
 
-    private void DrawDevices(UILayoutDocument document)
+    /// <returns>Whether they were drawn: the preview was laid out for them then.</returns>
+    private bool DrawDevices(UILayoutDocument document)
     {
-        if (!ShellShown || !ShowDevices || DateTime.UtcNow - _lastDevices < (_devicesAsked ? DevicesAtMost : DevicesInterval) || !_context.Device.CanCopyColor)
+        if (!ShellShown || !ShowDevices || !(_devicesAsked || _moves) || DateTime.UtcNow - _lastDevices < (_devicesAsked ? DevicesAtMost : DevicesInterval) || !_context.Device.CanCopyColor)
         {
-            return;
+            return false;
         }
 
-        (_lastDevices, _devicesAsked) = (DateTime.UtcNow, false);
+        (_lastDevices, _devicesAsked, _moves) = (DateTime.UtcNow, false, false);
         List<DeviceShot> shots = [];
         foreach (var index in Devices.Where(i => i != _resolution))
         {
@@ -62,9 +63,11 @@ internal sealed partial class UIEditorPanel
         }
 
         _devices = shots;
+        return true;
     }
 
-    private void DrawOn(ViewTarget view, int resolution, float deltaSeconds)
+    /// <returns>Whether it is another picture than the last time.</returns>
+    private bool DrawOn(ViewTarget view, int resolution, float deltaSeconds)
     {
         var (_, width, height, _) = Resolutions[resolution];
         view.Request(width, height);
@@ -73,6 +76,8 @@ internal sealed partial class UIEditorPanel
         _preview.Update(_noInput.ForUI, new Vector2(width, height), 1f, deltaSeconds);
         _context.Device.SetRenderTarget(view.Target);
         _context.Device.Clear(new Color(0.11f, 0.12f, 0.14f, 1f));
-        _context.GameUI.Render(_preview, view.Target.Width, view.Target.Height);
+        var changed = _previewUI.NeedsDraw;
+        _previewUI.Render(_context.GameUI, view.Target.Width, view.Target.Height);
+        return changed;
     }
 }

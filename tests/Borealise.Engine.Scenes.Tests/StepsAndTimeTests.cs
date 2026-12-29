@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Core.Timing;
 
@@ -75,5 +75,22 @@ public sealed class StepsAndTimeTests
         Assert.Equal(0.5f, scene.TimeScale);
         scene.ReleaseTime(menu);
         Assert.Equal(0.5f, scene.TimeScale);
+    }
+
+    [Fact]
+    public void ASpeedSetWhileTheGameIsHeld_ComesWhenItGoesOn()
+    {
+        var (scene, menu, talk) = (new Scene(), new object(), new object());
+        scene.HoldTime(menu);
+        scene.TimeScale = 1f; // a script that ends its slow motion
+        Assert.Equal(0f, scene.TimeScale);
+        scene.HoldTime(talk);
+        scene.TimeScale = 0.5f;
+        scene.ReleaseTime(menu);
+        Assert.Equal(0f, scene.TimeScale);
+        scene.ReleaseTime(talk);
+        Assert.Equal(0.5f, scene.TimeScale);
+        scene.TimeScale = 2f;
+        Assert.Equal(2f, scene.TimeScale);
     }
 }

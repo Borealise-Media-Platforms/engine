@@ -191,7 +191,7 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. What their buttons do and their numbers show is chosen in the inspector, under **Shows** and **When pressed**; their action names (`play`, `resume`, `restart`, `menu`, `quit`) and data names (`points`, `health`) are there for scripts too. They are ordinary widgets: take them apart as you like.
 - **Element tree** (bottom left). Click to select, with Ctrl or Shift several, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on what is selected. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
-  - **Click** selects, **Shift+click** adds to the selection or takes away from it.
+  - **Click** selects what is seen there, also where it reaches out of its parent; **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
   - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
   - In a row, a column or a grid a drag **changes the order**. **Place freely** in the inspector lets go of everything in that parent, where it is.
@@ -206,7 +206,7 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
   - every stored property of the widget, including the **Action** name that game code binds;
   - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
-  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and asset fields take a path; press Enter to apply.
+  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and asset fields take a path; press Enter to apply. An empty **Max Width** or **Max Height** means no limit.
   - **Several elements:** what all of them have is shown, and a change goes to all of them as one step. A dash (—) stands where they differ. Name,
     data bindings, **Shows** and **When pressed** are for one element at a time.
 - **Copies** get names of their own (`Play`, `Play2`), since scripts find elements by name. What a copied button does stays shared with the first one until

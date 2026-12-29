@@ -1,0 +1,21 @@
+Panel HUD: 0 0 1280 720
+Panel Stats: 16 16 136.5 77.7
+Label Coins: 33 27 102.5 31.8
+Label Objective: 33 60.8 102.5 19.9
+Label Hint: 1203 16 61 18.6
+Panel Complete: 0 0 0 0
+Label CompleteTitle: 0 0 0 0
+Label CompleteTime: 0 0 0 0
+Button PlayAgain: 0 0 0 0
+Button QuitFromComplete: 0 0 0 0
+
+Panel HUD: 0 0 412 915
+Panel Stats: 16 16 136.5 77.7
+Label Coins: 33 27 102.5 31.8
+Label Objective: 33 60.8 102.5 19.9
+Label Hint: 335 16 61 18.6
+Panel Complete: 0 0 0 0
+Label CompleteTitle: 0 0 0 0
+Label CompleteTime: 0 0 0 0
+Button PlayAgain: 0 0 0 0
+Button QuitFromComplete: 0 0 0 0

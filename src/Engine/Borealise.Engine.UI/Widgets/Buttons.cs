@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -12,13 +12,14 @@ namespace Borealise.Engine.UI.Widgets;
 /// A clickable control with text and an optional icon (a texture, or a glyph from the icon font) or background image.
 /// States normal, hover, pressed, focused and disabled come from the theme (<c>Button</c>, <c>Button:hover</c>...);
 /// variants are style classes (<c>.primary</c>, <c>.quiet</c>...). Activated by a click, or by Enter/Space when
-/// focused. Optional motion: a spring scale on hover and press, and a ripple from the point pressed.
+/// focused. A text too long for it ends in an ellipsis. Optional motion: a spring scale on hover and press, and a ripple from the point pressed.
 /// </summary>
 public class Button : UIElement
 {
     private const float RippleSeconds = 0.55f;
     private readonly TextBlock _block = new();
     private readonly TextBlock _glyphBlock = new();
+    private TextBlock? _short;
     private readonly List<(Vector2 Center, float Age)> _ripples = [];
     private string _text = "";
     private string? _glyph;
@@ -178,9 +179,18 @@ public class Button : UIElement
             return;
         }
 
-        var layout = _block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
+        var block = _block;
+        var layout = block.Get(this, Shown(Text), style, float.PositiveInfinity, TextAlign.Center);
         var iconWidth = IconWidth(style);
-        var x = content.X + ((content.Width - (_block.Size.X + iconWidth)) / 2f);
+        var room = Bounds.Width - (2f * style.BorderWidth) - iconWidth; // into the padding, before anything is cut off
+        if (block.Size.X > room + 0.5f && layout.Lines.Count == 1)
+        {
+            var text = TextBlock.Shorten(layout, room * block.PixelScale);
+            layout = (block = _short ??= new()).Get(this, text, style, float.PositiveInfinity, TextAlign.Center);
+        }
+
+        var (width, left) = (block.Size.X + iconWidth, Bounds.X + style.BorderWidth);
+        var x = Math.Clamp(content.X + ((content.Width - width) / 2f), left, Math.Max(left, left + iconWidth + room - width));
         if (Icon is { } icon)
         {
             painter.DrawImage(icon, new Rect(x, content.Y + ((content.Height - style.FontSize) / 2f), style.FontSize, style.FontSize), style.Foreground);
@@ -191,7 +201,7 @@ public class Button : UIElement
             painter.DrawText(glyphLayout, new Vector2(x, content.Y + ((content.Height - _glyphBlock.Size.Y) / 2f)), style.Foreground);
         }
 
-        painter.DrawText(layout, new Vector2(x + iconWidth, content.Y + ((content.Height - _block.Size.Y) / 2f)), style.Foreground);
+        painter.DrawText(layout, new Vector2(x + iconWidth, content.Y + ((content.Height - block.Size.Y) / 2f)), style.Foreground);
         painter.PopClip();
     }
 

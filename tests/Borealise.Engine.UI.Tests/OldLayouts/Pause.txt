@@ -1,0 +1,13 @@
+Panel Overlay: 0 0 1280 720
+Panel Card: 490 242.7 300 234.7
+Label Title: 515 263.7 250 45.1
+Button Resume: 515 318.7 250 37.9
+Button Restart: 515 366.6 250 37.9
+Button Quit: 515 414.5 250 37.9
+
+Panel Overlay: 0 0 412 915
+Panel Card: 56 340.2 300 234.7
+Label Title: 81 361.2 250 45.1
+Button Resume: 81 416.2 250 37.9
+Button Restart: 81 464.1 250 37.9
+Button Quit: 81 512 250 37.9

@@ -252,6 +252,80 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void EveryPiece_IsInTheGameWhereTheEditorShowsIt()
+    {
+        foreach (var piece in UIPieces.All)
+        {
+            var document = Create();
+            document.Add(piece);
+            SamePlacesInTheGame(document);
+        }
+    }
+
+    [Fact]
+    public void WhatWasFreedInAList_IsFreeInTheGame()
+    {
+        var document = Create();
+        var list = (ScrollView)document.Add(UIPieces.All.Single(p => p.Name == "List"));
+        Show(document.Root);
+        var second = list.Content.Children[1];
+        var was = second.Bounds;
+        UIPlacement.FreeChildren(second.Parent!);
+        Show(document.Root);
+        Assert.Equal(was, second.Bounds);
+        UIPlacement.SetRect(second, new Rect(was.X + 40f, was.Y + 70f, 100f, 30f));
+        SamePlacesInTheGame(document);
+        document.Commit();
+        document.Undo();
+        document.Redo();
+        Assert.Equal(LayoutMode.Absolute, ((ScrollView)document.Root.Children[0]).Content.Layout);
+    }
+
+    /// <summary>Lays it out as a screen does: texts have a font there.</summary>
+    private void Show(UIElement root)
+    {
+        using var ui = new UIContext(_font);
+        ui.Root.AddChild(root);
+        ui.Update(new InputState().ForUI, new Vector2(1280f, 720f), 1f, 0.016f);
+        root.RemoveFromParent();
+    }
+
+    private void SamePlacesInTheGame(UILayoutDocument document)
+    {
+        Show(document.Root);
+        document.Save();
+        var game = UILayoutSerializer.Load(File.ReadAllText(document.FullPath), "game");
+        Show(game);
+        Assert.Equal(document.Root.Descendants().Select(e => (e.Name, e.Bounds)), game.Descendants().Select(e => (e.Name, e.Bounds)));
+    }
+
+    [Fact]
+    public void AClick_TakesWhatIsSeenThere()
+    {
+        var document = Create();
+        UIElement Box(UIElement into, string name, float x, float y, float width, float height)
+        {
+            var box = into.AddChild(new Panel { Name = name, Left = x, Top = y, Width = width, Height = height });
+            return box;
+        }
+
+        var (above, below) = (Box(document.Root, "Above", 0f, 0f, 100f, 100f), Box(document.Root, "Below", 50f, 50f, 100f, 100f));
+        above.ZIndex = 1;
+        var outside = Box(below, "Outside", 150f, 0f, 50f, 50f); // beside its parent
+        var window = Box(document.Root, "Clips", 400f, 0f, 100f, 100f);
+        window.Overflow = Overflow.Clip;
+        Box(window, "Cut", 50f, 0f, 100f, 100f);
+        Arrange(document);
+        Assert.Same(above, document.ElementAt(new Vector2(75f, 75f)));
+        Assert.Same(below, document.ElementAt(new Vector2(125f, 125f)));
+        Assert.Same(outside, document.ElementAt(new Vector2(225f, 75f)));
+        Assert.Equal("Cut", document.ElementAt(new Vector2(475f, 50f))!.Name);
+        Assert.Same(document.Root, document.ElementAt(new Vector2(525f, 50f))); // the part nobody sees
+        outside.Visible = false;
+        Assert.Same(document.Root, document.ElementAt(new Vector2(225f, 75f)));
+    }
+
+    [Fact]
     public void TheShowcasePauseMenu_IsAValidLayout()
     {
         var path = Path.Combine(Build.EngineLocation.FindRoot(), "samples", "UIShowcase", "Assets", "UI", "PauseMenu.brlsui");

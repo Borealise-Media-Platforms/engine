@@ -332,6 +332,11 @@ public static class Cli
             output.WriteLine(missing == 0 ? $"  {language}: complete" : $"  {language}: {missing} not translated yet");
         }
 
+        foreach (var (language, text) in done.Wrong)
+        {
+            output.WriteLine($"  {language}: wrong braces in the translation of \"{text}\"; the game shows the text itself instead");
+        }
+
         return Ok;
     }
 

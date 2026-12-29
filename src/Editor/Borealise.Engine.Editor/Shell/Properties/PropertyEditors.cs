@@ -29,12 +29,13 @@ internal static class PropertyEditors
     private static readonly IBrush[] AxisBrushes = [new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xC8, 0x3C, 0x3C)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x3C, 0xA0, 0x46)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x32, 0x6E, 0xD2)), new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x80, 0x80, 0x88))];
     private static readonly string[] AxisNames = ["X", "Y", "Z", "W"];
 
-    public static PropertyRow Number(string label, Func<double> get, Action<double> set, double step, bool integer = false, Func<int, bool>? differs = null)
+    /// <param name="empty">What an empty field means, such as no limit; that value shows as an empty field.</param>
+    public static PropertyRow Number(string label, Func<double> get, Action<double> set, double step, bool integer = false, Func<int, bool>? differs = null, double? empty = null)
     {
         var box = Field();
         Commit(box, text =>
         {
-            if (Parse(text) is not { } value)
+            if (Parse(text, empty) is not { } value)
             {
                 return null;
             }
@@ -42,7 +43,7 @@ internal static class PropertyEditors
             set(integer ? Math.Round(value) : value);
             return true;
         }, Sums.Result);
-        return new PropertyRow(label, box, () => Show(box, differs?.Invoke(0) == true ? Various : Format(get())), dx => set(integer ? Math.Round(get() + Math.Round(dx)) : get() + (dx * step)));
+        return new PropertyRow(label, box, () => Show(box, differs?.Invoke(0) == true ? Various : Format(get(), empty)), dx => set(integer ? Math.Round(get() + Math.Round(dx)) : get() + (dx * step)));
     }
 
     /// <summary>A number between two others: a slider, and a field for the exact value.</summary>
@@ -299,8 +300,13 @@ internal static class PropertyEditors
 
     public static string Format(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
+    public static string Format(double value, double? empty) => value.Equals(empty) ? "" : Format(value);
+
     /// <summary>A typed number or sum; null when it is neither.</summary>
     public static double? Parse(string? text) => Sums.Read(text);
+
+    /// <summary>The same where an empty field means something.</summary>
+    public static double? Parse(string? text, double? empty) => string.IsNullOrWhiteSpace(text) ? empty : Parse(text);
 
     public static string Hex(Mathematics.Color c) => $"#{Byte(c.R):X2}{Byte(c.G):X2}{Byte(c.B):X2}{Byte(c.A):X2}";
 
