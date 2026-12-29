@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Avalonia.Controls;
+using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Properties;
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -25,7 +26,8 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 {
     private const string Default = "(default)";
 
-    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?> set)
+    /// <param name="differs">Whether a part of the value (a side, X or Y; 0 for the whole) is not the same on all the selected elements.</param>
+    public PropertyRow? For(string label, Type type, Func<object?> get, Action<object?> set, Func<int, bool>? differs = null)
     {
         ArgumentNullException.ThrowIfNull(type);
         var nullable = Nullable.GetUnderlyingType(type);
@@ -34,7 +36,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
         {
             var names = value == typeof(bool) ? ["true", "false"] : Enum.GetNames(value);
             return PropertyEditors.Choice(label, nullable is null ? names : [Default, .. names], () => Name(get()), v =>
-                set(v == Default ? null : value == typeof(bool) ? v == "true" : Enum.Parse(value, v)));
+                set(v == Default ? null : value == typeof(bool) ? v == "true" : Enum.Parse(value, v)), differs);
         }
 
         if (nullable is null)
@@ -42,19 +44,19 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
             switch (get())
             {
                 case string or null when type == typeof(string):
-                    return PropertyEditors.Text(label, () => get() as string ?? "", v => set(v));
+                    return PropertyEditors.Text(label, () => get() as string ?? "", v => set(v), differs: differs);
                 case float:
-                    return PropertyEditors.Number(label, () => (float)get()!, v => set((float)v), 0.5);
+                    return PropertyEditors.Number(label, () => (float)get()!, v => set((float)v), 0.5, differs: differs);
                 case int:
-                    return PropertyEditors.Number(label, () => (int)get()!, v => set((int)v), 1, integer: true);
+                    return PropertyEditors.Number(label, () => (int)get()!, v => set((int)v), 1, integer: true, differs);
                 case Thickness:
-                    return PropertyEditors.Vector(label, 4, () => get() is Thickness t ? [t.Left, t.Top, t.Right, t.Bottom] : [0, 0, 0, 0], v => set(new Thickness((float)v[0], (float)v[1], (float)v[2], (float)v[3])), 0.5);
+                    return PropertyEditors.Vector(label, 4, () => get() is Thickness t ? [t.Left, t.Top, t.Right, t.Bottom] : [0, 0, 0, 0], v => set(new Thickness((float)v[0], (float)v[1], (float)v[2], (float)v[3])), 0.5, ["L", "T", "R", "B"], differs);
                 case Vector2:
-                    return PropertyEditors.Vector(label, 2, () => get() is Vector2 p ? [p.X, p.Y] : [0, 0], v => set(new Vector2((float)v[0], (float)v[1])), 0.01);
+                    return PropertyEditors.Vector(label, 2, () => get() is Vector2 p ? [p.X, p.Y] : [0, 0], v => set(new Vector2((float)v[0], (float)v[1])), 0.01, differs: differs);
                 case Color:
-                    return PropertyEditors.Color(label, () => (Color)get()!, v => set(v));
-                case List<string> list:
-                    return Lines(label, list, set);
+                    return PropertyEditors.Color(label, () => (Color)get()!, v => set(v), differs);
+                case List<string>:
+                    return Lines(label, () => get() as List<string> ?? [], set, differs);
                 default:
                     break;
             }
@@ -77,7 +79,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
                 {
                     fail($"{label}: '{text}' is not a valid {value.Name}.");
                 }
-            });
+            }, differs: differs);
         }
 
         return PropertyEditors.ReadOnly(label, () => Convert.ToString(get(), CultureInfo.InvariantCulture) ?? "", "Not editable here");
@@ -88,7 +90,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
     {
         ArgumentNullException.ThrowIfNull(type);
         var parts = text.Split(',', StringSplitOptions.TrimEntries);
-        float[]? numbers = parts.All(p => float.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? [.. parts.Select(p => float.Parse(p, CultureInfo.InvariantCulture))] : null;
+        float[]? numbers = parts.All(p => Sums.Read(p) is not null) ? [.. parts.Select(p => (float)Sums.Read(p)!.Value)] : null;
         try
         {
             return type switch
@@ -96,7 +98,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
                 _ when type == typeof(string) => text,
                 _ when type == typeof(float) => numbers is [var f] ? f : null,
                 _ when type == typeof(int) => numbers is [var i] ? (int)MathF.Round(i) : null,
-                _ when type == typeof(UIUnit) => UIUnit.Parse(text),
+                _ when type == typeof(UIUnit) => Unit(text),
                 _ when type == typeof(Thickness) => numbers switch { [var a] => new Thickness(a, a, a, a), [var l, var t, var r, var b] => new Thickness(l, t, r, b), _ => null },
                 _ when type == typeof(Vector2) => numbers is [var x, var y] ? new Vector2(x, y) : null,
                 _ when type == typeof(Color) => PropertyEditors.TryHex(text),
@@ -109,6 +111,10 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
             return null;
         }
     }
+
+    /// <summary>A length as layouts write it, or a sum of one: 1920/2, 100/3%.</summary>
+    private static UIUnit Unit(string text) =>
+        Sums.Result(text) is { } pixels ? UIUnit.Parse(pixels) : text.EndsWith('%') && Sums.Result(text[..^1]) is { } share ? UIUnit.Parse(share + "%") : UIUnit.Parse(text);
 
     public string Format(object? value) => value switch
     {
@@ -128,17 +134,18 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
         _ => value.ToString() ?? Default,
     };
 
-    private static PropertyRow Lines(string label, List<string> list, Action<object?> set)
+    private static PropertyRow Lines(string label, Func<List<string>> get, Action<object?> set, Func<int, bool>? differs)
     {
-        var box = new TextBox { AcceptsReturn = true, MinHeight = 60, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.NoWrap };
+        var box = new TextBox { AcceptsReturn = true, NewLine = "\n", MinHeight = 60, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.NoWrap };
+        var shown = "";
         box.LostFocus += (_, _) =>
         {
-            var lines = (box.Text ?? "").Replace("\r", "", StringComparison.Ordinal).Split('\n');
-            if (!lines.SequenceEqual(list))
+            var text = (box.Text ?? "").Replace("\r", "", StringComparison.Ordinal);
+            if (text != shown)
             {
-                list.Clear();
-                list.AddRange(lines);
-                set(list);
+                text = shown == PropertyEditors.Various ? text.Replace(shown, "", StringComparison.Ordinal) : text;
+                shown = text;
+                set(text.Length == 0 ? new List<string>() : text.Split('\n').ToList());
             }
         };
         ToolTip.SetTip(box, "One entry per line");
@@ -146,7 +153,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
         {
             if (!box.IsFocused)
             {
-                box.Text = string.Join('\n', list);
+                box.Text = shown = differs?.Invoke(0) == true ? PropertyEditors.Various : string.Join('\n', get());
             }
         });
     }

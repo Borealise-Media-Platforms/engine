@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Reflection;
 using Borealise.Engine.Graphics.Text;
@@ -14,7 +14,7 @@ namespace Borealise.Engine.Editor.Services;
 /// A UI layout (<c>.brlsui</c>) open in the UI Editor: the element tree, selection, structural edits, property edits,
 /// undo/redo by snapshots and saving. UI-free and testable; the editor panel draws it.
 /// </summary>
-public sealed class UILayoutDocument
+public sealed partial class UILayoutDocument
 {
     private readonly Func<AssetRef, Font?> _loadFont;
     private readonly Dictionary<Font, AssetRef> _fontRefs = new(ReferenceEqualityComparer.Instance);
@@ -59,6 +59,24 @@ public sealed class UILayoutDocument
 
     private readonly List<UIElement> _also = [];
 
+    /// <summary>The selected elements that are not the root nor inside another selected one, from the first to the last in the layout.</summary>
+    public IReadOnlyList<UIElement> SelectedParts
+    {
+        get
+        {
+            var all = Selection.ToHashSet();
+            return [.. Root.Descendants().Where(e => e != Root && all.Contains(e) && !Above(e).Any(all.Contains))];
+        }
+    }
+
+    private static IEnumerable<UIElement> Above(UIElement element)
+    {
+        for (var e = element.Parent; e is not null; e = e.Parent)
+        {
+            yield return e;
+        }
+    }
+
     /// <summary>Adds an element to the selection, or takes it out (Shift+click).</summary>
     public void Toggle(UIElement element)
     {
@@ -80,6 +98,15 @@ public sealed class UILayoutDocument
         {
             _also.Add(element);
         }
+    }
+
+    /// <summary>Selects exactly these, the first one first. The root is only selected alone.</summary>
+    public void Select(IReadOnlyList<UIElement> elements)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+        var parts = elements.Where(e => e != Root).Distinct().ToList();
+        Selected = parts.Count > 0 ? parts[0] : elements.Count > 0 ? Root : null;
+        _also.AddRange(parts.Skip(1));
     }
 
     /// <summary>Gives up an edit in progress: the layout is again as at the last <see cref="Commit"/>.</summary>
@@ -267,6 +294,7 @@ public sealed class UILayoutDocument
     {
         var parent = HolderOf(Selected ?? Root);
         var into = parent is ScrollView scroll ? scroll.Content : parent;
+        GiveNames(element);
         into.AddChild(element);
         if (into.Layout == LayoutMode.Absolute)
         {
@@ -394,20 +422,6 @@ public sealed class UILayoutDocument
         return true;
     }
 
-    /// <summary>Copies the selected element (with its children) next to it.</summary>
-    public UIElement? Duplicate()
-    {
-        if (Selected is not { Parent: { } parent } original || original == Root)
-        {
-            return null;
-        }
-
-        var copy = Load(UILayoutSerializer.Save(original, font => _fontRefs.TryGetValue(font, out var asset) ? asset : null));
-        parent.InsertChild(IndexIn(parent, original) + 1, copy);
-        Selected = copy;
-        return copy;
-    }
-
     /// <summary>Removes the selected elements (never the root) and selects the first one's parent.</summary>
     public bool Delete()
     {
@@ -450,7 +464,7 @@ public sealed class UILayoutDocument
     {
         ArgumentNullException.ThrowIfNull(element);
         ArgumentNullException.ThrowIfNull(property);
-        property.SetValue(element, value);
+        UIChanges.Set([element], property, value);
         element.InvalidateLayout();
     }
 
@@ -558,9 +572,9 @@ public sealed class UILayoutDocument
 
     private void Restore(string json)
     {
-        var path = PathOf(Selected);
+        var paths = Selection.Select(PathOf).ToList();
         Root = Load(json);
-        Selected = Find(path);
+        Select([.. paths.Select(Find).OfType<UIElement>()]);
     }
 
     /// <summary>The stored element that owns <paramref name="element"/> (a scroll view instead of its content).</summary>

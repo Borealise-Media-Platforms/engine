@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -35,7 +35,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
     {
         ArgumentNullException.ThrowIfNull(document);
         var session = editor.ShellContext.Session;
-        var element = document.Selected;
+        var element = document.Selection.Count > 1 ? null : document.Selected; // what one shows and does is its own
         var known = session.Assets.TryGetGuid(Path.GetRelativePath(session.Project.AssetsDirectory, document.FullPath).Replace('\\', '/'), out _layout);
         var screen = known ? Screen : null;
         var playing = editor.ShellContext.PlayMode.IsPlaying;
