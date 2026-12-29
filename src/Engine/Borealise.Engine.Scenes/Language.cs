@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Buffers;
 using System.Globalization;
@@ -28,6 +28,7 @@ public static class Language
     private static readonly SearchValues<char> Special = SearchValues.Create("\",;\t\r\n");
     private static Dictionary<string, string>? _table;
     private static string _current = "";
+    private static readonly HashSet<string> Told = []; // translations the log has named
 
     // written here because a game in the browser has no list of cultures
     private static readonly Dictionary<string, string> OwnNames = new(StringComparer.OrdinalIgnoreCase)
@@ -62,8 +63,25 @@ public static class Language
     /// <summary>What is said in the current language.</summary>
     public static string Text(string text) => text is { Length: > 0 } && _table is { } table && table.TryGetValue(text, out var said) ? said : text;
 
-    /// <summary>The same with {0}, {1} in it: <c>Text("{0} coins", 3)</c>. The table has the text with its braces.</summary>
-    public static string Text(string text, params object?[] with) => string.Format(CultureInfo.InvariantCulture, Text(text), with);
+    /// <summary>The same with {0}, {1} in it: <c>Text("{0} coins", 3)</c>. The table has the text with its braces. A translation with wrong braces is
+    /// named in the log, and the game says it in its own language.</summary>
+    public static string Text(string text, params object?[] with)
+    {
+        var said = Text(text);
+        try
+        {
+            return string.Format(CultureInfo.InvariantCulture, said, with);
+        }
+        catch (FormatException) when (said != text)
+        {
+            if (Told.Add($"{_current}\n{text}"))
+            {
+                GameLog.For(typeof(Language)).Warn($"The {_current} translation \"{said}\" of \"{text}\" has wrong braces: it can have only the ones of the text, such as {{0}}.");
+            }
+
+            return string.Format(CultureInfo.InvariantCulture, text, with);
+        }
+    }
 
     /// <summary>A language as its speakers call it: the table's row <c>language name</c>, or the name it is known by.</summary>
     public static string NameOf(string language) => Tables.TryGetValue(language, out var table) && table.TryGetValue("language name", out var name) ? name : OwnNames.GetValueOrDefault(Short(language), language);
@@ -74,6 +92,7 @@ public static class Language
     {
         ArgumentNullException.ThrowIfNull(tables);
         Tables.Clear();
+        Told.Clear();
         Names.Clear();
         var wrong = new List<string>();
         foreach (var (file, text) in tables)

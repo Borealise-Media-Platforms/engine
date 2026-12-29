@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -329,6 +329,11 @@ public static class Cli
         foreach (var (language, missing) in done.Missing)
         {
             output.WriteLine(missing == 0 ? $"  {language}: complete" : $"  {language}: {missing} not translated yet");
+        }
+
+        foreach (var (language, text) in done.Wrong)
+        {
+            output.WriteLine($"  {language}: wrong braces in the translation of \"{text}\"; the game shows the text itself instead");
         }
 
         return Ok;

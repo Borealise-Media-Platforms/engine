@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Core.Timing;
 using Borealise.Engine.Mathematics;
@@ -228,5 +228,42 @@ public sealed class StoryTests : IDisposable
         Assert.Equal((CutsceneAction.Say, 1f, 2f, "Hi", new Vector3(1f, 2f, 3f), Ease.Back), (step.Action, step.At, step.Seconds, step.Text, step.Place, step.Ease));
         Assert.Equal(("Hero", step.Target), (step.Target?.Name, Assert.Single(again.Hold)));
         Assert.NotSame(hero, step.Target);
+    }
+
+    private sealed class Logs(Core.Logging.InMemoryLoggerProvider into) : Microsoft.Extensions.Logging.ILoggerFactory
+    {
+        public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => into.CreateLogger(categoryName);
+
+        public void AddProvider(Microsoft.Extensions.Logging.ILoggerProvider provider) => throw new NotSupportedException();
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [Fact]
+    public void ABadTranslation_ShowsTheOriginal_AndIsNamedOnceInTheLog()
+    {
+        using var logs = new Core.Logging.InMemoryLoggerProvider(100, Microsoft.Extensions.Logging.LogLevel.Trace);
+        var before = GameLog.Factory;
+        GameLog.Factory = new Logs(logs);
+        try
+        {
+            Language.Device = "pl";
+            Language.Load([("Texts.csv", "en,pl\n{0} coins,{1} monet\n{0} lives,{ zyc\n{0} keys,{0} kluczy }\n{0} days,{0} dni\n")]);
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.Equal(("3 coins", "3 lives", "3 keys", "3 dni"), (Language.Text("{0} coins", 3), Language.Text("{0} lives", 3), Language.Text("{0} keys", 3), Language.Text("{0} days", 3)));
+            }
+
+            var said = logs.Snapshot().Where(e => e.Message.Contains("translation", StringComparison.Ordinal)).ToList();
+            Assert.Equal(3, said.Count);
+            Assert.Contains("{1} monet", said[0].Message, StringComparison.Ordinal);
+            Assert.Throws<FormatException>(() => Language.Text("{1} of the script's own", 3)); // wrong in every language: the script's mistake
+        }
+        finally
+        {
+            GameLog.Factory = before;
+        }
     }
 }
