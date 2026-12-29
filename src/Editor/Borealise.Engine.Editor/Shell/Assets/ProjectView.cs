@@ -27,16 +27,17 @@ namespace Borealise.Engine.Editor.Shell.Assets;
 internal sealed class ProjectView : ShellPanel
 {
     private readonly EditorApp _editor;
-    private readonly StackPanel _path = new() { Orientation = Orientation.Horizontal, Spacing = 2, ClipToBounds = true };
+    private readonly StackPanel _path = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
+    private readonly TextBlock _counted = new() { Foreground = ShellTheme.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly FolderTree _tree = new() { Width = double.NaN };
     private readonly TileGrid _grid;
     private readonly Border _files;
-    private readonly TextBlock _empty = new() { Foreground = ShellTheme.Muted, FontSize = 12, Margin = new Thickness(8), IsHitTestVisible = false };
+    private readonly EmptyState _empty = new(Icons.FolderOpen, ""); // without a background: a right click and a drop reach the list
     private readonly TextBlock _note = new() { Foreground = ShellTheme.Warning, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly DockPanel _noteBar = new() { IsVisible = false, Margin = new Thickness(8, 2) };
-    private readonly TextBox _search = new() { PlaceholderText = "Search the project", FontSize = 12, MinHeight = 24, Width = 180, Padding = new Thickness(6, 2), VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly ComboBox _kind = new() { ItemsSource = AssetKind.All.Select(k => k.Name).ToArray(), SelectedIndex = 0, FontSize = 12, MinHeight = 24, Width = 120, Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
-    private readonly Slider _size = new() { Minimum = TileLayout.Least, Maximum = TileLayout.Most, Width = 90, Margin = new Thickness(0, -10), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBox _search = new() { PlaceholderText = "Search the project", FontSize = 12, MinHeight = 24, MinWidth = 0, Padding = new Thickness(6, 2), VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly ComboBox _kind = new() { ItemsSource = AssetKind.All.Select(k => k.Name).ToArray(), SelectedIndex = 0, FontSize = 12, MinHeight = 24, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Slider _size = new() { Minimum = TileLayout.Least, Maximum = TileLayout.Most, Margin = new Thickness(0, -10), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _sizeSettled = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly AssetDrag _drag;
     private ProjectActions _actions = null!;
@@ -113,10 +114,16 @@ internal sealed class ProjectView : ShellPanel
             _editor.ShellSavePreferences();
         };
 
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _search, _kind, _size } };
-        var bar = new DockPanel { Margin = new Thickness(6, 3) };
-        SetDock(tools, Avalonia.Controls.Dock.Right);
-        bar.Children.AddRange([tools, _path]);
+        // The path loses its beginning, not its end: what is asked of it is where one is.
+        var way = new EndPanel(_path, _counted);
+        var tools = new ToolBar(6) { HorizontalAlignment = HorizontalAlignment.Right }
+            .Add(_search, ToolFit.Always, full: 180, least: 90)
+            .Add(_kind, rank: 2, full: 120, least: 80, word: "Kind")
+            .Add(_size, rank: 1, full: 90, least: 60, word: "Size of the pictures", menu: () => [.. new[] { ("List", TileLayout.Least), ("Small", 64d), ("Medium", 96d), ("Large", TileLayout.Most) }.Select(s => new MenuEntry(s.Item1, Action: () => _size.Value = s.Item2))]);
+        var bar = new Grid { Margin = new Thickness(6, 3), ColumnDefinitions = new ColumnDefinitions("*,2*") };
+        bar.ColumnDefinitions[1].MaxWidth = 408;
+        Grid.SetColumn(tools, 1);
+        bar.Children.AddRange([way, tools]);
         SetDock(bar, Avalonia.Controls.Dock.Top);
         var closeNote = ShellTheme.IconButton(Icons.X, "Close", () => _noteBar.IsVisible = false, 20);
         SetDock(closeNote, Avalonia.Controls.Dock.Right);
@@ -129,6 +136,17 @@ internal sealed class ProjectView : ShellPanel
         Grid.SetColumn(_files, 2);
         body.Children.AddRange([new ScrollViewer { Content = _tree }, splitter, _files]);
         Children.AddRange([bar, _noteBar, body]);
+        _empty.With("Import files...", () => _ = PickFilesAsync()).With("New...", () => _menus.Background().Open(_grid));
+        editor.ShellProjectFolder = () => _folder.InScripts ? "" : _folder.Relative;
+        editor.ShellOpenFile = entry =>
+        {
+            if (entry.Guid is { } guid)
+            {
+                editor.ShellContext.Session.Selection.SelectAsset(guid); // a picture has no editor: Properties show it
+            }
+
+            Open(entry);
+        };
         _drag = new AssetDrag(body, editor, view, Dragged, OverFolder);
         DragDrop.SetAllowDrop(body, true);
         DragDrop.AddDragOverHandler(body, (_, e) => e.DragEffects = FromDesktop(e) is not null ? DragDropEffects.Copy : DragDropEffects.None);
@@ -180,8 +198,13 @@ internal sealed class ProjectView : ShellPanel
             ShowPath(scripts);
         }
 
-        _empty.Text = Searching ? "Nothing in the project is called that." : _folder.InScripts ? "Empty folder. Create a C# component from the Script Editor." : "Empty folder. Drop files here, or right-click to create an asset.";
-        _empty.IsVisible = _grid.Entries.Count == 0;
+        _empty.Words = Searching ? "Nothing in the project is called that." : _folder.InScripts ? "Empty folder. Create a C# component from the Script Editor." : "Drop files here.";
+        _empty.Show(_grid.Entries.Count == 0);
+        foreach (var button in _empty.Buttons)
+        {
+            button.IsVisible = !Searching && !_folder.InScripts;
+        }
+
         PickNewFiles();
         var asset = context.Session.Selection.Asset;
         if (asset != _seen)
@@ -310,7 +333,7 @@ internal sealed class ProjectView : ShellPanel
             words = _folder.InScripts ? $"   C# scripts project: {scripts}" : $"   {assets.Assets.Count} assets, {assets.Diagnostics.Count} problems";
         }
 
-        _path.Children.Add(new TextBlock { Text = words, Foreground = ShellTheme.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+        _counted.Text = words;
     }
 
     private Button Crumb(string name, string relative)

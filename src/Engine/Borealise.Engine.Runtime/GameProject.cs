@@ -142,6 +142,37 @@ public sealed class LoadingScreenSettings
     public Dictionary<string, string> WebNotice { get; set; } = [];
 }
 
+/// <summary>The collision layers of a project (<c>"physics"</c> in the project file), for 2D and 3D.</summary>
+public sealed class PhysicsSettings
+{
+    /// <summary>Names by number, up to 32; empty for a layer without a name. Layer 0 is Default.</summary>
+    public List<string> Layers { get; set; } = [];
+
+    /// <summary>Pairs of layers that pass through each other: <c>[[1, 1], [1, 2]]</c>.</summary>
+    public List<int[]> Ignore { get; set; } = [];
+
+    /// <summary>The layers as a game starts with them.</summary>
+    public PhysicsLayers ToLayers() => new(Layers, Ignore.Select(pair => (pair[0], pair[1])));
+
+    internal IEnumerable<(string Path, string Message)> Problems()
+    {
+        if (Layers.Count > PhysicsLayers.Count)
+        {
+            yield return ("physics.layers", $"There are {PhysicsLayers.Count} physics layers, not {Layers.Count}.");
+        }
+
+        if (Layers.Select(l => l?.Trim() ?? "").Where(l => l.Length > 0).GroupBy(l => l, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        {
+            yield return ("physics.layers", $"Two physics layers are called '{twice.Key}'.");
+        }
+
+        if (Ignore.Exists(pair => pair is not { Length: 2 } || pair.Any(l => l is < 0 or >= PhysicsLayers.Count)))
+        {
+            yield return ("physics.ignore", $"physics.ignore holds pairs of layers, numbers from 0 to {PhysicsLayers.Count - 1}.");
+        }
+    }
+}
+
 /// <summary>Texture streaming and asset memory (<c>"streaming"</c> in the project file).</summary>
 public sealed class StreamingSettings
 {
@@ -365,6 +396,9 @@ public sealed class GameProject
 
     public float FixedTimestep { get; set; } = 1f / 60f;
 
+    /// <summary>Collision layers (<c>"physics"</c>). An engine from before them does not open a project that has the section.</summary>
+    public PhysicsSettings Physics { get; set; } = new();
+
     /// <summary>Texture streaming and asset memory (<c>"streaming"</c>).</summary>
     public StreamingSettings Streaming { get; set; } = new();
 
@@ -548,7 +582,7 @@ public sealed class GameProject
             document.Remove("modules");
         }
 
-        File.WriteAllText(ProjectFile, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(ProjectFile, BrlsJson.ToText(document) + "\n");
         Diagnostics = settings.Clone();
     }
 
@@ -593,7 +627,7 @@ public sealed class GameProject
         (LoadingScreen.Logo, LoadingScreen.Font) = (After(LoadingScreen.Logo), After(LoadingScreen.Font));
         if (changed)
         {
-            WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
+            WriteFile(BrlsJson.ToText(document) + "\n");
         }
     }
 
@@ -627,6 +661,7 @@ public sealed class GameProject
         (Name, Version, StartupScene, FixedTimestep) = (now.Name, now.Version, now.StartupScene, now.FixedTimestep);
         (Window, SplashScreen, LoadingScreen) = (now.Window, now.SplashScreen, now.LoadingScreen);
         (Streaming, Content, Android, BuildProfiles) = (now.Streaming, now.Content, now.Android, now.BuildProfiles);
+        Physics = now.Physics;
     }
 
     /// <summary>Next to the old file and then swapped in, so a full disk leaves the old one whole.</summary>
@@ -672,7 +707,7 @@ public sealed class GameProject
             document["android"] = section;
         }
 
-        WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
+        WriteFile(BrlsJson.ToText(document) + "\n");
         Android = settings;
     }
 
@@ -711,7 +746,7 @@ public sealed class GameProject
         }
 
         var temporary = ProjectFile + ".tmp";
-        File.WriteAllText(temporary, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(temporary, BrlsJson.ToText(document) + "\n");
         File.Move(temporary, ProjectFile, overwrite: true);
         Profile = profile;
         SchemaVersion = CurrentSchemaVersion;
@@ -831,6 +866,13 @@ public sealed class GameProject
         foreach (var problem in Diagnostics.Validate())
         {
             diagnostics.Add(new SerializationDiagnostic(DiagnosticSeverity.Warning, "diagnostics", problem));
+        }
+
+        Physics ??= new PhysicsSettings();
+        (Physics.Layers, Physics.Ignore) = (Physics.Layers ?? [], Physics.Ignore ?? []);
+        foreach (var (path, message) in Physics.Problems())
+        {
+            Error(path, message);
         }
 
         if (string.IsNullOrWhiteSpace(Name))

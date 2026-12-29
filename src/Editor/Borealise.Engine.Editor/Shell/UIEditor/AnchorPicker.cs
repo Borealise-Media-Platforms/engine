@@ -51,7 +51,7 @@ internal sealed class AnchorPicker : StackPanel
         {
             var (x, y) = (i % 3, i / 3);
             var anchor = new EnginePoint(Steps[x], Steps[y]);
-            var here = elements.All(e => e.Anchor == anchor && e.Width.Kind != UIUnitKind.Percent && e.Height.Kind != UIUnitKind.Percent);
+            var here = elements.All(e => e.Anchor == anchor && !Fills(e, width: true) && !Fills(e, width: false));
             var button = Cell($"{Down[y]} {Across[x]}", here, new Border
             {
                 Width = 7, Height = 7, CornerRadius = new Avalonia.CornerRadius(2), Background = here ? Brushes.White : ShellTheme.Muted,
@@ -63,9 +63,9 @@ internal sealed class AnchorPicker : StackPanel
         }
 
         var fills = new StackPanel { Spacing = 0 };
-        foreach (var (tip, wide, tall) in new[] { ("Full width", true, false), ("Full height", false, true), ("Fill all of it", true, true) })
+        foreach (var (tip, wide, tall) in new[] { ("Full width: holds the left and the right edge", true, false), ("Full height: holds the top and the bottom edge", false, true), ("Fill all of it: holds all four edges", true, true) })
         {
-            var here = elements.All(e => wide == (e.Width.Kind == UIUnitKind.Percent) && tall == (e.Height.Kind == UIUnitKind.Percent));
+            var here = elements.All(e => wide == Fills(e, width: true) && tall == Fills(e, width: false));
             fills.Children.Add(Cell(tip, here, new Border
             {
                 Width = wide ? 18 : 7, Height = tall ? 18 : 7, CornerRadius = new Avalonia.CornerRadius(2), Background = here ? Brushes.White : ShellTheme.Muted,
@@ -74,7 +74,18 @@ internal sealed class AnchorPicker : StackPanel
         }
 
         Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { places, fills } });
-        Children.Add(Note("Click: go there. Shift+click: stay, but follow that place on other screens."));
+        Children.Add(Note("Click: go there, a second click on a fill leaves a gap. Shift+click: stay, but follow that place on other screens."));
+        if (elements.Any(e => IsPart(e, width: true) || IsPart(e, width: false)))
+        {
+            var hold = new Button { Content = "Hold the edges instead of %", FontSize = 12, Padding = new Avalonia.Thickness(8, 2) };
+            ToolTip.SetTip(hold, "It looks the same on this screen. On others the gaps to the edges stay as they are, and do not grow with the screen.");
+            hold.Click += (_, _) =>
+            {
+                Each(e => UIPlacement.Stretch(e, IsPart(e, width: true), IsPart(e, width: false), keepPlace: true));
+                edited();
+            };
+            Children.Add(hold);
+        }
 
         void Each(Action<UIElement> place)
         {
@@ -84,6 +95,10 @@ internal sealed class AnchorPicker : StackPanel
             }
         }
     }
+
+    private static bool IsPart(UIElement e, bool width) => !(width ? UIPlacement.HoldsWidth(e) : UIPlacement.HoldsHeight(e)) && (width ? e.Width : e.Height).Kind == UIUnitKind.Percent;
+
+    private static bool Fills(UIElement e, bool width) => (width ? UIPlacement.HoldsWidth(e) : UIPlacement.HoldsHeight(e)) || IsPart(e, width);
 
     private static Button Cell(string tip, bool here, Control mark, Action<bool> set, Action edited)
     {

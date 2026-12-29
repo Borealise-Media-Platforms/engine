@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Text;
 using System.Text.RegularExpressions;
@@ -12,7 +12,8 @@ namespace Borealise.Engine.Build;
 
 /// <summary>What <see cref="TextTable.Update"/> found.</summary>
 /// <param name="Missing">Each language besides the game's own, and how many texts it lacks.</param>
-public sealed record TextTableResult(string File, int Texts, int New, int Unused, IReadOnlyList<(string Language, int Missing)> Missing);
+/// <param name="Wrong">The translations whose braces are broken or ask for a value the text does not have ("{1}" for "{0} coins"): the game shows the text instead.</param>
+public sealed record TextTableResult(string File, int Texts, int New, int Unused, IReadOnlyList<(string Language, int Missing)> Missing, IReadOnlyList<(string Language, string Text)> Wrong);
 
 /// <summary>
 /// Collects what a game says and writes into the table of its translations, <c>Assets/Texts.csv</c> (see <see cref="Language"/>): conversations,
@@ -60,7 +61,21 @@ public static partial class TextTable
         File.WriteAllText(file, Language.WriteTable(rows), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)); // Excel takes it for something else without the mark
         var texts = rows.Skip(1).Where(r => r[0] != "language name").ToList();
         return new TextTableResult(Path.GetRelativePath(project.RootDirectory, file).Replace('\\', '/'), texts.Count, added.Count, texts.Count(r => !found.Contains(r[0])),
-            [.. head.Skip(1).Select((l, i) => (l, texts.Count(r => r[i + 1].Length == 0)))]);
+            [.. head.Skip(1).Select((l, i) => (l, texts.Count(r => r[i + 1].Length == 0)))],
+            [.. texts.Where(r => Values(r[0]) > 0).SelectMany(r => head.Skip(1).Select((l, i) => (l, r[0], Said: r[i + 1]))).Where(t => t.Said.Length > 0 && (Values(t.Said) is not { } count || count > Values(t.Item2))).Select(t => (t.l, t.Item2))]);
+    }
+
+    /// <summary>How many values a text with {0}, {1} in it needs; null when its braces are not that.</summary>
+    private static int? Values(string text)
+    {
+        try
+        {
+            return CompositeFormat.Parse(text).MinimumArgumentCount;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Everything there is to translate, in the order of the files.</summary>

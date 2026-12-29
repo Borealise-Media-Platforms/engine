@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Graphics;
@@ -119,8 +119,19 @@ public sealed partial class UIContext : IDisposable
         }
     }
 
-    /// <summary>Hidden contexts are neither drawn nor given input.</summary>
-    public bool Visible { get; set; } = true;
+    /// <summary>Hidden contexts are neither drawn nor given input, and nothing in them has the focus.</summary>
+    public bool Visible
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                SetFocus(null);
+            }
+        }
+    } = true;
 
     /// <summary>System clipboard for text fields; null disables copy and paste.</summary>
     public IClipboard? Clipboard { get; set; }
@@ -203,9 +214,10 @@ public sealed partial class UIContext : IDisposable
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
         Dispatcher.Drain();
-        _fit = FitTo(windowSize);
+        var before = Scale;
+        _fit = FitTo(windowSize, framebufferScale > 0f ? framebufferScale : 1f);
         var size = windowSize / Scale;
-        if (size != Size || framebufferScale != FramebufferScale)
+        if (size != Size || framebufferScale != FramebufferScale || (FingerSize > 0f && Scale != before))
         {
             (Size, FramebufferScale) = (size, framebufferScale);
             MarkLayoutDirty();
@@ -307,7 +319,7 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Moves keyboard focus; null clears it.</summary>
     public void SetFocus(UIElement? element)
     {
-        if (element is not null && (element.Context != this || !element.Focusable || !element.IsEnabledInHierarchy || !element.IsInteractiveInHierarchy || !IsShown(element)))
+        if (element is not null && !CanFocus(element))
         {
             return;
         }
@@ -328,6 +340,8 @@ public sealed partial class UIContext : IDisposable
         element?.OnFocus();
         MarkVisualDirty();
     }
+
+    internal bool CanFocus(UIElement element) => element.Context == this && element.Focusable && element.IsEnabledInHierarchy && element.IsInteractiveInHierarchy && IsShown(element);
 
     /// <summary>The topmost element under <paramref name="point"/> (logical coordinates) that takes the pointer, or null.</summary>
     public UIElement? HitTest(Vector2 point) => HitTest(Overlay, point) ?? HitTest(Root, point);

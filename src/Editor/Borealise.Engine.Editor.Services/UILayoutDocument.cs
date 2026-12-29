@@ -330,6 +330,41 @@ public sealed partial class UILayoutDocument
         return piece.IsScreen ? Add(piece) : MiddleAt(Add(piece), point);
     }
 
+    /// <summary>
+    /// Puts a picture where it is dropped: into the Image there, or behind the element there that has a picture already; else as a new
+    /// Image, as large as the picture but not larger than what holds it.
+    /// </summary>
+    public UIElement AddPicture(AssetRef picture, string name, Vector2 point)
+    {
+        switch (ElementAt(point))
+        {
+            case Image there:
+                there.Asset = picture;
+                return Selected = there;
+            case { BackgroundAsset: not null } framed:
+                framed.BackgroundAsset = picture;
+                return Selected = framed;
+            default:
+                break;
+        }
+
+        Selected = ElementAt(point) ?? Root;
+        var image = new Image { Name = name, Asset = picture };
+        Put(image);
+        MiddleAt(image, point);
+        if (image.Resolved is { Width: > 0, Height: > 0 } texture && image.Parent is { } holder)
+        {
+            var room = holder.ContentBounds;
+            var scale = MathF.Min(1f, MathF.Min(room.Width / texture.Width, room.Height / texture.Height));
+            if (scale is > 0f and < 1f)
+            {
+                (image.Width, image.Height) = (UIUnit.Pixels(MathF.Round(texture.Width * scale)), UIUnit.Pixels(MathF.Round(texture.Height * scale)));
+            }
+        }
+
+        return image;
+    }
+
     /// <summary>What would hold a thing dropped at a point.</summary>
     public UIElement HolderAt(Vector2 point) => HolderOf(ElementAt(point) ?? Root);
 
@@ -394,7 +429,10 @@ public sealed partial class UILayoutDocument
         return child.Parent is { } parent ? Owner(parent) : null;
     }
 
-    /// <summary>Puts the middle of a new element at a point, tied to the corner, side or middle it is close to, so it stays there on other screens.</summary>
+    /// <summary>
+    /// Puts the middle of a new element at a point, tied to the corner, side or middle it is close to, so it stays there on other screens; in
+    /// a row or a column between the ones there.
+    /// </summary>
     private static UIElement MiddleAt(UIElement element, Vector2 point)
     {
         if (UIPlacement.IsFree(element))
@@ -404,6 +442,11 @@ public sealed partial class UILayoutDocument
             element.Anchor = new Vector2(Near(point.X - area.X, area.Width), Near(point.Y - area.Y, area.Height));
             element.Left = UIUnit.Pixels(MathF.Round(point.X - area.X - (area.Width * element.Anchor.X)));
             element.Top = UIUnit.Pixels(MathF.Round(point.Y - area.Y - (area.Height * element.Anchor.Y)));
+        }
+        else if (element.Parent is { } line && UIPlacement.IndexAt(line, [element], point) is var index && index < line.Children.Count - 1)
+        {
+            line.RemoveChild(element); // among the others of a row or a column, where the line showed it
+            line.InsertChild(index, element);
         }
 
         return element;
@@ -535,26 +578,25 @@ public sealed partial class UILayoutDocument
         return true;
     }
 
-    /// <summary>The deepest visible stored element at a point (layout pixels), for picking in the preview.</summary>
+    /// <summary>The stored element seen at a point (layout pixels), for picking in the preview: the one drawn on top, also where it reaches out of its parent.</summary>
     public UIElement? ElementAt(Vector2 point) => ElementAt(Root, point);
 
     private static UIElement? ElementAt(UIElement element, Vector2 point)
     {
-        if (!element.Visible || !element.Bounds.Contains(point))
+        if (!element.Visible)
         {
             return null;
         }
 
-        var children = EditableChildren(element);
-        for (var i = children.Count - 1; i >= 0; i--)
+        foreach (var child in EditableChildren(element).OrderBy(c => c.ZIndex).Reverse())
         {
-            if (ElementAt(children[i], point) is { } hit)
+            if (ElementAt(child, point) is { } hit)
             {
                 return hit;
             }
         }
 
-        return element;
+        return element.ClipBounds is { Width: > 0f, Height: > 0f } seen && seen.Contains(point) ? element : null;
     }
 
     private UIElement Load(string json) => UILayoutSerializer.Load(json, FullPath, LoadFont);

@@ -1,0 +1,33 @@
+# The engine writes its files with the same line ends on every system, so a scene saved on another one is not all changed.
+* text=auto
+
+*.brls text eol=lf
+*.brlsprefab text eol=lf
+*.brlsproj text eol=lf
+*.brlss text eol=lf
+*.brlsui text eol=lf
+*.brlsanim text eol=lf
+*.brlsanimator text eol=lf
+*.brlsmat text eol=lf
+*.brlsparticle text eol=lf
+*.brlsterrain text eol=lf
+*.brlstiles text eol=lf
+*.brlsview text eol=lf
+*.meta text eol=lf
+*.json text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.tga binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.fbx binary
+*.glb binary
+*.bin binary
+*.cilasm binary
+*.brlsbundle binary

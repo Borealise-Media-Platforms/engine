@@ -51,6 +51,16 @@ public class Label : UIElement
         return Block.Size;
     }
 
+    public override bool IsTextCut
+    {
+        get
+        {
+            var content = ContentBounds;
+            Block.Get(this, Shown(Text), ResolveStyle(), Wrap ? content.Width : float.PositiveInfinity, Alignment, Wrap, LineSpacing, LetterSpacing);
+            return Block.Size.X > content.Width + 0.5f || (Wrap && Block.Size.Y > content.Height + 0.5f);
+        }
+    }
+
     protected internal override void Paint(UIPainter painter, in ResolvedStyle style)
     {
         base.Paint(painter, style);

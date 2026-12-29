@@ -24,10 +24,12 @@ internal sealed class ConsoleRow : Grid
     {
         _line = line;
         Background = Brushes.Transparent; // the whole line has the tooltip
-        ColumnDefinitions = new ColumnDefinitions("*,Auto");
+        ColumnDefinitions = new ColumnDefinitions("20,*,Auto");
         _badge = new Border { Child = _count, Background = ShellTheme.Line, CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 0), Margin = new Thickness(8, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
-        SetColumn(_badge, 1);
-        Children.AddRange([_text, _badge]);
+        SetColumn(_text, 1);
+        SetColumn(_badge, 2);
+        var icon = new TextBlock { Text = IconOf(line.Entry.Level), FontFamily = ShellTheme.IconFont, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        Children.AddRange([icon, _text, _badge]);
         _text.Foreground = line.Entry.Level switch
         {
             <= LogLevel.Debug => ShellTheme.Muted,
@@ -35,10 +37,19 @@ internal sealed class ConsoleRow : Grid
             LogLevel.Warning => ShellTheme.Warning,
             _ => ShellTheme.Error,
         };
+        icon.Foreground = _text.Foreground;
         ToolTip.SetTip(this, "");
         ToolTip.AddToolTipOpeningHandler(this, (_, _) => ToolTip.SetTip(this, ConsoleView.Details(_line.Entry)));
         Fill();
     }
+
+    /// <summary>The sign of a message's level, here and in the status line: not everybody tells the colours apart.</summary>
+    public static string IconOf(LogLevel level) => level switch
+    {
+        >= LogLevel.Error => Icons.CircleAlert,
+        LogLevel.Warning => Icons.TriangleAlert,
+        _ => Icons.Info,
+    };
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {

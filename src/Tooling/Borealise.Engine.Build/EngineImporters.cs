@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Text;
 using Borealise.Engine.Assets;
@@ -24,6 +24,11 @@ public static class EngineImporters
 public sealed class ScriptImporter() : SimpleImporter("Script", AssetTypes.Script, ".brlss")
 {
     public override int Version => 2;
+
+    /// <summary>Where the boxes of a conversation stand in the editor's Conversations tab.</summary>
+    protected override IReadOnlyList<string> KeptSettings => [ConversationPlaces];
+
+    public const string ConversationPlaces = "conversationPlaces";
 
     public override void Import(AssetImportContext context)
     {

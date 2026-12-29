@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -19,7 +19,7 @@ namespace Borealise.Engine.UI;
 public partial class UIElement
 {
     private readonly List<UIElement> _children = [];
-    private UIUnit _width, _height, _left, _top;
+    private UIUnit _width, _height, _left, _top, _right, _bottom;
     private float _minWidth, _minHeight, _maxWidth = float.PositiveInfinity, _maxHeight = float.PositiveInfinity;
     private Thickness _margin;
     private Vector2 _anchor, _pivot;
@@ -27,7 +27,8 @@ public partial class UIElement
     private Thickness _backgroundSlice;
     private float _backgroundScale = 1f;
     private LayoutMode _layout;
-    private float _gap, _flexGrow;
+    private float _gap, _flexGrow, _flexShrink;
+    private FlexFrom _flexFrom;
     private Justify _justify;
     private Align _alignItems = Align.Stretch;
     private Align? _alignSelf;
@@ -65,12 +66,21 @@ public partial class UIElement
 
     public float MaxHeight { get => _maxHeight; set => SetLayout(ref _maxHeight, value); }
 
-    /// <summary><see cref="MinWidth"/> and <see cref="MinHeight"/>, or <see cref="UIContext.TouchTarget"/> for a control if that is more.</summary>
+    /// <summary><see cref="MinWidth"/> and <see cref="MinHeight"/>, or <see cref="UIContext.LeastTouch"/> for a control if that is more.</summary>
     internal float LeastWidth => MathF.Max(_minWidth, TouchTarget);
 
     internal float LeastHeight => MathF.Max(_minHeight, TouchTarget);
 
-    private float TouchTarget => Context is { TouchTarget: > 0f and var target } && Focusable ? target : 0f;
+    /// <summary>
+    /// Inside a list that scrolls there is no end to that side to be a part of: a percentage of it is as good as <see cref="UIUnit.Auto"/>,
+    /// down to the first element with a length of its own.
+    /// </summary>
+    internal virtual bool EndlessWidth => _width.Kind != UIUnitKind.Pixels && Parent is { EndlessWidth: true };
+
+    /// <inheritdoc cref="EndlessWidth"/>
+    internal virtual bool EndlessHeight => _height.Kind != UIUnitKind.Pixels && Parent is { EndlessHeight: true };
+
+    private float TouchTarget => Focusable && Context is { LeastTouch: > 0f and var least } ? least : 0f;
 
     public Thickness Margin { get => _margin; set => SetLayout(ref _margin, value); }
 
@@ -78,6 +88,16 @@ public partial class UIElement
     public UIUnit Left { get => _left; set => SetLayout(ref _left, value); }
 
     public UIUnit Top { get => _top; set => SetLayout(ref _top, value); }
+
+    /// <summary>
+    /// Distance from the right edge of the parent's content box, for children of <see cref="LayoutMode.Absolute"/> parents. With <see cref="Left"/>
+    /// too, which then counts from the left edge, the element holds both edges and is as wide as they leave, up to <see cref="MaxWidth"/>
+    /// (<see cref="Pivot"/> says where it is then). Without, it stands at the right edge. <see cref="Anchor"/> does nothing on that axis.
+    /// </summary>
+    public UIUnit Right { get => _right; set => SetLayout(ref _right, value); }
+
+    /// <summary>Distance from the bottom edge: as <see cref="Right"/>, with <see cref="Top"/> and <see cref="MaxHeight"/>.</summary>
+    public UIUnit Bottom { get => _bottom; set => SetLayout(ref _bottom, value); }
 
     /// <summary>Point of the parent's content box the element is placed at: (0,0) top-left, (0.5,0.5) center, (1,1) bottom-right.</summary>
     public Vector2 Anchor { get => _anchor; set => SetLayout(ref _anchor, value); }
@@ -101,6 +121,15 @@ public partial class UIElement
 
     /// <summary>Share of a row's or column's free space this element takes (0 = none).</summary>
     public float FlexGrow { get => _flexGrow; set => SetLayout(ref _flexGrow, value); }
+
+    /// <summary>
+    /// How much this element gives back when a row or column is too short, down to its smallest size (0 = nothing, but one that grows
+    /// gives back as it grows).
+    /// </summary>
+    public float FlexShrink { get => _flexShrink; set => SetLayout(ref _flexShrink, value); }
+
+    /// <summary>What a growing element starts from: <see cref="FlexFrom.Zero"/> makes equal parts.</summary>
+    public FlexFrom FlexFrom { get => _flexFrom; set => SetLayout(ref _flexFrom, value); }
 
     public int GridColumns { get => _gridColumns; set => SetLayout(ref _gridColumns, Math.Max(1, value)); }
 
@@ -149,8 +178,8 @@ public partial class UIElement
 
     // Style
 
-    /// <summary>Space-separated theme classes, e.g. "primary large" (theme selectors ".primary").</summary>
-    public string? StyleClass { get => _styleClass; set => SetVisual(ref _styleClass, value); }
+    /// <summary>Space-separated theme classes, e.g. "primary large" (theme selectors ".primary"). They may change its size.</summary>
+    public string? StyleClass { get => _styleClass; set => SetLayout(ref _styleClass, value); }
 
     /// <summary>This element's own style, over the theme.</summary>
     public UIStyle Style { get; } = UIStyle.OfElement();
@@ -195,6 +224,12 @@ public partial class UIElement
 
     /// <summary>The font a layout asks for that could not be loaded: the default one shows, and saving the layout keeps this.</summary>
     public string? MissingFont { get; set; }
+
+    /// <summary>Its text does not fit it as it is laid out now: it ends in an ellipsis, or is cut.</summary>
+    public virtual bool IsTextCut => false;
+
+    /// <summary>The UI Editor does not warn about it: it reaches out of the screen on purpose. The game does nothing with this.</summary>
+    public bool WithoutWarnings { get; set; }
 
     public Font? Font { get => Style.Font; set { Style.Font = value; InvalidateLayout(); } }
 

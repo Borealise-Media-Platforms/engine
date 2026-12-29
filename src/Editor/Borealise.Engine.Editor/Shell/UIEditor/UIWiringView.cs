@@ -26,6 +26,8 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         ("Do something in an object", UIDeed.Call), ("Change the theme", UIDeed.ChangeTheme), ("Quit the game", UIDeed.Quit),
     ];
 
+    private static readonly (string Text, UIFit? Fit)[] Fits = [("All of it", UIFit.Whole), ("By width", UIFit.Width), ("By height", UIFit.Height), ("Whole pixels", UIFit.WholePixels), ("Stays as large as it is", null)];
+
     private readonly List<PropertyRow> _rows = [];
     private object? _shown;
     private Guid _layout;
@@ -39,7 +41,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         var known = session.Assets.TryGetGuid(Path.GetRelativePath(session.Project.AssetsDirectory, document.FullPath).Replace('\\', '/'), out _layout);
         var screen = known ? Screen : null;
         var playing = editor.ShellContext.PlayMode.IsPlaying;
-        object key = (element, screen is not null, playing, known, screen is null || element is null ? UIDeed.Nothing : UIWiring.ActionOf(screen, element.Action)?.Does,
+        object key = (element, screen is not null, playing, known, screen?.DesignedFor.X > 0f, screen is null || element is null ? UIDeed.Nothing : UIWiring.ActionOf(screen, element.Action)?.Does,
             element is null ? "" : string.Join(' ', UIWiring.Slots(element).Where(s => Link(element, s.Property) is not null).Select(s => s.Property)));
         if (!Equals(key, _shown))
         {
@@ -56,7 +58,19 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
     }
 
     /// <summary>The screen the layout is made for: its object's, or what it would get when it is put into the scene.</summary>
-    public Mathematics.Vector2 Design => Screen?.DesignedFor ?? UIWiring.Design;
+    public UIDesign Design => UIWiring.DesignOf(Screen);
+
+    /// <summary>Makes everything that is pressed large enough on touch screens; false when no object of the scene shows the layout.</summary>
+    public bool FitFingers(UILayoutDocument document)
+    {
+        if (Screen is null || editor.ShellContext.PlayMode.IsPlaying)
+        {
+            return false;
+        }
+
+        OnScreen(document, document.Steps, s => s.FingerSize = UIChecks.Finger);
+        return true;
+    }
 
     private UIDocument? Screen => UIWiring.Find(editor.ShellContext.Session.Scene, _layout);
 
@@ -82,7 +96,19 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         if (element == document.Root)
         {
             Heading("Screen");
-            Row(PropertyEditors.Switch("Fits Every Screen", () => Screen is { DesignedFor.X: > 0f }, v => OnScreen(document, document.Steps, s => s.DesignedFor = v ? UIWiring.Design : default)));
+            Row(PropertyEditors.Choice("Fits", [.. Fits.Select(f => f.Text)], () => Screen is { DesignedFor.X: > 0f } s ? Fits.First(f => f.Fit == s.Fit).Text : Fits[^1].Text, v => OnScreen(document, document.Steps, s =>
+            {
+                var fit = Fits.First(f => f.Text == v).Fit;
+                (s.DesignedFor, s.Fit) = (fit is null ? default : s.DesignedFor.X > 0f ? s.DesignedFor : UIWiring.Design, fit ?? UIFit.Whole);
+            })).About(() => "How the layout grows and shrinks with the window. By width or height the other side may not fit: a list there scrolls. Whole pixels is for pixel art: one, two, three times as large."));
+            if (screen.DesignedFor.X > 0f)
+            {
+                Row(PropertyEditors.Vector("Designed For", 2, () => Screen is { } s ? [s.DesignedFor.X, s.DesignedFor.Y] : [0d, 0d], v => OnScreen(document, document.Steps, s => s.DesignedFor = new Mathematics.Vector2((float)Math.Max(1d, v[0]), (float)Math.Max(1d, v[1]))), 1d)
+                    .About(() => "The screen it is laid out on here: 1280 by 720, 320 by 180 for pixel art, 720 by 1280 for a phone held upright."));
+            }
+
+            Row(PropertyEditors.Number("Finger Size", () => Screen?.FingerSize ?? 0f, v => OnScreen(document, document.Steps, s => s.FingerSize = (float)Math.Clamp(v, 0d, 200d)), 1d)
+                .About(() => "On touch screens whatever is pressed is at least this large, in the phone's points: 44 is about a fingertip. 0 leaves it as it is laid out."));
             Row(PropertyEditors.Switch("Starts Hidden", () => Screen?.StartsHidden == true, v => OnScreen(document, document.Steps, s => s.StartsHidden = v)));
             Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
                 v => OnScreen(document, document.Steps, s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));

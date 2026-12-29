@@ -84,7 +84,7 @@ public static class UIPieces
 
     private static Panel Screen(string name, string? look, params UIElement[] things)
     {
-        var screen = new Panel { Name = name, Layout = LayoutMode.Column, Gap = 14f, AlignItems = Align.Center, Justify = Justify.Center };
+        var screen = new Panel { Name = name, Layout = LayoutMode.Column, Gap = 16f, AlignItems = Align.Center, Justify = Justify.Center };
         screen.StyleClass = look;
         foreach (var thing in things)
         {

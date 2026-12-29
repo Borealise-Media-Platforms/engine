@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine;
 
@@ -23,6 +23,11 @@ public abstract class Component
 
     /// <summary>Stable identity, persisted in scene files and used by references.</summary>
     public Guid Id { get; internal set; }
+
+    /// <summary>Which component of a prefab this one was made from (<see cref="GameObject.PrefabSources"/>).</summary>
+    public IReadOnlyDictionary<Guid, Guid> PrefabSources { get; set; } = NoSources;
+
+    internal static readonly IReadOnlyDictionary<Guid, Guid> NoSources = System.Collections.ObjectModel.ReadOnlyDictionary<Guid, Guid>.Empty;
 
     public GameObject GameObject { get; internal set; } = null!;
 

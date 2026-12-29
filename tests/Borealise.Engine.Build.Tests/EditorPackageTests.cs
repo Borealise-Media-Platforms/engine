@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Bundles;
 using Borealise.Engine.IO.Packages;
@@ -120,6 +120,149 @@ public sealed class EditorPackageTests : IDisposable
         Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Scripts", "Kit", "Old.cs")));
         Assert.True(File.Exists(Path.Combine(project.RootDirectory, "Scripts", "Mine.cs")));
         Assert.Equal("2.0", JObject.Parse(File.ReadAllText(Path.Combine(project.RootDirectory, "ProjectSettings", "Packages", "Kit.json"))).Value<string>("version"));
+    }
+
+    private static string Of(GameProject project, string relative) => File.ReadAllText(Path.Combine(project.RootDirectory, relative));
+
+    private void Install(GameProject project, string version, params (string File, string Text)[] files)
+    {
+        using var package = EditorPackageFile.Open(Package(version, files));
+        EditorPackageImporter.Import(project, package, _root);
+    }
+
+    private string Package(string version, params (string File, string Text)[] files)
+    {
+        var source = Path.Combine(_root, "src-" + Guid.NewGuid().ToString("N"));
+        foreach (var (file, text) in files)
+        {
+            Write(source, file, text);
+        }
+
+        return EditorPackageFile.Write(source, new EditorPackageManifest("Kit", version, "A kit"), source + ".brlsbundle");
+    }
+
+    [Fact]
+    public void ANewerVersion_KeepsWhatIChanged_AndSaysSo()
+    {
+        var project = NewProject();
+        Install(project, "1", ("Assets/Kit/both.txt", "one\ntwo\n"), ("Assets/Kit/mine.txt", "one"), ("Assets/Kit/theirs.txt", "one\ntwo\n"), ("Assets/Kit/gone.txt", "one"), ("Assets/Kit/gone-changed.txt", "one"), ("Assets/Kit/deleted.txt", "one"));
+        Write(project.RootDirectory, "Assets/Kit/both.txt", "my own");
+        Write(project.RootDirectory, "Assets/Kit/mine.txt", "my own");
+        Write(project.RootDirectory, "Assets/Kit/theirs.txt", "one\r\ntwo\r\n"); // git changed the line ends, not me
+        Write(project.RootDirectory, "Assets/Kit/gone-changed.txt", "my own");
+        File.Delete(Path.Combine(project.RootDirectory, "Assets/Kit/deleted.txt"));
+        var next = Package("2", ("Assets/Kit/both.txt", "new"), ("Assets/Kit/mine.txt", "one"), ("Assets/Kit/theirs.txt", "new"), ("Assets/Kit/deleted.txt", "new"));
+
+        using (var package = EditorPackageFile.Open(next))
+        {
+            var plan = EditorPackageImporter.Plan(project, package);
+            Assert.Equal(["Assets/Kit/both.txt", "Assets/Kit/deleted.txt"], plan.Files.Where(f => f.Question is not null).Select(f => f.Target));
+            Assert.Equal(["Assets/Kit/both.txt", "Assets/Kit/deleted.txt", "Assets/Kit/mine.txt"], plan.Files.Where(f => f.KeepsMine).Select(f => f.Target));
+            Assert.Equal(["Assets/Kit/gone.txt"], plan.Removed);
+            Assert.Equal(["Assets/Kit/gone-changed.txt"], plan.Kept);
+            EditorPackageImporter.Import(project, package, _root);
+        }
+
+        Assert.Equal(("my own", "my own", "new", "my own"), (Of(project, "Assets/Kit/both.txt"), Of(project, "Assets/Kit/mine.txt"), Of(project, "Assets/Kit/theirs.txt"), Of(project, "Assets/Kit/gone-changed.txt")));
+        Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Assets/Kit/deleted.txt")));
+        Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Assets/Kit/gone.txt")));
+
+        // The same again, this time with the package's files: what was mine is in Library/Recovery.
+        using (var package = EditorPackageFile.Open(Package("3", ("Assets/Kit/both.txt", "newer"), ("Assets/Kit/mine.txt", "one"), ("Assets/Kit/deleted.txt", "newer"))))
+        {
+            string[] taken = ["Assets/Kit/both.txt", "Assets/Kit/deleted.txt"];
+            EditorPackageImporter.Import(project, package, _root, taken);
+        }
+
+        Assert.Equal(("newer", "newer", "my own"), (Of(project, "Assets/Kit/both.txt"), Of(project, "Assets/Kit/deleted.txt"), Of(project, "Assets/Kit/mine.txt")));
+        var kept = Directory.GetFiles(Path.Combine(project.RootDirectory, "Library", "Recovery", "Packages"), "both.txt", SearchOption.AllDirectories);
+        Assert.Contains(kept, f => File.ReadAllText(f) == "my own");
+    }
+
+    [Fact]
+    public void AMetaTheEditorFilledIn_IsNotAChange_ButASettingOfMineIs()
+    {
+        const string meta = $$"""{ "schemaVersion": 1, "guid": "{{AssetGuid}}" }""";
+        var project = NewProject();
+        Install(project, "1", ("Assets/Kit/Tile.png", "png"), ("Assets/Kit/Tile.png.meta", meta));
+        var importer = EngineImporters.All().First(i => i.Extensions.Contains(".png"));
+        var path = Path.Combine(project.RootDirectory, "Assets/Kit/Tile.png.meta");
+        var filled = JObject.Parse(meta);
+        filled["settings"] = importer.NormalizeSettings([], []);
+        File.WriteAllText(path, filled.ToString());
+
+        using var package = EditorPackageFile.Open(Package("2", ("Assets/Kit/Tile.png", "png"), ("Assets/Kit/Tile.png.meta", meta.Replace("}", ", \"alwaysInclude\": true }", StringComparison.Ordinal))));
+        Assert.DoesNotContain(EditorPackageImporter.Plan(project, package).Files, f => f.KeepsMine);
+
+        filled["settings"]!["pixelsPerUnit"] = 7;
+        File.WriteAllText(path, filled.ToString());
+        Assert.Equal("Assets/Kit/Tile.png.meta", Assert.Single(EditorPackageImporter.Plan(project, package).Files, f => f.Question is not null).Target);
+    }
+
+    [Fact]
+    public void AReceiptWithoutSums_AsksAboutEveryFileThatDiffers()
+    {
+        var project = NewProject();
+        Write(project.RootDirectory, "Assets/Kit/same.txt", "new");
+        Write(project.RootDirectory, "Assets/Kit/other.txt", "old, or mine");
+        Write(project.RootDirectory, "Assets/Kit/gone.txt", "old, or mine");
+        Write(project.RootDirectory, "ProjectSettings/Packages/Kit.json",
+            """{ "schemaVersion": 1, "name": "Kit", "version": "1", "files": [ "Assets/Kit/gone.txt", "Assets/Kit/other.txt", "Assets/Kit/same.txt" ] }""");
+
+        using var package = EditorPackageFile.Open(Package("2", ("Assets/Kit/same.txt", "new"), ("Assets/Kit/other.txt", "new")));
+        var plan = EditorPackageImporter.Plan(project, package);
+        Assert.Equal("Assets/Kit/other.txt", Assert.Single(plan.Files, f => f.Question is not null).Target);
+        Assert.Equal(["Assets/Kit/gone.txt"], plan.Kept);
+        Assert.Empty(plan.Removed);
+
+        string[] all = ["Assets/Kit/other.txt", "Assets/Kit/gone.txt"];
+        EditorPackageImporter.Import(project, package, _root, all);
+        Assert.Equal("new", Of(project, "Assets/Kit/other.txt"));
+        Assert.False(File.Exists(Path.Combine(project.RootDirectory, "Assets/Kit/gone.txt")));
+        Assert.Equal("Assets/Kit/other.txt", JObject.Parse(Of(project, "ProjectSettings/Packages/Kit.json"))["files"]![0]!.Value<string>()); // as an older engine reads it
+    }
+
+    private static Dictionary<string, string> Everything(GameProject project) =>
+        Directory.GetFileSystemEntries(project.RootDirectory, "*", SearchOption.AllDirectories)
+            .Select(f => (Name: Path.GetRelativePath(project.RootDirectory, f).Replace('\\', '/'), Full: f)).Where(f => !f.Name.StartsWith("Library", StringComparison.Ordinal))
+            .ToDictionary(f => f.Name, f => File.Exists(f.Full) ? File.ReadAllText(f.Full) : "(folder)");
+
+    [Fact]
+    public void AnImportThatFailsHalfWay_LeavesTheProjectAsItWas()
+    {
+        var project = NewProject();
+        Install(project, "1", ("Assets/Kit/a.txt", "one"), ("Assets/Kit/gone.txt", "one"), ("Scripts/Kit/K.cs", "class K {}"));
+        Directory.CreateDirectory(Path.Combine(project.RootDirectory, "Scripts", "Kit", "Late.cs")); // a file cannot be written over a folder
+        var before = Everything(project);
+
+        using var package = EditorPackageFile.Open(Package("2", ("Assets/Kit/a.txt", "two"), ("Assets/Kit/new/b.txt", "two"), ("Editor/Kit/W.cs", "class W {}"), ("Scripts/Kit/K.cs", "class K2 {}"), ("Scripts/Kit/Late.cs", "class Late {}")));
+        Assert.ThrowsAny<Exception>(() => EditorPackageImporter.Import(project, package, _root));
+
+        Assert.Equal(before, Everything(project));
+        Assert.Null(project.Scripts!.EditorProject);
+    }
+
+    [Fact]
+    public void AnImportCutShort_IsTakenBackAtTheNextStart_ButNotWhatChangedSince()
+    {
+        var project = NewProject();
+        Install(project, "1", ("Assets/Kit/a.txt", "one"), ("Assets/Kit/b.txt", "one"), ("Assets/Kit/gone.txt", "one"));
+        var before = Everything(project);
+
+        // The power went out before the receipt: a, b and c are written, gone.txt not yet removed.
+        const string folder = "Library/Recovery/Packages/Kit-before-2/";
+        var two = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("two"u8));
+        Write(project.RootDirectory, folder + "Assets/Kit/a.txt", "one");
+        Write(project.RootDirectory, folder + "Assets/Kit/b.txt", "one");
+        Write(project.RootDirectory, folder + "Assets/Kit/gone.txt", "one");
+        Write(project.RootDirectory, folder + "import.json", $$"""{ "package": "Kit", "files": { "Assets/Kit/a.txt": "{{two}}", "Assets/Kit/b.txt": "{{two}}", "Assets/Kit/c.txt": "{{two}}", "Assets/Kit/gone.txt": null } }""");
+        Write(project.RootDirectory, "Assets/Kit/a.txt", "two");
+        Write(project.RootDirectory, "Assets/Kit/c.txt", "two");
+        Write(project.RootDirectory, "Assets/Kit/b.txt", "mine since");
+        Assert.Equal(["Kit"], EditorPackageImporter.TakeBackUnfinished(project));
+        before["Assets/Kit/b.txt"] = "mine since";
+        Assert.Equal(before, Everything(project));
+        Assert.Empty(EditorPackageImporter.TakeBackUnfinished(project));
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class ProjectSettingsDocument
     public bool IsDirty => !JToken.DeepEquals(_read, _now);
 
     /// <summary>What saving writes.</summary>
-    public string Text => _now.ToString(Formatting.Indented) + Environment.NewLine;
+    public string Text => BrlsJson.ToText(_now) + "\n";
 
     /// <summary>What is wrong with the values as they are now.</summary>
     public IReadOnlyList<SerializationDiagnostic> Problems { get; private set; } = [];
@@ -114,6 +114,66 @@ public sealed class ProjectSettingsDocument
             return json;
         })));
     }
+
+    /// <summary>The collision layers as they are now.</summary>
+    public PhysicsSettings Physics => Get<PhysicsSettings>(PhysicsPath) is { } said ? new PhysicsSettings { Layers = said.Layers ?? [], Ignore = said.Ignore ?? [] } : new();
+
+    /// <summary>Names a collision layer; an empty name takes it away. Scenes keep the number, so what is on the layer stays on it.</summary>
+    public void NameLayer(int layer, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(layer is >= 0 and < PhysicsLayers.Count, true, nameof(layer));
+        var names = Physics.Layers;
+        while (names.Count <= layer)
+        {
+            names.Add("");
+        }
+
+        names[layer] = name.Trim();
+        while (names.Count > 0 && string.IsNullOrEmpty(names[^1]))
+        {
+            names.RemoveAt(names.Count - 1);
+        }
+
+        SetPhysics(names, Physics.Ignore);
+    }
+
+    /// <summary>Takes a layer's name away and lets it collide with everything again; no table shows a layer without a name.</summary>
+    public void RemoveLayer(int layer)
+    {
+        NameLayer(layer, "");
+        SetPhysics(Physics.Layers, [.. Physics.Ignore.Where(p => !p.Contains(layer))]);
+    }
+
+    /// <summary>Whether two layers collide.</summary>
+    public void LetCollide(int a, int b, bool collide)
+    {
+        var pairs = Physics.Ignore.Where(p => !((p[0] == a && p[1] == b) || (p[0] == b && p[1] == a))).ToList();
+        if (!collide)
+        {
+            pairs.Add([Math.Min(a, b), Math.Max(a, b)]);
+        }
+
+        SetPhysics(Physics.Layers, [.. pairs.OrderBy(p => p[0]).ThenBy(p => p[1])]);
+    }
+
+    private void SetPhysics(List<string> layers, List<int[]> ignore)
+    {
+        var section = new JObject();
+        if (layers.Count > 0)
+        {
+            section["layers"] = new JArray(layers);
+        }
+
+        if (ignore.Count > 0)
+        {
+            section["ignore"] = new JArray(ignore.Select(p => new JArray(p)));
+        }
+
+        Set(PhysicsPath, section.Count > 0 ? section : null); // a project without layers of its own opens in an older engine too
+    }
+
+    private const string PhysicsPath = "physics";
 
     /// <summary>A name no profile has yet.</summary>
     public string FreeProfileName(string name)

@@ -26,6 +26,7 @@ public sealed class WorkspaceMemoryTests : IDisposable
         memory.Window = new WindowPlace { X = 10, Y = 20, Width = 1200, Height = 800, Maximized = true };
         memory.Files["Script Editor"] = [new("Scripts/A.cs", 4), new("Scripts/B.cs", 9)];
         memory.Remember("Scenes/Cave.brls", new SceneCamera { X = 3f, Zoom = 2f });
+        (memory.LeftFolded, memory.BottomFolded, memory.Tabs) = (true, true, ["Input"]);
         memory.Save(_root);
 
         var back = WorkspaceMemory.Load(_root);
@@ -33,6 +34,7 @@ public sealed class WorkspaceMemoryTests : IDisposable
         Assert.Equal((10, 1200d, true), (back.Window!.X, back.Window.Width, back.Window.Maximized));
         Assert.Equal((3f, 2f), (back.CameraOf("Scenes/Cave.brls")!.X, back.CameraOf("Scenes/Cave.brls")!.Zoom));
         Assert.Null(back.CameraOf("Scenes/Other.brls"));
+        Assert.Equal((true, true, "Input"), (back.LeftFolded, back.BottomFolded, Assert.Single(back.Tabs)));
 
         Directory.CreateDirectory(Path.Combine(_root, "Scripts"));
         File.WriteAllText(Path.Combine(_root, "Scripts", "B.cs"), "");
@@ -44,7 +46,7 @@ public sealed class WorkspaceMemoryTests : IDisposable
     [InlineData("{ broken")]
     [InlineData("null")]
     [InlineData("[]")]
-    [InlineData("""{ "windows": null, "files": { "X": null, "Y": [null, { "file": "" }] }, "cameras": { "a": null, "b": { "zoom": 0 } }, "bottomHeight": -5, "window": { "width": 0 }, "gameScreen": "Watch" }""")]
+    [InlineData("""{ "windows": null, "files": { "X": null, "Y": [null, { "file": "" }] }, "cameras": { "a": null, "b": { "zoom": 0 } }, "bottomHeight": -5, "tabs": null, "window": { "width": 0 }, "gameScreen": "Watch" }""")]
     public void ADamagedFile_IsAnEmptyMemory(string text)
     {
         Write(text);
@@ -54,6 +56,15 @@ public sealed class WorkspaceMemoryTests : IDisposable
         Assert.Empty(memory.FilesOf("Y", _root));
         Assert.Equal((null, null, GameScreen.Free), (memory.BottomHeight, memory.Window, memory.ChosenScreen()));
         memory.Save(_root);
+    }
+
+    [Fact]
+    public void AFileFromBeforePanelsFolded_IsReadAsItWas()
+    {
+        Write("""{ "leftWidth": 300, "bottomHeight": 260, "centerTab": "Input" }""");
+        var memory = WorkspaceMemory.Load(_root);
+        Assert.Equal((300d, 260d, "Input", false, false), (memory.LeftWidth, memory.BottomHeight, memory.CenterTab, memory.LeftFolded, memory.BottomFolded));
+        Assert.Empty(memory.Tabs);
     }
 
     [Fact]

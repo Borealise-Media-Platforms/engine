@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
@@ -76,7 +76,7 @@ public sealed class InputMap
         }
     }
 
-    public string Serialize() => ToJson().ToString(Formatting.Indented) + "\n";
+    public string Serialize() => BrlsJson.ToText(ToJson()) + "\n";
 
     public JObject ToJson() => new()
     {

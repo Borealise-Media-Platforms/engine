@@ -40,7 +40,13 @@ jobs:
       build: ${{ steps.look.outputs.build }}
       exports: ${{ steps.look.outputs.exports }}
       linux: ${{ steps.look.outputs.linux }}
+      time: ${{ steps.time.outputs.time }}
     steps:
+      # The second number of the version is a date: one moment for every job, also when one is run again the next day.
+      - name: Time of this build
+        id: time
+        run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         if: github.event_name == 'push'
         with:
@@ -99,6 +105,7 @@ jobs:
         # Only here: tests make their own builds and must not inherit the release identity.
         env:
           BRLS_BUILD_NUMBER: ${{ github.run_number }}
+          BRLS_BUILD_TIMESTAMP: ${{ needs.seen.outputs.time }}
           BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || github.event_name == 'push' && 'release' || 'development' }}
 
       # Game script projects reference engine projects and build them in Debug. Built here once, so the test
@@ -255,6 +262,7 @@ jobs:
         run: npm ci --prefix web && scripts/build.sh Release
         env:
           BRLS_BUILD_NUMBER: ${{ github.run_number }}
+          BRLS_BUILD_TIMESTAMP: ${{ needs.seen.outputs.time }}
           BRLS_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || github.event_name == 'push' && 'release' || 'development' }}
 
       # What differs by system: the editor, models, packing, and what a project is made of. The Windows job runs everything.

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -220,7 +220,11 @@ public class ScrollView : UIElement
 
     private float Strip => _noBar ? 0f : BarRoom;
 
-    /// <summary>Pixels scrolled from the top (or the left), 0..<see cref="MaxOffset"/>.</summary>
+    internal override bool EndlessWidth => _horizontal || base.EndlessWidth;
+
+    internal override bool EndlessHeight => (!_horizontal && !_still) || base.EndlessHeight;
+
+    /// <summary>Pixels scrolled from the top (or the left), 0..<see cref="MaxOffset"/>. Where the player is, not part of a layout.</summary>
     public float ScrollOffset
     {
         get => _offset;
@@ -520,7 +524,7 @@ public class Dropdown : UIElement
         for (var i = 0; i < Options.Count; i++)
         {
             var index = i;
-            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100), MinHeight = context.TouchTarget });
+            var item = scroll.Content.AddChild(new DropdownItem(Options[i], i == _selected, ImageOf(i), ImageSize) { Width = UIUnit.Percent(100), MinHeight = context.LeastTouch });
             item.PointerClicked += (_, _) =>
             {
                 SelectedIndex = index;

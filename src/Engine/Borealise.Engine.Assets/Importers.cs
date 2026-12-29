@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Text;
 using Borealise.Engine.Graphics;
@@ -68,7 +68,10 @@ public interface IAssetImporter
     /// <summary>Lower-case extensions including the dot.</summary>
     IReadOnlyList<string> Extensions { get; }
 
-    /// <summary>Returns complete settings: known values kept, missing ones defaulted, invalid ones reported and reset.</summary>
+    /// <summary>
+    /// Returns complete settings: known values kept, missing ones defaulted, invalid ones reported and reset, unknown ones reported and left out.
+    /// This is what the import uses; the .meta keeps what a newer engine wrote there.
+    /// </summary>
     JObject NormalizeSettings(JObject settings, ICollection<string> problems);
 
     void Import(AssetImportContext context);
@@ -146,7 +149,7 @@ public static class AssetImporters
     };
 }
 
-/// <summary>Base for importers without settings.</summary>
+/// <summary>Base for importers without settings of their own.</summary>
 public abstract class SimpleImporter(string name, string assetType, params string[] extensions) : IAssetImporter
 {
     public string Name { get; } = name;
@@ -157,15 +160,27 @@ public abstract class SimpleImporter(string name, string assetType, params strin
 
     public IReadOnlyList<string> Extensions { get; } = extensions;
 
+    /// <summary>Settings that others keep with the asset; the importer itself has none.</summary>
+    protected virtual IReadOnlyList<string> KeptSettings => [];
+
     public JObject NormalizeSettings(JObject settings, ICollection<string> problems)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(problems);
+        var result = new JObject();
         foreach (var property in settings.Properties())
         {
-            problems.Add($"Unknown import setting '{property.Name}' removed.");
+            if (KeptSettings.Contains(property.Name))
+            {
+                result[property.Name] = property.Value.DeepClone();
+            }
+            else
+            {
+                problems.Add($"Unknown import setting '{property.Name}' ignored.");
+            }
         }
 
-        return [];
+        return result;
     }
 
     public abstract void Import(AssetImportContext context);
@@ -201,7 +216,7 @@ public sealed class TextureImporter : IAssetImporter
             }
             else
             {
-                problems.Add($"Unknown import setting '{property.Name}' removed.");
+                problems.Add($"Unknown import setting '{property.Name}' ignored.");
             }
         }
 
@@ -210,10 +225,23 @@ public sealed class TextureImporter : IAssetImporter
         {
             parsed = Read(known);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            problems.Add($"Invalid texture settings reset to defaults: {ex.Message}");
-            parsed = new TextureImportSettings();
+            // One at a time: a value this engine cannot read (a newer one's filter) does not reset the others.
+            foreach (var property in known.Properties().ToList())
+            {
+                try
+                {
+                    Read(new JObject(property));
+                }
+                catch (JsonException ex)
+                {
+                    problems.Add($"Invalid texture setting '{property.Name}' reset to its default: {ex.Message}");
+                    property.Remove();
+                }
+            }
+
+            parsed = Read(known);
         }
 
         if (!(parsed.PixelsPerUnit > 0f) || !float.IsFinite(parsed.PixelsPerUnit))
@@ -499,7 +527,7 @@ public sealed class AudioImporter : IAssetImporter
         {
             if (property.Name != "loadType")
             {
-                problems.Add($"Unknown import setting '{property.Name}' removed.");
+                problems.Add($"Unknown import setting '{property.Name}' ignored.");
             }
             else if (property.Value.Type == JTokenType.String && LoadTypes.Contains((string)property.Value!))
             {

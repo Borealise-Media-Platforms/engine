@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Serialization;
@@ -359,5 +359,96 @@ public sealed class AssetDatabaseTests : IDisposable
         Assert.True(JObject.Parse(File.ReadAllText(Path.Combine(AssetsDir, "Sounds", "a.wav.meta"))).Value<bool>("alwaysInclude"));
         db.SetAlwaysInclude(guid, false);
         Assert.Null(JObject.Parse(File.ReadAllText(Path.Combine(AssetsDir, "Sounds", "a.wav.meta")))["alwaysInclude"]);
+    }
+
+    [Fact]
+    public void AMetaFromANewerEngine_IsNeverWritten()
+    {
+        var png = WritePng("a.png");
+        const string text = """{"schemaVersion":2, "guid":"11111111-1111-1111-1111-111111111111","settings":{"filter":"point","slices":[1,2]},"labels":["ui"]}""";
+        File.WriteAllText(png + ".meta", text);
+        var db = OpenEditing();
+        db.Refresh();
+
+        var guid = MetaGuid(png);
+        Assert.Equal(text, File.ReadAllText(png + ".meta"));
+        Assert.Equal(TextureFilter.Point, db.GetTextureSettings(guid).Filter);
+        Assert.Contains(db.Diagnostics, d => d.Message.Contains("newer engine", StringComparison.Ordinal));
+        Assert.Contains(db.UpdateSettings(guid, JObject.Parse("""{ "filter": "linear" }""")), p => p.Contains("newer engine", StringComparison.Ordinal));
+        Assert.Throws<InvalidOperationException>(() => db.SetAlwaysInclude(guid, true));
+        Assert.Equal(text, File.ReadAllText(png + ".meta"));
+
+        // Its copy would need another GUID in a file we may not write.
+        File.Copy(png, Path.Combine(AssetsDir, "b.png"));
+        File.Copy(png + ".meta", Path.Combine(AssetsDir, "b.png.meta"));
+        db.Refresh();
+        Assert.Equal(text, File.ReadAllText(Path.Combine(AssetsDir, "b.png.meta")));
+        Assert.Single(db.Assets);
+    }
+
+    [Fact]
+    public void WhatTheEngineDoesNotKnowInAMeta_StaysInIt()
+    {
+        var png = WritePng("a.png");
+        File.WriteAllText(png + ".meta", """
+            { "schemaVersion": 1, "guid": "11111111-1111-1111-1111-111111111111", "labels": ["2026-12-29T10:00:00"],
+              "settings": { "filter": "hexagonal", "slices": [{ "x": 1 }] } }
+            """);
+        var db = OpenEditing();
+        var guid = MetaGuid(png);
+
+        JObject Meta() => BrlsJson.Parse(File.ReadAllText(png + ".meta"));
+        Assert.Equal(TextureFilter.Linear, db.GetTextureSettings(guid).Filter);
+        Assert.Null(db.GetSettings(guid)["slices"]); // the import and the game see known settings only
+        Assert.Equal("hexagonal", Meta()["settings"]!.Value<string>("filter"));
+        Assert.Equal(100f, Meta()["settings"]!.Value<float>("pixelsPerUnit")); // completed as before
+
+        var settings = db.GetSettings(guid);
+        settings["wrap"] = "repeat";
+        db.UpdateSettings(guid, settings);
+        db.SetAlwaysInclude(guid, true);
+        Assert.Equal(TextureWrap.Repeat, db.GetTextureSettings(guid).Wrap);
+        Assert.Equal("repeat", Meta()["settings"]!.Value<string>("wrap"));
+        Assert.Equal("hexagonal", Meta()["settings"]!.Value<string>("filter"));
+        Assert.Equal(1, Meta()["settings"]!["slices"]![0]!.Value<int>("x"));
+        Assert.Equal("2026-12-29T10:00:00", Meta()["labels"]![0]!.Value<string>());
+
+        settings["filter"] = "point";
+        db.UpdateSettings(guid, settings);
+        Assert.Equal("point", Meta()["settings"]!.Value<string>("filter"));
+
+        File.Copy(png, Path.Combine(AssetsDir, "b.png"));
+        File.Copy(png + ".meta", Path.Combine(AssetsDir, "b.png.meta"));
+        db.Refresh();
+        Assert.NotNull(JObject.Parse(File.ReadAllText(Path.Combine(AssetsDir, "b.png.meta")))["settings"]!["slices"]);
+        Assert.False(File.Exists(png + ".meta.tmp"));
+    }
+
+    [Fact]
+    public void ARefreshWithoutChanges_ReadsNoMeta_AndWritesNothing()
+    {
+        var png = WritePng("a.png");
+        var db = OpenEditing();
+        var cache = Path.Combine(LibraryDir, "AssetDatabase.json");
+        db.Refresh(); // the meta was only just written by the first
+
+        File.WriteAllText(cache, "untouched");
+        var (meta, time) = (File.ReadAllText(png + ".meta"), File.GetLastWriteTimeUtc(png + ".meta"));
+        File.WriteAllText(png + ".meta", new string('x', meta.Length));
+        File.SetLastWriteTimeUtc(png + ".meta", time);
+        Assert.False(db.Refresh().HasChanges);
+        Assert.Empty(db.Diagnostics);
+        Assert.Equal("untouched", File.ReadAllText(cache));
+
+        // A meta changed outside is seen, and a change writes the cache.
+        File.WriteAllText(png + ".meta", meta.Replace("linear", "point", StringComparison.Ordinal));
+        Assert.Single(db.Refresh().Reimported);
+        Assert.StartsWith("{", File.ReadAllText(cache), StringComparison.Ordinal);
+        Assert.Equal(TextureFilter.Point, db.GetTextureSettings(MetaGuid(png)).Filter);
+
+        File.WriteAllText(cache, "untouched");
+        File.SetLastWriteTimeUtc(png, DateTime.UtcNow.AddMinutes(1)); // touched: the cache has to learn the new time
+        db.Refresh();
+        Assert.StartsWith("{", File.ReadAllText(cache), StringComparison.Ordinal);
     }
 }

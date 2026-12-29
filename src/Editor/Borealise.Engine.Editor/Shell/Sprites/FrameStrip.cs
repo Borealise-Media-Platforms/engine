@@ -19,7 +19,6 @@ namespace Borealise.Engine.Editor.Shell.Sprites;
 internal sealed class FrameStrip : Control
 {
     public const double Step = 72, High = 96;
-    private static readonly IBrush Behind = new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x32));
     private static readonly IBrush Shade = new SolidColorBrush(Color.FromArgb(0xC0, 0x13, 0x14, 0x17));
     private static readonly IBrush EventBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x30));
     private static readonly IPen ChosenPen = new Pen(ShellTheme.Accent, 2);
@@ -73,7 +72,7 @@ internal sealed class FrameStrip : Control
         for (var i = 0; i < Count; i++)
         {
             var (frame, box) = (document.Frames[i], new Rect((i * Step) + 3, 3, Step - 6, Step - 6));
-            context.FillRectangle(Behind, box, 3);
+            context.FillRectangle(ShellTheme.Behind, box, 3);
             if (Sheet is { } sheet)
             {
                 var cell = document.Sheet.Cell(frame.Cell);

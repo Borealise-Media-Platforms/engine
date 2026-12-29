@@ -57,6 +57,7 @@ internal static class PropertyRows
             : PropertyEditors.Number(name, read, write, step, integer, differs);
         return member.Kind switch
         {
+            MemberKind.Int when member.IsPhysicsLayer => PropertyEditors.Pick(name, () => LayerChoices(editor, (int)Get()!), () => LayerName(editor, (int)Get()!), Set, _ => null, differs),
             MemberKind.Float => Number(() => (float)Get()!, v => Set((float)v), 0.05, false),
             MemberKind.Int => Number(() => (int)Get()!, v => Set((int)Math.Clamp(v, int.MinValue, int.MaxValue)), 1, true),
             MemberKind.Bool => PropertyEditors.Switch(name, () => (bool)Get()!, v => Set(v), differs),
@@ -76,6 +77,12 @@ internal static class PropertyRows
             _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Not editable in Properties yet"),
         };
     }
+
+    private static List<(string Name, object? Value)> LayerChoices(EditorApp editor, int now) =>
+        [.. Enumerable.Range(0, PhysicsLayers.Count).Where(i => i == now || editor.ShellContext.Session.Project.Physics.ToLayers().Names[i].Length > 0).Select(i => (LayerName(editor, i), (object?)i))];
+
+    private static string LayerName(EditorApp editor, int layer) =>
+        editor.ShellContext.Session.Project.Physics.ToLayers().Names.ElementAtOrDefault(layer) is { Length: > 0 } name ? name : $"{layer} (no name)";
 
     private static void Convertible(double value, Type type, Action<object?> set)
     {

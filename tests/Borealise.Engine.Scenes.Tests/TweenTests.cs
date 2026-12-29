@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Core.Timing;
 using Borealise.Engine.Mathematics;
@@ -219,5 +219,53 @@ public sealed class TweenTests
         }
 
         Assert.InRange(follow.Transform.Position.X - hero.Transform.Position.X, 2.9f, 3.01f);
+    }
+
+    private sealed class Curtain : Component
+    {
+        public float Dark { get; private set; }
+
+        public List<string> Did { get; } = [];
+
+        public Action Load { get; set; } = () => { };
+
+        public override async void Start()
+        {
+            DontDestroyOnLoad(this);
+            await GameObject.Change("fade", 0.1f, t => Dark = t, Ease.Linear);
+            Did.Add("dark");
+            Load();
+            await GameObject.Change("fade", 0.1f, t => Dark = 1f - t, Ease.Linear);
+            Did.Add("light");
+        }
+    }
+
+    [Fact]
+    public void ACurtainThatStaysForTheNextScene_OpensThere()
+    {
+        var next = new Scene { RethrowScriptExceptions = true };
+        var load = false;
+        var curtain = _scene.CreateGameObject("Curtain").AddComponent<Curtain>();
+        curtain.Load = () => load = true;
+        _scene.Start();
+        var spin = curtain.Transform.TurnBy(90f, 1f, Ease.Linear);
+        for (var i = 0; i < 50; i++)
+        {
+            var scene = curtain.GameObject.Scene;
+            scene.Update(new FrameTime(0.01f, 0.01f, i * 0.01f, i * 0.01f, i));
+            if (load && scene == _scene)
+            {
+                _scene.MovePersistentObjectsTo(next); // as the host does it, between two frames
+                _scene.Unload();
+                next.Start();
+            }
+        }
+
+        Assert.Equal(["dark", "light"], curtain.Did);
+        Assert.Equal(0f, curtain.Dark);
+        Assert.InRange(curtain.Transform.Rotation2D, 40f, 50f); // goes on where it was
+        Assert.True(spin.IsRunning);
+        curtain.GameObject.StopTweens();
+        Assert.False(spin.IsRunning);
     }
 }

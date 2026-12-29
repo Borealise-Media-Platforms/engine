@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Build;
 using Borealise.Engine.Editor.Services;
@@ -16,6 +16,9 @@ internal sealed class PackageImportSession(EditorContext context, ScriptReloadCo
     private EditorPackageFile? _package;
 
     public EditorPackageImportPlan? Plan { get; private set; }
+
+    /// <summary>Files the person wants as the package has them, although they changed them.</summary>
+    public HashSet<string> TakeNew { get; } = [];
 
     public IReadOnlyList<string> Errors { get; private set; } = [];
 
@@ -66,7 +69,7 @@ internal sealed class PackageImportSession(EditorContext context, ScriptReloadCo
     {
         try
         {
-            var plan = EditorPackageImporter.Import(context.Session.Project, _package!, EngineLocation.FindRoot());
+            var plan = EditorPackageImporter.Import(context.Session.Project, _package!, EngineLocation.FindRoot(), TakeNew);
             EditorLog.PackageImported(context.Logger, plan.Manifest.Name, plan.Manifest.Version, plan.Files.Count, plan.Removed.Count, plan.CreatesEditorProject);
             if (plan.CreatesScriptsProject || plan.CreatesEditorProject)
             {
@@ -91,6 +94,7 @@ internal sealed class PackageImportSession(EditorContext context, ScriptReloadCo
     public void Close()
     {
         _package?.Dispose();
+        TakeNew.Clear();
         (_package, Plan, Errors) = (null, null, []);
     }
 

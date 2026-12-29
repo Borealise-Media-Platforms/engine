@@ -46,16 +46,20 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
     zoom times `clamp(windowWidth / ReferenceWidth, MinFit, MaxFit)`. Defaults: `MinFit` 1 / 2.2 (never smaller),
     `MaxFit` 1 (never larger than designed), so a narrower window shows the same layout, smaller. Reads of `Scale`
     give the effective value, so input, text and screen-to-UI conversions follow it.
-  - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too.
-  - The context tracks focus (Tab and Shift+Tab), hover and pressed state.
+  - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too. It has no smallest fit (`MinFit` 0): a 1920 by 1080 design is all there on a small phone. A second argument says what has to fit (`UIFit`): `Whole`, `Width`, `Height`, or `WholePixels` for pixel art (one, two, three times as large in the screen's own pixels, never smaller than drawn).
+  - `FingerSize` is the least size of every focusable element in window pixels, however small the design is drawn: 44 on a phone is about a fingertip.
+  - The context tracks focus (Tab and Shift+Tab), hover and pressed state. Escape lets go of a text field; with a button focused it is the game's. A hidden context has nothing focused, and a button that was switched off or hidden is not pressed by Enter or Space.
   - Pointer events carry the keyboard modifiers (`Shift`, `Control`, `Alt`): Shift-click extends a text field's selection.
   - Text fields undo and redo (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z). Typing and deleting merge into one step per word, at most 100 steps are kept, and setting `Text` from code clears the history (`TextEditor.Undo`, `Redo`, `CanUndo`, `CanRedo`).
   - It raises `ActionInvoked`; `OnAction(name, handler)` binds behaviour by name.
-- **Units.** `UIUnit`: pixels, percent of the parent and auto (`"120"`, `"50%"`, `"auto"`). `Thickness` is used for margin and padding.
+- **Units.** `UIUnit`: pixels, percent of the parent and auto (`"120"`, `"50%"`, `"auto"`). Inside a `ScrollView` a percentage of the side it scrolls counts as auto: that side has no end. `Thickness` is used for margin and padding.
 - **Layout (`LayoutEngine`).**
   - Modes: `Absolute` (anchor, pivot and offsets), `Row`, `Column` and `Grid`.
-  - Flex grow and shrink, down to min/max sizes.
-  - Justify and align, gap, and a measure cache.
+  - Holding edges: `Left` and `Right` together (or `Top` and `Bottom`) make a child of an `Absolute` parent as wide as they leave it: 16 and 16 is 16 pixels on both sides on every screen. `Width` and `Anchor` do nothing on that axis then. With a `MaxWidth` it stops there, and `Pivot` says where in the room it stands (0.5: in the middle). `Right` alone puts it at the right edge.
+  - Flex grow and shrink, down to min/max sizes; when the smallest is more than the largest, the smallest counts.
+  - Equal parts: `FlexGrow` 1 and `FlexFrom` `Zero` on each, in a row or a column. A row that fits its content is as wide as the longest needs in all of them. `Width` 0 in place of `FlexFrom` still works in rows.
+  - `FlexShrink`: how much a child gives back when there is too little room, in proportion to its size. Without it only growing ones do. What one at its smallest or largest size cannot give or take goes to the others.
+  - Justify (`SpaceBetween`, `SpaceAround` and `SpaceEvenly` too) and align, gap, and a measure cache.
   - Layout runs only when something changed; element counts are taken in the same pass.
 - **Events.** `PointerEntered`, `PointerExited`, `PointerPressed`, `PointerReleased` and `PointerClicked` bubble from the target to the root. `KeyPressed` and text input go to the focused element (`GotFocus`/`LostFocus`). The wheel scrolls the innermost `ScrollView` under the pointer. In a scene's UI, event handlers and actions run in the scene's context (`Time`, `Input` and `SceneManager` work), and a handler that throws is logged like a component callback (event 2000) instead of breaking the UI or the game.
 - **Widgets.**
@@ -69,8 +73,8 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
     `HugsContent` asks for the content's height and scrolls only with less; `ShowsBar` off leaves no strip for the bar.
   - Touch: a swipe belongs to the views under the finger when it went down, also after a refresh replaced the rows; up
     and down over a `Slider` scrolls and leaves its value. `UIContext.TouchTarget` is the least size of every focusable
-    element (0: as laid out).
-  - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default).
+    element (0: as laid out), in logical pixels; `FingerSize` is the same in window pixels.
+  - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). So does the text of a `Button` that is wider than the button.
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.
 - **Styling.**
   - Precedence: an element's own `Style`, then `StateStyles` (hover, pressed, focused, disabled, checked), then the context's `UITheme`.
@@ -84,7 +88,9 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Text and shapes share the glyph atlas. Clipping is done on the CPU, so a typical UI is one draw call.
   - The UI draws after the scene and before the debug overlay.
 - **Layouts (`.brlsui`).**
-  - `UILayoutSerializer` saves and loads trees as JSON (schema 1). It writes only values that differ from the defaults.
+  - `UILayoutSerializer` saves and loads trees as JSON. It writes only values that differ from the defaults.
+  - A `ScrollView` can have `"content": { "layout": "grid", "gap": 6 }`: how it places its children. The keys are those of the panel they are in (`ScrollView.Content`). How far it is scrolled is not part of a layout.
+  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, else 1. It never changes what the other keys mean, so old files look as they did.
   - Widget types come from an explicit registry: `UILayoutSerializer.Register<MyWidget>()`.
   - Properties are public settable values of supported types. Fonts and images are `asset:<guid>` references.
   - Unknown types, keys, properties, states and bad values are errors that give their JSON path. Newer schema versions are rejected.
@@ -118,10 +124,13 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
   writes the player's change back, when the value can be set.
 - **When pressed.** A button can go to a scene (the open one starts again), show or hide a screen or any object, call a public method
   without parameters of a component (`Door2D.Open`), change the theme, or quit the game. Code that listens to the action's name still gets it.
-- **Screen**, with the root selected: **Fits Every Screen** makes the layout smaller and larger with the window (`UIDocument.DesignedFor`, 1280 by 720
-  for a layout put into the scene from the editor; without it sizes are pixels), **Starts Hidden**, **Opens With** a key that shows and hides it, and **Pauses The Game** while it
-  shows. A pause menu is all three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
+- **Screen**, with the root selected: **Fits** says how the layout grows and shrinks with the window (`UIDocument.Fit`): all of it, by width, by height, by whole pixels, or not at all.
+  **Designed For** is the screen it is laid out on (`UIDocument.DesignedFor`, 1280 by 720 for the first layout of a scene; the next ones take all this from a screen that is there).
+  **Finger Size** makes whatever is pressed at least that large on touch screens, in the phone's points: 44 is good, 0 (the default) leaves it as it is laid out. **Starts Hidden**, **Opens With** a key that shows and hides it (when several screens have the same key, one press turns only the one on top; with none open, the one with the highest **Sort Order** opens), and **Pauses The Game** while it
+  shows. A pause menu is the last three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
   `Trigger2D` can switch it as well.
+- **The player's size.** A slider that shows the value `UIDocument.InterfaceSize` of any screen's object, from 80 to 150, makes all the game's
+  screens smaller or larger, in percent. It is remembered like the chosen theme, and changes when the slider is let go.
 
 Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
 A link to something that is gone is reported in the console and does nothing.

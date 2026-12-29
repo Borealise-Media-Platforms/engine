@@ -1,0 +1,13 @@
+Panel Overlay: 0 0 1280 720
+Panel Card: 480 241.7 320 236.6
+Label Title: 505 262.7 270 47.7
+Label Hint: 505 320.4 270 37.1
+Button Resume: 505 367.6 270 37.9
+Button Quit: 505 415.4 270 37.9
+
+Panel Overlay: 0 0 412 915
+Panel Card: 46 339.2 320 236.6
+Label Title: 71 360.2 270 47.7
+Label Hint: 71 417.9 270 37.1
+Button Resume: 71 465.1 270 37.9
+Button Quit: 71 512.9 270 37.9

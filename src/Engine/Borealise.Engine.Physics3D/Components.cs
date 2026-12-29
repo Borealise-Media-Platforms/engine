@@ -170,6 +170,7 @@ public abstract class Collider : Component
 
     /// <summary>Collision layer 0–31: layers set to ignore each other (<see cref="Physics.IgnoreLayerCollision"/>) do not collide or trigger, and ray casts can skip layers.</summary>
     [SerializeField]
+    [PhysicsLayer]
     public int Layer { get => _layer; set => Set(ref _layer, Math.Clamp(value, 0, 31)); }
 
     public Rigidbody? AttachedRigidbody => GameObject.GetComponent<Rigidbody>() is { IsActiveAndEnabled: true } body ? body : null;
@@ -192,6 +193,7 @@ public abstract class Collider : Component
     }
 }
 
+/// <summary>A solid box that others bump into. With a Rigidbody on the object it moves, without one it stays put, as a wall or a floor does.</summary>
 [ComponentId("Borealise.Engine.BoxCollider")]
 public sealed class BoxCollider : Collider
 {
@@ -202,6 +204,7 @@ public sealed class BoxCollider : Collider
     public Vector3 Size { get => _size; set => Set(ref _size, new Vector3(Math.Max(0.001f, value.X), Math.Max(0.001f, value.Y), Math.Max(0.001f, value.Z))); }
 }
 
+/// <summary>A solid ball that others bump into and that rolls. With a Rigidbody on the object it moves, without one it stays put.</summary>
 [ComponentId("Borealise.Engine.SphereCollider")]
 public sealed class SphereCollider : Collider
 {
@@ -394,6 +397,7 @@ public sealed class CharacterController : Component
 
     /// <summary>Collision layer used against <see cref="Physics.IgnoreLayerCollision"/>.</summary>
     [SerializeField]
+    [PhysicsLayer]
     public int Layer { get; set; }
 
     /// <summary>Standing on walkable ground after the last <see cref="Move"/>.</summary>

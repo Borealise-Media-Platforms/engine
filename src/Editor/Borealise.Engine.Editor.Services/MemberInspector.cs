@@ -52,6 +52,7 @@ public sealed class InspectableMember
         Kind = Classify(Type, AssetExtensions is not null);
         (Header, Tooltip) = (member.GetCustomAttribute<HeaderAttribute>()?.Text, member.GetCustomAttribute<TooltipAttribute>()?.Text);
         Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
+        IsPhysicsLayer = Type == typeof(int) && member.GetCustomAttribute<PhysicsLayerAttribute>() is not null;
         (Range, Lines) = Limits(member);
         var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
         if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
@@ -73,6 +74,9 @@ public sealed class InspectableMember
     public string? Header { get; }
 
     public float Space { get; }
+
+    /// <summary>The number of a collision layer (<see cref="PhysicsLayerAttribute"/>), shown by its name.</summary>
+    public bool IsPhysicsLayer { get; }
 
     /// <summary>What its author says about it (<see cref="TooltipAttribute"/>).</summary>
     public string? Tooltip { get; }

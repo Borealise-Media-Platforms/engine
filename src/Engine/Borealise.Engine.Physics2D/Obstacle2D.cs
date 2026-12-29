@@ -23,6 +23,7 @@ internal readonly record struct Obstacle2D(GameObject Owner, Vector2 Center, Vec
         return collider switch
         {
             BoxCollider2D box => new Obstacle2D(collider.GameObject, center, Vector2.Scale(box.Size, scale) * 0.5f, 0f, new Vector2(cos, sin), loose),
+            CapsuleCollider2D capsule => new Obstacle2D(collider.GameObject, center, Vector2.Scale(capsule.Size, scale) * 0.5f, 0f, new Vector2(cos, sin), loose),
             CircleCollider2D circle => new Obstacle2D(collider.GameObject, center, Vector2.Zero, circle.Radius * MathF.Max(scale.X, scale.Y), new Vector2(cos, sin), loose),
             _ => null,
         };

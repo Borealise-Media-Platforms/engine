@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -150,7 +150,7 @@ public sealed class UIThemeSet
     public static string Write(IEnumerable<UIThemeColors> themes)
     {
         ArgumentNullException.ThrowIfNull(themes);
-        return new JObject
+        return BrlsJson.ToText(new JObject
         {
             ["themes"] = new JArray(themes.Select(t => new JObject
             {
@@ -158,7 +158,7 @@ public sealed class UIThemeSet
                 ["window"] = t.Window.ToHex(), ["field"] = t.Field.ToHex(), ["border"] = t.Border.ToHex(), ["shade"] = t.Shade.ToHex(),
                 ["borderWidth"] = t.BorderWidth, ["rounding"] = t.Rounding, ["textSize"] = t.TextSize, ["font"] = t.Font.IsNone ? null : t.Font.ToString(),
             })),
-        }.ToString(Formatting.Indented) + "\n";
+        }) + "\n";
     }
 
     private static UIThemeColors One(JObject t, int index, string source)

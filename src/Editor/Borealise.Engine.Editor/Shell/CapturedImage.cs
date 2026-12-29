@@ -128,8 +128,11 @@ internal class CapturedImage : Control
         }
     }
 
+    /// <summary>The image in its own pixels; null before the first capture.</summary>
+    protected PixelSize? Picture => _bitmap?.PixelSize;
+
     /// <summary>Where the image sits (centred, aspect kept) and its scale from layout pixels.</summary>
-    protected (Rect Rect, double Scale) Fit()
+    protected virtual (Rect Rect, double Scale) Fit()
     {
         if (_bitmap is null)
         {

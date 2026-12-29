@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.UI.Widgets;
@@ -17,7 +17,7 @@ namespace Borealise.Engine.UI;
 /// <item><b>Keys.</b> Sent to the focused element and bubbled to its ancestors. Held editing keys repeat after 0.45 s,
 /// 30 times a second; the engine synthesizes the repeat, independent of the OS.</item>
 /// <item><b>Unhandled keys.</b> Tab and Shift+Tab move focus in tab order, Enter and Space activate the focused element,
-/// Escape clears focus.</item>
+/// Escape lets go of a text field; on anything else it is the game's.</item>
 /// <item><b>Text input</b> goes to the focused element.</item>
 /// </list>
 /// </summary>
@@ -242,6 +242,11 @@ internal sealed class UIInputRouter(UIContext context)
     private void Dispatch(Key key, bool control, bool shift, bool alt, bool repeat)
     {
         var args = new KeyEventArgs { Key = key, Control = control, Shift = shift, Alt = alt, Repeat = repeat };
+        if (key is Key.Enter or Key.Space && context.Focused is { WantsKeyboard: false } gone && !context.CanFocus(gone))
+        {
+            context.SetFocus(null); // switched off or hidden since it was chosen: there is nothing to press
+        }
+
         if (context.Focused is { } focused)
         {
             Route(focused, args, (e, a) => e.OnKeyDown(a));
@@ -263,7 +268,7 @@ internal sealed class UIInputRouter(UIContext context)
                 target.OnClick(new PointerEventArgs { Position = target.Bounds.Center, ContextPosition = target.ToContext(target.Bounds.Center), Button = MouseButton.Left, ClickCount = 1, Target = target });
                 context.MarkVisualDirty();
                 break;
-            case Key.Escape when context.Focused is not null:
+            case Key.Escape when context.WantsKeyboard:
                 Taken.Add(key); // the first Escape lets go of the field; the next one is the game's
                 context.SetFocus(null);
                 break;

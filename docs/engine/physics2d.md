@@ -17,24 +17,59 @@ Box2D types never appear in the public API: game code sees engine components, `V
 
 | Component | Settings |
 |---|---|
-| `Rigidbody2D` | `BodyType` (`Dynamic`, `Kinematic`, `Static`), `GravityScale`, `LinearDamping`, `AngularDamping`, `FixedRotation`, `Continuous` (bullet CCD) |
+| `Rigidbody2D` | `BodyType` (`Dynamic`, `Kinematic`, `Static`), `GravityScale`, `LinearDamping`, `AngularDamping`, `FixedRotation`, `Continuous` (bullet CCD), `ChildColliders`, `SmoothMotion` |
 | `BoxCollider2D` | `Size`, plus the common collider settings |
 | `CircleCollider2D` | `Radius` (scaled by the larger axis of the transform's scale), plus the common collider settings |
+| `CapsuleCollider2D` | `Size`, the round ends included; the best shape for a character, it does not catch on edges |
+| `PolygonCollider2D` | `Points`, the corners one after the other; may bend inwards. While its edges cross, the line around all of them is solid |
 | `TilemapCollider2D` | `IgnoredTiles`; the outline of the solid tiles, with a shape for each kind of tile (see [tilemaps](tilemaps.md)) |
 
-Common collider settings: `IsTrigger`, `Offset`, `Density` (mass = density × area), `Friction` (0.6), `Bounciness` (0–1).
+Common collider settings: `IsTrigger`, `Offset`, `Density` (mass = density × area), `Friction` (0.6), `Bounciness` (0–1), `Layer`, `OneWay`.
 
 **How components become bodies:**
 
 - A collider without a `Rigidbody2D` on the same GameObject is **static**.
 - Colliders on the same GameObject as a `Rigidbody2D` form its shape.
-- Colliders on child objects are **not** merged into a parent's body yet.
+- With `ChildColliders` the colliders of its children belong to the body too and move with it: a sword in a hand. A child with a `Rigidbody2D` or a `Door2D` of its own stays by itself. On for new bodies; bodies from scenes saved before the setting have it off and behave as they did.
 
 **Runtime API on `Rigidbody2D`:**
 
 - `Velocity` and `AngularVelocity` (degrees per second). Before the scene runs, these set the initial values.
 - `Mass`.
+- `Position` and `Rotation`: where the body really is, see [smooth motion](#smooth-motion).
+- `MoveTo(position)` moves a kinematic body there over the next step, `Teleport(position)` puts it there at once.
+- `IsTouching(mask)`: whether it touches something solid; `collider.Contacts(list)` says what.
+- `DropThrough(seconds)`: falls through one-way platforms for that long.
 - `AddForce(force, ForceMode2D.Force | Impulse)` and `AddTorque`. Both work on dynamic bodies only.
+
+## Layers
+
+Every collider is on a layer, 0 (Default) to 31. Name the layers in **Project Settings > Physics** and take away the ticks of those that shall
+pass through each other. The list and the table are the same for 2D and 3D. Scenes keep the number, so a layer can be renamed at any time.
+
+```csharp
+[PhysicsLayer] public int Bullets;                    // Properties shows the names
+Physics2D.IgnoreLayerCollision(Bullets, Bullets);     // until the game ends
+uint ground = Physics2D.Mask("Ground", "Crates");     // for queries; an unknown name is an error
+```
+
+A project file with a `physics` section does not open in an engine from before the layers. The section is written only once a layer is named or a tick taken away.
+
+## One-way platforms
+
+A collider with `OneWay` holds what comes from its top and lets through what comes from below or the sides. The top is the object's own up. It
+works for a tilemap too. Rays that go up through a platform do not see it.
+
+## Smooth motion
+
+The physics runs 60 steps a second, whatever the screen does. A body with `SmoothMotion` is shown between its last two steps, so it moves evenly
+on a 144 Hz screen, at most one step late. In `Update` and `LateUpdate` its transform is where it is shown, and cameras follow that; in
+`FixedUpdate` it is where the body is. `body.Position` is always the real place. On for new bodies, off for those of older scenes.
+
+## Bodies moved by code
+
+A kinematic body whose transform is changed goes there over the next step and pushes and carries what is in its way, up to 2 units a step.
+Farther is a jump, past everything between. `Door2D` pushes the same way. Say it outright with `MoveTo` and `Teleport`.
 
 ## Callbacks
 
@@ -55,6 +90,7 @@ public sealed class Crate : Component, ICollisionHandler2D
 }
 ```
 
+- **Who is told.** The object of the collider, and the object of the body it is part of.
 - **Pairs.** Enter and exit are told once per pair of colliders, however many shapes of a tilemap a body moves over.
 - **Collisions.** `OnCollisionEnter2D` and `OnCollisionExit2D` receive a `Collision2D`.
   - It contains `Collider`, `Other`, `GameObject` (the other object), `Rigidbody` (the other body), `Normal` and `Point`.
@@ -70,10 +106,16 @@ public sealed class Crate : Component, ICollisionHandler2D
 ```csharp
 if (Physics2D.Raycast((Vector2)Transform.Position, Vector2.Down, 1.1f) is { } hit) { /* grounded: hit.Collider, hit.Point, hit.Normal, hit.Distance */ }
 Physics2D.Gravity = new Vector2(0, -20);
+foreach (var near in Physics2D.OverlapCircle(place, 3f, mask)) { /* an explosion */ }
+Physics2D.OverlapCircle(place, 3f, list, mask);              // every frame: into a list of yours, without garbage
+Physics2D.CircleCast(from, 0.4f, Vector2.Right, 5f, mask);   // what a moved circle hits first
+Physics2D.RaycastAll(from, Vector2.Right, 20f);              // everything along it, the closest first
 ```
 
+- Also `OverlapBox`, `OverlapPoint` and `BoxCast`. Each collider is found once. `triggers: true` finds triggers too.
+
 - A hit on a tilemap has the cell in `hit.Tile`, and `hit.HasTag("ice")`: what the player stands on.
-- Ray casts ignore triggers, and colliders that contain the ray's origin. A character can therefore cast from inside its own collider for ground checks.
+- Queries ignore triggers unless asked, and ray casts colliders that contain the ray's origin. A character can therefore cast from inside its own collider for ground checks.
 - `Physics2D` works on the scene whose callbacks are running. Outside callbacks, use `PhysicsWorld2D.For(scene)`.
 
 ## How it runs
@@ -83,17 +125,16 @@ Physics2D.Gravity = new Vector2(0, -20);
   - It steps Box2D with 4 substeps.
 - **Lifetime.** The world is created by the first physics component of a running scene. The Box2D world is freed when the last body goes away, or on `Scene.Unload`, because Box2D limits the number of live worlds per process. Scenes that are not running (the editor's edit scene) have no physics.
 - **Rebuilds.**
-  - Adding, enabling, disabling or destroying a physics component, or changing one of its settings, marks the GameObject dirty.
+  - Adding, enabling, disabling or destroying a physics component, or changing its shape or body type, marks the GameObject dirty.
+  - Gravity scale, damping, rotation lock, density, friction, bounce and layer change on the body as it is: it keeps its contacts and forces.
   - The body is rebuilt at the next settled point: the next step, a ray cast, or access to `Velocity`, `Mass` or forces. It is never rebuilt half-way through a teardown.
   - A rebuild keeps the body's velocity.
 - **Transforms.**
-  - Before each step, a transform moved by game code teleports its body, and a scale change rebuilds it.
+  - Before each step, a transform moved by game code teleports its body (a kinematic one moves there), and a scale change rebuilds it.
   - After the step, dynamic and kinematic bodies write their position and rotation back to the transform.
 - **Threading.** Box2D.NET keeps worlds in a process-wide table, so creating and destroying worlds is serialized with a lock. Stepping different scenes' worlds is independent.
 
 ## Limitations
 
-- Colliders on child objects are not merged into a parent's compound body.
-- There are no polygon or edge colliders, and no collision layers yet. Joints, agents and moving platforms: [ready parts for 2D games](game-2d.md).
-- Transforms update at the fixed rate, without interpolation. Fast bodies can stutter on high-refresh displays.
+- The corners of a polygon are numbers in Properties, not yet handles in the Scene view. Joints, agents and moving platforms: [ready parts for 2D games](game-2d.md).
 - Rebuilding a body (for example after changing `Size`) ends its current contacts and starts them again, so exit and enter callbacks fire.

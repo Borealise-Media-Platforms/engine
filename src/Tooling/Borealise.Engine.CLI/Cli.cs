@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -88,8 +88,9 @@ public static class Cli
                                 --allow: asset types the game accepts beyond plain data (CilAssembly: sandboxed scripts); never .brlss
           package editor <folder> --name <Name> --version <v> [--description text] [--output file.brlsbundle]
                                 Package a kit for the editor (.brlsbundle of kind brls.package): the folder's Assets/<Name>, Scripts/<Name>, Editor/<Name>
-          package import <project> --file <package.brlsbundle>
+          package import <project> --file <package.brlsbundle> [--take-new all | file,...]
                                 Import an editor package into a project (its C# code runs in the editor: only packages you trust)
+                                What you changed in an earlier version of it stays; --take-new: files to have from the package instead
           package benchmark <exported game> [--project <project>] [--no-repack]
                                 Read times from the packages against the same files on disk, and each compression profile
           validate <project | exported game folder> [--run [frames]]
@@ -131,7 +132,7 @@ public static class Cli
                 "host" => CommandLine.Parse(args, ["--port", "--players"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
                 "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
-                "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
+                "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file", "--take-new"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
                 "validate" => CommandLine.Parse(args, [], [], optionalValues: ["--run"]),
                 "tools" => CommandLine.Parse(args, [], ["--accept-licenses"]),
                 "version" => CommandLine.Parse(args, [], ["--json", "--verbose"]),
@@ -329,6 +330,11 @@ public static class Cli
         foreach (var (language, missing) in done.Missing)
         {
             output.WriteLine(missing == 0 ? $"  {language}: complete" : $"  {language}: {missing} not translated yet");
+        }
+
+        foreach (var (language, text) in done.Wrong)
+        {
+            output.WriteLine($"  {language}: wrong braces in the translation of \"{text}\"; the game shows the text itself instead");
         }
 
         return Ok;

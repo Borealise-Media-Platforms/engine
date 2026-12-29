@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Borealise.Engine.Assets;
 using Borealise.Engine.Editor.Panels;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Docking;
@@ -35,12 +36,14 @@ internal sealed class UIEditorView : ShellPanel
     private readonly UIWiringView _wiring;
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
     private readonly TextBlock _message = new() { Margin = new Thickness(8, 2), TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = ShellTheme.Muted };
-    private readonly ComboBox _type = new() { Width = 130, FontSize = 12 };
+    private readonly EmptyState _empty;
+    private readonly ComboBox _type = new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
     private readonly Grid _body = new() { ColumnDefinitions = new ColumnDefinitions("174,*,300"), IsVisible = false };
     private readonly List<Button> _childActions = [];
-    private readonly StackPanel _toolbar;
+    private readonly ToolBar _toolbar;
     private readonly ComboBox _resolution;
     private readonly UIDevices _devices;
+    private readonly UIWarnings _warnings;
     private readonly UIThemeView _themes;
     private readonly Avalonia.Controls.Primitives.ToggleButton _theme;
     private List<UIElement> _rows = [];
@@ -54,13 +57,21 @@ internal sealed class UIEditorView : ShellPanel
     public UIEditorView(EditorApp editor)
     {
         _editor = editor;
-        var values = new UIValueRows(ParseAsset, AssetText, Fail);
+        var values = new UIValueRows(ParseAsset, AssetText, Fail)
+        {
+            AssetRow = (label, wish, get, set, lost, differs) => Assets.AssetField.Row(editor, label, wish, get, set, lost, differs),
+            ThemeColors = () =>
+            {
+                var theme = Panel.Themes.Shown ?? UIThemeColors.Ready[0];
+                return [("Text", theme.Text), ("Faint text", theme.Muted), ("Accent", theme.Accent), ("Button", theme.Button), ("Window", theme.Window), ("Field", theme.Field), ("Border", theme.Border), ("Shade", theme.Shade)];
+            },
+        };
         _inspector = new UIInspector(values, Adjusted, Fail);
         _type.ItemsSource = UILayoutSerializer.TypeNames.Where(t => t != nameof(UIElement)).Order(StringComparer.Ordinal).ToList();
         _type.SelectedItem = "Button";
         _tree.SelectionMode = SelectionMode.Multiple; // Ctrl and Shift
         _tree.Styles.Add(ShellTheme.CompactItems());
-        var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, Width = 190, FontSize = 12 };
+        var resolution = _resolution = new ComboBox { ItemsSource = UIEditorPanel.ResolutionNames, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
         resolution.SelectionChanged += (_, _) =>
         {
             Panel.Resolution = resolution.SelectedIndex;
@@ -77,17 +88,15 @@ internal sealed class UIEditorView : ShellPanel
             Panel.ShowDevices = strip.IsVisible = devices.IsChecked == true;
             Panel.CaptureSoon();
         };
-        var toolbar = _toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4, 3) };
-        toolbar.Children.AddRange([
-            _file,
-            ShellTheme.IconButton(Icons.Save, "Save (Ctrl+S)", Save, 28),
-            ShellTheme.IconButton(Icons.Undo2, "Undo (Ctrl+Z)", Undo, 28),
-            ShellTheme.IconButton(Icons.Redo2, "Redo (Ctrl+Y)", Redo, 28),
-            _type,
-            Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))),
-            Child("Duplicate", d => d.Duplicate()), Child("Delete", d => d.Delete()), Child("Up", d => d.Move(-1)), Child("Down", d => d.Move(1)),
-            resolution, devices, theme,
-        ]);
+        var toolbar = _toolbar = new ToolBar { Margin = new Thickness(4, 3) }
+            .AddFile(_file, Save, Undo, Redo)
+            .Add(_type, rank: 5, full: 130, least: 90, word: "What Add adds")
+            .Add(Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))), rank: 5)
+            .Add(Child("Duplicate", d => d.Duplicate()), rank: 1).Add(Child("Delete", d => d.Delete()), rank: 1).Add(Child("Up", d => d.Move(-1)), rank: 1).Add(Child("Down", d => d.Move(1)), rank: 1) // keys do these too
+            .Add(resolution, rank: 4, full: 190, least: 110, word: "Screen")
+            .Add(devices, rank: 2)
+            .Add(theme, rank: 3)
+            .Add(_warnings = new UIWarnings(Warned, Cure, w => Act(_ => w.Element.WithoutWarnings = true)), rank: ToolFit.Always);
         _tree.SelectionChanged += (_, _) =>
         {
             if (!_selecting && _document is { } document && _tree.Selection.SelectedIndexes.Where(i => i < _rows.Count).Select(i => _rows[i]).ToList() is { Count: > 0 } chosen)
@@ -98,6 +107,15 @@ internal sealed class UIEditorView : ShellPanel
         };
         _preview.Changing += () => Panel.CaptureSoon();
         _preview.Changed += Edited;
+        _preview.FileRefused = file => PictureOf(file) is null ? "Only pictures can be put here" : null;
+        _preview.FileDropped += (file, at) =>
+        {
+            if (PictureOf(file) is { } picture)
+            {
+                Act(d => d.AddPicture(new AssetRef(picture.Guid), Path.GetFileNameWithoutExtension(picture.Path), at));
+                _preview.Focus();
+            }
+        };
         _preview.MenuAsked += at => Menu(at, here: true).Open(_preview);
         _wiring = new UIWiringView(editor, Edited);
         var inspector = new ScrollViewer { Content = new StackPanel { Children = { _themes, _wiring, _inspector } } };
@@ -124,8 +142,10 @@ internal sealed class UIEditorView : ShellPanel
         _body.Children.AddRange([left, middle, inspector]);
         SetDock(toolbar, Avalonia.Controls.Dock.Top);
         SetDock(_message, Avalonia.Controls.Dock.Top);
-        _message.Text = "Double-click a .brlsui layout in the Project panel, or right-click a folder there: Create > UI Layout.";
-        Children.AddRange([toolbar, _message, _body]);
+        _message.IsVisible = false;
+        _empty = EmptyState.OfFiles(editor, Icons.LayoutTemplate, "No screen is open.", Borealise.Engine.Serialization.AssetTypes.UILayout, "New screen", (actions, folder) => actions.CreateUILayout(folder));
+        SetDock(_empty, Avalonia.Controls.Dock.Top);
+        Children.AddRange([toolbar, _message, _empty, _body]);
         AddHandler(KeyDownEvent, OnKeys, RoutingStrategies.Tunnel);
         editor.ShellDrafts.Add(() => Panel.Drafts);
     }
@@ -143,6 +163,14 @@ internal sealed class UIEditorView : ShellPanel
     public override IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> OpenFiles => _document is { } open ? [new(open.FullPath)] : [];
 
     public override void Reopen(IReadOnlyList<Borealise.Engine.Editor.Services.OpenFile> files) => _editor.ShellContext.OpenUILayoutRequest = files[^1].File;
+
+    public override IReadOnlyList<Draft> Drafts => Panel.Drafts;
+
+    public override void CloseFiles()
+    {
+        Panel.Close();
+        _document = null;
+    }
 
     public override bool WantsFront()
     {
@@ -180,13 +208,14 @@ internal sealed class UIEditorView : ShellPanel
 
     public override void Show()
     {
+        _empty.Show(_document is null);
         if (Panel.Error is { } error)
         {
             (_message.Text, _message.Foreground, _message.IsVisible) = (error, ShellTheme.Error, true);
         }
         else
         {
-            _message.IsVisible = _document is null;
+            _message.IsVisible = false;
         }
 
         _body.IsVisible = _toolbar.IsVisible = _document is not null;
@@ -195,10 +224,11 @@ internal sealed class UIEditorView : ShellPanel
             return;
         }
 
-        _file.Text = Path.GetFileName(document.FullPath) + (document.IsDirty ? " *" : "");
+        ToolBar.ShowFile(_file, document.FullPath, document.IsDirty);
         var isChild = document.Selected is { } s && s != document.Root;
         _childActions.ForEach(b => b.IsEnabled = isChild);
         ShowTree(document);
+        _warnings.Show(Panel.ShowDevices ? Panel.Warnings : []);
         _themes.IsVisible = _theme.IsChecked == true;
         _wiring.IsVisible = _inspector.IsVisible = !_themes.IsVisible;
         if (_themes.IsVisible)
@@ -279,6 +309,9 @@ internal sealed class UIEditorView : ShellPanel
         Panel.CaptureSoon();
     }
 
+    private AssetRecord? PictureOf(Assets.ProjectEntry file) =>
+        file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record && AssetTypes.Fits(record.Type, AssetTypes.Texture) ? record : null;
+
     private void Commit() => _document?.Commit();
 
     /// <summary>A value changed in the inspector: a number dragged by its name is one step when it is let go.</summary>
@@ -305,6 +338,54 @@ internal sealed class UIEditorView : ShellPanel
             Edited();
             _preview.Focus(); // the row that had the keyboard is gone
         }
+    }
+
+    /// <summary>Lines up what is selected in a new panel (<see cref="UILayoutDocument.Group"/>).</summary>
+    private void Group(LayoutMode? mode)
+    {
+        UILineUp? made = null;
+        Act(d => made = d.Group(mode));
+        if (made is { Overlap: true })
+        {
+            Fail("Some of them lay over each other, so they moved apart.");
+        }
+
+        _preview.Focus();
+    }
+
+    private void Ungroup()
+    {
+        Act(d => d.Ungroup());
+        _preview.Focus();
+    }
+
+    /// <summary>Shows what a warning is about, on a screen where it happens.</summary>
+    private void Warned(UIWarning warning)
+    {
+        if (_document is { } document)
+        {
+            document.Select(warning.Other is { } other && UILayoutDocument.HolderOfChild(other) is not null ? [warning.Element, other] : [warning.Element]);
+            if (!warning.Screens.Contains(_resolution.SelectedItem as string))
+            {
+                _resolution.SelectedItem = warning.Screens[0];
+            }
+
+            _preview.InvalidateVisual();
+        }
+    }
+
+    private void Cure(UIWarning warning)
+    {
+        if (warning.Problem != UIProblem.SmallForFinger)
+        {
+            Act(_ => UIChecks.Fix(warning, Panel.LayoutSize));
+        }
+        else if (_document is { } document && !_wiring.FitFingers(document))
+        {
+            Fail("Put this layout into the open scene first: how large things are for fingers is kept there.");
+        }
+
+        Panel.CaptureSoon();
     }
 
     private void Paste(Action<UILayoutDocument, UIClip> paste)
@@ -386,6 +467,8 @@ internal sealed class UIEditorView : ShellPanel
             Avalonia.Input.Key.S => Save,
             _ when e.Source is TextBox => null, // the field undoes its own typing
             Avalonia.Input.Key.D => () => Act(d => d.Duplicate()),
+            Avalonia.Input.Key.G when e.KeyModifiers.HasFlag(KeyModifiers.Shift) => Ungroup,
+            Avalonia.Input.Key.G => () => Group(null),
             Avalonia.Input.Key.C => Copy,
             Avalonia.Input.Key.X => Cut,
             Avalonia.Input.Key.V => () => Paste((d, clip) => d.Paste(clip, inside: e.KeyModifiers.HasFlag(KeyModifiers.Shift))),
@@ -431,6 +514,18 @@ internal sealed class UIEditorView : ShellPanel
 
         switch (e.Key)
         {
+            case Avalonia.Input.Key.D1 or Avalonia.Input.Key.NumPad1:
+                _preview.ShowActual();
+                return true;
+            case Avalonia.Input.Key.D0 or Avalonia.Input.Key.NumPad0:
+                _preview.ShowAll();
+                return true;
+            case Avalonia.Input.Key.F:
+                _preview.ShowSelected();
+                return true;
+            case Avalonia.Input.Key.Space:
+                _preview.Grabs = true;
+                return true;
             case Avalonia.Input.Key.Delete:
                 Act(d => d.Delete());
                 return true;
@@ -471,6 +566,18 @@ internal sealed class UIEditorView : ShellPanel
             add.Items.Add(Item(type, d => d.AddAt(type, at)));
         }
 
+        MenuItem Stack(string text, LayoutMode? mode, string? keys = null)
+        {
+            var item = new MenuItem { Header = text, InputGesture = keys is null ? null : KeyGesture.Parse(keys) };
+            item.Click += (_, _) => Group(mode);
+            return item;
+        }
+
+        var group = new MenuItem
+        {
+            Header = "Group", IsEnabled = child,
+            Items = { Stack("As they lie", null, "Ctrl+G"), new Separator(), Stack("Column", LayoutMode.Column), Stack("Row", LayoutMode.Row), Stack("Grid", LayoutMode.Grid), Stack("Panel, everything stays", LayoutMode.Absolute) },
+        };
         return new ContextMenu
         {
             Items =
@@ -478,6 +585,7 @@ internal sealed class UIEditorView : ShellPanel
                 add, new Separator(), Item("Cut", _ => Cut(), "Ctrl+X", child), Item("Copy", _ => Copy(), "Ctrl+C", child),
                 here ? Item("Paste here", _ => Paste((d, clip) => d.PasteAt(clip, at)), null, _clip is not null) : Item("Paste beside", _ => Paste((d, clip) => d.Paste(clip)), "Ctrl+V", _clip is not null),
                 Item("Paste inside", _ => Paste((d, clip) => d.Paste(clip, inside: true)), "Ctrl+Shift+V", _clip is not null), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
+                group, Item("Ungroup", d => d.Ungroup(), "Ctrl+Shift+G", _document.SelectedParts.Any(p => p is UI.Widgets.Panel && p.Children.Count > 0)), new Separator(),
                 Item("Bring forward", d => d.Move(1), null, child), Item("Send back", d => d.Move(-1), null, child),
             },
         };

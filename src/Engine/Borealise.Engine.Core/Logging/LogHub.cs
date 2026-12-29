@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -240,11 +240,21 @@ public sealed class ConsoleLogSink : ILogSink
     }
 }
 
-/// <summary>Writes the log to a file (overwritten each run). On a write error it reports once to stderr and stops writing.</summary>
+/// <summary>
+/// Writes the log to a file, a new one each run: the ones before it are kept as <c>game.1.log</c> (the last) to <c>game.4.log</c>, so what a crash
+/// wrote is still there after the game is started again. On a write error it reports once to stderr and stops writing.
+/// </summary>
 public sealed class FileLogSink : ILogSink, IDisposable
 {
+    /// <summary>Most bytes one run writes: an error logged every frame does not fill the disk.</summary>
+    public const long LargestFile = 10 * 1024 * 1024;
+
+    /// <summary>Files kept, with the one being written.</summary>
+    public const int KeptFiles = 5;
+
     private readonly Lock _lock = new();
     private StreamWriter? _writer;
+    private long _written;
 
     private FileLogSink(StreamWriter writer, string path)
     {
@@ -259,8 +269,9 @@ public sealed class FileLogSink : ILogSink, IDisposable
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            var moved = MoveOlder(path);
             error = null;
-            return new FileLogSink(new StreamWriter(path, append: false) { AutoFlush = true }, Path.GetFullPath(path));
+            return new FileLogSink(new StreamWriter(path, append: !moved) { AutoFlush = true }, Path.GetFullPath(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -268,6 +279,42 @@ public sealed class FileLogSink : ILogSink, IDisposable
             return null;
         }
     }
+
+    /// <summary>Makes room for this run's file. False when an older one cannot be moved (it is open somewhere): this run then goes on in the last one.</summary>
+    /// <exception cref="IOException">Another copy of the game writes the log now.</exception>
+    /// <exception cref="UnauthorizedAccessException">The player cannot write here.</exception>
+    private static bool MoveOlder(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return true;
+        }
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.Read))
+        {
+            // Only asks whether it is ours to move.
+        }
+
+        try
+        {
+            for (var i = KeptFiles - 1; i > 0; i--)
+            {
+                var newer = i == 1 ? path : Older(path, i - 1);
+                if (File.Exists(newer))
+                {
+                    File.Move(newer, Older(path, i), overwrite: true);
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static string Older(string path, int number) => Path.ChangeExtension(path, $".{number}{Path.GetExtension(path)}");
 
     public void Write(LogEntry entry)
     {
@@ -281,13 +328,22 @@ public sealed class FileLogSink : ILogSink, IDisposable
 
             try
             {
+                _written += Encoding.UTF8.GetByteCount(line) + Environment.NewLine.Length;
+                if (_written > LargestFile)
+                {
+                    _writer.WriteLine($"This log reached {LargestFile / (1024 * 1024)} MB: the rest of this run is not written.");
+                    _writer.Dispose();
+                    _writer = null;
+                    return;
+                }
+
                 _writer.WriteLine(line);
             }
             catch (IOException ex)
             {
                 // Logging must not take the game down (disk full, file removed); say so once and stop.
                 Console.Error.WriteLine($"Log file '{FullPath}' failed, file logging stopped: {ex.Message}");
-                _writer.Dispose();
+                _writer?.Dispose();
                 _writer = null;
             }
         }

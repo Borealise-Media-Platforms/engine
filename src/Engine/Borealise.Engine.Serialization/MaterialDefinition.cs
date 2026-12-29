@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -246,7 +246,7 @@ public sealed partial class MaterialDefinition
         root["properties"] = new JObject(Properties.Select(p => new JProperty(p.Key, p.Value.Texture is { } texture
             ? Reference(texture)
             : p.Value.Numbers!.Length == 1 ? new JValue(p.Value.Numbers[0]) : new JArray(p.Value.Numbers.Cast<object>()))));
-        return root.ToString(Formatting.Indented);
+        return BrlsJson.ToText(root);
     }
 
     private static void ReadProperty(MaterialDefinition definition, JProperty property, Action<string, string> error)

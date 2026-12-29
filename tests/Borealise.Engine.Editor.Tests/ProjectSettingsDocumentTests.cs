@@ -57,6 +57,43 @@ public sealed class ProjectSettingsDocumentTests : IDisposable
     }
 
     [Fact]
+    public void PhysicsLayers_AreWrittenShort_AndLeaveNoTraceWhenTakenAway()
+    {
+        var document = new ProjectSettingsDocument(_project);
+        document.NameLayer(2, " Bullets ");
+        document.LetCollide(2, 2, false);
+        document.LetCollide(2, 0, false);
+        document.LetCollide(2, 0, false); // said twice
+        Assert.Equal(ProjectSaved.Saved, document.Save());
+        Assert.Equal("""{"layers":["","","Bullets"],"ignore":[[0,2],[2,2]]}""", JObject.Parse(File.ReadAllText(FilePath))["physics"]!.ToString(Newtonsoft.Json.Formatting.None));
+        var layers = GameProject.Load(_root).Physics.ToLayers();
+        Assert.Equal(("Default", "Bullets"), (layers.Names[0], layers.Names[2]));
+        Assert.False(layers.Collide(2, 0));
+        Assert.True(layers.Collide(2, 1));
+        Assert.Equal("Bullets", _project.Physics.Layers[2]); // the open project plays with them at once
+
+        document.NameLayer(1, "Bullets");
+        Assert.Contains("'Bullets'", Assert.Single(document.Problems).Message, StringComparison.Ordinal);
+        document.RemoveLayer(1);
+        document.RemoveLayer(2);
+        Assert.Equal(ProjectSaved.Saved, document.Save());
+        Assert.False(JObject.Parse(File.ReadAllText(FilePath)).ContainsKey("physics"));
+    }
+
+    [Theory]
+    [InlineData("""{ "ignore": [[0]] }""")]
+    [InlineData("""{ "ignore": [[0, 32]] }""")]
+    [InlineData("""{ "ignore": [null] }""")]
+    [InlineData("""{ "layers": ["A", "A"] }""")]
+    public void WrongPhysicsLayers_AreRefused(string physics)
+    {
+        var json = JObject.Parse(File.ReadAllText(FilePath));
+        json["physics"] = JObject.Parse(physics);
+        File.WriteAllText(FilePath, json.ToString());
+        Assert.Contains("physics", Assert.Throws<Serialization.SerializationException>(() => GameProject.Load(_root)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ATakenBackValue_LeavesNoTrace()
     {
         var before = File.ReadAllText(FilePath);

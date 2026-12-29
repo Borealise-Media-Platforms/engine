@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 
@@ -17,7 +17,7 @@ public static class ObjectCopies
         ArgumentNullException.ThrowIfNull(scene);
         var parent = beside is { IsDestroyed: false } ? beside.Transform.Parent : null;
         var taken = scene.GameObjects.Where(o => !o.IsDestroyed && ReferenceEquals(o.Transform.Parent, parent)).Select(o => o.Name).ToHashSet(StringComparer.Ordinal);
-        var copy = session.Serializer.InstantiatePrefab(copied, scene, parent, "<copy>").Root;
+        var copy = session.Serializer.InstantiatePrefab(PrefabLinks.ForCopying(copied), scene, parent, "<copy>").Root;
         copy.Name = NextName(copy.Name, taken);
         return copy;
     }

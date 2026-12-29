@@ -40,6 +40,11 @@ The engine finds parts of a game by name, so those names are never renamed:
   it must be kept by a rule (below), or their member names are renamed and the JSON no longer matches the server's.
 - **`[ComponentId]` / `[ComponentAlias]`** — the scene id a component is saved under is an attribute string, which
   neither renaming nor string encryption touches, so those components need no remap.
+- **What screens are linked to** — a `UIDocument` says "Player.Restart" or "Player.Health" as text
+  ([a UI without code](../ui/ui-system.md#a-ui-without-code)). The build reads these from every scene and prefab under Assets
+  ([`LinkedNames`](../../src/Tooling/Borealise.Engine.Build/LinkedNames.cs)), keeps those classes, methods and values by name, and fails (BRLB560) when
+  one of them is not in the result. A DLC linked to a class of the game that the game's last build renamed gets a warning (BRLB562):
+  build the game again, then the DLC.
 
 **Content bundles loaded at run time are not remapped.** A JIT export renames serialized members and remaps only the
 scenes and prefabs it ships. A [content bundle](content-bundles.md) built outside the game (an SDK, mods,

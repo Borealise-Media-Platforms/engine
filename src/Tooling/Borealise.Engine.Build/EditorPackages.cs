@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Borealise.Engine.IO;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Runtime;
+using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -310,12 +311,17 @@ public sealed partial class EditorPackageFile : IDisposable
     private static partial Regex NamePattern();
 }
 
-/// <summary>One file an import writes: where it goes (relative to the project) and whether it replaces a file the package did not put there.</summary>
-public sealed record EditorPackageImportFile(EditorPackageEntry Entry, string Target, bool ReplacesOtherFile);
+/// <summary>One file of a package and what an import does with it.</summary>
+/// <param name="Target">Where it goes, relative to the project.</param>
+/// <param name="ReplacesOtherFile">It replaces a file the package did not put there.</param>
+/// <param name="KeepsMine">The project's own version of it stays (changed or deleted since the package put it there), unless the person takes the package's.</param>
+/// <param name="Question">Why the person is asked which one to have; null when there is nothing to decide.</param>
+public sealed record EditorPackageImportFile(EditorPackageEntry Entry, string Target, bool ReplacesOtherFile, bool KeepsMine = false, string? Question = null);
 
 /// <summary>What importing a package into a project would do, for the person to confirm; nothing has changed yet.</summary>
 /// <param name="InstalledVersion">The version of this package the project has, if any (the import upgrades it).</param>
 /// <param name="Removed">Files an earlier version installed that this one no longer has (deleted on import).</param>
+/// <param name="Kept">Such files that were changed, or may have been: they stay, unless the person lets them go.</param>
 /// <param name="CreatesScriptsProject">The project has no <c>scripts.project</c>; importing creates one (as the Basic templates have) for the package's code.</param>
 /// <param name="CreatesEditorProject">The project has no <c>scripts.editorProject</c>; importing creates one for the package's editor code.</param>
 public sealed record EditorPackageImportPlan(
@@ -323,19 +329,31 @@ public sealed record EditorPackageImportPlan(
     string? InstalledVersion,
     IReadOnlyList<EditorPackageImportFile> Files,
     IReadOnlyList<string> Removed,
+    IReadOnlyList<string> Kept,
     bool CreatesScriptsProject,
     bool CreatesEditorProject,
     bool HasCode,
     IReadOnlyList<string> Problems)
 {
     public bool CanImport => Problems.Count == 0;
+
+    /// <summary>The import in one line, for the person who confirms it.</summary>
+    public string Summary
+    {
+        get
+        {
+            var (replaced, kept) = (Files.Count(f => f.ReplacesOtherFile), Files.Count(f => f.KeepsMine) + Kept.Count);
+            return $"{Files.Count} files" + (replaced > 0 ? $", {replaced} replace files of yours" : "") + (Removed.Count > 0 ? $", {Removed.Count} old files removed" : "")
+                + (kept > 0 ? $", {kept} stay as you have them" : "");
+        }
+    }
 }
 
 /// <summary>
 /// Imports editor packages into a project: assets into <c>Assets/&lt;Name&gt;/</c>, script sources next to the game's
 /// C# project, editor sources next to the editor project (both created when the project has none), and a receipt in
-/// <c>ProjectSettings/Packages/&lt;Name&gt;.json</c> listing what was installed, so a newer version replaces it and
-/// removes what it no longer has. The editor picks the files up as usual: assets refresh, the code recompiles.
+/// <c>ProjectSettings/Packages/&lt;Name&gt;.json</c> listing what was installed and the sum of every file, so a newer version
+/// replaces it and removes what it no longer has, but for what was changed in the project since. The editor picks the files up as usual: assets refresh, the code recompiles.
 /// </summary>
 public static class EditorPackageImporter
 {
@@ -348,7 +366,13 @@ public static class EditorPackageImporter
         ArgumentNullException.ThrowIfNull(package);
         var problems = new List<string>();
         var receipt = ReadReceipt(project, package.Manifest.Name, problems);
-        var installed = new HashSet<string>(receipt?.Files ?? [], StringComparer.OrdinalIgnoreCase);
+        var sums = new PackageSums();
+        var installed = receipt?.Files ?? [];
+        if (!installed.Keys.Any(f => File.Exists(System.IO.Path.Combine(project.RootDirectory, f))))
+        {
+            installed = []; // the whole kit was deleted by hand: it is imported as if for the first time
+        }
+
         var hasCode = package.Entries.Any(e => e.Area is EditorPackageFile.ScriptsArea or EditorPackageFile.EditorArea);
         var createsScriptsProject = hasCode && project.Scripts?.Project is not { Length: > 0 };
         var scriptsDirectory = project.Scripts?.Project is { Length: > 0 } scripts
@@ -376,67 +400,179 @@ public static class EditorPackageImporter
             }
 
             var target = System.IO.Path.GetRelativePath(project.RootDirectory, full).Replace('\\', '/');
-            files.Add(new EditorPackageImportFile(entry, target, File.Exists(full) && !installed.Contains(target)));
+            files.Add(Decide(project, package, entry, target, installed, sums));
         }
 
         CheckGuids(project, package, files, problems);
         var targets = new HashSet<string>(files.Select(f => f.Target), StringComparer.OrdinalIgnoreCase);
-        var removed = installed.Where(f => !targets.Contains(f)).Order(StringComparer.Ordinal).ToList();
-        return new EditorPackageImportPlan(package.Manifest, receipt?.Version, files, removed, createsScriptsProject, createsEditorProject,
+        var old = installed.Where(f => !targets.Contains(f.Key) && File.Exists(System.IO.Path.Combine(project.RootDirectory, f.Key))).OrderBy(f => f.Key, StringComparer.Ordinal)
+            .ToLookup(f => f.Value is { } sum && sums.Of(f.Key, File.ReadAllBytes(System.IO.Path.Combine(project.RootDirectory, f.Key))) == sum, f => f.Key);
+        return new EditorPackageImportPlan(package.Manifest, receipt?.Version, files, [.. old[true]], [.. old[false]], createsScriptsProject, createsEditorProject,
             package.Entries.Any(e => e.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)), problems);
     }
 
-    /// <summary>Imports the package as <see cref="Plan"/> describes: writes its files, removes what an earlier version left, creates the C# projects it needs and writes the receipt.</summary>
+    /// <summary>What happens to one file: whoever changed it, the package's author or the person here, has their version kept, and only when both did is it a question.</summary>
+    private static EditorPackageImportFile Decide(GameProject project, EditorPackageFile package, EditorPackageEntry entry, string target, Dictionary<string, string?> installed, PackageSums sums)
+    {
+        var full = System.IO.Path.Combine(project.RootDirectory, target);
+        var ours = installed.TryGetValue(target, out var before);
+        if (!File.Exists(full))
+        {
+            if (!ours)
+            {
+                return new EditorPackageImportFile(entry, target, ReplacesOtherFile: false);
+            }
+
+            // The .meta goes with its asset: it is no question of its own.
+            var asset = target.EndsWith(Assets.AssetDatabase.MetaExtension, StringComparison.OrdinalIgnoreCase) ? full[..^Assets.AssetDatabase.MetaExtension.Length] : null;
+            return asset is null
+                ? new EditorPackageImportFile(entry, target, ReplacesOtherFile: false, KeepsMine: true, "you deleted it")
+                : new EditorPackageImportFile(entry, target, ReplacesOtherFile: false, KeepsMine: !File.Exists(asset));
+        }
+
+        var (mine, next) = (sums.Of(target, File.ReadAllBytes(full)), sums.Of(target, package.Read(entry)));
+        if (mine == next || (ours && mine == before))
+        {
+            return new EditorPackageImportFile(entry, target, ReplacesOtherFile: false);
+        }
+
+        if (!ours)
+        {
+            return new EditorPackageImportFile(entry, target, ReplacesOtherFile: true);
+        }
+
+        return new EditorPackageImportFile(entry, target, ReplacesOtherFile: false, KeepsMine: true, next == before ? null
+            : before is null ? "it may be changed by you: an older engine imported it and did not note what it was like" : "you changed it, and this version of the package did too");
+    }
+
+    /// <summary>
+    /// Imports the package as <see cref="Plan"/> describes: writes its files, removes what an earlier version left, creates the C# projects it needs and
+    /// writes the receipt. All of it or nothing: when something cannot be written, the project is as it was. The files replaced or removed are kept
+    /// in <c>Library/Recovery/Packages</c>.
+    /// </summary>
     /// <param name="engineRoot">The engine created projects compile against (<see cref="EngineLocation.FindRoot"/>).</param>
+    /// <param name="takeNew">Files (relative to the project) that become the package's although the plan would leave the project's; one of <see cref="EditorPackageImportPlan.Kept"/> is deleted.</param>
     /// <returns>The plan that was carried out.</returns>
     /// <exception cref="EditorPackageException">The plan has problems; nothing was changed.</exception>
-    /// <exception cref="IOException">A file could not be written (files written before it stay).</exception>
-    public static EditorPackageImportPlan Import(GameProject project, EditorPackageFile package, string engineRoot)
+    /// <exception cref="IOException">A file could not be written; the project is as it was.</exception>
+    /// <exception cref="UnauthorizedAccessException">Likewise.</exception>
+    public static EditorPackageImportPlan Import(GameProject project, EditorPackageFile package, string engineRoot, IReadOnlyCollection<string>? takeNew = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(package);
+        TakeBackUnfinished(project);
         var plan = Plan(project, package);
         if (!plan.CanImport)
         {
             throw new EditorPackageException(package.Manifest.Name, plan.Problems);
         }
 
+        var sums = new PackageSums();
+        var taken = new HashSet<string>(takeNew ?? [], StringComparer.OrdinalIgnoreCase);
+        var receipt = $"{ReceiptFolder}/{package.Manifest.Name}.json";
+        var received = new JObject();
+        var changes = new Dictionary<string, Func<byte[]>?>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in plan.Files)
         {
             var full = System.IO.Path.Combine(project.RootDirectory, file.Target);
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
-            File.WriteAllBytes(full, package.Read(file.Entry));
-        }
-
-        foreach (var stale in plan.Removed)
-        {
-            var full = System.IO.Path.GetFullPath(System.IO.Path.Combine(project.RootDirectory, stale));
-            if (full.StartsWith(System.IO.Path.GetFullPath(project.RootDirectory), StringComparison.OrdinalIgnoreCase) && File.Exists(full))
+            var next = sums.Of(file.Target, package.Read(file.Entry));
+            received[file.Target] = next;
+            var takes = !file.KeepsMine || taken.Contains(file.Target)
+                || (!File.Exists(full) && file.Question is null && taken.Contains(file.Target[..^Assets.AssetDatabase.MetaExtension.Length])); // its asset is brought back
+            if (takes && !(File.Exists(full) && sums.Of(file.Target, File.ReadAllBytes(full)) == next))
             {
-                File.Delete(full);
+                changes[file.Target] = () => package.Read(file.Entry);
             }
         }
 
-        if (plan.CreatesScriptsProject)
+        foreach (var stale in plan.Removed.Concat(plan.Kept.Where(taken.Contains)))
         {
-            CreateScriptsProject(project);
+            changes[stale] = null;
         }
 
-        if (plan.CreatesEditorProject)
+        // What each file was like goes beside the names, which an older engine reads: it then imports as it always did.
+        var written = BrlsJson.ToText(new JObject
         {
-            CreateEditorProject(project, engineRoot);
-        }
-
-        var receipt = System.IO.Path.Combine(project.RootDirectory, ReceiptFolder, package.Manifest.Name + ".json");
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(receipt)!);
-        File.WriteAllText(receipt, new JObject
-        {
-            ["schemaVersion"] = 1,
+            ["schemaVersion"] = 2,
             ["name"] = package.Manifest.Name,
             ["version"] = package.Manifest.Version,
             ["files"] = new JArray(plan.Files.Select(f => f.Target).Order(StringComparer.Ordinal)),
-        }.ToString(Formatting.Indented));
+            ["sha256"] = new JObject(received.Properties().OrderBy(p => p.Name, StringComparer.Ordinal)),
+        });
+        changes[receipt] = () => Encoding.UTF8.GetBytes(written); // the last one: with it, the import is done
+
+        var import = PackageImportFolder.Prepare(project.RootDirectory, package.Manifest.Name, package.Manifest.Version, changes, sums);
+        var projectFile = File.ReadAllBytes(project.ProjectFile);
+        var (scripts, scriptsProject, editorProject) = (project.Scripts, project.Scripts?.Project, project.Scripts?.EditorProject);
+        var created = new List<string>();
+        try
+        {
+            if (plan.CreatesScriptsProject)
+            {
+                Create(EditorPackageFile.ScriptsArea, ".Scripts.csproj", () => CreateScriptsProject(project));
+            }
+
+            if (plan.CreatesEditorProject)
+            {
+                Create(EditorPackageFile.EditorArea, ".Editor.csproj", () => CreateEditorProject(project, engineRoot));
+            }
+
+            import.Swap();
+        }
+        catch
+        {
+            import.TakeBack(sums);
+            File.WriteAllBytes(project.ProjectFile, projectFile);
+            project.Scripts = scripts;
+            if (scripts is not null)
+            {
+                (scripts.Project, scripts.EditorProject) = (scriptsProject, editorProject);
+            }
+
+            foreach (var file in created)
+            {
+                File.Delete(file);
+                if (System.IO.Path.GetDirectoryName(file) is { } folder && !Directory.EnumerateFileSystemEntries(folder).Any())
+                {
+                    Directory.Delete(folder);
+                }
+            }
+
+            throw;
+        }
+
+        import.Finish();
         return plan;
+
+        void Create(string area, string ending, Action create)
+        {
+            var file = System.IO.Path.Combine(project.RootDirectory, area, Identifier(project) + ending);
+            if (!File.Exists(file))
+            {
+                created.Add(file);
+            }
+
+            create();
+        }
+    }
+
+    /// <summary>
+    /// Takes back imports that were cut short (no power, the process ended): their files are again what they were, but for those changed since. For the
+    /// start of the editor; <see cref="Import"/> does it too.
+    /// </summary>
+    /// <returns>The names of the packages, to be imported again.</returns>
+    /// <exception cref="IOException">A file cannot be read or written.</exception>
+    /// <exception cref="UnauthorizedAccessException">Likewise.</exception>
+    public static IReadOnlyList<string> TakeBackUnfinished(GameProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var unfinished = PackageImportFolder.Unfinished(project.RootDirectory);
+        foreach (var import in unfinished)
+        {
+            import.TakeBack(new PackageSums());
+        }
+
+        return [.. unfinished.Select(i => i.Package)];
     }
 
     /// <summary>
@@ -519,7 +655,7 @@ public static class EditorPackageImporter
         settings[name] = relative;
         document["scripts"] = settings;
         var temporary = project.ProjectFile + ".tmp";
-        File.WriteAllText(temporary, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(temporary, BrlsJson.ToText(document) + "\n");
         File.Move(temporary, project.ProjectFile, overwrite: true);
         return relative;
     }
@@ -571,7 +707,8 @@ public static class EditorPackageImporter
         }
     }
 
-    private static (string Version, IReadOnlyList<string> Files)? ReadReceipt(GameProject project, string name, List<string> problems)
+    /// <summary>The files an earlier import wrote and their sums; null for a sum an older engine did not note.</summary>
+    private static (string Version, Dictionary<string, string?> Files)? ReadReceipt(GameProject project, string name, List<string> problems)
     {
         var file = System.IO.Path.Combine(project.RootDirectory, ReceiptFolder, name + ".json");
         if (!File.Exists(file))
@@ -582,7 +719,13 @@ public static class EditorPackageImporter
         try
         {
             var json = JObject.Parse(File.ReadAllText(file));
-            var files = (json["files"] as JArray ?? []).Select(f => f.Value<string>() ?? "").Where(f => f.Length > 0 && !f.Contains("..", StringComparison.Ordinal)).ToList();
+            var sums = json["sha256"] as JObject ?? [];
+            var files = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in (json["files"] as JArray ?? []).Select(f => f.Value<string>() ?? "").Where(f => f.Length > 0 && !f.Contains("..", StringComparison.Ordinal) && !System.IO.Path.IsPathRooted(f)))
+            {
+                files[path] = sums.Value<string?>(path);
+            }
+
             return (json.Value<string>("version") ?? "?", files);
         }
         catch (JsonException ex)

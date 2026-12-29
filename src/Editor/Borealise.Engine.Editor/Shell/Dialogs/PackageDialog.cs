@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -103,8 +103,8 @@ internal sealed class PackageDialog : ShellDialog
             _body.Children.Add(new TextBlock { Text = "This package contains C# code. It is compiled into your project and runs in this editor with your rights. Import it only if you trust where it came from.", Foreground = ShellTheme.Warning, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
         }
 
-        var replaced = plan.Files.Count(f => f.ReplacesOtherFile);
-        _body.Children.Add(new TextBlock { Text = $"{plan.Files.Count} files" + (replaced > 0 ? $", {replaced} replace files of yours" : "") + (plan.Removed.Count > 0 ? $", {plan.Removed.Count} old files removed" : "") });
+        _body.Children.Add(new TextBlock { Text = plan.Summary });
+        ShowQuestions(plan);
         if (plan.CreatesScriptsProject)
         {
             _body.Children.Add(Note("Creates Scripts/<project>.Scripts.csproj for its code (set as scripts.project)."));
@@ -116,9 +116,34 @@ internal sealed class PackageDialog : ShellDialog
         }
 
         var files = new StackPanel();
-        files.Children.AddRange(plan.Files.Select(f => File(f.ReplacesOtherFile ? "replaces  " : "          ", f.Target, f.ReplacesOtherFile ? ShellTheme.Warning : ShellTheme.Text)));
+        files.Children.AddRange(plan.Files.Where(f => f.Question is null).Select(f => File(f.KeepsMine ? "keeps     " : f.ReplacesOtherFile ? "replaces  " : "          ", f.Target, f.ReplacesOtherFile ? ShellTheme.Warning : ShellTheme.Text)));
         files.Children.AddRange(plan.Removed.Select(r => File("removes   ", r, ShellTheme.Muted)));
         _body.Children.Add(new Border { BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1), Height = 260, Child = new ScrollViewer { Content = files } });
+    }
+
+    /// <summary>The files changed here and in the package: each stays as it is, unless its box is ticked.</summary>
+    private void ShowQuestions(EditorPackageImportPlan plan)
+    {
+        var asked = plan.Files.Where(f => f.Question is not null).Select(f => (File: f.Target, Why: f.Question!))
+            .Concat(plan.Kept.Select(f => (File: f, Why: "no longer in the package, but you changed it or may have: ticked, it is removed"))).ToList();
+        if (asked.Count == 0)
+        {
+            return;
+        }
+
+        _body.Children.Add(new TextBlock { Text = "These stay as you have them. Tick the ones to have as the package does; yours then go to Library/Recovery/Packages.", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        var boxes = asked.Select(a =>
+        {
+            var box = new CheckBox { Content = new TextBlock { Text = $"{a.File} ({a.Why})", FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, IsChecked = _session.TakeNew.Contains(a.File) };
+            box.IsCheckedChanged += (_, _) => _ = box.IsChecked == true ? _session.TakeNew.Add(a.File) : _session.TakeNew.Remove(a.File);
+            return box;
+        }).ToList();
+        var all = new Button { Content = "Tick all" };
+        all.Click += (_, _) => boxes.ForEach(b => b.IsChecked = true);
+        var list = new StackPanel { Margin = new Thickness(6, 0) };
+        list.Children.AddRange(boxes);
+        _body.Children.Add(all);
+        _body.Children.Add(new Border { BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(1), MaxHeight = 180, Child = new ScrollViewer { Content = list } });
     }
 
     private static TextBlock File(string what, string path, Avalonia.Media.IBrush brush) =>

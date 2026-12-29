@@ -74,7 +74,7 @@ Engine code keeps using source-generated `[LoggerMessage]` methods for structure
 `LogHub.AddSink(ILogSink)` adds outputs:
 
 - `ConsoleLogSink` writes colored output to the console.
-- `FileLogSink` writes `Logs/game.log` in exported games (in the local application data folder when the game's own is read-only). On a write error it reports once to stderr and stops writing; it never crashes the game.
+- `FileLogSink` writes `Logs/game.log` in exported games (in the local application data folder when the game's own is read-only). Every run starts a new file and keeps the four before it, as `game.1.log` (the last one) to `game.4.log`: what a crash wrote is still there after the player has started the game again. One run writes at most 10 MB, then the file says so and ends. On a write error it reports once to stderr and stops writing; it never crashes the game.
 - `InMemoryLoggerProvider` keeps a ring buffer behind the editor Console. Hover a line there to see the namespace, logger, file and line, and the exception.
 - `GameLog.Recent` is a ring buffer of the last 1000 messages that every host (game, browser, editor) adds to its hub, so a game can show its own log, such as an in-game console. Its `EntryAdded` runs on the thread that logged.
 

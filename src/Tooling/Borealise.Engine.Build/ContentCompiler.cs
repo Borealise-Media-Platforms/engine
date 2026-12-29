@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Text;
 using Borealise.Engine.Assets;
@@ -216,10 +216,11 @@ public static class ContentCompiler
                     continue;
                 }
 
-                if ((sceneTypeRenames is { Count: > 0 } || sceneKeyMap is not null) && record.Type is AssetTypes.Scene or AssetTypes.Prefab)
+                if (record.Type is AssetTypes.Scene or AssetTypes.Prefab)
                 {
                     // Obfuscation renamed the game's component classes and members: rewrite the type ids and data keys in the shipped scene.
-                    var remapped = SceneRemapper.Remap(File.ReadAllBytes(assets.FullPath(record.Guid)), sceneTypeRenames, sceneKeyMap);
+                    var scene = WithoutPrefabSources(File.ReadAllBytes(assets.FullPath(record.Guid)));
+                    var remapped = sceneTypeRenames is { Count: > 0 } || sceneKeyMap is not null ? SceneRemapper.Remap(scene, sceneTypeRenames, sceneKeyMap) : scene;
                     package.Add(AssetDatabase.AssetsEntryFolder + record.Path, remapped, record.Guid, references);
                 }
                 else
@@ -402,6 +403,28 @@ public static class ContentCompiler
         }
 
         return (artifacts, used);
+    }
+
+    /// <summary>A scene or prefab without what only the editor needs: which part of its prefab each object and component is.</summary>
+    private static byte[] WithoutPrefabSources(byte[] file)
+    {
+        var text = Encoding.UTF8.GetString(file);
+        if (!text.Contains($"\"{SceneSerializer.SourceKey}\"", StringComparison.Ordinal))
+        {
+            return file;
+        }
+
+        var scene = BrlsJson.Parse(text);
+        foreach (var item in (scene["gameObjects"] as JArray ?? []).OfType<JObject>())
+        {
+            item.Remove(SceneSerializer.SourceKey);
+            foreach (var component in (item["components"] as JArray ?? []).OfType<JObject>())
+            {
+                component.Remove(SceneSerializer.SourceKey);
+            }
+        }
+
+        return Encoding.UTF8.GetBytes(BrlsJson.ToText(scene));
     }
 
     private static IReadOnlyCollection<Guid> Import(IAssetImporter importer, AssetRecord record, byte[] data, AssetDatabase assets, List<BuildDiagnostic> diagnostics)

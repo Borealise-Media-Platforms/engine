@@ -107,9 +107,13 @@ internal sealed partial class EditorApp
         {
             _sceneView.DrawDirect(_context.Window.FramebufferWidth, _context.Window.FramebufferHeight, ShellEngineFocused);
         }
+        else if (ShellOwned.Contains("Scene"))
+        {
+            _sceneView.Hide();
+        }
         else
         {
-            DrawUnlessOwned("Scene", _sceneView.Draw);
+            _sceneView.Draw();
         }
     }
 
@@ -219,8 +223,42 @@ internal sealed partial class EditorApp
         }
     }
 
+    /// <summary>The shell's tools for the Window menu, those with a tab ticked.</summary>
+    internal Func<IReadOnlyList<MenuEntry>>? ShellTools { get; set; }
+
+    /// <summary>Gives the shell's panels their usual sizes and brings its first tabs forward.</summary>
+    internal Action? ShellResetLayout { get; set; }
+
     /// <summary>Shows a window of the shell by name (About, Preferences...); false when the shell has none, or there is no shell.</summary>
     internal Func<string, bool>? ShellWindows { get; set; }
+
+    /// <summary>The folder the Project panel shows, within Assets: where a tool puts a new file.</summary>
+    internal Func<string>? ShellProjectFolder { get; set; }
+
+    /// <summary>Opens a file as a double click in Project does.</summary>
+    internal Action<Shell.Assets.ProjectEntry>? ShellOpenFile { get; set; }
+
+    /// <summary>The panels beside and below the view.</summary>
+    internal Func<IReadOnlyList<(string Title, string Icon, Action Open)>>? ShellPanels { get; set; }
+
+    /// <summary>The full name of the component Help is to show.</summary>
+    internal string? ShellHelpAbout { get; private set; }
+
+    /// <summary>Opens the help about a component; null: about the selected object's.</summary>
+    internal void ShellHelp(Type? component = null)
+    {
+        ShellHelpAbout = (component ?? ShellSelected?.Components.FirstOrDefault(c => c is not Transform and not Borealise.Engine.Scenes.MissingComponent)?.GetType())?.FullName;
+        ShellWindows?.Invoke("Help");
+    }
+
+    /// <summary>Adds a component to the selected objects that have none of its type.</summary>
+    internal void ShellAdd(Type component) => ShellEdit("Add Component", () =>
+    {
+        foreach (var one in _context.SelectedAll.Where(o => o.Components.All(c => c.GetType() != component)))
+        {
+            one.AddComponent(component);
+        }
+    });
 
     /// <summary>The build of the shell's Build Settings: profile, options, state.</summary>
     internal BuildController ShellBuild => _build;

@@ -92,7 +92,7 @@ public sealed class Spinner : Component
 
 No registration or ids are needed: a component is saved under its `Namespace.Class` name. After renaming a class, add `[ComponentAlias("Old.Namespace.OldName")]` so existing scenes still load.
 
-`.meta` files hold each asset's GUID. The editor creates them for new assets (so does `brls build`, with a reminder to commit them). Never write them by hand; keep them in version control next to their assets. C# files in `Scripts/` have none.
+`.meta` files hold each asset's GUID. The editor creates them for new assets (so does `brls build`, with a reminder to commit them). Never write them by hand; keep them in version control next to their assets. New projects have a `.gitignore` and a `.gitattributes` ([version control](engine/assets.md#version-control)). C# files in `Scripts/` have none.
 
 Lifecycle: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`. Physics callbacks come from `ICollisionHandler2D` and `ITriggerHandler2D`. Facades: `Time`, `Input`, `SceneManager`, `Physics2D`, `Prefab`.
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 
@@ -32,11 +32,11 @@ public readonly record struct UIUnit(UIUnitKind Kind, float Value)
     /// <summary>Plain numbers are pixels: <c>Width = 240</c>.</summary>
     public static implicit operator UIUnit(float pixels) => Pixels(pixels);
 
-    /// <summary>The length in logical pixels, or null for <see cref="Auto"/>.</summary>
+    /// <summary>The length in logical pixels, or null for <see cref="Auto"/> and for a percentage of a parent without an end (in a list that scrolls).</summary>
     public float? Resolve(float parentSize) => Kind switch
     {
         UIUnitKind.Pixels => Value,
-        UIUnitKind.Percent => parentSize * Value / 100f,
+        UIUnitKind.Percent when float.IsFinite(parentSize) => parentSize * Value / 100f,
         _ => null,
     };
 
@@ -117,6 +117,22 @@ public enum Justify
     Center,
     End,
     SpaceBetween,
+
+    /// <summary>The same space on both sides of every child: half of it at the ends.</summary>
+    SpaceAround,
+
+    /// <summary>The same space everywhere, at the ends too.</summary>
+    SpaceEvenly,
+}
+
+/// <summary>What a growing child of a row or column starts from before it gets its share (<see cref="UIElement.FlexGrow"/>).</summary>
+public enum FlexFrom
+{
+    /// <summary>Its own size: a longer text stays wider.</summary>
+    Content,
+
+    /// <summary>Nothing: children with the same share are equal, whatever is in them.</summary>
+    Zero,
 }
 
 /// <summary>What happens to children that do not fit.</summary>

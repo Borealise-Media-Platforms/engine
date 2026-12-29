@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -25,9 +25,41 @@ public sealed class UIDocumentTests
         var scene = new Scene();
         var document = scene.CreateGameObject("HUD").AddComponent<UIDocument>();
         (document.Layout, document.SortOrder, document.Scale) = (Layout, 5, 1.5f);
+        (document.Fit, document.FingerSize) = (UIFit.WholePixels, 44f);
         var serializer = new SceneSerializer(UIComponents.Register(ComponentRegistry.CreateDefault()));
         var copy = serializer.Deserialize(serializer.Serialize(scene)).Scene.Find("HUD")!.GetComponent<UIDocument>()!;
         Assert.Equal((Layout, 5, 1.5f), (copy.Layout, copy.SortOrder, copy.Scale));
+        Assert.Equal((UIFit.WholePixels, 44f), (copy.Fit, copy.FingerSize));
+    }
+
+    [Fact]
+    public void ThePlayersSize_IsForAllScreens_AndWaitsForASliderToBeLetGo()
+    {
+        var scene = new Scene();
+        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var (one, two) = (scene.CreateGameObject("A").AddComponent<UIDocument>(), scene.CreateGameObject("B").AddComponent<UIDocument>());
+        (one.Layout, two.Layout, two.Scale) = (Layout, Layout, 2f);
+        scene.Start();
+        void Frame() => scene.Update(new Core.Timing.FrameTime(0.016f, 0.016f, 0.016f, 0.016f, 1));
+        try
+        {
+            Assert.Contains(nameof(UIDocument.InterfaceSize), UILinks.ValuesOf(typeof(UIDocument), texts: false)); // a slider can be linked to it
+            one.InterfaceSize = 125f;
+            one.Context!.Pressed = one.Root;
+            Frame();
+            Assert.Equal((1f, 2.5f), (one.Context.Scale, two.Context!.Scale));
+            one.Context.Pressed = null;
+            Frame();
+            Assert.Equal((1.25f, 125f), (one.Context.Scale, two.InterfaceSize));
+            two.InterfaceSize = 900f;
+            Assert.Equal(150f, one.InterfaceSize);
+        }
+        finally
+        {
+            Save.Remove("ui.size");
+            one.Destroy();
+            two.Destroy();
+        }
     }
 
     [Fact]
@@ -117,7 +149,7 @@ public sealed class UIDocumentTests
         var loaded = serializer.Deserialize(serializer.Serialize(Linked(out _, out _)));
         Assert.Empty(loaded.Diagnostics);
         var scene = loaded.Scene; // as the game loads it: the links point at its own objects
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Hud()), null));
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Hud()), null));
         scene.Input = new InputState();
         scene.Start();
         Frame(scene);
@@ -146,11 +178,89 @@ public sealed class UIDocumentTests
         Assert.Equal(1f, scene.TimeScale);
     }
 
+    /// <summary>A frame as the host has it: the UI first, then the game.</summary>
+    private static void Press(Scene scene, UISystem system, Key key)
+    {
+        foreach (var down in new[] { true, false })
+        {
+            scene.Input!.SetKey(key, down);
+            system.Update(scene.Input, new Vector2(800f, 600f), 1f, 0.016f);
+            Frame(scene);
+            scene.Input.BeginFrame();
+        }
+    }
+
+    [Fact]
+    public void EscapeClosesAPause_ThatWasLeftWithItsButton()
+    {
+        var scene = new Scene { Input = new InputState() };
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var pause = scene.CreateGameObject("Pause");
+        var screen = pause.AddComponent<UIDocument>();
+        (screen.Layout, screen.StartsHidden, screen.ToggleKey, screen.PausesGame) = (Layout, true, Key.Escape, true);
+        screen.Actions.Add(new UIActionLink { Action = "play", Does = UIDeed.Hide, Target = pause });
+        scene.Start();
+        Frame(scene);
+        Press(scene, system, Key.Escape);
+        Assert.True(screen.IsShown);
+        var at = screen.Root!.Find<Button>("Play")!.Bounds.Center;
+        foreach (var down in new[] { true, false })
+        {
+            scene.Input.SetMousePosition(at);
+            scene.Input.SetMouseButton(MouseButton.Left, down);
+            system.Update(scene.Input, new Vector2(800f, 600f), 1f, 0.016f);
+            Frame(scene);
+            scene.Input.BeginFrame();
+        }
+
+        Assert.False(screen.IsShown); // Resume
+        Press(scene, system, Key.Escape);
+        Assert.True(screen.IsShown);
+        Press(scene, system, Key.Escape);
+        Assert.False(screen.IsShown);
+        Assert.Equal(1f, scene.TimeScale);
+    }
+
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(5, 0)]
+    [InlineData(0, 0)]
+    public void OnePress_TurnsOneScreen_TheOneOnTop(int pauseOrder, int settingsOrder)
+    {
+        var scene = new Scene { Input = new InputState() };
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        UIDocument Screen(string name, int order)
+        {
+            var screen = scene.CreateGameObject(name).AddComponent<UIDocument>();
+            (screen.Layout, screen.StartsHidden, screen.ToggleKey, screen.SortOrder) = (Layout, true, Key.Escape, order);
+            return screen;
+        }
+
+        var (pause, settings) = (Screen("Pause", pauseOrder), Screen("Settings", settingsOrder));
+        scene.Start();
+        Frame(scene);
+        pause.Show();
+        Press(scene, system, Key.Escape);
+        Assert.Equal((false, false), (pause.IsShown, settings.IsShown)); // and the settings do not come up instead
+        Press(scene, system, Key.Escape);
+        var top = pauseOrder > settingsOrder ? pause : settings;
+        Assert.Equal((top == pause, top == settings), (pause.IsShown, settings.IsShown));
+        pause.Show();
+        settings.Show();
+        Press(scene, system, Key.Escape);
+        Assert.Equal((top != pause, top != settings), (pause.IsShown, settings.IsShown));
+        top.GameObject.SetActive(false); // one that is switched off does not stand in the way
+        Press(scene, system, Key.Escape);
+        Assert.Equal((false, false), (pause.IsShown && pause != top, settings.IsShown && settings != top));
+        Press(scene, system, Key.Escape);
+        Assert.True(top == pause ? settings.IsShown : pause.IsShown);
+    }
+
     [Fact]
     public void AScreenThatHoldsTheGame_LetsGo_WhenTheLastOneCloses()
     {
         var scene = new Scene();
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
         UIDocument Screen(string name)
         {
             var screen = scene.CreateGameObject(name).AddComponent<UIDocument>();
@@ -216,7 +326,7 @@ public sealed class UIDocumentTests
         var scene = new Scene();
         var themes = new UIThemeSet();
         themes.Load(UIThemeSet.Write(UIThemeColors.Ready));
-        UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null) { Themes = themes });
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null) { Themes = themes });
         var (first, second) = (scene.CreateGameObject("A").AddComponent<UIDocument>(), scene.CreateGameObject("B").AddComponent<UIDocument>());
         first.Layout = second.Layout = Layout;
         first.Actions.Add(new UIActionLink { Action = "play", Does = UIDeed.ChangeTheme, Theme = "Candy" });

@@ -28,6 +28,7 @@ public sealed class GameFrames(IGameWindow window, IGameLoop game)
             game.FixedUpdate(window.FixedStep.StepSeconds);
         }
 
+        time = time with { BehindStep = 1f - window.FixedStep.Alpha };
         game.Update(time);
         Rested = false;
         if (!visible || window.FramebufferWidth == 0 || window.FramebufferHeight == 0)

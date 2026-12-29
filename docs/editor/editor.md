@@ -22,13 +22,23 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Open with a double-click on such a file. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
 
-The toolbar has saving, undo, the scene tools and Play. Its layout switch leaves only Scene, Game and Play, for trying the game;
+The toolbar has saving, undo, the scene tools and Play (which shows a square while the game plays: it stops it). Its layout switch leaves only Scene, Game and Play, for trying the game;
 a second click brings the rest back.
+
+What does not fit on a row of tabs or tools is in the menu under the **»** at its end; a dot on it says that a switch in there is on.
+
+**Room for the scene.** The panels get narrower in a small window, and in a very small one the lower panel and then the left one fold to their
+tabs, so that the scene keeps its place; in a larger window they are back. Click the tab in front on the left to fold that panel, or double-click beside the lower
+tabs; a click on a tab opens it again. The size you drag a panel to is remembered as your wish, also while a smaller window shows less of it. Nothing folds by itself while a game plays.
+**Window > Reset Layout** brings back the usual sizes; open files stay open.
+
+While a game plays in the **Game** tab, the keys are the game's: Ctrl+D there copies nothing in the scene. Ctrl+P, and the other Play keys, still work.
+Click a panel to give the keys back to the editor.
 
 | Keys | |
 |---|---|
@@ -42,6 +52,12 @@ a second click brings the rest back.
 | B, I | Paint tiles, take the tile under the mouse |
 | X, Y, Z, Shift+Z | While painting: flip, flip upside down, turn right, turn left |
 | Ctrl+B, Ctrl+Shift+B | Build, build and run |
+
+**Ctrl+K: type what you want to do.** One field finds commands of all menus, components to add, objects of the scene, files and panels; a few letters are enough (`rb2` finds Rigidbody 2D) and one wrong letter does no harm. `>`, `@`, `#` and `?` in front look only among commands, objects, files and help. Beside a result stand its menu and its shortcut. While a game has the keyboard, Ctrl+K is the game's.
+
+**What is this component for?** The question mark in its header, or F1, opens its help: what it does, each field, and how a script uses it. It works without the internet. Your own components are there too, with the `/// <summary>` above their class and fields; `[HelpUrl("https://...")]` on the class adds a button to a page of yours.
+
+**In a 2D project** Transform shows X and Y, one rotation and the scale of both. The rest shows by itself when it is not zero (a scale: not one), and always with **Show 3D values** in Transform's menu.
 
 **Properties, in short.** Drag a number's name to change it, or type it. A number field takes sums too: `1920/2`, `5*3+1`, `(7-1)*0.5`.
 Escape gives up what was typed. In a text of several lines Enter makes a new line, and Ctrl+Enter or leaving the box applies it. Rest the mouse on a name to read what its author wrote about
@@ -86,8 +102,9 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Saving:** Ctrl+S saves; a scene that was never saved prompts for a path relative to Assets. Writes go to `*.tmp` and are then swapped in, so a crash cannot truncate the scene.
 - **Unsaved changes:** New, Open and Exit (including closing the window) ask Save / Don't Save / Cancel while the scene has unsaved changes.
 - **Deleting** in the Project panel moves files to the system's trash, with their `.meta`: brought back to the same place, they are the same assets for every scene.
-- **Another engine version:** the project says in `Settings/EngineVersion.txt` which engine last opened it; keep that file in version control. A newer engine first
-  copies scenes, scripts and settings to `Library/Recovery/Engine-<old version>`. An older one warns in the Console.
+- **Another engine version:** the project says in `Settings/EngineVersion.txt` which engine last opened it; keep that file in version control. Another engine first
+  copies scenes, scripts and settings (files up to 512 KB) to `Library/Recovery/Engine-<old version>`. One that is surely older changes nothing and
+  warns in the Console; so the copy is also made for an engine you built yourself, whose builds count from 1, and when the file cannot be read (a git conflict in it).
 - **After a crash:** everything unsaved (the scene, layouts, animators, scripts) is also kept every minute in `Library/Recovery`. The next start
   offers it: **Put it back** writes it into the files and keeps what was there in `Library/Recovery/Before`; **Leave it** goes on with the files
   as they are.
@@ -114,6 +131,7 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **While dragging**, the tree scrolls near its edges, a closed row opens when the pointer rests on it, and Escape puts everything back. Objects stay where they are in the world. One drag is one undo step.
 - **Order matters** for UI: later is drawn on top.
 - **Selecting in the scene** opens what the object is in and scrolls to its row.
+- **Long names** end in "…", and the whole name shows on hover. The eye, the lock and the pin take room only under the mouse or while they are on.
 - **Keys:** up and down select, right and left open and close, F2 renames, Delete deletes.
 
 ## Console
@@ -127,9 +145,9 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 ## The editor comes back as you left it
 
 For each project the editor remembers the open scene, the files open in the tabs and the tab in front, the size and place of its window, the
-sizes of the panels, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
+sizes of the panels and which are folded, the tools you gave a tab, where you looked at each scene from and the Game view's screen. This is in `Library/Editor/workspace.json`, which is only yours; delete it to
 start afresh. A file that is gone is left out, a scene that is gone gives way to the project's first one, and on a screen that is
-not connected the window opens in the middle of the main one.
+not connected the window opens in the middle of the main one. The first time, on a screen too small for its usual size, the window fills the screen.
 
 ## Runtime diagnostics in Play Mode
 
@@ -141,10 +159,10 @@ The game's debug interface runs inside the Game view during Play Mode, with its 
 
 The Script Editor is docked next to the Scene and Game views.
 
-- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.brlss`, `.json`, shaders, `.brlsanim` and `.brlsmat` (`.brlsanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`.
+- **Opening files:** double-click a script or text asset in the Project panel, or press **Edit in Script Editor** in a script's inspector. Assets that open here include `.brlss`, `.json`, shaders, `.brlsanim` and `.brlsmat` (`.brlsanimator` opens in the Animator). The **C# scripts** list opens files from `Scripts/`, and **New** makes a C# component or a mission from a template and asks for its name.
 - **Content bundles:** right-click a prefab in the Project panel, **Build content bundle...**: give the bundle a name, the kind the game expects (for example `borealise.world`) and the folders whose assets the game already ships (an SDK's). It is packaged in the background with what the prefab references and written to `Builds/bundles/`; the log reports the file or the problems. See [content bundles](../architecture/content-bundles.md).
 - **The Project panel's Scripts root:** below Assets, the folder tree has **Scripts**, the C# scripts project (the folder of `scripts.project`, or `Scripts/`), with its subfolders; build output (`bin`, `obj`, `.vs`, `.vscode`) is hidden. Double-click a file to open it. Right-click a script there, or a script or text asset under Assets: **Open in Script Editor**, **Open in External Editor**, **Show in Explorer**.
-- **Colours:** C# and `.brlss` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
+- **Colours:** C# and `.brlss` are highlighted in VS Code's Dark+ colours, in a monospaced font (Consolas on Windows, DejaVu Sans Mono or the like on Linux: `SystemFonts`) with line numbers: keywords, control flow, types, function calls, variables, strings (C# verbatim, interpolated and raw strings across lines), numbers, comments and preprocessor lines. Shaders and JSON use the C# colours; other text files have none. The highlighting is lexical (no semantic analysis), so a call to a type's constructor or an attribute shows as a function.
 - **Completion in C#:** a list of what can be written opens after a dot, with the first letter of a word, after `override ` (the component's events, written whole)
   and with Ctrl+Space; Enter or Tab takes the marked entry. It knows the engine, .NET and the project's other scripts as saved. The compiler behind it is the one of the
   installed .NET SDK (`SdkCompiler`), which scripts need anyway, so the editor does not ship it; without an SDK there is no list.
@@ -190,22 +208,28 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **Palette** (top left). Drag a thing onto the preview, or click it to put it into the selected element; the yellow frame shows what will hold it. **Ready screens** (main menu, pause, game over, counter and bar) fill the whole layout. What their buttons do and their numbers show is chosen in the inspector, under **Shows** and **When pressed**; their action names (`play`, `resume`, `restart`, `menu`, `quit`) and data names (`points`, `health`) are there for scripts too. They are ordinary widgets: take them apart as you like.
 - **Element tree** (bottom left). Click to select, with Ctrl or Shift several, drag a row onto another to put it inside, or between two to change the order; the right button opens the same menu as in the preview. **Add** puts the widget chosen in the list into the selected element, or next to it when it cannot hold others; **Duplicate**, **Delete**, **Up** and **Down** act on what is selected. The root cannot be deleted.
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
-  - **Click** selects, **Shift+click** adds to the selection or takes away from it.
+  - **Click** selects what is seen there, also where it reaches out of its parent; **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
   - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
-  - In a row, a column or a grid a drag **changes the order**. **Place freely** in the inspector lets go of everything in that parent, where it is.
+  - A drag also **changes what holds an element**: over another panel, a row, a column, a grid or a list a yellow frame shows where it goes, and in what lines its children up a thick line shows between which two. It goes there when you let go; dragged out, it stays where you let it go. Several selected ones go together, in their order. With **Ctrl** it stays in what holds it and only moves. What you drag from the palette lands at the line too.
+  - **Ctrl+G** puts what is selected into a new panel that lines it up as it lies there: a column, a row or a grid, with the gap and the alignment it had. The right button has **Group** to choose which, or a panel in which everything stays. What held both edges of the screen still does. **Ctrl+Shift+G** takes a panel apart and leaves everything in its place.
+  - In a row, a column or a grid **Place freely** in the inspector lets go of everything in that parent, where it is.
   - The **right button** opens a menu: **Add here**, Cut, Copy, Paste, Paste inside, Duplicate, Delete, Bring forward, Send back.
   - **Arrows** move by a pixel, with Shift by ten. **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste, also into another layout, with everything inside; **Ctrl+Shift+V** pastes into the selected element. **Ctrl+D** duplicates, **Ctrl+A** selects everything beside the selected element, **Delete** removes, **Esc** gives up a drag or selects the parent.
+  - **Nearer:** **Ctrl** and the wheel go nearer where the mouse is; the middle button, or **Space** and a drag, moves the picture, and so does the wheel. **0** shows all of it, **1** its real size, **F** what is selected. Above 800% lines show the single pixels.
+  - **A picture dragged from the Project panel** becomes an Image where you let go. On an Image, or on an element with a picture behind it, it takes that one's place.
   - **Other screens** under it show the same layout on a phone (on its side and upright) and a tablet. What does not fit on one is framed in red and counted; a click edits the layout on that screen. A thing dropped near a corner or a side is tied to it, so it stays there on all of them. The sizes are those a game's window has: on a phone density-independent pixels.
+  - **Warnings.** The number in the toolbar says how many things a player would trip over, on the edited screen and on the other ones; a click lists them. They are: what reaches out of the screen or is cut off by its parent or a list, texts that do not fit or are under 10 points, buttons under something that takes the clicks, sizes that disagree, and on touch screens what is smaller than 44 points or closer than 8 to the next one. A click on a line selects the element on a screen where it happens. **Fix** ties it to the nearest edge, or sets **Finger Size** for the whole screen; **Ignore** keeps quiet about an element that is meant to be so (**Without Warnings** in its properties). They are never errors, and with **Other screens** off there are none.
 - **Theme** (in the toolbar) shows the colors, corners and font of all the game's screens in place of the inspector: see [themes](../ui/ui-system.md#themes-of-a-game).
 - **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
-  - **Place**: nine places of the parent and three ways to fill it (full width, full height, all of it). A click sends the element there; with **Shift** it stays where it is and only follows that place on other screen sizes. The yellow cross in the preview is the place it follows.
+  - **Place**: nine places of the parent and three ways to fill it (full width, full height, all of it). A click sends the element there; with **Shift** it stays where it is and only follows that place on other screen sizes. The yellow cross in the preview is the place it follows. A fill **holds the edges**: yellow bars show which. A second click on a fill leaves a gap of 16 pixels, and a drag of a handle changes one gap. What was made with 100% has the button **Hold the edges instead of %**.
+  - **Width** and **Height**: Pixels, Percent (of the parent), Fits Content, Between Edges, and in a row or a column Rest Of Space and Equal Parts. In the number `50%` makes pixels a percentage, and `240` the other way round. **Can Shrink** lets an element give way when a row is too short.
   - **Shows** and **When pressed**: what the element shows and what a button does, chosen from lists, without a script. The first time, **Put it into the scene** adds the layout to the open scene. See [a UI without code](../ui/ui-system.md#a-ui-without-code).
   - name, text, placeholder, and font (an asset path such as `Fonts/Title.ttf`, or `asset:<guid>`);
   - every stored property of the widget, including the **Action** name that game code binds;
-  - style values (a checkbox sets or clears each one), and per-state styles (hover, pressed, focused, disabled, checked).
+  - style values: an empty color shows the one of the theme, and the picker offers the theme's colors; the x beside a color takes it away. Then per-state styles (hover, pressed, focused, disabled, checked).
   - **Data bindings**: one `property = name` per line (`text = score`), applied when the box loses focus. Game code sets the names with `UIDocument.Data` ([data in layouts](../ui/components.md#data-in-layout-documents)).
-  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and asset fields take a path; press Enter to apply.
+  - Units take `120`, `50%` or `auto`, numbers and units take sums (`1920/2`, `100/3%`), and pictures and fonts are chosen from a list or dragged from the Project panel; press Enter to apply. An empty **Max Width** or **Max Height** means no limit.
   - **Several elements:** what all of them have is shown, and a change goes to all of them as one step. A dash (—) stands where they differ. Name,
     data bindings, **Shows** and **When pressed** are for one element at a time.
 - **Copies** get names of their own (`Play`, `Play2`), since scripts find elements by name. What a copied button does stays shared with the first one until
@@ -262,6 +286,7 @@ to **As in front** to turn that off.
 ## A tool in its own window
 
 Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
+A tool without an open file waits under the **+**; the x on its tab puts it back there, and asks about unsaved files first.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.

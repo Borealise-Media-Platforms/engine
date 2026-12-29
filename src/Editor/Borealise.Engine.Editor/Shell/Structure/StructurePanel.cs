@@ -13,8 +13,9 @@ namespace Borealise.Engine.Editor.Shell.Structure;
 /// <summary>
 /// The scene's objects as a tree under the scene's name (the playing copy's in Play Mode), the objects kept with
 /// DontDestroyOnLoad under their own header, with the eye, lock and pin columns: pinned objects first, then the roots and their
-/// children, folded or open. A search shows the matching objects with the parents that lead to them. The rows are rebuilt
-/// only when something they show changed (<see cref="StructureSnapshot"/>); a click selects, as in the Hierarchy. An object
+/// children, folded or open. A search shows the matching objects with the parents that lead to them. Only
+/// the rows that show something else change (<see cref="StructureSnapshot"/>, <see cref="RowChanges"/>), at most four times a second while a game makes
+/// objects, so an open menu and the row under the mouse stay; a click selects, as in the Hierarchy. An object
 /// selected elsewhere (in the scene) is revealed: what it is in opens, and its row is scrolled to.
 /// </summary>
 internal sealed partial class StructurePanel : Docking.ShellPanel
@@ -25,7 +26,10 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
     private readonly HashSet<Guid> _open = [];
     private readonly StructureActions _actions;
     private readonly StructureDrag _drag;
+    private readonly EmptyState _nothing, _empty;
+    private const int PlayingEvery = 250;
     private int _shown;
+    private long _builtAt;
     private int _revealed = -1; // the selection that was scrolled to
     private Guid? _chosenHere;
 
@@ -44,6 +48,9 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
             editor.ShellToggleLocked,
             editor.ShellTogglePinned,
             Menu);
+        _nothing = new EmptyState(Icons.Search, "") { IsVisible = false }.With("Clear the search", () => _search.Text = "");
+        _empty = new EmptyState(Icons.Box, "The scene is empty.") { IsVisible = false };
+        _empty.With("Add an object", () => ShellMenu.Open(_empty.Buttons.First(), _editor.ShellCreateEntries(null), _editor.Shell));
         var header = new StackPanel();
         var columns = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{StructureRow.ColumnWidth},{StructureRow.ColumnWidth},{StructureRow.ColumnWidth}") };
         columns.Children.Add(new TextBlock { Text = "Structure", FontSize = 13, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text });
@@ -60,7 +67,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         var edge = new Border { Width = 1, Background = ShellTheme.Line };
         SetDock(edge, Dock.Right);
         var landing = new Border { BorderBrush = ShellTheme.Accent, BorderThickness = new Thickness(0, 2, 0, 0), Height = 2, IsVisible = false, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Top };
-        var scroll = new ScrollViewer { Content = new Grid { Children = { _rows, landing } }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
+        var scroll = new ScrollViewer { Content = new StackPanel { Children = { new Grid { Children = { _rows, landing } }, _nothing, _empty } }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Background = Avalonia.Media.Brushes.Transparent };
         Children.AddRange([top, edge, scroll]);
         scroll.ContextMenu = EmptyMenu();
         _drag = new StructureDrag(scroll, _rows, landing, Put, Released, id => _editor.ShellScene?.FindById(id), id =>
@@ -112,7 +119,15 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
 
     public override void Show()
     {
-        Rebuild();
+        if (_editor.ShellContext?.PlayMode.IsPlaying == true && Environment.TickCount64 - _builtAt < PlayingEvery)
+        {
+            Highlight();
+        }
+        else
+        {
+            Rebuild();
+        }
+
         if (_editor.ShellContext?.Session.Selection is { } selection && selection.Version != _revealed)
         {
             _revealed = selection.Version;
@@ -164,46 +179,65 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
             return;
         }
 
-        _shown = snapshot;
-        _rows.Children.Clear();
-        _rows.Children.Add(Header(title, "The scene being edited; in Play Mode, the copy that plays."));
+        (_shown, _builtAt) = (snapshot, Environment.TickCount64);
+        var rows = new List<object>(); // each a StructureLook, a title or a line
+        rows.Add(new Words(title, "The scene being edited; in Play Mode, the copy that plays."));
         var pinned = scene.GameObjects.Where(o => !o.IsDestroyed && visibility.IsPinned(o)).ToArray();
         foreach (var gameObject in pinned)
         {
-            _rows.Children.Add(Row(gameObject, 0, null, visibility, pinned: true));
+            rows.Add(Look(gameObject, 0, null, visibility, pinned: true));
         }
 
         if (pinned.Length > 0)
         {
-            _rows.Children.Add(new Border { Height = 1, Background = ShellTheme.Line, Margin = new Thickness(0, 3) });
+            rows.Add(new Line());
         }
 
         var matches = search.Length == 0 ? null : StructureSnapshot.Matching(scene, search);
         foreach (var root in scene.RootObjects.Where(r => !r.PersistsAcrossLoads))
         {
-            Add(root, 0, visibility, matches);
+            Add(rows, root, 0, visibility, matches);
         }
 
         // Objects kept with DontDestroyOnLoad belong to no scene file and move into every scene loaded next.
         if (scene.PersistentObjects.ToArray() is { Length: > 0 } persistent)
         {
-            _rows.Children.Add(Header("DontDestroyOnLoad", "Objects kept with DontDestroyOnLoad: they move into every scene the game loads next."));
+            rows.Add(new Words("DontDestroyOnLoad", "Objects kept with DontDestroyOnLoad: they move into every scene the game loads next."));
             foreach (var root in persistent)
             {
-                Add(root, 0, visibility, matches);
+                Add(rows, root, 0, visibility, matches);
             }
         }
+
+        _nothing.Show(matches?.Count == 0);
+        _nothing.Words = $"Nothing here is called \"{search}\".";
+        var playing = _editor.ShellContext.PlayMode.IsPlaying;
+        _empty.Show(matches is null && !scene.GameObjects.Any(o => !o.IsDestroyed));
+        _empty.Words = playing ? "The scene is empty. What is added while the game plays goes away with Stop." : "The scene is empty.";
+        _empty.Buttons.First().IsEnabled = !playing;
+
+        RowChanges.Apply(_rows.Children, rows, row => row is StructureRow one ? one.Look : row.Tag, look => look switch
+        {
+            StructureLook one => new StructureRow(one, _actions),
+            Words words => Header(words),
+            _ => new Border { Tag = look, Height = 1, Background = ShellTheme.Line, Margin = new Thickness(0, 3) },
+        });
+        Highlight();
     }
 
-    private static Border Header(string text, string tip)
+    private sealed record Words(string Text, string Tip);
+
+    private sealed record Line;
+
+    private static Border Header(Words title)
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         line.Children.AddRange([
             new TextBlock { Text = Icons.Boxes, FontFamily = ShellTheme.IconFont, FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center },
-            new TextBlock { Text = text, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text, VerticalAlignment = VerticalAlignment.Center },
+            new TextBlock { Text = title.Text, FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold, Foreground = ShellTheme.Text, VerticalAlignment = VerticalAlignment.Center },
         ]);
-        var header = new Border { Child = line, Padding = new Thickness(8, 4), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
-        ToolTip.SetTip(header, tip);
+        var header = new Border { Tag = title, Child = line, Padding = new Thickness(8, 4), BorderBrush = ShellTheme.Line, BorderThickness = new Thickness(0, 0, 0, 1) };
+        ToolTip.SetTip(header, title.Tip);
         return header;
     }
 
@@ -215,7 +249,7 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
         }
     }
 
-    private void Add(GameObject gameObject, int depth, SceneVisibility visibility, HashSet<GameObject>? matches)
+    private void Add(List<object> rows, GameObject gameObject, int depth, SceneVisibility visibility, HashSet<GameObject>? matches)
     {
         if (matches is not null && !matches.Contains(gameObject))
         {
@@ -224,21 +258,20 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
 
         var children = gameObject.Transform.Children;
         var open = matches is not null || _open.Contains(gameObject.Id);
-        _rows.Children.Add(Row(gameObject, depth, children.Count == 0 ? null : open, visibility));
+        rows.Add(Look(gameObject, depth, children.Count == 0 ? null : open, visibility));
         if (open)
         {
             foreach (var child in children)
             {
-                Add(child.GameObject, depth + 1, visibility, matches);
+                Add(rows, child.GameObject, depth + 1, visibility, matches);
             }
         }
     }
 
-    private StructureRow Row(GameObject gameObject, int depth, bool? open, SceneVisibility visibility, bool pinned = false) =>
-        new(gameObject, depth, open, new StructureFlags(
-            _editor.ShellIsSelected(gameObject.Id),
+    private static StructureLook Look(GameObject gameObject, int depth, bool? open, SceneVisibility visibility, bool pinned = false) =>
+        StructureLook.Of(gameObject, depth, open, new StructureFlags(
             gameObject.ActiveInHierarchy,
             visibility.IsHiddenSelf(gameObject),
             visibility.IsLockedSelf(gameObject),
-            visibility.IsPinned(gameObject)), _actions, pinned);
+            visibility.IsPinned(gameObject)), pinned);
 }

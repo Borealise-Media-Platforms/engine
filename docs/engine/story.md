@@ -107,7 +107,7 @@ brls texts MyGame en pl de
 ```
 
 collects what the game says: conversations, cutscenes, UI layouts, and the texts in scripts that look like something to read. It adds
-what is new, keeps every translation, takes nothing out, and says how many are missing. Run it again whenever you wrote something.
+what is new, keeps every translation, takes nothing out, says how many are missing, and names the translations with wrong braces. Run it again whenever you wrote something.
 Names of objects shown to the player (who can be talked to) you add yourself.
 
 Conversations, cutscenes and all text of the [game UI](../ui/ui-system.md) are translated by themselves, at once when the language
@@ -119,6 +119,7 @@ Language.Current = "pl";        // kept for the next time. Without it: the langu
 foreach (var name in Language.All) { ... Language.NameOf(name) ... }   // for a menu: "English", "Polski"
 ```
 
-A text without a translation is shown as it is written. The table ships with every build. A game may have several, in
+A text without a translation is shown as it is written. So is one whose translation has broken braces or a value the text does not have (`{1}` for
+`{0} coins`); the log names it once. The table ships with every build. A game may have several, in
 folders of their own; where two translate the same text, the later one by path counts. Each text element can opt out with
 `Translated = false`: a player's name, for example.

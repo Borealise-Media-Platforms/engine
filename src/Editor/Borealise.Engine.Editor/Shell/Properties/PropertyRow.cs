@@ -65,12 +65,19 @@ internal sealed class PropertyRow : Grid
             nameCell.PointerCaptureLost += (_, _) => (_scrubFrom, Scrubbing) = (null, false);
         }
 
-        var bar = new Border { Background = ShellTheme.AccentSoft, Margin = new Thickness(0, 3) };
         editor.Margin = new Thickness(4, 1, 6, 1);
         editor.VerticalAlignment = VerticalAlignment.Center;
-        SetColumn(bar, 1);
         SetColumn(editor, 2);
-        Children.AddRange([nameCell, bar, editor]);
+        Children.AddRange([nameCell, editor]);
+    }
+
+    /// <summary>Takes the editor out of the row, to stand beside another one in a row of its own; this row's <see cref="Refresh"/> still serves it.</summary>
+    public Control TakeEditor()
+    {
+        var editor = Children[^1];
+        Children.Remove(editor);
+        editor.Margin = new Thickness(0);
+        return editor;
     }
 
     /// <summary>For an entry of a list: a narrow name.</summary>

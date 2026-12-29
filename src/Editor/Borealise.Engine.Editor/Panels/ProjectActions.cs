@@ -204,9 +204,14 @@ internal sealed class ProjectActions(EditorContext context)
         var path = FreePath(folder, string.Concat(gameObject.Name.Split(Path.GetInvalidFileNameChars())), ".brlsprefab");
         Try($"Create prefab {path}", () =>
         {
+            var outside = PrefabLinks.PointsOutside(context.Session, gameObject);
             context.Session.Selection.SelectAsset(context.Session.CreatePrefab(gameObject, path));
             context.Changed("Create Prefab"); // the object is the prefab's copy now
             EditorLog.PrefabCreated(context.Logger, path, gameObject.Name);
+            if (outside.Count > 0)
+            {
+                EditorLog.PrefabLeftOutside(context.Logger, gameObject.Name, string.Join(", ", outside));
+            }
         });
     }
 

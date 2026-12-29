@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Borealise.Engine.Serialization;
 
@@ -42,5 +43,5 @@ public sealed class CameraPicture
             : throw new SerializationException(source, $"the width and height of a camera picture are from 1 to {Largest} pixels.", []);
     }
 
-    public string ToJson() => JsonConvert.SerializeObject(new { width = Width, height = Height, smooth = Smooth }, Formatting.Indented) + "\n";
+    public string ToJson() => BrlsJson.ToText(new JObject { ["width"] = Width, ["height"] = Height, ["smooth"] = Smooth }) + "\n";
 }

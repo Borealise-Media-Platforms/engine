@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Borealise.Engine.Graphics.Meshes;
@@ -112,7 +112,7 @@ public sealed record ModelImportSettings
                 }
                 else
                 {
-                    problems?.Add($"'{key}.{property.Name}' is not an asset reference; removed.");
+                    problems?.Add($"'{key}.{property.Name}' is not an asset reference; ignored.");
                 }
             }
 
@@ -130,7 +130,7 @@ public sealed record ModelImportSettings
                 }
                 else
                 {
-                    problems?.Add($"'meshAliases.{property.Name}' must name another mesh; removed.");
+                    problems?.Add($"'meshAliases.{property.Name}' must name another mesh; ignored.");
                 }
             }
         }
@@ -152,7 +152,7 @@ public sealed record ModelImportSettings
                 }
                 else
                 {
-                    problems?.Add("'lods' entries need a \"ratio\" and a \"screenSize\" between 0 and 1, each smaller than the previous entry's; the rest were removed.");
+                    problems?.Add("'lods' entries need a \"ratio\" and a \"screenSize\" between 0 and 1, each smaller than the previous entry's; the rest are ignored.");
                     break;
                 }
             }

@@ -39,8 +39,13 @@ a `%` is shown). The API depends on the engine only (enforced by `Architecture.T
 | `ComponentInspector<T>` | A section below the fields in Properties for components of `T`: `OnInspectorGui(gui, component)`. |
 | `SceneGizmos` | Draws over the 2D Scene view in world units while its gizmos are on (the eye in the toolbar): `OnDrawGizmos(draw)` with `Line`, `Rectangle`, `FillRectangle`. For what the game's data means but nothing renders: collision cells, trigger areas, spawn points. |
 | `IEditorGui` | `Heading`, `Text`, `Muted`, `ErrorText`, `SuccessText`, `Paragraph`, `Button`, `TextField` (with `password`), `Checkbox`, `Selectable`, `Section`, `SameLine`, `Separator`, `Space`, `Progress`. |
-| `IEditorServices` | `ProjectDirectory`, `Scene`, `Selected`, `Settings`, `Secrets`, `Assets(type)`, `ReadPrefab(guid)`, `OpenWindow<T>()`, `BuildBundleAsync(request)`, `Log(level, message)`. |
+| `IEditorServices` | `ProjectDirectory`, `Scene`, `Selected`, `Edit(name, change)`, `Settings`, `Secrets`, `Assets(type)`, `ReadPrefab(guid)`, `OpenWindow<T>()`, `BuildBundleAsync(request)`, `Log(level, message)`. |
 
+- **`Edit("Heal", () => health.Points = 100)`** is how an extension changes the scene: one step of Ctrl+Z, and the scene
+  counts as unsaved. A change made without it cannot be undone, and nobody asks to save it when the editor closes. An
+  `Edit` inside another is part of the same step. When the change throws, the scene goes back to what it was, the
+  Console says why and `Edit` returns false. In Play Mode it changes the running game, as Properties does: Stop ends
+  it, unless it is marked to be kept, and a change that throws there is not taken back.
 - **Settings** (`IExtensionSettings`): small strings in `ProjectSettings/Extensions/<assembly>.json`, written at every
   change and meant to be committed (an SDK keeps which uploaded item a prefab is).
 - **Secrets** (`IEditorSecrets`): per user and project under `%LOCALAPPDATA%/Borealise.Engine/Secrets`, encrypted with
@@ -76,7 +81,7 @@ public sealed class HealthTool : EditorWindow
         gui.Heading("Players");
         if (Editor.Selected?.GetComponent<Health>() is { } health && gui.Button("Heal"))
         {
-            health.Points = 100;
+            Editor.Edit("Heal", () => health.Points = 100);
         }
     }
 }

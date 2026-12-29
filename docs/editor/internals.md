@@ -37,13 +37,18 @@ frame):
   Play, Pause and Step with the play time; on the right the build's and the scripts' state, Recompile, and the layout
   switch: the test layout keeps only the Scene and Game tabs with Play, Pause and Step, for trying the game; a second
   click brings the docks, menus and editors back as they were.
+- **Room** (`ShellFit` in Editor.Services, used by `ShellWindow.Layout.cs`): the scene keeps 480x240 before anything folds. Each panel has a wish (what the
+  user dragged or folded, `PanelWishes`, the only thing saved) and what it gets in this window. It is worked out at the start and when the window changes its size, never
+  during Play; after Stop it catches up. Window → Reset Layout clears the wishes.
+- **Bars** (`Shell/Docking/ToolBar`): every bar of tools is one row. `ToolFit` narrows its fields, then hides by rank; what is hidden is in the menu under », made
+  from the controls themselves. Save, Undo, Redo and Play have the rank that never hides. A new tool on a bar needs a rank and, if it is not a button, a word or a menu.
 - **Side tabs** (`Shell/Docking/SideTabs`) down the left edge: Structure, Extensions and Profiler, their names turned
   on their side; a click shows that panel beside them. Its edge, like the one of Properties, is dragged to make it wider
-  or narrower; until then both follow the window's width (`SideGrip`). Tabs stay on one row, the wheel scrolls them (`TabRow`).
-- **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, the whole message on hover).
+  or narrower; until then both follow the window's width (`SideGrip`). Tabs stay on one row, the wheel scrolls them and a » lists those out of sight (`TabRow`).
+- **Status line** (`StatusBar`): the open scene, and the last message logged (its level as an icon, cut with "…" where the window ends, the whole message on hover).
 
 - **Properties** (`Shell/Properties`), docked on the right: the selected object's name and active switch, a search
-  over the rows, a category per component (Transform first) and Add Component (`ComponentPicker`): a list in groups, the
+  over the rows (`PropertySearch`: a component's name shows all of it, else only the rows that match; it opens folded ones while it lasts), a category per component (Transform first) and Add Component (`ComponentPicker`): a list in groups, the
   project's own scripts first, each with the first sentence of its class's documentation (the engine's is embedded in the
   editor). Its search field has the keyboard: Enter adds the first one found, the arrows choose another. A name nothing has
   makes a new C# component, opens it and adds it to the object once it has compiled. Numbers are typed (Enter or leaving
@@ -66,7 +71,7 @@ frame):
   Shift+click selects every row in between; dragging one of several selected rows moves all of them. A right click offers the Hierarchy's Create entries (as a
   child) and everything the Scene view's menu has (`EditorApp.ObjectMenu.cs` builds both); Delete deletes the selection while the tree has focus. Dragging (`StructureDrag`) changes parent and order: the middle quarters of a row are "into it", its ends "between", with a line
   at the depth it lands in; `TreeOrder` (Editor.Services) does the move, for several objects in tree order (one undo step; never under itself or its children, and no step when nothing
-  changed). A selection made elsewhere is revealed when `Selection.Version` changes.
+  changed). Only rows that show something else are made anew (`StructureLook`, `RowChanges`), at most four times a second in Play, so an open menu stays. A selection made elsewhere is revealed when `Selection.Version` changes.
 
 - **Assets in Properties** (`Shell/Properties/AssetView`): a selected asset shows its identity, import status,
   facts, a texture's image and import settings (Apply / Revert), Open / Instantiate / Edit by type, and its references
@@ -89,8 +94,8 @@ frame):
   switches: gizmos, snapping to objects, collider shapes, arranging and zoom in 2D; lighting, audio, skybox, animated materials, hidden objects, grid, gizmos, snap
   increments, camera settings, axis views (Right, Top, Front...; in place of the navigation gizmo) and the main camera
   in 3D; "Game" has the engine draw the game's view over the whole surface, without ImGui (Play brings it forward,
-  Stop goes back to the tab before; the game takes keys while the surface has focus); beside it the shell's own editors. The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
-  per file, line numbers, highlighting by extension (mission scripts as JavaScript, recoloured for the dark theme),
+  Stop goes back to the tab before; the game takes keys while the surface has focus, and then none of the editor's shortcuts run in it: `EditorApp.GameHasKeys`); beside it the shell's own editors, those with an open file or chosen from the + (`CenterTabs.HasTab`). The Script Editor (`Shell/Code`) uses AvaloniaEdit: a tab
+  per file, line numbers, the colours of `SyntaxHighlighter` by extension (`CodeColors`; every colour is tested to be readable, `Contrast`),
   Ctrl+S, problems that jump to their line, the project's C# files and templates. Opening a script brings it
   forward; `--edit <file>` opens it there whatever the external-editor preference. The Animator (`Shell/Animator`)
   edits a `.brlsanimator` controller: parameters on the left, the graph (drag nodes, middle or Alt+drag pans,
@@ -98,7 +103,7 @@ frame):
   selected state's or transition's inspector with its conditions. Opening a controller brings it forward; each
   finished edit is one undo step (Ctrl+Z, Ctrl+Y; Ctrl+S saves). The UI Editor (`Shell/UIEditor`) edits a `.brlsui`
   layout: the element tree with add, duplicate, delete and reorder, the preview at a chosen resolution (rendered by
-  the engine and read back a few times a second while the tab shows, `UIEditorPanel.Shell.cs`; `UIPreview` is the mouse, `UIPlacement` the maths) and
+  the engine and read back after a change, five times a second at most, while the tab shows, `UIEditorPanel.Shell.cs`; `UIPreview` is the mouse, `UIPlacement` the maths) and
   the inspector (name, text, font, properties, data bindings, style and state styles; nullable styles are typed or
   set to "(default)").
 - **Bottom dock** (`Shell/Docking`): tabs under the engine's view, resized by the splitter above them. Each is a

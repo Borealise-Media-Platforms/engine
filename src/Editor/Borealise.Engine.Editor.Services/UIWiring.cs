@@ -10,6 +10,9 @@ using Borealise.Engine.UI.Widgets;
 
 namespace Borealise.Engine.Editor.Services;
 
+/// <summary>How a layout meets the window: <see cref="UIDocument.DesignedFor"/>, <see cref="UIDocument.Fit"/> and <see cref="UIDocument.FingerSize"/>.</summary>
+public readonly record struct UIDesign(Vector2 Size, UIFit Fit, float Finger);
+
 /// <summary>
 /// Links a layout to the scene that shows it: which object's value a label shows and what a button does. The names are in the layout,
 /// the objects in the scene's <see cref="UIDocument"/>, so one layout can serve several scenes.
@@ -46,13 +49,17 @@ public static class UIWiring
         return scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => !d.Layout.IsNone && d.Layout.Guid == layout);
     }
 
-    /// <summary>Puts a layout into the scene, on a new object with its name.</summary>
+    /// <summary>How a layout is shown: as its object in the scene says, or as it would when it is put there.</summary>
+    public static UIDesign DesignOf(UIDocument? screen) => screen is null ? new UIDesign(Design, UIFit.Whole, 0f) : new UIDesign(screen.DesignedFor, screen.Fit, screen.FingerSize);
+
+    /// <summary>Puts a layout into the scene, on a new object with its name. It fits the window as the screens that are there do.</summary>
     public static UIDocument Place(Scene scene, Guid layout, string name)
     {
         ArgumentNullException.ThrowIfNull(scene);
         var document = scene.CreateGameObject(name).AddComponent<UIDocument>();
         document.Layout = new AssetRef(layout);
-        document.DesignedFor = Design;
+        var like = DesignOf(scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => d != document && !d.Layout.IsNone));
+        (document.DesignedFor, document.Fit, document.FingerSize) = (like.Size, like.Fit, like.Finger);
         document.SortOrder = scene.FindObjectsOfType<UIDocument>().Where(d => d != document).Select(d => d.SortOrder + 1).DefaultIfEmpty(0).Max();
         return document;
     }

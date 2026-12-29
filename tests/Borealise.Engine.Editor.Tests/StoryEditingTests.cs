@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Build;
 using Borealise.Engine.Editor.Services;
@@ -144,5 +144,22 @@ public sealed class StoryEditingTests : IDisposable
         Assert.Equal([("pl", 13), ("de", 14)], second.Missing);
         Assert.Contains("Hello.,Witaj.,\n", File.ReadAllText(file), StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => TextTable.Update(project, ["polish language"]));
+
+        Assert.Empty(second.Wrong);
+        File.WriteAllText(file, "en,pl,de\n{0} coins,{1} monet,{0} Taler\nA { brace,Klamra {,\n{0} of {1},{1} {,{0}\n");
+        Assert.Equal([("pl", "{0} coins"), ("pl", "{0} of {1}")], TextTable.Update(project, []).Wrong); // the second is not a text with values
+    }
+
+    [Fact]
+    public void WhereTheBoxesStand_StaysInTheMeta()
+    {
+        Write("Assets/talk.brlss", Elder);
+        var assets = Assets.AssetDatabase.OpenForEditing(Path.Combine(_root, "Assets"), Path.Combine(_root, "Library"), EngineImporters.All());
+        Assert.True(assets.TryGetGuid("talk.brlss", out var talk));
+        var settings = assets.GetSettings(talk);
+        settings[ScriptImporter.ConversationPlaces] = new Newtonsoft.Json.Linq.JObject { ["who"] = new Newtonsoft.Json.Linq.JArray(5, 6) };
+
+        Assert.Empty(assets.UpdateSettings(talk, settings));
+        Assert.Equal(6, (int)assets.GetSettings(talk)[ScriptImporter.ConversationPlaces]!["who"]![1]!);
     }
 }

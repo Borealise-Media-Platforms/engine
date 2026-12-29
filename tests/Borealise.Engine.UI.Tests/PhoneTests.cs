@@ -192,4 +192,68 @@ public sealed class PhoneTests
         Assert.True(cut.EndsWith('…') || cut.EndsWith("...", StringComparison.Ordinal), cut);
         Assert.InRange(TextLayout.Measure(cut, style).X, 40f, 100f);
     }
+
+    [Theory]
+    [InlineData(UIFit.Whole, 640f, 360f, 0.5f)]
+    [InlineData(UIFit.Whole, 412f, 915f, 0.5722f)] // held upright: long side to long side
+    [InlineData(UIFit.Width, 915f, 412f, 0.7148f)] // the height does not fit
+    [InlineData(UIFit.Height, 915f, 412f, 0.5722f)]
+    [InlineData(UIFit.Width, 412f, 915f, 0.5722f)]
+    public void ADesign_FitsAsItWasTold(UIFit fit, float width, float height, float scale)
+    {
+        using var ui = new UIHarness(width, height);
+        ui.Context.FitDesign(new Vector2(1280f, 720f), fit);
+        ui.Frame();
+        Assert.Equal(scale, ui.Context.Scale, 0.001f);
+    }
+
+    [Fact]
+    public void PixelArt_GrowsByWholeSteps_OfTheScreensPixels()
+    {
+        float On(float width, float height, float density)
+        {
+            using var context = new UIContext(UIHarness.Font);
+            context.FitDesign(new Vector2(320f, 180f), UIFit.WholePixels);
+            context.Update(new InputState().ForUI, new Vector2(width, height), density, 0f);
+            return context.Scale;
+        }
+
+        Assert.Equal((4f, 2f, 1f), (On(1280f, 720f, 1f), On(915f, 412f, 1f), On(300f, 170f, 1f)));
+        Assert.Equal(2.5f, On(915f, 480f, 2f)); // five of the screen's
+    }
+
+    [Theory]
+    [InlineData(640f, 360f)]
+    [InlineData(1280f, 720f)]
+    public void AFinger_IsAsLargeOnEveryScreen(float width, float height)
+    {
+        using var ui = new UIHarness(width, height);
+        var root = ui.Context.Root.AddChild(new Panel { Width = UIUnit.Percent(100), Height = UIUnit.Percent(100), Layout = LayoutMode.Absolute });
+        var (button, panel) = (root.AddChild(new Button { Width = 10, Height = 10 }), root.AddChild(new Panel { Width = 10, Height = 10 }));
+        ui.Context.FitDesign(new Vector2(1280f, 720f));
+        ui.Frame();
+        Assert.Equal(10f, button.Bounds.Height);
+        ui.Context.FingerSize = 44f;
+        ui.Frame();
+        Assert.Equal((44f, 44f), (button.Bounds.Width * ui.Context.Scale, button.Bounds.Height * ui.Context.Scale));
+        Assert.Equal(10f, panel.Bounds.Height);
+    }
+
+    [Fact]
+    public void ATextThatDoesNotFit_IsKnown()
+    {
+        using var ui = new UIHarness(400, 300);
+        var root = ui.Context.Root.AddChild(new Panel { Width = 400, Height = 300, Layout = LayoutMode.Absolute });
+        const string Long = "Something that is much longer than that";
+        UIElement[] cut = [new Label { Text = Long, Width = 60 }, new Button { Text = Long, Width = 60, Height = 40 }, new Label { Text = Long, Wrap = true, Width = 60, Height = 20 }];
+        UIElement[] whole = [new Label { Text = Long }, new Button { Text = "OK", Width = 60, Height = 40 }, new Label { Text = Long, Wrap = true, Width = 100 }, new Panel { Width = 1 }];
+        foreach (var element in cut.Concat(whole))
+        {
+            root.AddChild(element);
+        }
+
+        ui.Frame();
+        Assert.All(cut, e => Assert.True(e.IsTextCut));
+        Assert.All(whole, e => Assert.False(e.IsTextCut));
+    }
 }

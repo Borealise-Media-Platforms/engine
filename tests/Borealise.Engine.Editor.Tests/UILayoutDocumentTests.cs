@@ -252,6 +252,80 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void EveryPiece_IsInTheGameWhereTheEditorShowsIt()
+    {
+        foreach (var piece in UIPieces.All)
+        {
+            var document = Create();
+            document.Add(piece);
+            SamePlacesInTheGame(document);
+        }
+    }
+
+    [Fact]
+    public void WhatWasFreedInAList_IsFreeInTheGame()
+    {
+        var document = Create();
+        var list = (ScrollView)document.Add(UIPieces.All.Single(p => p.Name == "List"));
+        Show(document.Root);
+        var second = list.Content.Children[1];
+        var was = second.Bounds;
+        UIPlacement.FreeChildren(second.Parent!);
+        Show(document.Root);
+        Assert.Equal(was, second.Bounds);
+        UIPlacement.SetRect(second, new Rect(was.X + 40f, was.Y + 70f, 100f, 30f));
+        SamePlacesInTheGame(document);
+        document.Commit();
+        document.Undo();
+        document.Redo();
+        Assert.Equal(LayoutMode.Absolute, ((ScrollView)document.Root.Children[0]).Content.Layout);
+    }
+
+    /// <summary>Lays it out as a screen does: texts have a font there.</summary>
+    private void Show(UIElement root)
+    {
+        using var ui = new UIContext(_font);
+        ui.Root.AddChild(root);
+        ui.Update(new InputState().ForUI, new Vector2(1280f, 720f), 1f, 0.016f);
+        root.RemoveFromParent();
+    }
+
+    private void SamePlacesInTheGame(UILayoutDocument document)
+    {
+        Show(document.Root);
+        document.Save();
+        var game = UILayoutSerializer.Load(File.ReadAllText(document.FullPath), "game");
+        Show(game);
+        Assert.Equal(document.Root.Descendants().Select(e => (e.Name, e.Bounds)), game.Descendants().Select(e => (e.Name, e.Bounds)));
+    }
+
+    [Fact]
+    public void AClick_TakesWhatIsSeenThere()
+    {
+        var document = Create();
+        UIElement Box(UIElement into, string name, float x, float y, float width, float height)
+        {
+            var box = into.AddChild(new Panel { Name = name, Left = x, Top = y, Width = width, Height = height });
+            return box;
+        }
+
+        var (above, below) = (Box(document.Root, "Above", 0f, 0f, 100f, 100f), Box(document.Root, "Below", 50f, 50f, 100f, 100f));
+        above.ZIndex = 1;
+        var outside = Box(below, "Outside", 150f, 0f, 50f, 50f); // beside its parent
+        var window = Box(document.Root, "Clips", 400f, 0f, 100f, 100f);
+        window.Overflow = Overflow.Clip;
+        Box(window, "Cut", 50f, 0f, 100f, 100f);
+        Arrange(document);
+        Assert.Same(above, document.ElementAt(new Vector2(75f, 75f)));
+        Assert.Same(below, document.ElementAt(new Vector2(125f, 125f)));
+        Assert.Same(outside, document.ElementAt(new Vector2(225f, 75f)));
+        Assert.Equal("Cut", document.ElementAt(new Vector2(475f, 50f))!.Name);
+        Assert.Same(document.Root, document.ElementAt(new Vector2(525f, 50f))); // the part nobody sees
+        outside.Visible = false;
+        Assert.Same(document.Root, document.ElementAt(new Vector2(225f, 75f)));
+    }
+
+    [Fact]
     public void TheShowcasePauseMenu_IsAValidLayout()
     {
         var path = Path.Combine(Build.EngineLocation.FindRoot(), "samples", "UIShowcase", "Assets", "UI", "PauseMenu.brlsui");
@@ -321,6 +395,95 @@ public sealed class UILayoutDocumentTests : IDisposable
     }
 
     [Fact]
+    public void ABar_HoldsBothEdges_AndIsPulledByOne()
+    {
+        var document = Create();
+        var bar = document.Add("Panel");
+        Arrange(document);
+        UIPlacement.Stretch(bar, wide: true, tall: false, keepPlace: false);
+        UIPlacement.Stretch(bar, wide: true, tall: false, keepPlace: false); // the second click leaves a gap
+        Arrange(document);
+        Assert.Equal((16f, 1248f), (bar.Bounds.X, bar.Bounds.Width));
+        Arrange(document, 412f, 915f);
+        Assert.Equal((16f, 380f), (bar.Bounds.X, bar.Bounds.Width));
+
+        Arrange(document);
+        var was = bar.Bounds;
+        UIPlacement.SetRect(bar, UIPlacement.Pull(was, 100f, 0f, UIEdges.Left));
+        Assert.Equal((UIUnit.Pixels(116f), UIUnit.Pixels(16f), UIUnit.Auto), (bar.Left, bar.Right, bar.Width)); // only the pulled one
+        Arrange(document);
+        UIPlacement.SetRect(bar, new Rect(bar.Bounds.X - 50f, bar.Bounds.Y, bar.Bounds.Width, bar.Bounds.Height));
+        Assert.Equal((UIUnit.Pixels(66f), UIUnit.Pixels(66f)), (bar.Left, bar.Right)); // moved whole
+
+        (bar.Left, bar.Right, bar.MaxWidth) = (16f, 16f, 720f);
+        Arrange(document);
+        Assert.Equal((280f, 720f), (bar.Bounds.X, bar.Bounds.Width));
+        UIPlacement.SetRect(bar, new Rect(290f, bar.Bounds.Y, 720f, bar.Bounds.Height));
+        Arrange(document);
+        Assert.Equal((290f, 720f), (bar.Bounds.X, bar.Bounds.Width)); // and it still holds the edges of a phone
+        Assert.Equal((UIUnit.Pixels(26f), UIUnit.Pixels(6f)), (bar.Left, bar.Right));
+
+        UIPlacement.SetAnchor(bar, new Vector2(1f, 1f), keepPlace: true);
+        Arrange(document);
+        Assert.Equal((290f, 720f), (bar.Bounds.X, bar.Bounds.Width));
+        Assert.Equal((UIUnit.Auto, UIUnit.Auto), (bar.Right, bar.Bottom));
+    }
+
+    [Fact]
+    public void ADroppedPicture_IsANewImage_OrTakesThePlaceOfTheOneThere()
+    {
+        var document = Create();
+        var (first, second) = (new AssetRef(Guid.NewGuid()), new AssetRef(Guid.NewGuid()));
+        Arrange(document);
+        var image = Assert.IsType<UI.Widgets.Image>(document.AddPicture(first, "Coin", new Vector2(100f, 80f)));
+        (image.Width, image.Height) = (40f, 40f);
+        Arrange(document);
+        Assert.Equal((first, "Coin", new Rect(80f, 60f, 40f, 40f)), (image.Asset, image.Name, Rounded(image)));
+        Assert.Same(image, document.AddPicture(second, "Other", new Vector2(100f, 80f)));
+        Assert.Equal((second, "Coin"), (image.Asset, image.Name));
+
+        var frame = document.AddAt("Panel", new Vector2(700f, 400f));
+        Arrange(document);
+        Assert.Same(frame, document.AddPicture(first, "In", new Vector2(700f, 400f)).Parent); // a plain panel holds it
+        frame.ClearChildren();
+        frame.BackgroundAsset = first;
+        Assert.Same(frame, document.AddPicture(second, "Behind", new Vector2(700f, 400f)));
+        Assert.Equal(second, frame.BackgroundAsset);
+    }
+
+    [Fact]
+    public void HowWideItIs_IsOneChoice()
+    {
+        var document = Create();
+        var row = document.Add("Panel");
+        (row.Layout, row.Width) = (LayoutMode.Row, 600f);
+        var (a, b) = (row.AddChild(new UI.Widgets.Button { Text = "OK", Font = _font }), row.AddChild(new UI.Widgets.Button { Text = "Restore the default settings", Font = _font }));
+        Arrange(document);
+        Assert.Equal([UISizing.Pixels, UISizing.Percent, UISizing.FitsContent, UISizing.RestOfSpace, UISizing.EqualParts], UISizes.Choices(a, width: true));
+        Assert.DoesNotContain(UISizing.EqualParts, UISizes.Choices(a, width: false));
+        UISizes.Set(a, width: true, UISizing.EqualParts);
+        UISizes.Set(b, width: true, UISizing.EqualParts);
+        Arrange(document);
+        Assert.Equal(a.Bounds.Width, b.Bounds.Width);
+        var wide = a.Bounds.Width;
+        foreach (var sizing in new[] { UISizing.Pixels, UISizing.RestOfSpace, UISizing.Percent, UISizing.EqualParts, UISizing.FitsContent })
+        {
+            UISizes.Set(a, width: true, sizing);
+            Assert.Equal(sizing, UISizes.Of(a, width: true));
+        }
+
+        UISizes.Set(b, width: true, UISizing.Pixels);
+        Assert.Equal((UIUnit.Pixels(MathF.Round(wide)), 0f), (b.Width, b.FlexGrow));
+
+        UISizes.Set(row, width: true, UISizing.BetweenEdges);
+        Arrange(document);
+        Assert.Equal((UISizing.BetweenEdges, 600f), (UISizes.Of(row, width: true), row.Bounds.Width));
+        UISizes.SetLength(row, width: true, UIUnit.Percent(50f));
+        Arrange(document);
+        Assert.Equal((UISizing.Percent, 640f, 340f), (UISizes.Of(row, width: true), row.Bounds.Width, row.Bounds.X)); // its left edge stays
+    }
+
+    [Fact]
     public void AColumnsChildren_ChangeOrder_OrBecomeFreeWhereTheyAre()
     {
         var document = Create();
@@ -332,7 +495,7 @@ public sealed class UILayoutDocumentTests : IDisposable
         Assert.Same(column, second.Parent);
         Arrange(document);
         Assert.False(UIPlacement.IsFree(second));
-        Assert.Equal(0, UIPlacement.IndexAt(column, second, new Vector2(column.Bounds.X, column.Bounds.Y)));
+        Assert.Equal(0, UIPlacement.IndexAt(column, [second], new Vector2(column.Bounds.X, column.Bounds.Y)));
         Assert.True(document.MoveTo(0));
         Assert.False(document.MoveTo(0));
         Assert.Equal([second, first], column.Children);

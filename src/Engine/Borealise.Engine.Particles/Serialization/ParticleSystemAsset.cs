@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
@@ -59,7 +59,7 @@ public static class ParticleSystemAsset
         ArgumentNullException.ThrowIfNull(settings);
         var root = new JObject { ["schemaVersion"] = CurrentSchemaVersion };
         root.Merge(JObject.FromObject(settings, CreateSerializer()));
-        return root.ToString(Formatting.Indented);
+        return BrlsJson.ToText(root);
     }
 
     /// <summary>Values the simulation cannot run with; empty when valid.</summary>

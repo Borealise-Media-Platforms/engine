@@ -22,6 +22,16 @@ public abstract class GameSystem
 
     private string? _profileName;
 
+    /// <summary>Before anything else of a fixed step, the components too.</summary>
+    public virtual void BeginFixedUpdate(World world)
+    {
+    }
+
+    /// <summary>Before anything else of a frame, the components too.</summary>
+    public virtual void BeginUpdate(World world, FrameTime time)
+    {
+    }
+
     public virtual void FixedUpdate(World world, float fixedDeltaTime)
     {
     }
@@ -64,6 +74,28 @@ public sealed class SystemScheduler
 
     public T? Get<T>()
         where T : GameSystem => _systems.OfType<T>().FirstOrDefault();
+
+    public void BeginFixedUpdate(World world)
+    {
+        for (var i = 0; i < _systems.Count; i++)
+        {
+            if (_systems[i].Enabled)
+            {
+                _systems[i].BeginFixedUpdate(world);
+            }
+        }
+    }
+
+    public void BeginUpdate(World world, FrameTime time)
+    {
+        for (var i = 0; i < _systems.Count; i++)
+        {
+            if (_systems[i].Enabled)
+            {
+                _systems[i].BeginUpdate(world, time);
+            }
+        }
+    }
 
     public void FixedUpdate(World world, float fixedDeltaTime)
     {

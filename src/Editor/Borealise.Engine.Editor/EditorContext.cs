@@ -122,6 +122,49 @@ internal sealed partial class EditorContext
         }
     }
 
+    private bool _editing;
+
+    /// <summary>
+    /// Runs a change made by an extension as one undo step; one inside another belongs to it. When it throws, the edit scene is put back as it was
+    /// (a running game is left as it is) and the Console says why.
+    /// </summary>
+    /// <returns>Whether the change was made.</returns>
+    public bool Edit(string label, Action change)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        ArgumentNullException.ThrowIfNull(change);
+        if (_editing)
+        {
+            change();
+            return true;
+        }
+
+        _editing = true;
+        try
+        {
+            if (PlayMode.IsPlaying)
+            {
+                change();
+            }
+            else
+            {
+                Session.Try(label, change);
+            }
+
+            Changed(label);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            EditorLog.ActionFailed(Logger, ex, label);
+            return false;
+        }
+        finally
+        {
+            _editing = false;
+        }
+    }
+
     public void Undo() => Step("Undo", () => Session.History.Undo());
 
     public void Redo() => Step("Redo", () => Session.History.Redo());
@@ -211,7 +254,7 @@ internal sealed partial class EditorContext
                 instance.Transform.Position = p;
             }
 
-            instance.Prefab = new AssetRef(prefab);
+            PrefabLinks.Link(Session, instance, prefab);
             Session.Selection.Select(instance);
             Changed("Instantiate Prefab");
             return instance;
@@ -226,8 +269,13 @@ internal sealed partial class EditorContext
     /// <summary>Saves a prefab's copy to the prefab and updates the others (<see cref="PrefabLinks.Apply"/>).</summary>
     public void ApplyPrefab(GameObject copy) => WithPrefab("Apply prefab", () =>
     {
+        var outside = PrefabLinks.PointsOutside(Session, copy);
         var (copies, files) = PrefabLinks.Apply(Session, copy);
         EditorLog.PrefabApplied(Logger, copy.Name, copies, files);
+        if (outside.Count > 0)
+        {
+            EditorLog.PrefabLeftOutside(Logger, copy.Name, string.Join(", ", outside));
+        }
     });
 
     public void RevertPrefab(GameObject copy) => WithPrefab("Revert to prefab", () => PrefabLinks.Revert(Session, copy));

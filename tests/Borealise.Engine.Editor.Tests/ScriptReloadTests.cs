@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Borealise.Engine.Core.Logging;
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Runtime;
 using Borealise.Engine.Scenes;
@@ -127,6 +129,45 @@ public sealed class ScriptReloadTests : IDisposable
         WriteSource("public int Points = 10;");
         await WaitFor(scripts, () => reloads == 3);
         Assert.True(scripts.CanEnterPlayMode);
+    }
+
+    [Fact]
+    public async Task AMissingScriptProject_IsToldOnce_AndBuiltWhenItComesBack()
+    {
+        var file = Path.Combine(_root, "Scripts", "Game.csproj");
+        var away = file + ".away";
+        var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
+        session.OpenScene("Scenes/Main.brls");
+        File.Move(file, away); // git took it away, or it was renamed
+        var log = new InMemoryLoggerProvider();
+        using var factory = LoggerFactory.Create(b => b.AddProvider(log));
+        using var scripts = new ScriptReloadController(session, new PlayModeController(session, NullLoggerFactory.Instance), factory.CreateLogger("Scripts"));
+        for (var i = 0; i < 2; i++)
+        {
+            _clock = _clock.AddSeconds(5);
+            scripts.Update(_clock);
+        }
+
+        Assert.Equal(ScriptState.Failed, scripts.State);
+        Assert.Contains("Game.csproj", Assert.Single(scripts.Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Single(log.Snapshot(), e => e.Level == LogLevel.Error); // not again every second
+
+        File.Move(away, file);
+        await WaitFor(scripts, () => scripts.State == ScriptState.Ready && scripts.Code is not null);
+        Assert.Equal("Health", session.Scene.Find("Player")!.Components[1].GetType().Name);
+    }
+
+    [Fact]
+    public void AMissingEditorProject_LeavesTheEditorOpen()
+    {
+        File.WriteAllText(Path.Combine(_root, "Game.brlsproj"),
+            """{ "schemaVersion": 1, "name": "T", "startupScene": "Scenes/Main.brls", "scripts": { "project": "Scripts/Game.csproj", "editorProject": "Editor/Typo.csproj" } }""");
+        var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
+        using var scripts = new ScriptReloadController(session, new PlayModeController(session, NullLoggerFactory.Instance), NullLogger.Instance);
+        scripts.Update(_clock);
+        scripts.Update(_clock.AddSeconds(5));
+        Assert.Equal(ScriptState.Failed, scripts.State);
+        Assert.Contains("Typo.csproj", Assert.Single(scripts.Diagnostics).Message, StringComparison.Ordinal);
     }
 
     [Fact]

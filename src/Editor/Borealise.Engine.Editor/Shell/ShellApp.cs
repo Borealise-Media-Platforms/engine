@@ -24,7 +24,12 @@ internal sealed class ShellApp : Avalonia.Application
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Dark;
-        Styles.Add(new FluentTheme());
+        Styles.Add(new FluentTheme { Palettes = { [ThemeVariant.Dark] = new ColorPaletteResources { Accent = ShellTheme.AccentColor } } }); // one accent, Fluent's controls too
+        foreach (var (key, value) in ShellTheme.Resources())
+        {
+            Resources[key] = value;
+        }
+
         Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://AvaloniaEdit")) { Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml") });
         Styles.Add(ShellTheme.Styles());
     }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 
@@ -33,6 +33,9 @@ internal static partial class EditorLog
     [LoggerMessage(EventId = 5290, Level = LogLevel.Information, Message = "Applied '{GameObject}' to its prefab: {Copies} other copies updated, {Files} other files changed")]
     public static partial void PrefabApplied(ILogger logger, string gameObject, int copies, int files);
 
+    [LoggerMessage(EventId = 5291, Level = LogLevel.Warning, Message = "The prefab of '{GameObject}' cannot point at objects of this scene, so these are empty in it, and only this copy keeps them: {Members}")]
+    public static partial void PrefabLeftOutside(ILogger logger, string gameObject, string members);
+
     [LoggerMessage(EventId = 5205, Level = LogLevel.Information, Message = "Created prefab '{Path}' from '{GameObject}'")]
     public static partial void PrefabCreated(ILogger logger, string path, string gameObject);
 
@@ -59,4 +62,7 @@ internal static partial class EditorLog
 
     [LoggerMessage(EventId = 5211, Level = LogLevel.Information, Message = "Imported package {Package} {Version}: {Files} files, {Removed} old files removed, editor project created: {CreatedEditorProject}")]
     public static partial void PackageImported(ILogger logger, string package, string version, int files, int removed, bool createdEditorProject);
+
+    [LoggerMessage(EventId = 5292, Level = LogLevel.Warning, Message = "The import of package {Package} was cut short last time and is taken back: import it again")]
+    public static partial void PackageTakenBack(ILogger logger, string package);
 }

@@ -3,6 +3,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Borealise.Engine.Graphics.Tests\FakeGraphicsDevice.cs" Link="FakeGraphicsDevice.cs" />
     <ProjectReference Include="..\..\src\Editor\Borealise.Engine.Editor\Borealise.Engine.Editor.csproj" />
     <ProjectReference Include="..\..\src\Editor\Borealise.Engine.Editor.Services\Borealise.Engine.Editor.Services.csproj" />
   </ItemGroup>

@@ -235,6 +235,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             _clock.TimeScale = PlayScene.TimeScale; // Time.TimeScale set by game code (pause menus, slow motion)
             time = _clock.Advance(elapsedSeconds);
             steps = _fixed.Accumulate(time.DeltaTime);
+            time = time with { BehindStep = 1f - _fixed.Alpha };
         }
 
         // The UI goes first and takes the keyboard and mouse it uses away from gameplay, as in the standalone runtime.
@@ -406,6 +407,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         scene.Logger = loggerFactory.CreateLogger($"Scene.{scene.Name}");
         scene.Input = Input;
         scene.Actions = carryFrom?.Actions ?? SceneInputActions.Create(loggerFactory.CreateLogger("Input"), session.Project.LoadInput); // a play session keeps one, scene to scene
+        scene.PhysicsLayers = carryFrom?.PhysicsLayers ?? session.Project.Physics.ToLayers();
         scene.Loader = this;
         scene.Prefabs = session.Prefabs;
         scene.TextAssets = session.Prefabs;

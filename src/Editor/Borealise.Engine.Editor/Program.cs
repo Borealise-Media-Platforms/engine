@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Shell.Hub;
 using System.Globalization;
@@ -70,7 +70,8 @@ try
 
     try
     {
-        if (Borealise.Engine.Build.ProjectVersion.Open(project.RootDirectory, new Version(Borealise.Engine.EngineVersion.Major, Borealise.Engine.EngineVersion.Minor, Borealise.Engine.EngineVersion.Patch, Borealise.Engine.EngineVersion.Build)) is { } said)
+        if (Borealise.Engine.Build.ProjectVersion.Open(project.RootDirectory, new Version(Borealise.Engine.EngineVersion.Major, Borealise.Engine.EngineVersion.Minor, Borealise.Engine.EngineVersion.Patch, Borealise.Engine.EngineVersion.Build),
+            Borealise.Engine.EngineVersion.Channel) is { } said)
         {
             EditorLog.OtherEngineVersion(logger, said);
         }
@@ -78,6 +79,18 @@ try
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {
         EditorLog.ActionFailed(logger, ex, "Write down the engine's version"); // a project that cannot be written still opens
+    }
+
+    try
+    {
+        foreach (var package in Borealise.Engine.Build.EditorPackageImporter.TakeBackUnfinished(project))
+        {
+            EditorLog.PackageTakenBack(logger, package);
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
+    {
+        EditorLog.ActionFailed(logger, ex, "Take back an unfinished package import");
     }
 
     recent.Add(project.ProjectFile);

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -213,7 +213,7 @@ internal sealed class AnimatorEditorPanel(EditorContext context)
         }
         else
         {
-            Gui.TextColored(ErrorColor, $"{problems.Count} problem(s)");
+            Gui.TextColored(ErrorColor, Words.Count(problems.Count, "problem"));
             if (ImGui.IsItemHovered())
             {
                 Gui.Tooltip(string.Join("\n", problems));

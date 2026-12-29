@@ -46,3 +46,30 @@ public sealed class SpaceAttribute(float height = 10f) : Attribute
 {
     public float Height { get; } = Math.Clamp(height, 0f, 400f);
 }
+
+/// <summary>
+/// The page about a component, opened from its help in the editor: <c>[HelpUrl("https://example.com/fan")] public sealed class Fan : Component</c>.
+/// Only http and https addresses count.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class HelpUrlAttribute(string url) : Attribute
+{
+    public string Url { get; } = url;
+
+    /// <summary>The address, or null when it is none that a browser should be sent to.</summary>
+    public Uri? Address => Uri.TryCreate(Url, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) ? address : null;
+}
+
+/// <summary>A number that is a collision layer: the editor shows the project's names for it (<see cref="PhysicsLayers"/>): <c>[PhysicsLayer] public int Bullets;</c>.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class PhysicsLayerAttribute : Attribute;
+
+/// <summary>
+/// The value a member gets from a scene or prefab that does not say it, made before the member was there. For a new setting that is on for new
+/// components and would change what old scenes do.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class WhenNotSavedAttribute(object value) : Attribute
+{
+    public object Value { get; } = value;
+}

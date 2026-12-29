@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Borealise.Engine.Serialization;
@@ -21,6 +21,14 @@ public static class Save
     private static readonly TimeSpan WriteEvery = TimeSpan.FromSeconds(0.5);
     private static readonly Dictionary<string, SaveSlot> Loaded = new(StringComparer.OrdinalIgnoreCase);
     private static long _lastWrite;
+
+    private static bool _hostPersists = true;
+
+    /// <summary>
+    /// Whether what is kept now will be there next time. False when the last write failed (a full disk), and in a browser that stores nothing or
+    /// has no room for it: a game can tell its player. True in tests and tools, where nobody expects a file.
+    /// </summary>
+    public static bool Persists => _hostPersists && !Loaded.Values.Any(s => s.Failed);
 
     internal static GameLog Log { get; } = GameLog.For(typeof(Save));
 
@@ -93,6 +101,9 @@ public static class Save
         Folder = folder;
     }
 
+    /// <summary>For a host that copies the files on (a browser's page): whether it could.</summary>
+    public static void SetPersists(bool persists) => _hostPersists = persists;
+
     /// <summary>For the host, once a frame: writes changes, not more often than twice a second.</summary>
     public static void Tick()
     {
@@ -125,6 +136,9 @@ public sealed class SaveSlot
     }
 
     public string Name { get; }
+
+    /// <summary>The last change could not be written.</summary>
+    internal bool Failed { get; private set; }
 
     /// <summary>Something is kept in it.</summary>
     public bool Exists => _values.Count > 0;
@@ -200,6 +214,7 @@ public sealed class SaveSlot
         }
 
         _changed = false; // also when it fails: a full disk is reported once, not twice a second
+        Failed = false;
         try
         {
             if (!Exists)
@@ -221,6 +236,7 @@ public sealed class SaveSlot
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Failed = true;
             Save.Log.Error($"The game could not be saved in '{path}'.", ex);
         }
     }
