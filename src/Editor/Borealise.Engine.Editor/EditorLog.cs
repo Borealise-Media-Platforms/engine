@@ -62,4 +62,7 @@ internal static partial class EditorLog
 
     [LoggerMessage(EventId = 5211, Level = LogLevel.Information, Message = "Imported package {Package} {Version}: {Files} files, {Removed} old files removed, editor project created: {CreatedEditorProject}")]
     public static partial void PackageImported(ILogger logger, string package, string version, int files, int removed, bool createdEditorProject);
+
+    [LoggerMessage(EventId = 5292, Level = LogLevel.Warning, Message = "The import of package {Package} was cut short last time and is taken back: import it again")]
+    public static partial void PackageTakenBack(ILogger logger, string package);
 }

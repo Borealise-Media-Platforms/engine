@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.Build;
@@ -121,8 +121,7 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
         }
 
         ImGui.Spacing();
-        var replaced = plan.Files.Count(f => f.ReplacesOtherFile);
-        ImGui.TextUnformatted($"{plan.Files.Count} files" + (replaced > 0 ? $", {replaced} replace files of yours" : "") + (plan.Removed.Count > 0 ? $", {plan.Removed.Count} old files removed" : ""));
+        ImGui.TextUnformatted(plan.Summary);
         if (plan.CreatesScriptsProject)
         {
             Gui.Muted("Creates Scripts/<project>.Scripts.csproj for its code (set as scripts.project).");
@@ -135,9 +134,22 @@ internal sealed class PackageImportDialog(EditorContext context, ScriptReloadCon
 
         if (ImGui.BeginChild("files", new SysVector2(0f, 260f), ImGuiChildFlags.Borders))
         {
-            foreach (var file in plan.Files)
+            foreach (var (file, why) in plan.Files.Where(f => f.Question is not null).Select(f => (f.Target, f.Question!)).Concat(plan.Kept.Select(f => (f, "no longer in the package"))))
             {
-                if (file.ReplacesOtherFile)
+                var take = _session.TakeNew.Contains(file);
+                if (ImGui.Checkbox($"take the package's {file} ({why})", ref take))
+                {
+                    _ = take ? _session.TakeNew.Add(file) : _session.TakeNew.Remove(file);
+                }
+            }
+
+            foreach (var file in plan.Files.Where(f => f.Question is null))
+            {
+                if (file.KeepsMine)
+                {
+                    ImGui.TextUnformatted("keeps     " + file.Target);
+                }
+                else if (file.ReplacesOtherFile)
                 {
                     Gui.TextColored(Amber, "replaces  " + file.Target);
                 }

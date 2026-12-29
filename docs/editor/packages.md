@@ -33,19 +33,37 @@ A `.brlspack` package with `bundle.json` and files in three areas, each in a fol
 `brls package import <project> --file MyKit.brlsbundle`. The editor shows the plan first:
 
 - what is added, which files replace files of the project's (amber), which files of an earlier version are removed;
+- which files stay because you changed them since the last import, with a box to have the package's instead;
 - that it contains code, which runs in this editor;
 - problems that block the import: an asset GUID that belongs to another asset of the project (the database would
   reassign it and break references), a damaged receipt.
 
-Importing writes the files and records them in `ProjectSettings/Packages/<Name>.json` (the version and every file).
+Importing writes the files and records them in `ProjectSettings/Packages/<Name>.json` (the version, every file and its
+sum). It happens as a whole: the new files are written to `Library/Recovery/Packages` first and then swapped in. When
+one cannot be written, the project is as it was; when the computer goes off in between, the next start of the editor
+takes the import back and says so. Files that were replaced or removed stay in that folder.
 C# projects the package's code needs and the project lacks are created and set in the project file:
 `Scripts/<Game>.Scripts.csproj` (`scripts.project`, as the Basic templates', so an Empty project works too) and
 `Editor/<Game>.Editor.csproj` (`scripts.editorProject`; it references the scripts project and
 `Borealise.Engine.Editor.Extensions`). The editor
 refreshes the assets and recompiles; the package's windows appear in **Tools**.
 
-**Upgrading** is importing a newer version: files it still has are replaced, files only the old version had are
-deleted (from the receipt), the project's own files are kept. Commit the receipt with the files.
+**Upgrading** is importing a newer version. The project's own files are never touched, and what you changed in the
+package's files is not lost:
+
+| The file in the project | The new version | What happens |
+|---|---|---|
+| as the package brought it | has another one | replaced |
+| as the package brought it | no longer has it | removed |
+| changed by you | has the same as before | yours stays |
+| changed by you | has another one | you are asked; yours stays unless you take the new one |
+| changed by you | no longer has it | yours stays; you can let it go |
+| deleted by you | has it | you are asked; it stays deleted unless you take it |
+
+Line ends are not a change, nor are the default settings the editor writes into a `.meta`. `brls package import` never
+asks: it keeps yours, says so, and takes the package's with `--take-new all` or `--take-new <file>,<file>`. A package
+last imported by an engine that noted no sums asks about every file that differs. When all files of a package are
+deleted, importing it starts afresh. Commit the receipt with the files.
 
 ## Making a package
 

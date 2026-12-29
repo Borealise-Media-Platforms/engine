@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Build;
@@ -126,7 +126,7 @@ internal static class PackageCommand
 
             case "import":
             {
-                const string usage = "Use: brls package import <project> --file <package.brlsbundle>. The package's C# code runs in the editor: import only packages you trust.";
+                const string usage = "Use: brls package import <project> --file <package.brlsbundle> [--take-new all | <file>[,<file>...]]. The package's C# code runs in the editor: import only packages you trust.";
                 var destination = GameProject.Load(target);
                 using var package = EditorPackageFile.Open(command.Value("--file") ?? throw new FormatException(usage));
                 var plan = EditorPackageImporter.Plan(destination, package);
@@ -141,7 +141,23 @@ internal static class PackageCommand
                     return Cli.Failed;
                 }
 
-                EditorPackageImporter.Import(destination, package, EngineLocation.FindRoot());
+                string[] takeNew = command.Value("--take-new") switch
+                {
+                    null => [],
+                    "all" => [.. plan.Files.Where(f => f.Question is not null).Select(f => f.Target), .. plan.Kept],
+                    var some => some.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                };
+                foreach (var file in plan.Files.Where(f => f.Question is not null))
+                {
+                    output.WriteLine($"warning: {file.Target}: {file.Question}; {(takeNew.Contains(file.Target) ? "the package's is taken" : "yours is kept (--take-new takes the package's)")}");
+                }
+
+                foreach (var file in plan.Kept)
+                {
+                    output.WriteLine($"warning: {file}: this version no longer has it, but you changed it or may have; {(takeNew.Contains(file) ? "removed" : "kept (--take-new removes it)")}");
+                }
+
+                EditorPackageImporter.Import(destination, package, EngineLocation.FindRoot(), takeNew);
                 output.WriteLine($"Imported {plan.Manifest.Name} {plan.Manifest.Version}{(plan.InstalledVersion is { } old ? $" (was {old})" : "")}: {plan.Files.Count} files"
                     + $"{(plan.Removed.Count > 0 ? $", {plan.Removed.Count} old files removed" : "")}{(plan.CreatesScriptsProject ? ", scripts project created" : "")}{(plan.CreatesEditorProject ? ", editor project created" : "")}.");
                 return Cli.Ok;

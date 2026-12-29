@@ -81,6 +81,18 @@ try
         EditorLog.ActionFailed(logger, ex, "Write down the engine's version"); // a project that cannot be written still opens
     }
 
+    try
+    {
+        foreach (var package in Borealise.Engine.Build.EditorPackageImporter.TakeBackUnfinished(project))
+        {
+            EditorLog.PackageTakenBack(logger, package);
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
+    {
+        EditorLog.ActionFailed(logger, ex, "Take back an unfinished package import");
+    }
+
     recent.Add(project.ProjectFile);
     LoggingSettings.Load(LoggingSettings.PathFor(project)).ApplyTo(logHub);
 }
