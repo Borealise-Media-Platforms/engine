@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using Borealise.Engine.Mathematics;
@@ -403,7 +403,7 @@ public sealed class AnimatorControllerDocument
             ["transitions"] = transitions,
             ["editor"] = new JObject { ["positions"] = positions },
         };
-        return root.ToString(Formatting.Indented) + Environment.NewLine;
+        return BrlsJson.ToText(root) + "\n";
 
         static JObject ConditionJson(AnimatorGraphCondition c, AnimatorParameterType? type)
         {

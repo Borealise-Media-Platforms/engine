@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using Borealise.Engine.Assets;
+using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -110,7 +111,7 @@ public static class ProjectFiles
         JObject document;
         try
         {
-            document = JObject.Parse(File.ReadAllText(meta));
+            document = BrlsJson.Parse(File.ReadAllText(meta));
         }
         catch (JsonException)
         {
@@ -122,7 +123,7 @@ public static class ProjectFiles
             document["guid"] = Guid.NewGuid().ToString();
         }
 
-        File.WriteAllText(to + AssetDatabase.MetaExtension, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(to + AssetDatabase.MetaExtension, BrlsJson.ToText(document) + "\n");
     }
 
     /// <summary>

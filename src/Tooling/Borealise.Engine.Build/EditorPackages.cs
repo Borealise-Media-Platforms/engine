@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Borealise.Engine.IO;
 using Borealise.Engine.IO.Packages;
 using Borealise.Engine.Runtime;
+using Borealise.Engine.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -519,7 +520,7 @@ public static class EditorPackageImporter
         settings[name] = relative;
         document["scripts"] = settings;
         var temporary = project.ProjectFile + ".tmp";
-        File.WriteAllText(temporary, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(temporary, BrlsJson.ToText(document) + "\n");
         File.Move(temporary, project.ProjectFile, overwrite: true);
         return relative;
     }

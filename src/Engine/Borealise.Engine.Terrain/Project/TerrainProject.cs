@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Borealise.Engine.Terrain.Elements;
@@ -77,7 +77,7 @@ public sealed partial class TerrainProject
 
     public MeshStore Meshes { get; } = new();
 
-    public string Save() => JsonConvert.SerializeObject(ToData(), JsonSettings);
+    public string Save() => JsonConvert.SerializeObject(ToData(), JsonSettings).ReplaceLineEndings("\n"); // the same file on every system
 
     public ProjectData ToData()
     {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.CLI;
@@ -24,6 +24,17 @@ public sealed class ProjectProfileBuildTests : IDisposable
     {
         Assert.All(ProjectProfiles.All, p => Assert.Contains(Templates, t => t.Id == ProjectTemplates.DefaultTemplateId(p) && t.Profile == p));
         Assert.Equal("Empty 3D Project", Templates.Single(t => t.Id == "empty-3d").Name);
+    }
+
+    [Fact]
+    public void EveryTemplate_TellsGitWhichFilesAreTextAndWhichAreNot()
+    {
+        var expected = File.ReadAllText(Path.Combine(Templates[0].Directory, ".gitattributes"));
+        Assert.All(Templates, t => Assert.Equal(expected, File.ReadAllText(Path.Combine(t.Directory, ".gitattributes"))));
+        Assert.All([".brls", ".brlsprefab", ".brlsui", ".brlsproj", ".meta"], e => Assert.Contains($"*{e} text eol=lf\n", expected.ReplaceLineEndings("\n"), StringComparison.Ordinal));
+        var project = Path.GetDirectoryName(ProjectTemplates.Create(Templates.Single(t => t.Id == "empty-2d"), "Game", Path.Combine(_root, "git"), EngineLocation.FindRoot()))!;
+        Assert.True(File.Exists(Path.Combine(project, ".gitattributes")));
+        Assert.All(Directory.GetFiles(Path.Combine(project, "Assets"), "*.brls", SearchOption.AllDirectories), f => Assert.DoesNotContain('\r', File.ReadAllText(f)));
     }
 
     [Theory]

@@ -30,7 +30,7 @@ and draw nothing until they are relinked (see [Relinking renamed meshes](#relink
 
 ## Import settings
 
-Stored in the model's `.meta` under `settings`; invalid values are reported and reset.
+Stored in the model's `.meta` under `settings`; invalid values are reported and the defaults used instead.
 
 | Setting | Default | Effect |
 |---|---|---|

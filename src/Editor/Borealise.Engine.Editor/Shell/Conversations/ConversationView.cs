@@ -20,7 +20,7 @@ namespace Borealise.Engine.Editor.Shell.Conversations;
 /// </summary>
 internal sealed class ConversationView : ShellPanel
 {
-    private const string PlacesKey = "conversationPlaces";
+    private const string PlacesKey = Build.ScriptImporter.ConversationPlaces;
     private readonly EditorApp _editor;
     private readonly ConversationGraph _graph = new();
     private readonly TextBlock _file = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };

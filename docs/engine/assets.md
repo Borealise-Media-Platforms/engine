@@ -17,13 +17,23 @@ Each asset file has a sidecar `<file>.meta`. Commit meta files together with the
 | Situation | Behavior |
 |---|---|
 | New file | The editor writes a meta with a new GUID and complete default settings. |
-| Incomplete or outdated settings | Rewritten with defaults filled in. Unknown keys are dropped with a warning; valid values are kept. |
+| Incomplete settings | The missing ones are added with their defaults. What is in the file is never taken out or changed by a refresh. |
+| Settings or values this engine does not know | Ignored with a warning, and left in the file: a newer engine may have written them. Changing another setting in the editor keeps them too. |
+| Higher `schemaVersion` than this engine's | Written by a newer engine: the asset is used, with a warning, and the file is never written. Changing its import settings needs the newer engine. |
 | Unreadable meta, or no valid `guid` | Reported as an error and the asset is skipped. The meta is never overwritten, because its GUID may still be recoverable. |
-| Copied file + meta (duplicate GUID) | The copy gets a new GUID, with a warning. |
+| Copied file + meta (duplicate GUID) | The copy gets a new GUID, with a warning. If its meta is a newer engine's, the copy is skipped with an error. |
 | `"alwaysInclude": true` | Builds ship the asset even when nothing references it, for content the game loads by a path computed at run time. Kept when the meta is rewritten; `AssetDatabase.SetAlwaysInclude` sets it. See [usage analysis](modules.md#usage-analysis). |
 | Meta whose asset no longer exists | Reported as an orphan; not deleted automatically. |
 | File renamed outside the editor together with its meta | Detected as a move; the GUID is kept. |
 | Folders, `*.tmp`, dot-files | Not assets. |
+
+A meta is written next to its file and swapped in, so a crash or a full disk leaves the old one whole.
+
+## Version control
+
+The engine ends lines the same way (LF) on every system in scenes, prefabs, metas and its other JSON files, so saving a scene on Windows and on Linux
+gives the same bytes. New projects also get a `.gitattributes` that tells git so, and which files are binary. For an older project, copy it from
+`templates/Empty2D/.gitattributes` and commit; a file saved on Windows by an older engine changes its line ends once, with its next save.
 
 ## Asset database
 
@@ -35,8 +45,8 @@ var readOnly = AssetDatabase.OpenReadOnly(assetsDir);               // standalon
 Pass `ModelImporters.WithDefaults()` (from `Borealise.Engine.Assets.Models`) to import 3D models; the editor, Player and build
 do. `OpenReadOnly(assetsDir, artifactsLibrary: libraryDir)` reads imported model artifacts without importing anything.
 
-- **Refresh** rescans the folder. A file is reimported only when its size or modification time changed *and* its SHA-256, normalized settings or importer version differs. A file that was touched but is identical only updates the cache.
-- **Import cache:** `Library/AssetDatabase.json` stores each asset's type, status, messages, facts (e.g. texture width and height) and dependencies. It is derived data: if it is corrupt it is rebuilt.
+- **Refresh** rescans the folder. A `.meta` is read again only when its size or modification time changed. A file is reimported only when its size or modification time changed *and* its SHA-256, normalized settings or importer version differs. A file that was touched but is identical only updates the cache.
+- **Import cache:** `Library/AssetDatabase.json` stores each asset's type, status, messages, facts (e.g. texture width and height) and dependencies. It is written only when something in it changed, whole or not at all. It is derived data: if it is corrupt it is rebuilt.
 - **Editing operations:** `Move`, `Delete`, `WriteText` and `WriteFiles` (atomic per file, one refresh for the batch), `UpdateSettings` (rewrites the meta, then reimports) and `Reimport`. `AssetsChanged` fires after any change; the texture cache and prefab provider use it to evict stale entries.
 - **Dependencies:** importers collect every `"asset:<guid>"` string. `GetDependents` lists the assets that reference a given asset (the editor warns about them before a delete). `CollectDependencies` returns the transitive closure of a set of roots. `brls build` ships only what the game reaches ([usage analysis](modules.md#usage-analysis)) and fails on references to assets that do not exist.
 - **Artifacts:** an importer can produce derived files (`AssetImportContext.Artifacts`). They are written to `Library/Artifacts/<guid>/<name>` only when the import succeeds, so a failed reimport keeps the last good one; they are deleted with the asset. `ReadArtifact(guid, name)` reads them through the virtual file system, from the packages in exported games. Importers that opt in (`ReimportWhenDependenciesChange`) reimport when one of their **import inputs** (`AssetImportContext.ImportInputs`, files whose content the import read, such as a glTF's `.bin`) is added or reimported. When files are added, they also reimport if their last import reported problems. Plain dependencies (a model's textures and remapped materials) do not trigger a reimport.

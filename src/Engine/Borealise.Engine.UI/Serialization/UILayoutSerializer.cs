@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Reflection;
@@ -128,7 +128,7 @@ public static class UILayoutSerializer
     public static string Save(UIElement root, Func<Font, AssetRef?>? fontRefs = null)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return new JObject { ["schemaVersion"] = SchemaVersion, ["root"] = Write(root, fontRefs) }.ToString(Formatting.Indented);
+        return BrlsJson.ToText(new JObject { ["schemaVersion"] = SchemaVersion, ["root"] = Write(root, fontRefs) });
     }
 
     private static UIElement? Read(JObject item, string path, List<SerializationDiagnostic> diagnostics, Func<AssetRef, Font?>? fonts)

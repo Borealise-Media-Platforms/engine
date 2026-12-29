@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Editor.Services;
@@ -54,6 +54,19 @@ public sealed class EditorServicesTests : IDisposable
         Assert.Equal(1, replaced);
         Assert.Equal(new Vector2(3f, 4f), _session.Scene.Find("Player")!.Transform.Position);
         Assert.Equal("Scenes/Saved.brls", _session.ScenePath);
+    }
+
+    [Fact]
+    public void SavingWithoutChanges_GivesTheSameBytes()
+    {
+        _session.SaveScene("Scenes/Same.brls");
+        var file = _session.Project.ResolveAsset("Scenes/Same.brls");
+        var before = File.ReadAllBytes(file);
+        _session.OpenScene("Scenes/Same.brls");
+        _session.SaveScene();
+        Assert.Equal(before, File.ReadAllBytes(file));
+        Assert.DoesNotContain((byte)'\r', before);
+        Assert.DoesNotContain('\r', File.ReadAllText(file + ".meta"));
     }
 
     [Fact]

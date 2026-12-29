@@ -548,7 +548,7 @@ public sealed class GameProject
             document.Remove("modules");
         }
 
-        File.WriteAllText(ProjectFile, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(ProjectFile, BrlsJson.ToText(document) + "\n");
         Diagnostics = settings.Clone();
     }
 
@@ -593,7 +593,7 @@ public sealed class GameProject
         (LoadingScreen.Logo, LoadingScreen.Font) = (After(LoadingScreen.Logo), After(LoadingScreen.Font));
         if (changed)
         {
-            WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
+            WriteFile(BrlsJson.ToText(document) + "\n");
         }
     }
 
@@ -672,7 +672,7 @@ public sealed class GameProject
             document["android"] = section;
         }
 
-        WriteFile(document.ToString(Formatting.Indented) + Environment.NewLine);
+        WriteFile(BrlsJson.ToText(document) + "\n");
         Android = settings;
     }
 
@@ -711,7 +711,7 @@ public sealed class GameProject
         }
 
         var temporary = ProjectFile + ".tmp";
-        File.WriteAllText(temporary, document.ToString(Formatting.Indented) + Environment.NewLine);
+        File.WriteAllText(temporary, BrlsJson.ToText(document) + "\n");
         File.Move(temporary, ProjectFile, overwrite: true);
         Profile = profile;
         SchemaVersion = CurrentSchemaVersion;

@@ -51,7 +51,7 @@ public sealed class ProjectSettingsDocument
     public bool IsDirty => !JToken.DeepEquals(_read, _now);
 
     /// <summary>What saving writes.</summary>
-    public string Text => _now.ToString(Formatting.Indented) + Environment.NewLine;
+    public string Text => BrlsJson.ToText(_now) + "\n";
 
     /// <summary>What is wrong with the values as they are now.</summary>
     public IReadOnlyList<SerializationDiagnostic> Problems { get; private set; } = [];

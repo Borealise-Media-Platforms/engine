@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Newtonsoft.Json;
 
@@ -66,5 +66,14 @@ public class SettingsSafetyTests
     {
         var holder = BrlsJson.Deserialize<Holder>("""{"payload":"2026-01-01T00:00:00Z"}""");
         Assert.IsType<string>(holder.Payload);
+    }
+
+    [Fact]
+    public void FilesHaveTheSameLineEndsOnEverySystem_AndTextsStayTexts()
+    {
+        var text = BrlsJson.ToText(BrlsJson.Parse("""{ "at": "2026-12-29T10:00:00", "list": [1, 2.0] }"""));
+        Assert.Equal("{\n  \"at\": \"2026-12-29T10:00:00\",\n  \"list\": [\n    1,\n    2.0\n  ]\n}", text);
+        Assert.DoesNotContain('\r', BrlsJson.Serialize(new Strict { Value = 1 }));
+        Assert.ThrowsAny<Newtonsoft.Json.JsonException>(() => BrlsJson.Parse("{} rest"));
     }
 }

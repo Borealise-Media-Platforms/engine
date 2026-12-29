@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
@@ -67,6 +67,10 @@ public sealed class AssetDatabase : IAssetLookup
     private readonly List<CompletedImport> _completed = [];
     private Task _worker = Task.CompletedTask;
     private int _importVersion;
+
+    // Each .meta as it was last read, so a refresh opens only the ones that changed; and whether the cache file is behind the records.
+    private readonly Dictionary<string, MetaFile> _metas = [];
+    private bool _cacheIsStale;
 
     /// <param name="artifactsLibrary">Library folder whose artifacts are read (read-only mode); editing mode reads its own.</param>
     /// <param name="packaged">An exported game's content; null mounts the project folder.</param>
@@ -539,8 +543,16 @@ public sealed class AssetDatabase : IAssetLookup
                     continue;
                 }
 
+                var document = ReadMeta(file + MetaExtension);
+                if (IsFromNewerEngine(document))
+                {
+                    diagnostics.Add(Error(relative, $"Duplicate GUID {guid} (also used by '{clash.Path}'), and its .meta was written by a newer engine; asset skipped."));
+                    continue;
+                }
+
                 guid = Guid.NewGuid();
-                WriteMeta(file + MetaExtension, guid, settings, alwaysInclude);
+                document["guid"] = guid.ToString();
+                WriteMeta(file + MetaExtension, document);
                 diagnostics.Add(Warning(relative, $"Duplicate GUID (also used by '{clash.Path}'); assigned new GUID {guid}."));
             }
 
@@ -577,6 +589,7 @@ public sealed class AssetDatabase : IAssetLookup
                 {
                     record.Size = info.Length; // touched but identical: no reimport
                     record.LastWriteUtc = info.LastWriteTimeUtc;
+                    _cacheIsStale = true;
                 }
                 else if (background && importer is { ImportsInBackground: true })
                 {
@@ -634,10 +647,13 @@ public sealed class AssetDatabase : IAssetLookup
         _byPath = records.Values.ToDictionary(r => r.Path, r => r.Guid, AssetPaths.Comparer);
         ReportProblems(diagnostics);
         _diagnostics = diagnostics;
-        SaveCache();
-        Schedule(jobs);
-
         var result = new AssetRefreshResult(added, reimported, moved, [.. previous.Keys.Where(g => !records.ContainsKey(g))]);
+        if (result.HasChanges || jobs.Count > 0 || _cacheIsStale || !File.Exists(_cachePath))
+        {
+            SaveCache();
+        }
+
+        Schedule(jobs);
         if (result.HasChanges)
         {
             AssetsChanged?.Invoke([.. result.All]);
@@ -804,7 +820,6 @@ public sealed class AssetDatabase : IAssetLookup
 
     private sealed record CompletedImport(Guid Guid, int Version, AssetRecord Record, Dictionary<string, byte[]> Artifacts);
 
-    /// <summary>Writes new import settings to the asset's meta and reimports it.</summary>
     /// <summary>
     /// Whether builds keep the asset even when nothing the build analyses references it (<c>"alwaysInclude": true</c> in
     /// its .meta): content the game loads by a path or GUID computed at run time.
@@ -816,11 +831,26 @@ public sealed class AssetDatabase : IAssetLookup
     {
         EnsureWritable();
         var path = FullPath(guid) + MetaExtension;
-        var meta = JObject.Parse(File.ReadAllText(path));
-        WriteMeta(path, guid, meta["settings"] as JObject ?? [], alwaysInclude);
+        var meta = ReadMeta(path);
+        if (IsFromNewerEngine(meta))
+        {
+            throw new InvalidOperationException(NewerMeta);
+        }
+
+        meta.Remove("alwaysInclude");
+        if (alwaysInclude)
+        {
+            meta["alwaysInclude"] = true; // kept in builds even when nothing references it (assets loaded by path at run time)
+        }
+
+        WriteMeta(path, meta);
         Refresh();
     }
 
+    /// <summary>
+    /// Writes new import settings to the asset's meta and reimports it. What the meta holds that this engine does not know stays in it.
+    /// A meta a newer engine wrote is not changed at all.
+    /// </summary>
     /// <returns>Problems found while normalizing the settings.</returns>
     public IReadOnlyList<string> UpdateSettings(Guid guid, JObject settings)
     {
@@ -829,7 +859,24 @@ public sealed class AssetDatabase : IAssetLookup
         var problems = new List<string>();
         var importer = record.Importer is null ? null : _importers.Values.First(i => i.Name == record.Importer);
         var normalized = importer?.NormalizeSettings(settings, problems) ?? [];
-        WriteMeta(FullPath(guid) + MetaExtension, guid, normalized, IsAlwaysIncluded(guid));
+        var path = FullPath(guid) + MetaExtension;
+        var meta = ReadMeta(path);
+        if (IsFromNewerEngine(meta))
+        {
+            return [.. problems, NewerMeta];
+        }
+
+        // A value that means what it meant stays as the file has it: it may say more than this engine understands.
+        var stored = meta["settings"] as JObject ?? [];
+        var before = importer?.NormalizeSettings(stored, []) ?? [];
+        foreach (var property in stored.Properties().Where(p => !JToken.DeepEquals(before[p.Name], normalized[p.Name])).ToList())
+        {
+            property.Remove();
+        }
+
+        AddMissing(stored, normalized);
+        meta["settings"] = stored;
+        WriteMeta(path, meta);
         Refresh();
         return problems;
     }
@@ -889,9 +936,7 @@ public sealed class AssetDatabase : IAssetLookup
         {
             var full = AssetPaths.Resolve(_assetsDirectory, relativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            var temp = full + ".tmp";
-            File.WriteAllBytes(temp, bytes);
-            File.Move(temp, full, overwrite: true);
+            WriteWhole(full, bytes);
         }
 
         Refresh();
@@ -915,7 +960,8 @@ public sealed class AssetDatabase : IAssetLookup
     private (Guid Guid, JObject Settings, bool AlwaysInclude)? ReadOrCreateMeta(string file, string relative, IAssetImporter? importer, List<SerializationDiagnostic> diagnostics)
     {
         var metaPath = file + MetaExtension;
-        if (!File.Exists(metaPath))
+        var info = new FileInfo(metaPath);
+        if (!info.Exists)
         {
             if (IsReadOnly)
             {
@@ -925,14 +971,34 @@ public sealed class AssetDatabase : IAssetLookup
 
             var created = importer?.NormalizeSettings([], []) ?? [];
             var guid = Guid.NewGuid();
-            WriteMeta(metaPath, guid, created);
+            WriteMeta(metaPath, new JObject { ["schemaVersion"] = MetaSchemaVersion, ["guid"] = guid.ToString(), ["settings"] = created.DeepClone() });
             return (guid, created, false);
         }
 
+        if (_metas.TryGetValue(metaPath, out var known) && (known.LastWriteUtc, known.Length) == (info.LastWriteTimeUtc, info.Length))
+        {
+            diagnostics.AddRange(known.Diagnostics);
+            return known.Content;
+        }
+
+        var problems = new List<SerializationDiagnostic>();
+        var content = ReadMetaFile(metaPath, relative, importer, problems, out var written);
+        if (!written) // else its time and size are other ones by now: the next refresh reads it
+        {
+            _metas[metaPath] = new MetaFile(info.LastWriteTimeUtc, info.Length, content, problems);
+        }
+
+        diagnostics.AddRange(problems);
+        return content;
+    }
+
+    private (Guid Guid, JObject Settings, bool AlwaysInclude)? ReadMetaFile(string metaPath, string relative, IAssetImporter? importer, List<SerializationDiagnostic> diagnostics, out bool written)
+    {
+        written = false;
         JObject meta;
         try
         {
-            meta = JObject.Parse(File.ReadAllText(metaPath));
+            meta = ReadMeta(metaPath);
         }
         catch (JsonException ex)
         {
@@ -950,34 +1016,69 @@ public sealed class AssetDatabase : IAssetLookup
         var problems = new List<string>();
         var stored = meta["settings"] as JObject ?? [];
         var settings = importer?.NormalizeSettings(stored, problems) ?? stored;
-        foreach (var problem in problems)
+        var isNewer = IsFromNewerEngine(meta);
+        if (isNewer)
         {
-            diagnostics.Add(Warning(relative + MetaExtension, problem));
+            problems.Insert(0, NewerMeta);
         }
 
+        diagnostics.AddRange(problems.Select(problem => Warning(relative + MetaExtension, problem)));
         var alwaysInclude = meta.Value<bool?>("alwaysInclude") ?? false;
-        if (!IsReadOnly && (!JToken.DeepEquals(settings, stored) || meta.Value<int?>("schemaVersion") != MetaSchemaVersion))
+        if (!IsReadOnly && !isNewer)
         {
-            WriteMeta(metaPath, id, settings, alwaysInclude); // complete defaults so metas stay self-describing
+            // Complete defaults so metas stay self-describing. What is there is never taken out or changed: a newer engine may have written it.
+            var completed = (JObject)stored.DeepClone();
+            if (AddMissing(completed, settings) || meta.Value<int?>("schemaVersion") != MetaSchemaVersion || meta["settings"] is not JObject)
+            {
+                meta["schemaVersion"] = MetaSchemaVersion;
+                meta["settings"] = completed;
+                WriteMeta(metaPath, meta);
+                written = true;
+            }
         }
 
         return (id, settings, alwaysInclude);
     }
 
-    private static void WriteMeta(string path, Guid guid, JObject settings, bool alwaysInclude = false)
+    private const string NewerMeta = "Written by a newer engine; the file is left as it is. Update the engine to change this asset's import settings.";
+
+    /// <summary>A .meta as it was read: what it says, and what was wrong with it.</summary>
+    private sealed record MetaFile(DateTime LastWriteUtc, long Length, (Guid Guid, JObject Settings, bool AlwaysInclude)? Content, IReadOnlyList<SerializationDiagnostic> Diagnostics);
+
+    private static JObject ReadMeta(string path) => BrlsJson.Parse(File.ReadAllText(path));
+
+    /// <summary>Whether this engine may not write the meta: its schema version is higher than ours, or none we can read.</summary>
+    private static bool IsFromNewerEngine(JObject meta) =>
+        meta["schemaVersion"] is { Type: not JTokenType.Null } version && !(version.Type == JTokenType.Integer && version.Value<long>() <= MetaSchemaVersion);
+
+    /// <summary>Adds the settings <paramref name="into"/> does not have; whether there were any.</summary>
+    private static bool AddMissing(JObject into, JObject from)
     {
-        var meta = new JObject
+        var missing = from.Properties().Where(p => !into.ContainsKey(p.Name)).ToList();
+        foreach (var property in missing)
         {
-            ["schemaVersion"] = MetaSchemaVersion,
-            ["guid"] = guid.ToString(),
-            ["settings"] = settings,
-        };
-        if (alwaysInclude)
-        {
-            meta["alwaysInclude"] = true; // kept in builds even when nothing references it (assets loaded by path at run time)
+            into[property.Name] = property.Value.DeepClone();
         }
 
-        File.WriteAllText(path, meta.ToString(Formatting.Indented) + Environment.NewLine);
+        return missing.Count > 0;
+    }
+
+    private static void WriteMeta(string path, JObject meta) => WriteWhole(path, new UTF8Encoding(false).GetBytes(BrlsJson.ToText(meta) + "\n"));
+
+    /// <summary>Writes next to the file and swaps it in, so a crash or a full disk leaves the old one whole.</summary>
+    private static void WriteWhole(string path, byte[] bytes)
+    {
+        var temp = path + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temp, bytes);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(temp);
+            throw;
+        }
     }
 
     private static bool IsUpToDate(AssetRecord record, FileInfo info, IAssetImporter? importer, string settingsHash) =>
@@ -992,6 +1093,7 @@ public sealed class AssetDatabase : IAssetLookup
             _pending.Remove(guid);
         }
 
+        _cacheIsStale = true;
         var (record, artifacts) = RunImporter(guid, relative, importer, data, settings, settingsHash, sourceHash, info, file, resolve,
             other => _records.TryGetValue(other, out var r) && !_packaged ? Path.Combine(_assetsDirectory, r.Path.Replace('/', Path.DirectorySeparatorChar)) : null);
         if (record.Status == AssetImportStatus.Imported && !IsReadOnly)
@@ -1129,7 +1231,8 @@ public sealed class AssetDatabase : IAssetLookup
             ["schemaVersion"] = CacheSchemaVersion,
             ["assets"] = JArray.FromObject(_records.Values.OrderBy(r => r.Path, StringComparer.Ordinal), BrlsJson.CreateSerializer()),
         };
-        File.WriteAllText(_cachePath, cache.ToString(Formatting.Indented));
+        WriteWhole(_cachePath, new UTF8Encoding(false).GetBytes(cache.ToString(Formatting.Indented)));
+        _cacheIsStale = false;
     }
 
     private void EnsureWritable()

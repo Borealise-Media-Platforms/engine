@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Modules;
 using Borealise.Engine.Runtime;
@@ -27,7 +27,7 @@ public static class ProjectTemplates
 
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".brlsproj", ".brls", ".brlsprefab", ".brlss", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".csv", ".gitignore",
+        ".brlsproj", ".brls", ".brlsprefab", ".brlss", ".meta", ".cs", ".csproj", ".props", ".json", ".md", ".txt", ".csv", ".gitignore", ".gitattributes",
     };
 
     private static readonly HashSet<string> SkippedFolders = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "Library", "Builds" };
@@ -115,7 +115,7 @@ public static class ProjectTemplates
             var extension = Path.GetExtension(source).Length > 0 ? Path.GetExtension(source) : Path.GetFileName(source);
             if (TextExtensions.Contains(extension))
             {
-                var text = File.ReadAllText(source);
+                var text = File.ReadAllText(source).ReplaceLineEndings("\n"); // whatever system the engine was packed on
                 foreach (var (token, value) in tokens)
                 {
                     text = text.Replace($"{{{{{token}}}}}", value, StringComparison.Ordinal);
