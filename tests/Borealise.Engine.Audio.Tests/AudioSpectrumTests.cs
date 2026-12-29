@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Audio;
 
@@ -46,6 +46,32 @@ public sealed class AudioSpectrumTests
         Assert.All(re.Zip(original), p => Assert.Equal(p.Second, p.First, 1e-4f));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Fft(100));
         Assert.Throws<ArgumentException>(() => fft.Forward(new float[32], new float[32]));
+    }
+
+    [Fact]
+    public void Muted_IsSilent_WhileTheMetersGoOn()
+    {
+        using var device = new NullAudioDevice();
+        using var buffer = device.CreateBuffer(new AudioClipData([.. Sine(80f, 0.5f, 48000).Select(s => (short)(s * 32767))], 1, 48000));
+        var voice = device.CreateVoice();
+        voice.Loop = true;
+        voice.Play(buffer);
+        device.Playback.Enabled = true;
+
+        Assert.True(Loudest() > 0.1f);
+        device.Muted = true;
+        Assert.Equal(0f, Loudest());
+        Assert.True(device.TryGetMeter(MixingAudioDevice.MasterBus, out var meter) && meter.PeakLeft > 0.1f);
+        device.Muted = false;
+        Assert.True(Loudest() > 0.1f);
+
+        float Loudest()
+        {
+            device.Update(0.1f);
+            var heard = new float[device.Playback.Available];
+            device.Playback.Read(heard);
+            return heard.Max(Math.Abs);
+        }
     }
 
     [Fact]

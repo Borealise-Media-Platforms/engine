@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -447,6 +447,14 @@ public sealed partial class Scene
     }
 
     internal int RootIndexOf(GameObject gameObject) => _roots.IndexOf(gameObject);
+
+    internal void MoveRoot(GameObject gameObject, int index)
+    {
+        if (_roots.Remove(gameObject))
+        {
+            _roots.Insert(Math.Min(index, _roots.Count), gameObject);
+        }
+    }
 
     internal void RegisterComponent(Component component)
     {

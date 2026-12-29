@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -95,6 +95,8 @@ public class MixingAudioDevice : IAudioDevice
 
     /// <summary>Output gain after Master (the player's volume setting).</summary>
     public float MasterVolume { get; set; } = 1f;
+
+    public bool Muted { get; set; }
 
     public Vector2 ListenerPosition
     {
@@ -575,6 +577,13 @@ public class MixingAudioDevice : IAudioDevice
                     into[i] += samples[i];
                 }
             }
+        }
+
+        if (Muted)
+        {
+            output.Clear();
+            Playback.Write(output);
+            return;
         }
 
         var mix = master.Buffer.AsSpan(0, frames * 2);
