@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-29.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -28,6 +28,9 @@ public class Button : TextElement
     private float _loadingTime;
 
     public Button() => Focusable = true;
+
+    /// <summary>A button is there to be pressed: the pointer finds it also when the keyboard does not (<see cref="UIElement.Focusable"/> off).</summary>
+    protected override bool DefaultHitTestVisible => true;
 
     public string Text { get => _text; set => SetLayout(ref _text, value ?? ""); }
 
