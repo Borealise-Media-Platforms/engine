@@ -81,6 +81,31 @@ public sealed partial class UIContext
         (_turns, MinFit, MaxFit) = (fits, fits ? 0f : ReadableFit, fits ? 8f : 1f);
     }
 
+    /// <summary>What a phone takes from the screen's edges, in logical pixels: the room <see cref="UIElement.KeepsToSafeArea"/> leaves. Set by the host.</summary>
+    public Thickness SafeInsets { get; private set; }
+
+    internal void SetSafeInsets(ScreenInsets window)
+    {
+        var insets = new Thickness(window.Left / Scale, window.Top / Scale, window.Right / Scale, window.Bottom / Scale);
+        if (insets != SafeInsets)
+        {
+            SafeInsets = insets;
+            MarkLayoutDirty();
+        }
+    }
+
+    /// <summary>
+    /// Where a camera shows a place in the world, in this context's logical pixels: for an arrow or a mark of your own over an object (a
+    /// <see cref="WorldLabel"/> does it by itself). Null behind the camera. Ask in <c>LateUpdate</c>, after the camera moved.
+    /// </summary>
+    public Vector2? PointFor(Camera camera, Vector3 world)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        var point = camera.WorldToScreenPoint(world);
+        var pixels = Scale * FramebufferScale;
+        return point.Z <= 0f && camera.Projection == CameraProjection.Perspective ? null : new Vector2(point.X / pixels, point.Y / pixels);
+    }
+
     private const float ReadableFit = 1f / 2.2f;
 
     private bool _turns;

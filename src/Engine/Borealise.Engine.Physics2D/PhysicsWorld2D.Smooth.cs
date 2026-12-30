@@ -38,6 +38,7 @@ public sealed partial class PhysicsWorld2D
 
     public override void BeginFixedUpdate(World world)
     {
+        AgeQueries();
         _smooth.Clear();
         foreach (var binding in _bindings.Values)
         {

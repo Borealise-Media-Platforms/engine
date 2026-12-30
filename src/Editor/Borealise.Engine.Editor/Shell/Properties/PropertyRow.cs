@@ -141,10 +141,49 @@ internal sealed class PropertyRow : Grid
         return this;
     }
 
+    /// <summary>The value is not the prefab's: a line at the left and a bold name, whose menu puts it right.</summary>
+    /// <param name="menu">What a right click on the name offers; asked for when it opens.</param>
+    public void ShowChanged(bool changed, Action<Control>? menu = null)
+    {
+        _changedMenu = menu;
+        if (changed == _changed)
+        {
+            return;
+        }
+
+        _changed = changed;
+        _name.FontWeight = changed ? FontWeight.Bold : FontWeight.Normal;
+        _name.Margin = new Thickness(_name.Margin.Left + (changed ? -3 : 3), 0, _name.Margin.Right, 0); // the line does not push it
+        (_nameCell.BorderBrush, _nameCell.BorderThickness) = (ShellTheme.Accent, new Thickness(changed ? 3 : 0, 0, 0, 0));
+        if (_asksMenu)
+        {
+            return;
+        }
+
+        _asksMenu = true;
+        _nameCell.ContextRequested += (_, e) =>
+        {
+            if (_changed && _changedMenu is { } open)
+            {
+                open(_nameCell);
+                e.Handled = true;
+            }
+        };
+    }
+
+    private bool _changed, _asksMenu;
+    private Action<Control>? _changedMenu;
+
     public string Label { get; }
 
     /// <summary>Shows the current value.</summary>
     public Action Refresh { get; }
+
+    /// <summary>Whether another setting lets it be shown (<see cref="ShowWhenAttribute"/>).</summary>
+    public Func<bool>? Applies { get; set; }
+
+    /// <summary>What <see cref="Applies"/> said when the rows were last shown.</summary>
+    public bool Applied { get; set; } = true;
 
     /// <summary>Changes a number by a drag of this many pixels; null: the row is not a number.</summary>
     public Action<double>? Scrub { get; }

@@ -115,7 +115,7 @@ The validator also checks the site:
 - `BRLB521`: a required file is missing.
 - `BRLB522`: `_framework` holds desktop-only or native engine code, such as Vulkan, DebugUI, CEF or OpenAL.
 
-`--run` does not run browser builds (`BRLB126`).
+`--run` does not run browser builds (`BRLB135`).
 
 Other limits:
 

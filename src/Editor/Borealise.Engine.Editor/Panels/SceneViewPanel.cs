@@ -22,7 +22,10 @@ namespace Borealise.Engine.Editor.Panels;
 /// </summary>
 internal sealed partial class SceneViewPanel : IDisposable
 {
-    private static readonly Color Background = new(0.18f, 0.19f, 0.21f);
+    private static readonly Color Background = new(0.18f, 0.19f, 0.21f), PrefabBackground = new(0.12f, 0.17f, 0.25f);
+
+    /// <summary>Another one while a prefab is open by itself: it is not the scene.</summary>
+    private Color Ground => _context.Session.InPrefab && !_context.PlayMode.IsPlaying ? PrefabBackground : Background;
 
     private readonly EditorContext _context;
     private readonly ViewTarget _view;
@@ -236,7 +239,7 @@ internal sealed partial class SceneViewPanel : IDisposable
         _view.EnsureSize();
         if (Is3D)
         {
-            _view3D.Render(scene, _view.Target, Background);
+            _view3D.Render(scene, _view.Target, Ground);
             if (_direct)
             {
                 // No ImGui window to draw the overlays on: they go into the view's own target.
@@ -260,7 +263,7 @@ internal sealed partial class SceneViewPanel : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private void Render2D(Scene scene)
     {
-        _context.SceneRenderer.RenderView(scene, _camera, Background, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible, SceneLighting = SceneLighting });
+        _context.SceneRenderer.RenderView(scene, _camera, Ground, _view.Target, options: new Runtime.SceneViewOptions { IsVisible = _context.Visibility.IsVisible, SceneLighting = SceneLighting });
 
         var batch = _context.Renderer.Begin(_camera, SpriteSortMode.BackToFront, target: _view.Target);
         var upp = _camera.UnitsPerPixel;
@@ -277,6 +280,7 @@ internal sealed partial class SceneViewPanel : IDisposable
             gizmos(new GizmoDrawer(batch, upp));
         }
 
+        DrawQueries(batch, scene, upp);
         if (PaintTarget() is { } tilemap)
         {
             DrawPainting(batch, tilemap, upp);
@@ -520,6 +524,25 @@ internal sealed partial class SceneViewPanel : IDisposable
     /// <summary>The object the handles stand on: the one selected last, or the selected parent that takes it along.</summary>
     private static GameObject? HandleTarget(IReadOnlyList<GameObject> selected) => GroupDrag.TopLevel(selected) is [.., var last] ? last : null;
 
+    /// <summary>Shows everything there is, from the front.</summary>
+    public void ShowAll()
+    {
+        var all = _context.ActiveScene.RootObjects;
+        if (all.Count == 0)
+        {
+            return;
+        }
+
+        if (Is3D)
+        {
+            _view3D.ShowWhole(all[0]);
+        }
+        else
+        {
+            Frame(all);
+        }
+    }
+
     /// <summary>Shows all of these: moves there, and zooms so that they fill a good part of the view.</summary>
     private void Frame(IReadOnlyList<GameObject> objects)
     {
@@ -663,6 +686,12 @@ internal sealed partial class SceneViewPanel : IDisposable
         }
 
         if (!_gizmo.IsDragging && _pressed is null && _box is null && DragLight(input, mouseWorld, upp, all))
+        {
+            _hovered = GizmoHandle.None;
+            return;
+        }
+
+        if (!_gizmo.IsDragging && _pressed is null && _box is null && DragPoint(input, mouseWorld, upp, all))
         {
             _hovered = GizmoHandle.None;
             return;
@@ -949,11 +978,16 @@ internal sealed partial class SceneViewPanel : IDisposable
     }
 
     /// <summary>An asset dropped at <paramref name="mouse"/> (view pixels): a prefab or model instance, or a sprite.</summary>
-    public void Drop(string path, Vector2 mouse)
+    /// <param name="path">A path in Assets; of a cut with its part: <c>Sheet.png#sprite/7f3a</c>.</param>
+    /// <param name="right">So far to the right of the mouse, in world units.</param>
+    /// <returns>How wide the picture is that was put there; 0 for anything else.</returns>
+    public float Drop(string path, Vector2 mouse, float right = 0f)
     {
-        if (_context.ResolveAsset(path) is { } asset)
+        var at = path.LastIndexOf('#' + Assets.SpriteCut.SubAssetPrefix, StringComparison.Ordinal);
+        var (file, cut) = at < 0 ? (path, null) : (path[..at], path[(at + 1)..]);
+        if (_context.ResolveAsset(file) is { } asset)
         {
-            var world = _camera.ScreenToWorld(mouse);
+            var world = _camera.ScreenToWorld(mouse) + new Vector2(right, 0f);
             var world3D = Is3D ? _view3D.DropPoint(mouse) : new Mathematics.Vector3(world.X, world.Y, 0f);
             if (asset.Type == Serialization.AssetTypes.Prefab)
             {
@@ -969,9 +1003,11 @@ internal sealed partial class SceneViewPanel : IDisposable
             }
             else if (Serialization.AssetTypes.Fits(asset.Type, Serialization.AssetTypes.Texture))
             {
-                CreateSprite(path, asset.Guid, world);
+                return CreateSprite(file, new AssetRef(asset.Guid, cut), world);
             }
         }
+
+        return 0f;
     }
 
     private void DrawGrid(SpriteBatch batch, float upp)
@@ -1016,19 +1052,27 @@ internal sealed partial class SceneViewPanel : IDisposable
     }
 
     /// <summary>Sprite sized from the texture's pixel size and its pixels-per-unit import setting.</summary>
-    private void CreateSprite(string path, Guid texture, Vector2 world)
+    private float CreateSprite(string path, AssetRef picture, Vector2 world)
     {
         var assets = _context.Session.Assets;
-        var record = assets.Get(texture)!;
-        var ppu = assets.GetTextureSettings(texture).PixelsPerUnit;
-        var size = record.Properties.TryGetValue("width", out var w) && record.Properties.TryGetValue("height", out var h)
+        var record = assets.Get(picture.Guid)!;
+        var settings = assets.GetTextureSettings(picture.Guid);
+        var ppu = settings.PixelsPerUnit;
+        var cut = settings.Sprites.FirstOrDefault(c => c.SubAsset == picture.SubAsset);
+        var size = cut is not null ? cut.Rect.Size / ppu : record.Properties.TryGetValue("width", out var w) && record.Properties.TryGetValue("height", out var h)
             ? new Vector2(float.Parse(w, System.Globalization.CultureInfo.InvariantCulture), float.Parse(h, System.Globalization.CultureInfo.InvariantCulture)) / ppu
             : Vector2.One;
 
-        var gameObject = _context.CreateGameObject(Path.GetFileNameWithoutExtension(path));
+        var gameObject = _context.CreateGameObject(cut?.Name ?? Path.GetFileNameWithoutExtension(path));
         gameObject.Transform.Position = world;
         var sprite = gameObject.AddComponent<SpriteRenderer>();
-        sprite.Texture = new AssetRef(texture);
+        sprite.Texture = picture;
         sprite.Size = size;
+        if (cut is not null)
+        {
+            sprite.Pivot = cut.Pivot;
+        }
+
+        return size.X;
     }
 }

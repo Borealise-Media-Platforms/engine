@@ -39,7 +39,7 @@ a `%` is shown). The API depends on the engine only (enforced by `Architecture.T
 | `ComponentInspector<T>` | A section below the fields in Properties for components of `T`: `OnInspectorGui(gui, component)`. |
 | `SceneGizmos` | Draws over the 2D Scene view in world units while its gizmos are on (the eye in the toolbar): `OnDrawGizmos(draw)` with `Line`, `Rectangle`, `FillRectangle`. For what the game's data means but nothing renders: collision cells, trigger areas, spawn points. |
 | `IEditorGui` | `Heading`, `Text`, `Muted`, `ErrorText`, `SuccessText`, `Paragraph`, `Button`, `TextField` (with `password`), `Checkbox`, `Selectable`, `Section`, `SameLine`, `Separator`, `Space`, `Progress`. |
-| `IEditorServices` | `ProjectDirectory`, `Scene`, `Selected`, `Edit(name, change)`, `Settings`, `Secrets`, `Assets(type)`, `ReadPrefab(guid)`, `OpenWindow<T>()`, `BuildBundleAsync(request)`, `Log(level, message)`. |
+| `IEditorServices` | `ProjectDirectory`, `Scene`, `Selected`, `Edit(name, change)`, `Settings`, `Secrets`, `Assets(type)`, `ReadPrefab(guid)`, `OpenPrefab(path)`, `SavePrefab(guid)`, `OpenWindow<T>()`, `BuildBundleAsync(request)`, `Log(level, message)`. |
 
 - **`Edit("Heal", () => health.Points = 100)`** is how an extension changes the scene: one step of Ctrl+Z, and the scene
   counts as unsaved. A change made without it cannot be undone, and nobody asks to save it when the editor closes. An
@@ -48,8 +48,11 @@ a `%` is shown). The API depends on the engine only (enforced by `Architecture.T
   it, unless it is marked to be kept, and a change that throws there is not taken back.
 - **Settings** (`IExtensionSettings`): small strings in `ProjectSettings/Extensions/<assembly>.json`, written at every
   change and meant to be committed (an SDK keeps which uploaded item a prefab is).
-- **Secrets** (`IEditorSecrets`): per user and project under `%LOCALAPPDATA%/Borealise.Engine/Secrets`, encrypted with
-  DPAPI for the Windows account. Never in the project. `Available` is false elsewhere and nothing is stored.
+- **Secrets** (`IEditorSecrets`): per user and project, never in the project. On Windows under `%LOCALAPPDATA%/Borealise.Engine/Secrets`,
+  encrypted with DPAPI for the account. On Linux under `~/.local/share/Borealise.Engine/Secrets`, not encrypted, but only that user may
+  read the file. Where neither works `Available` is false and nothing is stored.
+- **`OpenPrefab("Worlds/Mine.brlsprefab")`** opens a prefab as a double click does, also one the extension wrote just now.
+- **`SavePrefab`** before `BuildBundleAsync`: a build reads files, not what is open and unsaved.
 - **`ReadPrefab`** instantiates a prefab asset into a throwaway scene to read it (which components its root has).
 - **`BuildBundleAsync`** packages a prefab as a content bundle ([content bundles](../architecture/content-bundles.md))
   in the background, into `Builds/bundles`; the task completes off the editor's thread, so poll it from `OnGui`.

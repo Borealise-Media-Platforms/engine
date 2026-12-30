@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 using Borealise.Engine.Core.Logging;
@@ -22,6 +22,7 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
     private readonly Thread _thread = new(static state => ((GameThread)state!).Run()) { Name = "Game", IsBackground = true };
     private nint _window; // ANativeWindow*, owned by the activity
     private int _width, _height;
+    private (int Left, int Top, int Right, int Bottom) _insets; // the screen's pixels
     private bool _windowChanged, _sizeChanged, _release, _holdsWindow, _quit;
     private VulkanGraphicsDevice? _device;
 
@@ -43,6 +44,16 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
         lock (_lock)
         {
             (_width, _height, _sizeChanged) = (width, height, true);
+            Monitor.PulseAll(_lock);
+        }
+    }
+
+    /// <summary>What the camera and the corners take from the window's edges.</summary>
+    public void SafeInsets(int left, int top, int right, int bottom)
+    {
+        lock (_lock)
+        {
+            (_insets, _sizeChanged) = ((left, top, right, bottom), true);
             Monitor.PulseAll(_lock);
         }
     }
@@ -156,8 +167,11 @@ internal sealed class GameThread(Func<string> prepare, AndroidInput input, GameV
     }
 
     /// <summary>The window in density-independent pixels, as a HiDPI desktop window: the UI and touch use those.</summary>
-    private void Resize(HostedWindow hosted) =>
+    private void Resize(HostedWindow hosted)
+    {
         hosted.Resize((int)MathF.Round(_width / input.Density), (int)MathF.Round(_height / input.Density), _width, _height);
+        hosted.SafeInsets = new Mathematics.ScreenInsets(_insets.Left / input.Density, _insets.Top / input.Density, _insets.Right / input.Density, _insets.Bottom / input.Density);
+    }
 
     private void Frames(HostedWindow hosted, NativeWindowSurface surface, EglContext? egl)
     {

@@ -26,31 +26,45 @@ public sealed partial class PhysicsWorld2D
 
     /// <summary>Closest collider along the ray, or null. Colliders containing the origin are ignored (ground checks start inside the caster's own collider).</summary>
     public RaycastHit2D? Raycast(Vector2 origin, Vector2 direction, float distance, uint layerMask = uint.MaxValue, bool triggers = false) =>
-        Cast(null, origin, direction, distance, layerMask, triggers);
+        Asked(Cast(null, origin, direction, distance, layerMask, triggers), origin, Vector2.Zero, 0f, false, direction, distance);
 
     /// <summary>Everything along the ray, the closest first; each collider once.</summary>
     public IReadOnlyList<RaycastHit2D> RaycastAll(Vector2 origin, Vector2 direction, float distance, uint layerMask = uint.MaxValue, bool triggers = false)
     {
         var hits = new List<RaycastHit2D>();
         _ = Cast(null, origin, direction, distance, layerMask, triggers, hits);
-        return [.. hits.OrderBy(h => h.Distance).DistinctBy(h => h.Collider)];
+        IReadOnlyList<RaycastHit2D> sorted = [.. hits.OrderBy(h => h.Distance).DistinctBy(h => h.Collider)];
+        _ = Asked(sorted.Count > 0 ? sorted[^1] : null, origin, Vector2.Zero, 0f, false, direction, distance);
+        return sorted;
     }
 
     public RaycastHit2D? CircleCast(Vector2 origin, float radius, Vector2 direction, float distance, uint layerMask = uint.MaxValue, bool triggers = false) =>
-        Cast(b2MakeProxy(Rigidbody2D.Convert(origin), 1, MathF.Max(radius, 0f)), origin, direction, distance, layerMask, triggers);
+        Asked(Cast(b2MakeProxy(Rigidbody2D.Convert(origin), 1, MathF.Max(radius, 0f)), origin, direction, distance, layerMask, triggers), origin, Vector2.One * (radius * 2f), 0f, true, direction, distance);
 
     /// <param name="angle">How the box is turned, in degrees.</param>
     public RaycastHit2D? BoxCast(Vector2 origin, Vector2 size, float angle, Vector2 direction, float distance, uint layerMask = uint.MaxValue, bool triggers = false) =>
-        Cast(BoxProxy(origin, size, angle), origin, direction, distance, layerMask, triggers);
+        Asked(Cast(BoxProxy(origin, size, angle), origin, direction, distance, layerMask, triggers), origin, size, angle, false, direction, distance);
 
     /// <summary>Everything in a circle; the list is emptied first.</summary>
-    public void OverlapCircle(Vector2 center, float radius, List<Collider2D> into, uint layerMask = uint.MaxValue, bool triggers = false) =>
+    public void OverlapCircle(Vector2 center, float radius, List<Collider2D> into, uint layerMask = uint.MaxValue, bool triggers = false)
+    {
         Overlap(b2MakeProxy(Rigidbody2D.Convert(center), 1, MathF.Max(radius, 0f)), into, layerMask, triggers);
+        if (_keepsQueries)
+        {
+            Remember(new PhysicsQuery2D(center, Vector2.One * (radius * 2f), 0f, true, Vector2.Zero, 0f, into.Count > 0));
+        }
+    }
 
     /// <summary>Everything in a box; the list is emptied first.</summary>
     /// <param name="angle">How the box is turned, in degrees.</param>
-    public void OverlapBox(Vector2 center, Vector2 size, float angle, List<Collider2D> into, uint layerMask = uint.MaxValue, bool triggers = false) =>
+    public void OverlapBox(Vector2 center, Vector2 size, float angle, List<Collider2D> into, uint layerMask = uint.MaxValue, bool triggers = false)
+    {
         Overlap(BoxProxy(center, size, angle), into, layerMask, triggers);
+        if (_keepsQueries)
+        {
+            Remember(new PhysicsQuery2D(center, size, angle, false, Vector2.Zero, 0f, into.Count > 0));
+        }
+    }
 
     internal static void ContactsOf(Collider2D collider, List<Collider2D> into)
     {

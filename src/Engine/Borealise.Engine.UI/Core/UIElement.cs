@@ -111,6 +111,36 @@ public partial class UIElement
     /// <summary>Space between children of rows, columns and grids.</summary>
     public float Gap { get => _gap; set => SetLayout(ref _gap, value); }
 
+    /// <summary>Space between the lines of a row or column that wraps, and between the rows of a grid; null: as <see cref="Gap"/>.</summary>
+    public float? LineGap { get; set => SetLayout(ref field, value); }
+
+    /// <summary>
+    /// A row whose children do not fit goes on in the next line, and a column beside itself. A child longer than the line has one of its own, and
+    /// shrinks if it can. Where there is no end to the line (a list that scrolls that way) it is one line.
+    /// </summary>
+    public bool WrapsLines { get; set => SetLayout(ref field, value); }
+
+    /// <summary>The least width of a grid's cells: there are as many columns as fit, at least one, and they share the width. 0: <see cref="GridColumns"/> says how many.</summary>
+    public float GridCell { get; set => SetLayout(ref field, MathF.Max(0f, value)); }
+
+    /// <summary>
+    /// All rows of a grid, and all lines of what wraps, are as high as the highest; <see cref="AlignItems"/> says where in its cell a child of a
+    /// grid is then. Off: each is as high as it needs, and children of a grid stand at the top.
+    /// </summary>
+    public bool EvenRows { get; set => SetLayout(ref field, value); }
+
+    /// <summary>
+    /// Its shape, width through height (16 / 9 is 1.778): with one side given, the other follows. 0: none. Two given sides, by numbers or by the edges it
+    /// holds, leave it nothing to do, and the smallest and largest sizes are stronger.
+    /// </summary>
+    public float Aspect { get; set => SetLayout(ref field, float.IsFinite(value) ? MathF.Max(0f, value) : 0f); }
+
+    /// <summary><see cref="Aspect"/>, or what a picture says.</summary>
+    internal virtual float ShapeOf => Aspect;
+
+    /// <summary>The texts right in it, of buttons too, are all as large as the one that had to shrink most (<see cref="Widgets.TextElement.ShrinkTo"/>).</summary>
+    public bool EvenText { get; set => SetLayout(ref field, value); }
+
     public Justify Justify { get => _justify; set => SetLayout(ref _justify, value); }
 
     /// <summary>Cross-axis placement of children of rows and columns.</summary>
@@ -161,8 +191,28 @@ public partial class UIElement
     /// <summary>Tab order; elements with equal values follow tree order.</summary>
     public int TabIndex { get; set; }
 
+    /// <summary>
+    /// The <see cref="Name"/> of the element an arrow or a gamepad goes to from here (<see cref="UIContext.TakesGamepad"/>). Empty: the nearest one that way.
+    /// </summary>
+    public string FocusUp { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusDown { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusLeft { get; set; } = "";
+
+    /// <inheritdoc cref="FocusUp"/>
+    public string FocusRight { get; set; } = "";
+
     /// <summary>Shown after the pointer rests on the element for <see cref="UIContext.TooltipDelay"/>.</summary>
     public string? Tooltip { get; set; }
+
+    /// <summary>What is shown there: the tooltip, or a text that is cut.</summary>
+    internal virtual string? HoverText => Tooltip;
+
+    /// <summary>What an action raised in here does before the screen hears of it; true: nobody else has to (a row of a list made from data).</summary>
+    internal Func<string, bool>? TakesAction { get; set; }
 
     /// <summary>Receives pointer events; null decides by type (containers without a background let the pointer through).</summary>
     public bool? HitTestVisible { get; set; }
@@ -230,6 +280,12 @@ public partial class UIElement
 
     /// <summary>The UI Editor does not warn about it: it reaches out of the screen on purpose. The game does nothing with this.</summary>
     public bool WithoutWarnings { get; set; }
+
+    /// <summary>
+    /// On a phone its content stays off the camera in the screen, the round corners and the strip for gestures, while its background goes to the
+    /// edges (<see cref="Screen.SafeArea"/>). For the main panel, which fills the screen. Elsewhere it does nothing. Off by default.
+    /// </summary>
+    public bool KeepsToSafeArea { get; set => SetLayout(ref field, value); }
 
     public Font? Font { get => Style.Font; set { Style.Font = value; InvalidateLayout(); } }
 
@@ -414,7 +470,11 @@ public partial class UIElement
     public bool Translated { get; set => SetLayout(ref field, value); } = true;
 
     /// <summary>A text of this element as it is shown.</summary>
-    protected string Shown(string text) => Translated ? Language.Text(text) : text;
+    protected string Shown(string text)
+    {
+        var shown = Translated ? Language.Text(text) : text;
+        return Context?.TextPreview is { } preview ? preview(shown) : shown;
+    }
 
     public void InvalidateVisual() => Context?.MarkVisualDirty();
 

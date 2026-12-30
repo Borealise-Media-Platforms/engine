@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Core.Timing;
 using Silk.NET.Core.Contexts;
@@ -56,6 +56,9 @@ public sealed class HostedWindow(GameWindowOptions options, IVkSurface? surface)
     public int WindowWidth { get; private set; }
 
     public int WindowHeight { get; private set; }
+
+    /// <summary>Told by the host.</summary>
+    public Mathematics.ScreenInsets SafeInsets { get; set; }
 
     public Func<bool>? CloseRequested { get; set; }
 

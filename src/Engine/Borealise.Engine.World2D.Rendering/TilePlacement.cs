@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -31,11 +31,11 @@ public readonly struct TilePlacement
     public bool IsStraight => _rotation == 0f && _mirrored == TileTurn.None;
 
     /// <param name="source">The tile in the sheet (<see cref="TileSet.SourceRect"/>).</param>
-    public void Draw(SpriteBatch batch, Texture2D texture, TileCell cell, Rect source, Color color, float depth, Material? material = null)
+    public void Draw(SpriteBatch batch, Texture2D texture, TileCell cell, Rect source, Color color, float depth, Material? material = null, SpritePlace place = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         var (position, size, rotation, part, flip) = At(cell, source);
-        batch.Draw(texture, position, size, color, rotation, Vector2.Zero, part, flip, depth, material);
+        batch.Draw(texture, position, size, color, rotation, Vector2.Zero, part, flip, depth, material, place);
     }
 
     /// <summary>What <see cref="Draw"/> draws, about its bottom-left corner.</summary>

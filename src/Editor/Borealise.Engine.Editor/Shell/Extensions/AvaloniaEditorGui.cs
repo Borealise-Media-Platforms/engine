@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -80,21 +80,27 @@ internal sealed class AvaloniaEditorGui : IEditorGui
 
     public void Progress(float fraction, string? caption = null) => Use(GuiWidget.Kind.Progress, "").Progress(fraction, caption);
 
-    /// <summary>The widget at this place in the pass: the previous pass's when it is the same kind and label.</summary>
+    /// <summary>
+    /// The widget at this place in the pass: the previous pass's when it is the same kind and label. A line that came or went above it does not
+    /// matter: a field somebody types in stays the same field.
+    /// </summary>
     private GuiWidget Use(GuiWidget.Kind kind, string label)
     {
         // Text widgets match by kind alone: their text changes from pass to pass (counters, statuses).
         var key = GuiWidget.KeyOf(kind, label);
-        if (_index < _widgets.Count && _widgets[_index].Key != key)
+        if (_index == _widgets.Count || _widgets[_index].Key != key)
         {
-            _widgets.RemoveRange(_index, _widgets.Count - _index);
-            _sameLine.RemoveRange(_index, _sameLine.Count - _index);
-        }
-
-        if (_index == _widgets.Count)
-        {
-            _widgets.Add(new GuiWidget(kind, label, () => Interacted?.Invoke()));
-            _sameLine.Add(false);
+            var found = GuiWidget.HasLabel(kind) ? _widgets.FindIndex(_index, w => w.Key == key) : -1;
+            if (found >= 0)
+            {
+                _widgets.RemoveRange(_index, found - _index);
+                _sameLine.RemoveRange(_index, found - _index);
+            }
+            else
+            {
+                _widgets.Insert(_index, new GuiWidget(kind, label, () => Interacted?.Invoke()));
+                _sameLine.Insert(_index, false);
+            }
         }
 
         _sameLine[_index] = _nextSameLine;
@@ -104,6 +110,7 @@ internal sealed class AvaloniaEditorGui : IEditorGui
 
     private void Layout()
     {
+        var focused = _widgets.Select(w => w.Focusable).FirstOrDefault(c => c is { IsFocused: true });
         foreach (var row in _root.Children.OfType<Panel>())
         {
             row.Children.Clear();
@@ -134,5 +141,7 @@ internal sealed class AvaloniaEditorGui : IEditorGui
                 _root.Children[_root.Children.IndexOf(row)] = cell;
             }
         }
+
+        focused?.Focus(); // taken out of the window and put back, it had lost it
     }
 }

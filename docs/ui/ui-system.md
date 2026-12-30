@@ -49,6 +49,14 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - `FitDesign(size)` does both sides, for a window of any shape: longer against longer, and it grows on large screens too. It has no smallest fit (`MinFit` 0): a 1920 by 1080 design is all there on a small phone. A second argument says what has to fit (`UIFit`): `Whole`, `Width`, `Height`, or `WholePixels` for pixel art (one, two, three times as large in the screen's own pixels, never smaller than drawn).
   - `FingerSize` is the least size of every focusable element in window pixels, however small the design is drawn: 44 on a phone is about a fingertip.
   - The context tracks focus (Tab and Shift+Tab), hover and pressed state. Escape lets go of a text field; with a button focused it is the game's. A hidden context has nothing focused, and a button that was switched off or hidden is not pressed by Enter or Space.
+  - **Gamepad and arrows.** With `TakesGamepad` on, the arrow keys, the D-pad and the left stick go to the next element that way, A presses the focused one and B goes back. It is off by default: the stick is the character's.
+    - What lies straight that way comes before what is nearer but aside. `FocusUp`, `FocusDown`, `FocusLeft` and `FocusRight` of an element name another one to go to. `NextFocus(element, Key.Down)` tells where it would go.
+    - The focused element hears the arrow first: a `Slider` keeps left and right, a text field moves its cursor, an open `Dropdown` keeps up and down. `KeyEventArgs.MovesFocus` tells a widget of your own that an arrow it leaves alone moves on.
+    - A held stick makes one step, waits 0.4 s and goes on ten times a second. A list scrolls along with the focus. Any gamepad steers.
+    - A frame in the theme's accent shows the focus, but only after a key or a gamepad was used; a click hides it. A screen opened with a gamepad starts at `FirstFocus`, or where it was left. When the focused element goes away, the nearest one takes over.
+    - The game does not get what the menu used: the stick rests, and an A that pressed "Resume" stays hidden until it is let go, so nobody jumps. Of several such contexts the top one listens; a dialog keeps the focus inside.
+    - `Back` is asked when nothing had a use for Escape (`false`) or B (`true`); returning true keeps the press from the game.
+    - LB, RB and the rest stay with the scripts.
   - Pointer events carry the keyboard modifiers (`Shift`, `Control`, `Alt`): Shift-click extends a text field's selection.
   - Text fields undo and redo (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z). Typing and deleting merge into one step per word, at most 100 steps are kept, and setting `Text` from code clears the history (`TextEditor.Undo`, `Redo`, `CanUndo`, `CanRedo`).
   - It raises `ActionInvoked`; `OnAction(name, handler)` binds behaviour by name.
@@ -60,6 +68,9 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Equal parts: `FlexGrow` 1 and `FlexFrom` `Zero` on each, in a row or a column. A row that fits its content is as wide as the longest needs in all of them. `Width` 0 in place of `FlexFrom` still works in rows.
   - `FlexShrink`: how much a child gives back when there is too little room, in proportion to its size. Without it only growing ones do. What one at its smallest or largest size cannot give or take goes to the others.
   - Justify (`SpaceBetween`, `SpaceAround` and `SpaceEvenly` too) and align, gap, and a measure cache.
+  - **Lines.** `WrapsLines` lets a row go on in the next line when it is full, and a column beside itself. `LineGap` is the space between the lines (and between the rows of a grid); empty, it is `Gap`. In a list that scrolls that way there is no end to the line, so it stays one.
+  - **Grids.** `GridColumns` says how many columns there are, or `GridCell` how wide a cell is at least: then there are as many as fit, and they share the width. With `EvenRows` all rows are as high as the highest, and `AlignItems` says where in its cell a child is.
+  - **Shapes.** `Aspect` (width through height: 1.778 is 16:9) makes one side follow the other. Give one side only; two given sides leave it nothing to do, and the smallest and largest sizes are stronger. An `Image` with `AspectOfPicture` has the shape of its picture.
   - Layout runs only when something changed; element counts are taken in the same pass.
 - **Events.** `PointerEntered`, `PointerExited`, `PointerPressed`, `PointerReleased` and `PointerClicked` bubble from the target to the root. `KeyPressed` and text input go to the focused element (`GotFocus`/`LostFocus`). The wheel scrolls the innermost `ScrollView` under the pointer. In a scene's UI, event handlers and actions run in the scene's context (`Time`, `Input` and `SceneManager` work), and a handler that throws is logged like a component callback (event 2000) instead of breaking the UI or the game.
 - **Widgets.**
@@ -74,7 +85,15 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
   - Touch: a swipe belongs to the views under the finger when it went down, also after a refresh replaced the rows; up
     and down over a `Slider` scrolls and leaves its value. `UIContext.TouchTarget` is the least size of every focusable
     element (0: as laid out), in logical pixels; `FingerSize` is the same in window pixels.
-  - A `Label` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). So does the text of a `Button` that is wider than the button.
+  - `SnapsToItems` lets a `ScrollView` come to rest with a child at its edge (pages, cards), and `ShowsMore` fades it out where there is more.
+  - `DataList`: a list with a row for each thing of a list in the game ([data in layouts](components.md#lists)).
+  - **Long texts.** A `Label`, `Button`, `Checkbox`, `Toggle` or `RadioButton` line that does not fit ends in an ellipsis (`Ellipsis`, on by default). Instead of that:
+    - `Wrap` goes on in the next line, up to `MaxLines` (0: any number); a button gets higher with it;
+    - `ShrinkTo` makes the letters smaller, down to that size; `EvenText` on the panel around gives all texts in it the size of the smallest, so that a menu's buttons look alike;
+    - `Slides` moves one line to its end and back (not with `Design.ReducedMotion`);
+    - `ShowsWhole` shows all of a cut text under the pointer;
+    - `KeepsShortWords` ends no line in a word of one letter, as Polish is set.
+  - **Marks in a text.** A `Label` with `Markup` reads `[b]`, `[i]`, `[color=#ffcc00]`, `[color=accent]`, `[size=1.5]`, `[wave]` and `[shake]`, each until the same with a stroke (`[/b]`). `[icon=coin]` is the picture of the project called `coin` (one in a folder `Icons` comes first), and `[action=Jump]` what the player presses for that action, on the keyboard or the gamepad in use. What is no mark is shown as it is written; `[[` is a bracket. Put what players write through `RichText.Escape`. Conversations read marks too.
   - Text: `TextField` and `TextArea` with a caret, selection, clipboard, max length, validation, placeholder and password.
 - **Styling.**
   - Precedence: an element's own `Style`, then `StateStyles` (hover, pressed, focused, disabled, checked), then the context's `UITheme`.
@@ -90,7 +109,7 @@ ui.OnAction("play", _ => SceneManager.LoadScene("Scenes/Level1.brls"));
 - **Layouts (`.brlsui`).**
   - `UILayoutSerializer` saves and loads trees as JSON. It writes only values that differ from the defaults.
   - A `ScrollView` can have `"content": { "layout": "grid", "gap": 6 }`: how it places its children. The keys are those of the panel they are in (`ScrollView.Content`). How far it is scrolled is not part of a layout.
-  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, else 1. It never changes what the other keys mean, so old files look as they did.
+  - `schemaVersion` is the lowest version that can read the file: 2 with a `content`, `right`, `bottom`, `flexShrink`, `flexFrom`, `spaceAround` or `spaceEvenly`, 3 with what came after (`wrapsLines`, `lineGap`, `gridCell`, `evenRows`, `aspect`, `evenText`, `markup`, a `DataList`, a button that wraps...), else 1. It never changes what the other keys mean, so old files look as they did.
   - Widget types come from an explicit registry: `UILayoutSerializer.Register<MyWidget>()`.
   - Properties are public settable values of supported types. Fonts and images are `asset:<guid>` references.
   - Unknown types, keys, properties, states and bad values are errors that give their JSON path. Newer schema versions are rejected.
@@ -127,6 +146,8 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
 - **Screen**, with the root selected: **Fits** says how the layout grows and shrinks with the window (`UIDocument.Fit`): all of it, by width, by height, by whole pixels, or not at all.
   **Designed For** is the screen it is laid out on (`UIDocument.DesignedFor`, 1280 by 720 for the first layout of a scene; the next ones take all this from a screen that is there).
   **Finger Size** makes whatever is pressed at least that large on touch screens, in the phone's points: 44 is good, 0 (the default) leaves it as it is laid out. **Starts Hidden**, **Opens With** a key that shows and hides it (when several screens have the same key, one press turns only the one on top; with none open, the one with the highest **Sort Order** opens), and **Pauses The Game** while it
+  **Or Action**, under it, does it with an action of the Input tool, such as Pause, so a gamepad's Start opens the menu as well as Escape. **Gamepad** lets arrows and a gamepad walk the screen (above); one that pauses the game does it anyway. **First Selected** is where they start. **Back Hides It** closes the screen with Escape, B or Android's back, before the one under it hears the press: for settings over a menu.
+  An element that can be pressed has **Gamepad and arrows**: the element to go to that way in place of the nearest one. **Gamepad** in the toolbar draws all the ways as arrows, the chosen ones in yellow; renaming an element keeps them.
   shows. A pause menu is the last three with Escape, and a **Resume** button that hides it. From code: `Show()`, `Hide()`, `Toggle()`, and a
   `Trigger2D` can switch it as well.
 - **The player's size.** A slider that shows the value `UIDocument.InterfaceSize` of any screen's object, from 80 to 150, makes all the game's
@@ -134,6 +155,32 @@ objects behind them (`Values` and `Actions`), so one layout can serve several sc
 
 Values are read once a frame, after the scripts. A component that has names instead of properties offers them with `IGivesValues`.
 A link to something that is gone is reported in the console and does nothing.
+
+#### Labels over objects
+
+`WorldLabel` keeps a name, a health bar or a hint over its object. It shows a layout (`Layout`) or a plain `Text`, and goes and comes with the object.
+
+- `Offset` is from the object's position to the middle of the label's lower edge, in world units.
+- `Size` makes it larger or smaller. `FullSizeAt` lets it follow the distance: the distance from the camera at which it has its size, or in 2D the camera's
+  Orthographic Size. 0 keeps it one size.
+- `KeepOnScreen` stops it at the edge of the screen (of the safe area on a phone). Behind the camera it hides all the same.
+- `Values` link the layout's data names to components, as those of a `UIDocument`; without an object they read the label's own (`Health.Share`). In code:
+  `label.Data.Set("hp", hp)` with a signal.
+- It lies under the game's screens and lets clicks through. With `TakesClicks` its buttons work and `Pressed` tells their action.
+- The main camera shows it. All labels are placed after the camera moved, on whole pixels, without laying anything out again.
+
+For an arrow or a mark of your own, `context.PointFor(camera, worldPosition)` says where a place in the world is in a context's logical pixels, whatever the
+screen's density and the UI scale; null behind the camera. Ask in `LateUpdate`.
+
+#### Phones with a camera in the screen
+
+`KeepsToSafeArea` of the main panel (**Safe Area** in the UI Editor) keeps its content off the camera, the round corners and the strip for gestures, while its
+background goes to the edges. It is off by default and does nothing on a computer. `Screen.SafeArea` is the same for scripts, in window pixels; it changes when
+the phone is turned or unfolded. `TouchControls` keep off by themselves (`AvoidsCutouts`).
+
+- Android tells it from version 11. From Android 15 on the game always goes to the edges; before, Android itself may leave a black strip beside the camera.
+- In a browser it is the page's `safe-area-inset`, which the engine's page asks for with `viewport-fit=cover`. A page of your own needs that too.
+- The editor's Game view has two phones with a camera to try it on.
 
 #### Themes of a game
 

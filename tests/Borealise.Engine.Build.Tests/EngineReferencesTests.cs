@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Xml.Linq;
 
@@ -55,6 +55,21 @@ public sealed class EngineReferencesTests : IDisposable
         Assert.Equal(time, File.GetLastWriteTimeUtc(file)); // or every open would build the scripts again
     }
 
+    [Theory]
+    [InlineData("1.*", "1.2612.785", "1.2912.911", true)]
+    [InlineData("1.*", "1.2912.911", "1.2912.911", false)]
+    [InlineData("1.2612.785", "1.2612.785", "1.2912.911", false)] // asked for by name
+    [InlineData("1.*", "1.2612.785", null, false)]
+    public void AfterAnUpdate_AProjectThatTakesAnyEngine_LooksForItAgain(string asked, string held, string? now, bool looks)
+    {
+        var project = Path.Combine(_root, "Game.csproj");
+        Directory.CreateDirectory(Path.Combine(_root, "obj"));
+        File.WriteAllText(project, $"""<Project><ItemGroup><PackageReference Include="Borealise.Engine.Sdk" Version="{asked}" ExcludeAssets="runtime" /></ItemGroup></Project>""");
+        Assert.False(EngineReferences.HoldsAnother(project, now)); // never restored
+        File.WriteAllText(Path.Combine(_root, "obj", "project.assets.json"), $$"""{ "targets": { "net10.0": { "Borealise.Engine.Sdk/{{held}}": {} } } }""");
+        Assert.Equal(looks, EngineReferences.HoldsAnother(project, now));
+    }
+
     [Fact]
     public void WhatTheProjectSaysItself_Stays()
     {
@@ -68,7 +83,18 @@ public sealed class EngineReferencesTests : IDisposable
         Assert.Equal(Finds, File.ReadAllText(file));
         var editor = Write("Editor/Game.Editor.csproj", """<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><Reference Include="D:\Engine\Editor\Borealise.Engine.Editor.Extensions.dll" /></ItemGroup></Project>""");
         EngineReferences.Follow(_root, editor);
-        Assert.Contains("Include=\"$(BrlsEngineRoot)\\Editor\\Borealise", File.ReadAllText(editor), StringComparison.Ordinal);
+        var both = File.ReadAllText(editor);
+        Assert.Contains(EngineReferences.ExtensionsFromSource, both, StringComparison.Ordinal);
+        Assert.Contains(EngineReferences.ExtensionsInstalled, both, StringComparison.Ordinal);
+        Assert.DoesNotContain("D:", both, StringComparison.Ordinal);
+        EngineReferences.Follow(_root, editor);
+        Assert.Equal(both, File.ReadAllText(editor)); // once
+
+        // made by an engine that wrote the props already, but knew one way only
+        editor = Write("Editor/Newer.Editor.csproj", """<Project Sdk="Microsoft.NET.Sdk"><Import Project="../Library/Engine.props" /><ItemGroup><Reference Include="$(BrlsEngineRoot)/Editor/Borealise.Engine.Editor.Extensions.dll" Private="false" /></ItemGroup></Project>""");
+        EngineReferences.Follow(_root, editor);
+        Assert.Contains(EngineReferences.ExtensionsInstalled, File.ReadAllText(editor), StringComparison.Ordinal);
+        Assert.DoesNotContain("Editor/Borealise.Engine.Editor.Extensions.dll", File.ReadAllText(editor), StringComparison.Ordinal);
     }
 
     [Fact]

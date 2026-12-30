@@ -137,7 +137,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
         _gameUIFont = Graphics.Text.Font.LoadDefault();
         var gameUIServices = new UI.UIServices(_gameUIFont, new UI.WindowClipboard(window), asset => session.Assets.ReadAllBytes(asset.Guid), asset => resources.GetTexture(asset),
-            (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)); // textures the game makes (downloaded covers)
+            (image, name) => device.CreateTexture(image, SamplerState.LinearClamp, name)) // textures the game makes (downloaded covers)
+        {
+            LoadSprite = asset => resources.GetSprite(asset),
+            FindPicture = new UI.UIPictures(session.Assets).Find,
+        };
         _context.PlayMode.UIServices = gameUIServices;
 
         Gui.ApplyDarkTheme();
@@ -192,7 +196,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         _startupScene = FirstScene();
         _recovery = new RecoveryStore(project.RootDirectory);
         _scripts.Reloaded += _inspector.ClearCaches;
-        _extensions = new ExtensionHost(_context);
+        _extensions = new ExtensionHost(_context, () => Save());
         _packageImport = new PackageImportDialog(_context, _scripts);
         _context.ExtensionInspectors = _extensions.DrawInspectors;
         _context.ExtensionHasInspector = _extensions.HasInspector;
@@ -221,6 +225,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             else if (full.EndsWith(SpriteAnimationClip.Extension, StringComparison.OrdinalIgnoreCase))
             {
                 _context.OpenSpriteAnimationRequest = full;
+            }
+            else if (Path.GetExtension(full).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".tga" or ".svg")
+            {
+                _context.OpenSpriteCutsRequest = (full, null);
             }
             else if (full.EndsWith(".brlsterrain", StringComparison.OrdinalIgnoreCase)
                 && _context.Session.Assets.TryGetGuid(Path.GetRelativePath(_context.Session.Assets.AssetsDirectory, full).Replace('\\', '/'), out var terrain))
@@ -423,8 +431,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         if (_context.OpenSceneRequest is { } request)
         {
             _context.OpenSceneRequest = null;
-            GuardUnsaved(() => TryOpenScene(request));
+            GuardUnsaved(() => TryOpenScene(request), leaves: true);
         }
+
+        FollowPrefabs();
 
         FollowSceneCamera();
 
@@ -697,10 +707,10 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     [
         new("File", () =>
         [
-            new("New Scene", "Ctrl+N", () => GuardUnsaved(() => _context.Session.NewScene())),
+            new("New Scene", "Ctrl+N", () => GuardUnsaved(() => _context.Session.NewScene(), leaves: true)),
             new("Open Scene...", "Ctrl+O", () => OpenWindow("Open Scene", () => _openScenePicker = true)),
             new("Save Scene", "Ctrl+S", () => Save(), Enabled: !_context.PlayMode.IsPlaying),
-            new("Save Scene As...", Action: () => OpenWindow("Save Scene As", () => _openSaveAs = true), Enabled: !_context.PlayMode.IsPlaying),
+            new("Save Scene As...", Action: () => OpenWindow("Save Scene As", () => _openSaveAs = true), Enabled: !_context.PlayMode.IsPlaying && !_context.Session.InPrefab),
             MenuEntry.Separator,
             new("Import Package...", Action: () => OpenWindow("Import Package", _packageImport.Open), Enabled: !_context.PlayMode.IsPlaying),
             MenuEntry.Separator,
@@ -726,6 +736,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 new("Select All", "Ctrl+A", _context.SelectAll),
                 MenuEntry.Separator,
                 new(_context.PlayMode.IsPlaying ? "Stop" : "Play", "Ctrl+P", TogglePlay),
+                new("Start Over", Action: StartOver, Enabled: _context.PlayMode.IsPlaying),
                 new(_context.PlayMode.State == PlayState.Paused ? "Resume" : "Pause", "Ctrl+Shift+P", () => _context.PlayMode.TogglePause(), _context.PlayMode.IsPlaying),
                 new("Next Frame", "Ctrl+Alt+P", () => _context.PlayMode.Step(), _context.PlayMode.IsPlaying),
                 MenuEntry.Separator,
@@ -755,6 +766,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                 MenuEntry.Separator,
                 new($"Build ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+B", () => StartBuild(run: false), idle),
                 new($"Build and Run ({_build.Profile}, {_build.EffectiveScriptingBackend.ToUpperInvariant()})", "Ctrl+Shift+B", () => StartBuild(run: true), idle),
+                new("Stop the Build", Action: _build.Cancel, Enabled: _build.IsBuilding),
                 new("Run Last Build", Action: () =>
                 {
                     if (!_build.RunLastBuild())
@@ -763,6 +775,11 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
                     }
                 }, Enabled: idle),
                 new("Validate Project", Action: () => GuardUnsaved(_build.StartValidation), Enabled: idle),
+                MenuEntry.Separator,
+                new("Run on a Phone...", Action: () => OpenWindow("Run on a Phone", () => EditorLog.Warning(_logger, "This needs the editor's own window; use 'brls android run'."))),
+                .. _build.Phone is { RunsOn: { } phone }
+                    ? (MenuEntry[])[new($"Stop on {phone.Model}", Action: () => _ = _build.Phone.StopGameAsync())]
+                    : _build.Phone.LastName is { } last ? [new($"Run on {last}", Action: () => RunOnPhone(remove: false), Enabled: idle)] : [],
                 MenuEntry.Separator,
                 new("Publish for the Browser...", Action: PublishForTheBrowser),
                 new("Publish for Android...", Action: PublishForAndroid),
@@ -775,7 +792,12 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             new("Open Blocks...", Action: () => OpenBlocks(null)),
             .. BlockPage.Names(_context.Session.Project) is { Count: > 0 } names ? (MenuEntry[])[MenuEntry.Separator, .. names.Select(n => new MenuEntry(n, Action: () => OpenBlocks(n)))] : [],
         ]),
-        new("Tools", () => _extensions.MenuEntries()),
+        new("Tools", () =>
+        [
+            new("Debug C#...", Action: () => ShellWindows?.Invoke("Debug C#"), Enabled: ShellWindows is not null && _context.Session.Project.Scripts is not null),
+            MenuEntry.Separator,
+            .. _extensions.MenuEntries(),
+        ]),
         new("Window", () =>
         [
             .. ShellTools?.Invoke() is { Count: > 0 } tools ? (MenuEntry[])[.. tools, MenuEntry.Separator] : [],
@@ -1077,7 +1099,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.N, false))
         {
-            GuardUnsaved(() => _context.Session.NewScene());
+            GuardUnsaved(() => _context.Session.NewScene(), leaves: true);
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.O, false))
         {
@@ -1163,10 +1185,26 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             return;
         }
 
+        if (!PlayFromPrefab())
+        {
+            return;
+        }
+
         KeepUnsavedWork(); // a script may hang or take the editor down
         PreparePlay();
         _context.PlayMode.Play();
         _gameView.Focus();
+    }
+
+    /// <summary>The game begins again without a way through Stop and Play.</summary>
+    private void StartOver()
+    {
+        if (_context.PlayMode.IsPlaying)
+        {
+            PreparePlay();
+            _context.PlayMode.StartOver();
+            _gameView.Focus();
+        }
     }
 
     /// <summary>Compiles scripts that were just saved, then plays; at once when none of them is C#.</summary>
@@ -1188,16 +1226,35 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     }
 
     /// <summary>Runs <paramref name="action"/> now, or after the user resolves unsaved changes.</summary>
-    private void GuardUnsaved(Action action)
+    /// <param name="leaves">Afterwards the scene, or the prefab that is open, is no longer there: a new scene, another one, the end.</param>
+    private void GuardUnsaved(Action action, bool leaves = false)
     {
         _context.PlayMode.Stop();
-        if (!_context.Session.IsDirty)
+        var session = _context.Session;
+        if (!session.IsDirty && !session.Below.Any(b => b.IsDirty))
         {
             action();
             return;
         }
 
-        _afterUnsavedPrompt = action;
+        if (!session.IsDirty)
+        {
+            session.LeavePrefab(); // the scene under it is what has changes
+            GuardUnsaved(action, leaves);
+            return;
+        }
+
+        _afterUnsavedPrompt = !session.InPrefab ? action : () =>
+        {
+            if (session.IsDirty && !leaves)
+            {
+                action(); // not saved: it stays open as it is
+                return;
+            }
+
+            session.LeavePrefab();
+            GuardUnsaved(action, leaves);
+        };
         OpenWindow("Unsaved Changes", () => _openUnsavedPrompt = true);
     }
 
@@ -1215,7 +1272,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
             _context.PlayMode.Stop(); // what was marked to be kept is a change of the scene, to be asked about like any other
         }
 
-        if (!_context.Session.IsDirty && ShellOpenDrafts.Count == 0)
+        if (!_context.Session.IsDirty && !_context.Session.Below.Any(b => b.IsDirty) && ShellOpenDrafts.Count == 0 && !_build.IsBuilding)
         {
             ForgetUnsavedWork();
             return true;
@@ -1242,9 +1299,15 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
             _context.Session.SaveScene(path);
             LogSaved(_logger, _context.Session.ScenePath!);
+            if (_context.Session.InPrefab)
+            {
+                var (copies, files) = _context.Session.LastSaved;
+                EditorLog.PrefabSaved(_logger, _context.Session.ScenePath!, copies, files);
+            }
+
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or SerializationException or Newtonsoft.Json.JsonException)
         {
             LogSaveFailed(_logger, ex, path ?? _context.Session.ScenePath ?? "?");
             return false;
@@ -1256,6 +1319,7 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
     {
         try
         {
+            _prefabAfterPlay = null;
             var result = _context.Session.OpenScene(path);
             // While the scripts do not compile, every one of the project's components is "unknown": that is one problem, not twenty.
             var broken = _scripts.State == ScriptState.Failed;
@@ -1443,6 +1507,17 @@ internal sealed partial class EditorApp(GameProject project, ComponentRegistry r
 
     /// <summary>Makes the APK for a phone, like <see cref="PublishForTheBrowser"/>.</summary>
     private void PublishForAndroid() => Publish("Publish for Android", _build.Android, _build.StartAndroidPublish, "android");
+
+    /// <summary>Puts the project on the phone used last, or the one that is there, and shows how it goes.</summary>
+    private void RunOnPhone(bool remove) => GuardDrafts(ShellOpenDrafts, () => GuardUnsaved(() =>
+    {
+        if (!_build.IsBusy)
+        {
+            _build.StartOnPhone(remove);
+        }
+
+        OpenWindow("Run on a Phone", () => { });
+    }));
 
     private void Publish(string window, GamePublisher job, Action start, string target)
     {

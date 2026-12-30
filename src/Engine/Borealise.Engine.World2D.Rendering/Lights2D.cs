@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Mathematics;
@@ -38,7 +38,7 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
     private bool _lit; // also when all its lights are out of view
 
     /// <summary>Something drawn, to be drawn again into the buffer that says which way things face.</summary>
-    private readonly record struct Bump(Texture2D Texture, Texture2D? Normal, Vector2 Position, Vector2 Size, float Rotation, Vector2 Pivot, Rect? Source, SpriteFlip Flip, float Depth, float Alpha);
+    private readonly record struct Bump(Texture2D Texture, Texture2D? Normal, Vector2 Position, Vector2 From, Vector2 To, float Rotation, Rect? Source, SpriteFlip Flip, float Depth, SpritePlace Place, float Alpha);
 
     /// <summary>Whether this view's sprites are to be told to <see cref="Add"/>: it is lit and something in it has a normal map.</summary>
     public bool WantsBumps { get; private set; }
@@ -94,8 +94,8 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
         }
     }
 
-    public void Add(Texture2D texture, AssetRef normal, Vector2 position, Vector2 size, float rotation, Vector2 pivot, Rect? source, SpriteFlip flip, float depth, float alpha) =>
-        _bumps.Add(new Bump(texture, normal.IsNone ? null : services.Resources.GetTexture(normal), position, size, rotation, pivot, source, flip, depth, alpha));
+    public void Add(Texture2D texture, AssetRef normal, Vector2 position, Vector2 from, Vector2 to, float rotation, Rect? source, SpriteFlip flip, float depth, SpritePlace place, float alpha) =>
+        _bumps.Add(new Bump(texture, normal.IsNone ? null : services.Resources.GetTexture(normal), position, from, to, rotation, source, flip, depth, place, alpha));
 
     /// <summary>Works out the shadows of the lights in view and where the view has to be cut for lights that do not reach everything.</summary>
     public IReadOnlyList<int> Slice(ScenePassContext context)
@@ -122,16 +122,16 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
             }
         }
 
-        foreach (var global in _globals.Where(g => !g.AllOrders && g.FromOrder <= g.ToOrder))
+        foreach (var (from, to) in _globals.Select(g => g.Reach).Where(r => r.From <= r.To))
         {
-            Cut(global.FromOrder, global.ToOrder);
+            Cut(from, to);
         }
 
-        foreach (var (light, _) in _lights.Where(l => !l.Light.AllOrders && l.Light.FromOrder <= l.Light.ToOrder))
+        foreach (var (from, to) in _lights.Select(l => l.Light.Reach).Where(r => r.From <= r.To))
         {
             if (cuts.Count < MostCuts)
             {
-                Cut(light.FromOrder, light.ToOrder);
+                Cut(from, to);
             }
         }
 
@@ -147,10 +147,11 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
         }
 
         var (low, high) = (context.LowestOrder, context.HighestOrder);
+        bool Reaches((int From, int To) reach) => reach.From <= low && reach.To >= high;
         GlobalLight2D? global = null;
         foreach (var one in _globals)
         {
-            global = global is null && (one.AllOrders || (one.FromOrder <= low && one.ToOrder >= high)) ? one : global;
+            global = global is null && Reaches(one.Reach) ? one : global;
         }
 
         if (global is null && _globals.Count > 0)
@@ -165,7 +166,7 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
         var target = context.Target;
         var (width, height) = (target?.Width ?? device.BackBufferWidth, target?.Height ?? device.BackBufferHeight);
         _multiply ??= new Material(renderer.DefaultMaterial.Shader, BlendMode.Multiply, "Lighting/Multiply");
-        var reaching = _lights.FindAll(l => l.Light.AllOrders || (l.Light.FromOrder <= low && l.Light.ToOrder >= high));
+        var reaching = _lights.FindAll(l => Reaches(l.Light.Reach));
         Texture2D picture = renderer.Batch.WhitePixel;
         var tint = ambient;
         if (reaching.Count > 0)
@@ -305,7 +306,7 @@ internal sealed class Lights2D(RenderServices services) : IDisposable
 
             var (sin, cos) = MathF.SinCos(bump.Rotation * Mathf.Deg2Rad);
             var turn = new Color((cos * 0.5f) + 0.5f, (sin * 0.5f) + 0.5f, (int)bump.Flip / 3f, bump.Alpha);
-            batch.Draw(bump.Texture, bump.Position, bump.Size, turn, bump.Rotation, bump.Pivot, bump.Source, bump.Flip, bump.Depth, bump.Normal is null ? null : NormalMaterial(bump.Normal));
+            batch.DrawBox(bump.Texture, bump.Position, bump.From, bump.To, turn, bump.Rotation, bump.Source, bump.Flip, bump.Depth, bump.Normal is null ? null : NormalMaterial(bump.Normal), bump.Place);
         }
 
         renderer.End();

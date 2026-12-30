@@ -31,6 +31,7 @@ internal sealed partial class EditorApp
         var preferences = _context.Preferences;
         _sceneView.Take(preferences.Scene);
         _scripts.CompilesOnSave = preferences.CompileOnSave;
+        _scripts.InPlay = preferences.ReloadInPlay;
         _context.Session.History.Capacity = preferences.UndoSteps;
     }
 

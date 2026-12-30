@@ -88,13 +88,31 @@ internal sealed class UIEditorView : ShellPanel
             Panel.ShowDevices = strip.IsVisible = devices.IsChecked == true;
             Panel.CaptureSoon();
         };
+        var ways = new CheckBox { Content = "Gamepad", FontSize = 12, Focusable = false, Margin = new Thickness(6, 0) };
+        ToolTip.SetTip(ways, "Draws where a gamepad and the arrow keys go from each element");
+        ways.IsCheckedChanged += (_, _) => _preview.ShowsWays = ways.IsChecked == true;
+        var texts = new ComboBox { ItemsSource = new[] { UITextPreview.AsTheyAre }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        ToolTip.SetTip(texts, "Tries other texts in the preview, to see whether they fit. The layout stays as it is.");
+        texts.DropDownOpened += (_, _) =>
+        {
+            var chosen = texts.SelectedItem as string;
+            var names = UITextPreview.Names(Translations());
+            if (!names.SequenceEqual(texts.ItemsSource!.Cast<string>()))
+            {
+                texts.ItemsSource = names;
+                texts.SelectedItem = names.Contains(chosen) ? chosen : UITextPreview.AsTheyAre;
+            }
+        };
+        texts.SelectionChanged += (_, _) => Panel.Texts = UITextPreview.For(texts.SelectedItem as string ?? UITextPreview.AsTheyAre, Translations());
         var toolbar = _toolbar = new ToolBar { Margin = new Thickness(4, 3) }
             .AddFile(_file, Save, Undo, Redo)
             .Add(_type, rank: 5, full: 130, least: 90, word: "What Add adds")
             .Add(Text("Add", "Adds the widget inside the selected element.", () => Act(d => d.Add(_type.SelectedItem as string ?? "Button"))), rank: 5)
             .Add(Child("Duplicate", d => d.Duplicate()), rank: 1).Add(Child("Delete", d => d.Delete()), rank: 1).Add(Child("Up", d => d.Move(-1)), rank: 1).Add(Child("Down", d => d.Move(1)), rank: 1) // keys do these too
             .Add(resolution, rank: 4, full: 190, least: 110, word: "Screen")
+            .Add(texts, rank: 2, full: 150, least: 100, word: "Texts")
             .Add(devices, rank: 2)
+            .Add(ways, rank: 2)
             .Add(theme, rank: 3)
             .Add(_warnings = new UIWarnings(Warned, Cure, w => Act(_ => w.Element.WithoutWarnings = true)), rank: ToolFit.Always);
         _tree.SelectionChanged += (_, _) =>
@@ -112,7 +130,7 @@ internal sealed class UIEditorView : ShellPanel
         {
             if (PictureOf(file) is { } picture)
             {
-                Act(d => d.AddPicture(new AssetRef(picture.Guid), Path.GetFileNameWithoutExtension(picture.Path), at));
+                Act(d => d.AddPicture(file.Asset, file.Part is null ? Path.GetFileNameWithoutExtension(picture.Path) : file.Name, at));
                 _preview.Focus();
             }
         };
@@ -198,6 +216,7 @@ internal sealed class UIEditorView : ShellPanel
             _preview.Document = _document;
             _preview.LayoutScale = Panel.LayoutScale;
             _preview.Show(capture.Pixels, capture.Width, capture.Height);
+            _preview.FindWays();
         }
 
         if (Panel.TakeDevices() is { } shots)
@@ -313,6 +332,19 @@ internal sealed class UIEditorView : ShellPanel
         file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record && AssetTypes.Fits(record.Type, AssetTypes.Texture) ? record : null;
 
     private void Commit() => _document?.Commit();
+
+    private IReadOnlyList<IReadOnlyList<string>> Translations()
+    {
+        try
+        {
+            return Panel.Translations();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            EditorLog.ActionFailed(_editor.ShellContext.Logger, ex, "Read the translations");
+            return [];
+        }
+    }
 
     /// <summary>A value changed in the inspector: a number dragged by its name is one step when it is let go.</summary>
     private void Adjusted()
@@ -586,7 +618,11 @@ internal sealed class UIEditorView : ShellPanel
                 here ? Item("Paste here", _ => Paste((d, clip) => d.PasteAt(clip, at)), null, _clip is not null) : Item("Paste beside", _ => Paste((d, clip) => d.Paste(clip)), "Ctrl+V", _clip is not null),
                 Item("Paste inside", _ => Paste((d, clip) => d.Paste(clip, inside: true)), "Ctrl+Shift+V", _clip is not null), Item("Duplicate", d => d.Duplicate(), "Ctrl+D", child), Item("Delete", d => d.Delete(), "Delete", child), new Separator(),
                 group, Item("Ungroup", d => d.Ungroup(), "Ctrl+Shift+G", _document.SelectedParts.Any(p => p is UI.Widgets.Panel && p.Children.Count > 0)), new Separator(),
-                Item("Bring forward", d => d.Move(1), null, child), Item("Send back", d => d.Move(-1), null, child),
+                new MenuItem
+                {
+                    Header = "Order", IsEnabled = child,
+                    Items = { Item("To the front", d => d.Arrange(UIOrder.Front)), Item("Forward", d => d.Arrange(UIOrder.Forward)), Item("Backward", d => d.Arrange(UIOrder.Backward)), Item("To the back", d => d.Arrange(UIOrder.Back)) },
+                },
             },
         };
     }
@@ -607,15 +643,15 @@ internal sealed class UIEditorView : ShellPanel
     }
 
     private string AssetText(AssetRef asset) =>
-        _editor.ShellContext.Session.Assets.TryGetPath(asset.Guid, out var path) ? path : AssetRef.Prefix + asset.Guid.ToString("D");
+        _editor.ShellContext.Session.Assets.TryGetPath(asset.Guid, out var path) && asset.SubAsset is null ? path : asset.ToString();
 
     private AssetRef? ParseAsset(string text)
     {
-        if (text.StartsWith(AssetRef.Prefix, StringComparison.Ordinal) && Guid.TryParse(text.AsSpan(AssetRef.Prefix.Length), out var guid))
+        if (AssetRef.TryParse(text, out var named))
         {
-            return new AssetRef(guid);
+            return named;
         }
 
-        return _editor.ShellContext.Session.Assets.TryGetGuid(text, out guid) ? new AssetRef(guid) : null;
+        return _editor.ShellContext.Session.Assets.TryGetGuid(text, out var guid) ? new AssetRef(guid) : null;
     }
 }

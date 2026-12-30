@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.InteropServices;
 using Android.App;
@@ -172,7 +172,7 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
 #pragma warning disable CA1422 // from Android 15 windows are always like this; 11 to 14 have to be told
             Window!.SetDecorFitsSystemWindows(false);
 #pragma warning restore CA1422
-            root.SetOnApplyWindowInsetsListener(new KeyboardInsets(view));
+            root.SetOnApplyWindowInsetsListener(new WindowEdges(view, (left, top, right, bottom) => _game?.SafeInsets(left, top, right, bottom)));
             return;
         }
 
@@ -185,11 +185,25 @@ public sealed partial class GameActivity : Activity, ISurfaceHolderCallback
         };
     }
 
-    private sealed class KeyboardInsets(GameView view) : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    /// <summary>The keyboard, and what the phone keeps for itself: they come together, at the start and whenever one of them changes (the phone turned, a fold opened).</summary>
+    private sealed class WindowEdges(GameView view, Action<int, int, int, int> safe) : Java.Lang.Object, View.IOnApplyWindowInsetsListener
     {
         public WindowInsets OnApplyWindowInsets(View v, WindowInsets insets)
         {
             view.KeyboardCovers(insets.GetInsets(WindowInsets.Type.Ime()).Bottom);
+            var kept = insets.GetInsets(WindowInsets.Type.DisplayCutout() | WindowInsets.Type.MandatorySystemGestures());
+            var corner = 0;
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.S)
+            {
+                foreach (var place in new[] { RoundedCornerPosition.TopLeft, RoundedCornerPosition.TopRight, RoundedCornerPosition.BottomLeft, RoundedCornerPosition.BottomRight })
+                {
+                    corner = Math.Max(corner, insets.GetRoundedCorner((int)place)?.Radius ?? 0);
+                }
+
+                corner = (int)MathF.Ceiling(corner * 0.293f); // where a square corner touches the round one: r (1 - 1/sqrt 2)
+            }
+
+            safe(Math.Max(kept.Left, corner), Math.Max(kept.Top, corner), Math.Max(kept.Right, corner), Math.Max(kept.Bottom, corner));
             return insets;
         }
     }

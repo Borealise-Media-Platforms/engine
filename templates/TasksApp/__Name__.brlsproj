@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "name": "{{Name}}",
+  "version": "0.1.0",
   "profile": "app",
   "startupScene": "Scenes/Main.brls",
   "window": {

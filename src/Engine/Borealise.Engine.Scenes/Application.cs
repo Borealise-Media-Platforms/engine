@@ -64,6 +64,9 @@ public interface IApplicationWindow
     /// </summary>
     bool TouchScreen { get; set; }
 
+    /// <summary>What a phone takes from the screen's edges (<see cref="Screen.SafeArea"/>), in window pixels.</summary>
+    Mathematics.ScreenInsets SafeInsets => default;
+
     /// <summary>Resizes the client area (windowed and borderless modes).</summary>
     void SetSize(int width, int height);
 

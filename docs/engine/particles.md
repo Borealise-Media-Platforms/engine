@@ -59,7 +59,7 @@ bool playing = fire.IsPlaying, paused = fire.IsPaused, emitting = fire.IsEmittin
 | `Collision` | Infinite world planes: bounce, dampen, lifetime loss per hit, minimum kill speed, radius (half the size times a scale). Optional collision events |
 | `SubEmitters` | Other systems emitting where particles are born, die or collide |
 | `TextureSheetAnimation` | Grid sprite sheet: frame over the lifetime or at a frame rate, start frame (random for a random frame), cycles, loop |
-| `Renderer` | Texture, material, blend (alpha, additive), render mode, sort mode, sorting order. Data for the 2D and 3D renderers |
+| `Renderer` | Texture, material, blend (alpha, additive), render mode, sort mode, [sorting layer and order](game-2d.md#what-is-drawn-over-what). Data for the 2D and 3D renderers |
 
 ### Collision and sub-emitters
 

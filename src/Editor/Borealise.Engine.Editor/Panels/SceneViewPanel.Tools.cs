@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Graphics;
@@ -39,7 +39,7 @@ internal sealed partial class SceneViewPanel
     /// <summary>The handles are on the selected objects' colliders. Another tool, Escape or a selection without colliders ends it.</summary>
     public bool EditsColliders
     {
-        get => _editsColliders && _context.SelectedAll.Any(o => ColliderShapes.Of(o).Any());
+        get => _editsColliders && _context.SelectedAll.Any(ColliderShapes.Has);
         set
         {
             _editsColliders = value;
@@ -48,7 +48,7 @@ internal sealed partial class SceneViewPanel
     }
 
     /// <summary>The selected objects have colliders whose shape can be dragged.</summary>
-    public bool HasColliders => !Is3D && _context.SelectedAll.Any(o => ColliderShapes.Of(o).Any());
+    public bool HasColliders => !Is3D && _context.SelectedAll.Any(ColliderShapes.Has);
 
     /// <summary>What a drag does right now, for the Scene bar: the size of the box.</summary>
     public string? Hint => _box?.Hint;
@@ -284,6 +284,11 @@ internal sealed partial class SceneViewPanel
             DrawDashed(batch, SceneEditing.Corners(inside, open.Transform.LocalToWorldMatrix), Selected.WithAlpha(0.45f), upp); // the group one is in
         }
 
+        foreach (var one in selected.Take(64))
+        {
+            DrawFeet(batch, one, upp);
+        }
+
         foreach (var collider in selected.SelectMany(ColliderShapes.Of).Take(64))
         {
             if (ColliderShapes.BoxOf(collider) is not { } shape)
@@ -302,6 +307,9 @@ internal sealed partial class SceneViewPanel
             }
         }
 
+        DrawPolygons(batch, selected, upp);
+        DrawOneWay(batch, selected, upp);
+        DrawJumps(batch, selected, upp);
         if (!_hand)
         {
             foreach (var (collider, box, space) in Boxes(selected))
@@ -331,6 +339,20 @@ internal sealed partial class SceneViewPanel
             var half = Vector2.One * (lit ? 6f : handle.IsCorner ? 5f : 4f) * upp;
             batch.FillRectangle(Rect.FromMinMax(at - half, at + half), lit ? Color.Yellow : Color.White, depth: -101f);
             batch.DrawRectangle(Rect.FromMinMax(at - half, at + half), collider is null ? HandleColor : ColliderColor, upp, depth: -102f);
+        }
+    }
+
+    /// <summary>On a layer sorted by Y: the line that says before and behind what the object is.</summary>
+    private static void DrawFeet(SpriteBatch batch, GameObject one, float upp)
+    {
+        var layers = one.Scene.SortingLayers;
+        float? y = one.GetComponent<SortingGroup2D>() is { } group ? layers.SortsByY(group.SortingLayer) ? Sorting2D.Of(group, group.SortingLayer, 0, group.SortingOffset).Y : null
+            : one.GetComponent<SpriteRenderer>() is { } sprite && SortingGroup2D.Of(one) is null && layers.SortsByY(sprite.SortingLayer) ? Sorting2D.Of(sprite).Y : null;
+        if (y is { } at)
+        {
+            var bounds = SceneEditing.TreeBounds(one) ?? new Rect((Vector2)one.Transform.Position, Vector2.Zero);
+            var over = 10f * upp;
+            batch.DrawLine(new Vector2(bounds.Min.X - over, at), new Vector2(bounds.Max.X + over, at), new Color(1f, 0.75f, 0.2f, 0.9f), 1.5f * upp, depth: -53f);
         }
     }
 

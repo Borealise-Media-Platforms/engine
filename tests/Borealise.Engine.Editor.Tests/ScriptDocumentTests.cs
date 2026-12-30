@@ -130,4 +130,12 @@ public sealed class ScriptDocumentTests : IDisposable
         File.WriteAllText(path, text);
         return path;
     }
+
+    [Fact]
+    public void AHint_MarksTheDelayOfDotNet_InComponentsOnly()
+    {
+        const string Body = " { async void Start() {\n    // Task.Delay(1)\n    await Task.Delay(500); } }";
+        Assert.Equal([(3, 11)], ScriptHints.Of("public sealed class Lamp : Component, ISwitched" + Body).Select(h => (h.Line, h.Column)));
+        Assert.Empty(ScriptHints.Of("public sealed class Loader : IDisposable" + Body));
+    }
 }

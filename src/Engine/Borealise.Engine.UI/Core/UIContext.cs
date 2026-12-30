@@ -129,6 +129,7 @@ public sealed partial class UIContext : IDisposable
             if (!value)
             {
                 SetFocus(null);
+                _input.StopNavigating();
             }
         }
     } = true;
@@ -161,6 +162,21 @@ public sealed partial class UIContext : IDisposable
     /// </summary>
     public UIElement? FocusScope { get; set; }
 
+    /// <summary>
+    /// Arrows, the D-pad and the left stick move the focus from element to element here, A presses the focused one and B goes back. The
+    /// game does not get what is used so. Of several such contexts only the top one listens. Off by default: the game keeps its stick.
+    /// </summary>
+    public bool TakesGamepad { get; set; }
+
+    /// <summary>The <see cref="UIElement.Name"/> of the element a gamepad starts at; empty or not there: the first one.</summary>
+    public string FirstFocus { get; set; } = "";
+
+    /// <summary>
+    /// Escape (<c>false</c>) or a gamepad's B (<c>true</c>) that nothing here had a use for: true when it was used to leave the screen, and
+    /// the game does not get it then.
+    /// </summary>
+    public Func<bool, bool>? Back { get; set; }
+
     public UIElement? Hovered { get; internal set; }
 
     /// <summary>The element pressed and holding the pointer capture until release.</summary>
@@ -171,6 +187,12 @@ public sealed partial class UIContext : IDisposable
 
     /// <summary>The key presses this context used in its last frame (<see cref="InputState.TakeForUI"/>).</summary>
     public IReadOnlyList<Key> TakenKeys => _input.Taken;
+
+    /// <summary>The same for the buttons of a gamepad.</summary>
+    public IReadOnlyList<GamepadButton> TakenButtons => _input.TakenButtons;
+
+    /// <summary>The left stick moved the focus, or could have, in the last frame.</summary>
+    public bool TakesStick => _input.TakesStick;
 
     /// <summary>True while a focused element takes the keyboard (text input).</summary>
     public bool WantsKeyboard => Focused is { WantsKeyboard: true };
@@ -206,10 +228,29 @@ public sealed partial class UIContext : IDisposable
     /// <summary>Whether Tab moves the focus here this frame (<see cref="UISystem"/> picks one context).</summary>
     internal bool MovesFocusOnTab { get; set; } = true;
 
+    /// <summary>Where an arrow key (<see cref="Key.Up"/>, <see cref="Key.Down"/>, <see cref="Key.Left"/> or <see cref="Key.Right"/>) or a gamepad goes from an element; null at the edge.</summary>
+    public UIElement? NextFocus(UIElement from, Key direction)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        return direction is Key.Up or Key.Down or Key.Left or Key.Right ? _input.Next(from, direction) : throw new ArgumentOutOfRangeException(nameof(direction), direction, "Not an arrow key.");
+    }
+
+    /// <summary>Whether it is the one a gamepad steers, of those that let it (<see cref="UISystem"/> picks one context).</summary>
+    internal bool IsSteered { get; set; } = true;
+
+    /// <summary>The screen before this one was walked by keys or a gamepad: this one shows its focus at once.</summary>
+    internal bool FollowsWalking { get; set; }
+
+    /// <summary>Escape was not used by a context above.</summary>
+    internal bool MayGoBack { get; set; } = true;
+
+    /// <summary>It is no longer the one that is steered.</summary>
+    internal void StopNavigating() => _input.StopNavigating();
+
     internal bool HasFocusable => _input.HasFocusable;
 
     /// <param name="pointerBlocked">A context above already took the pointer: hover and clicks are off for this one.</param>
-    internal void Update(InputView input, Vector2 windowSize, float framebufferScale, float deltaSeconds, bool pointerBlocked)
+    internal void Update(InputView input, Vector2 windowSize, float framebufferScale, float deltaSeconds, bool pointerBlocked, ScreenInsets insets = default)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         Time += Math.Max(0f, deltaSeconds);
@@ -223,6 +264,7 @@ public sealed partial class UIContext : IDisposable
             MarkLayoutDirty();
         }
 
+        SetSafeInsets(insets);
         LayoutIfDirty();
         if (Visible)
         {
@@ -403,6 +445,19 @@ public sealed partial class UIContext : IDisposable
 
     internal void RaiseAction(UIElement element, string action)
     {
+        for (var e = element; e is not null; e = e.Parent)
+        {
+            if (e.TakesAction is { } takes)
+            {
+                var taken = false;
+                element.RaiseEvent($"action '{action}'", () => taken = takes(action));
+                if (taken)
+                {
+                    return;
+                }
+            }
+        }
+
         if (ActionInvoked is { } handler)
         {
             element.RaiseEvent($"action '{action}'", () => handler(element, action));
@@ -443,6 +498,27 @@ public sealed partial class UIContext : IDisposable
 
     /// <summary>A texture asset through the scene's UI services (null without a UI system or when missing).</summary>
     internal Texture2D? LoadTexture(AssetRef asset) => asset.IsNone ? null : _system?.Services.LoadTexture?.Invoke(asset); // no image is not a missing one
+
+    /// <summary>The same, or the picture cut out of a texture that the reference names.</summary>
+    internal TexturePart? LoadSprite(AssetRef asset) => asset.IsNone ? null
+        : _system?.Services.LoadSprite is { } load ? load(asset) : LoadTexture(asset) is { } texture ? TexturePart.Whole(texture) : null;
+
+    /// <summary>A picture of the project by its name, for <c>[icon=coin]</c>.</summary>
+    internal TexturePart? LoadIcon(string name) => _system?.Services.FindPicture?.Invoke(name) is { } asset ? LoadSprite(asset) : null;
+
+    /// <summary>Texts pass through here before they are shown: the editor tries longer ones and other languages. Null: as they are.</summary>
+    public Func<string, string>? TextPreview
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                MarkLayoutDirty();
+            }
+        }
+    }
 
     internal void OnDetached(UIElement element)
     {

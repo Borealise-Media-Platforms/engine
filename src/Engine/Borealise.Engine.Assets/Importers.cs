@@ -220,6 +220,11 @@ public sealed class TextureImporter : IAssetImporter
             }
         }
 
+        if (known["sprites"] is { } sprites)
+        {
+            known["sprites"] = SpriteCut.Readable(sprites, problems);
+        }
+
         TextureImportSettings parsed;
         try
         {

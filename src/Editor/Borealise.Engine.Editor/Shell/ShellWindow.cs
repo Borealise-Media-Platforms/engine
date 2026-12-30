@@ -70,9 +70,11 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
         _center.Add(new Conversations.ConversationView(game));
         _center.Add(new UIEditor.UIEditorView(game));
         _center.Add(new Tiles.TileSetView(game));
+        _center.Add(new Sheets.SpriteCutView(game));
         _center.Add(new Sprites.SpriteAnimationView(game));
         _center.Add(new InputMaps.InputActionsView(game));
         game.ShellFocusScene = () => _view.Focus();
+        game.ShellShowScene = () => _center.Focus(ShellSurface.Scene);
         game.ShellOpenScript = scripts.Open;
         game.ShellOpenScriptAt = scripts.Open;
         _bottom.Add(new Assets.ProjectView(game, _view));
@@ -322,10 +324,13 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
             "Build Settings" => new Dialogs.BuildDialog(_game),
             "Publish for the Browser" => new Dialogs.WebPublishDialog(_game),
             "Publish for Android" => new Dialogs.AndroidPublishDialog(_game),
+            "Run on a Phone" => new Dialogs.PhoneDialog(_game),
             "Open Scene" => new Dialogs.OpenSceneDialog(_game),
             "Save Scene As" => new Dialogs.SaveSceneDialog(_game, _game.ShellTakeAfterSave()),
             "Unsaved Changes" => new Dialogs.UnsavedDialog(_game),
             "Recover" => new Dialogs.RecoverDialog(_game),
+            "Debug C#" => new Dialogs.DebugCodeDialog(_game),
+            "Build Running" => new Dialogs.BuildRunningDialog(_game),
             "Unsaved Files" => new Dialogs.UnsavedFilesDialog(_game),
             "Import Package" => new Dialogs.PackageDialog(_game.ShellPackageSession()),
             _ => null,
@@ -337,7 +342,7 @@ internal sealed partial class ShellWindow : Window, Docking.ICommitsTyped
 
         _dialogs[name] = dialog;
         dialog.Closed += (_, _) => _dialogs.Remove(name);
-        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes" or "Unsaved Files" or "Recover")
+        if (name is "Open Scene" or "Save Scene As" or "Unsaved Changes" or "Unsaved Files" or "Build Running" or "Recover")
         {
             _ = dialog.ShowDialog(this); // questions: the scene must not change behind them
         }

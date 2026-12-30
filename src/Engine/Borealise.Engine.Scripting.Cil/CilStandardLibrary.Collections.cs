@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil;
 
@@ -38,7 +38,7 @@ internal static partial class CilStandardLibrary
 
     private static CilValue Enumerate(CilCall call) => CilValue.Ref(call.Object(0) switch
     {
-        CilMapView view => new CilEnumerator(view.Map, view.Keys ? view.Map.Values.Keys : view.Map.Values.Values),
+        CilMapView view => new CilEnumerator(view),
         CilCollection collection => new CilEnumerator(collection, collection.Items()),
         var other => throw CilFault.InvalidCast(other, "a collection"),
     });

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Editor.Services;
 using Borealise.Engine.Editor.Shell.Properties;
@@ -30,6 +30,10 @@ public sealed class Waves : Component
     public Wave First = new();
     public List<Wave> Later = [];
     public GameObject? Goal;
+    public bool Ends;
+
+    [ShowWhen(nameof(Ends), true)]
+    public int Last = 10;
 }
 
 public sealed class ComponentToolsTests : IDisposable
@@ -108,6 +112,17 @@ public sealed class ComponentToolsTests : IDisposable
         var changed = (Wave)timing.ChangedIn(wave, timing.Parts[0].ChangedIn(wave.Timing, 2.5f))!;
         Assert.Equal((2.5f, 0f, "slime"), (changed.Timing.Delay, wave.Timing.Delay, changed.Enemy));
         Assert.IsType<Wave>(first.NewValue());
+    }
+
+    [Fact]
+    public void ASettingThatDependsOnAnother_AppliesOnlyWithIt()
+    {
+        var last = MemberInspector.GetMembers(typeof(Waves)).Single(m => m.Name == "Last");
+        Assert.Equal((false, true), (last.Applies(new Waves()), last.Applies(new Waves { Ends = true })));
+
+        var jump = MemberInspector.GetMembers(typeof(Walker2D)).Single(m => m.Name == "WallSlideSpeed");
+        Assert.True(jump.Applies(new Walker2D { WallJumps = true }));
+        Assert.False(jump.Applies(new Walker2D { WallJumps = true, View = WalkerView2D.Top })); // all of them have to be so
     }
 
     [Fact]

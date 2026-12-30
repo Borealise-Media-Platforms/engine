@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Text;
 
@@ -25,6 +25,7 @@ internal static partial class CilStandardLibrary
             .Method($"{Handler}::AppendFormatted``1(!!0,{I})", c => Append(c, Format(c, c[1], null), c.Int32(2)))
             .Method($"{Handler}::AppendFormatted``1(!!0,{I},{S})", c => Append(c, Format(c, c[1], c.String(3)), c.Int32(2)))
             .Method($"{S}::Join``1({S},System.Collections.Generic.IEnumerable`1<!!0>)", Join)
+            .Method($"{S}::Join({S},System.Collections.Generic.IEnumerable`1<{S}>)", Join)
             .Method($"{Handler}::ToStringAndClear()", c =>
             {
                 var builder = Builder(c);
@@ -34,21 +35,12 @@ internal static partial class CilStandardLibrary
             });
     }
 
-    /// <summary>The values of anything a foreach goes through: an array, a collection, a dictionary's keys or values.</summary>
-    private static List<CilValue> Sequence(object source) => source switch
-    {
-        CilArray array => [.. array.Items],
-        CilCollection collection => [.. collection.Items()],
-        CilMapView view => [.. view.Keys ? (IEnumerable<CilValue>)view.Map.Values.Keys : view.Map.Values.Values],
-        _ => throw CilFault.InvalidCast(source, "System.Collections.Generic.IEnumerable`1"),
-    };
-
     private static CilValue Join(CilCall call)
     {
         var parts = new List<string?>();
-        foreach (var value in Sequence(call.Object(1)))
+        foreach (var value in CilSequences.Open(new CilRun(call.Execution), call.Object(1)))
         {
-            parts.Add(Format(call, value, null));
+            parts.Add(call.MethodArguments.Count == 0 ? value.Reference as string : Format(call, value, null));
         }
 
         return call.Return(string.Join(call.String(0), parts));
@@ -59,6 +51,7 @@ internal static partial class CilStandardLibrary
     /// <summary>A value as interpolation shows it: formatted when it is a formattable primitive, else its ToString.</summary>
     private static string? Format(CilCall call, CilValue value, string? format)
     {
+        CheckFormat(format);
         var type = call.MethodArguments[0];
         if (type.IsPrimitive)
         {
@@ -67,6 +60,20 @@ internal static partial class CilStandardLibrary
         }
 
         return call.Display(type.IsPrimitive ? value : CilValue.Ref(CilSlot.Reference(value)));
+    }
+
+    /// <summary><c>D999999999</c> would make a string of a billion digits before any budget sees it.</summary>
+    private static void CheckFormat(string? format)
+    {
+        var digits = 0;
+        foreach (var c in format ?? "")
+        {
+            digits = char.IsAsciiDigit(c) && (c != '0' || digits > 0) ? digits + 1 : 0;
+            if (digits > 2)
+            {
+                throw new FormatException("Format specifier was invalid.");
+            }
+        }
     }
 
     /// <summary>Appends, padded to the alignment (right-aligned when positive), within the longest string allowed.</summary>

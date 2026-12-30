@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-14.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -18,7 +18,7 @@ public sealed record ScriptBuildResult(bool Succeeded, string? AssemblyPath, IRe
 }
 
 /// <summary>The game's C# scripts project as configured in the .brlsproj (<c>"scripts": { "project": ... }</c>).</summary>
-public sealed class ScriptProject
+public sealed partial class ScriptProject
 {
     private ScriptProject(string projectFile, string outputDirectory, string? gameProjectFile = null)
     {
@@ -55,6 +55,71 @@ public sealed class ScriptProject
     public IReadOnlyList<string> SourceDirectories { get; }
 
     private string StampFile => Path.Combine(OutputDirectory, ".sourcestamp");
+
+    /// <summary>
+    /// What NuGet looks at before a build, as one text; as long as it stays the same there is no need to ask it again. Null when that cannot be
+    /// told from the project's own files: it builds other projects along, such as an engine from its sources.
+    /// </summary>
+    public string? ComputeRestoreStamp()
+    {
+        var projects = SourceDirectories.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)
+            .Where(f => Path.GetExtension(f).ToUpperInvariant() is ".CSPROJ" or ".PROPS" or ".TARGETS" && !IsUnder(d, f, "bin") && !IsUnder(d, f, "obj"))).Distinct().Order(StringComparer.Ordinal).ToList();
+        var files = new List<string>(projects) { Path.Combine(Path.GetDirectoryName(Path.GetFullPath(OutputDirectory))!, "Engine.props") };
+        for (var folder = new DirectoryInfo(SourceDirectory); folder is not null; folder = folder.Parent)
+        {
+            files.AddRange(RestoreFiles.Select(name => Path.Combine(folder.FullName, name)));
+        }
+
+        var known = projects.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var builder = new StringBuilder();
+        foreach (var file in files.Where(File.Exists))
+        {
+            var text = File.ReadAllText(file);
+            if (text.Contains("Borealise.Engine.sln", StringComparison.Ordinal) && EngineFromSource())
+            {
+                return null;
+            }
+
+            foreach (System.Text.RegularExpressions.Match reference in ReferencedProject().Matches(text))
+            {
+                var path = reference.Groups["path"].Value;
+                if (path.Contains('$') || path.Contains('*') || !known.Contains(Path.GetFullPath(path.Replace('\\', '/'), Path.GetDirectoryName(Path.GetFullPath(file))!)))
+                {
+                    return null;
+                }
+            }
+
+            builder.Append(file).Append('\n').Append(text).Append('\n');
+        }
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+    }
+
+    private static readonly string[] RestoreFiles = ["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "NuGet.config", "NuGet.Config", "global.json"];
+
+    private string RestoreStampFile => Path.Combine(OutputDirectory, ".restorestamp");
+
+    /// <summary>The last build that worked had these packages, and NuGet's list of them is still there.</summary>
+    public bool IsRestored(string? stamp) =>
+        stamp is not null && File.Exists(RestoreStampFile) && File.ReadAllText(RestoreStampFile) == stamp
+        && SourceDirectories.All(d => File.Exists(Path.Combine(d, "obj", "project.assets.json")));
+
+    internal void WriteRestoreStamp(string? stamp) => File.WriteAllText(RestoreStampFile, stamp ?? "");
+
+    private static bool EngineFromSource()
+    {
+        try
+        {
+            return EngineLocation.InstalledVersion(EngineLocation.FindRoot()) is null;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("""<ProjectReference\s[^>]*Include="(?<path>[^"]*)""")]
+    private static partial System.Text.RegularExpressions.Regex ReferencedProject();
 
     /// <summary>Null when the project has no C# scripts.</summary>
     /// <exception cref="FileNotFoundException">The configured project file does not exist.</exception>
@@ -198,8 +263,12 @@ public static partial class ScriptCompiler
     public static TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Development build (Debug) into <see cref="ScriptProject.OutputDirectory"/>; records the source stamp on success.</summary>
-    public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, CancellationToken cancellationToken = default) =>
-        BuildAsync(project, "Debug", project?.OutputDirectory!, cancellationToken);
+    public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, CancellationToken cancellationToken = default) => BuildAsync(project, afterInterrupted: false, cancellationToken);
+
+    /// <summary>The same, after a build that was perhaps stopped halfway.</summary>
+    /// <param name="afterInterrupted">It was: what it left behind is not taken for finished.</param>
+    public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, bool afterInterrupted, CancellationToken cancellationToken = default) =>
+        BuildAsync(project, "Debug", project?.OutputDirectory!, target: null, afterInterrupted, cancellationToken);
 
     /// <summary>Builds the scripts with <paramref name="configuration"/> into <paramref name="outputDirectory"/>.</summary>
     public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, CancellationToken cancellationToken = default) =>
@@ -207,7 +276,10 @@ public static partial class ScriptCompiler
 
     /// <summary>Builds the scripts for an export's <paramref name="target"/>, passed as BrlsTarget as the packager does: code a
     /// project compiles only for some targets is then left out of the build the module check and scene validation read.</summary>
-    public static async Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, string? target, CancellationToken cancellationToken = default)
+    public static Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, string? target, CancellationToken cancellationToken = default) =>
+        BuildAsync(project, configuration, outputDirectory, target, afterInterrupted: false, cancellationToken);
+
+    private static async Task<ScriptBuildResult> BuildAsync(ScriptProject project, string configuration, string outputDirectory, string? target, bool afterInterrupted, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentException.ThrowIfNullOrEmpty(outputDirectory);
@@ -221,11 +293,32 @@ public static partial class ScriptCompiler
         Directory.CreateDirectory(buildDirectory);
 
         string[] arguments = ["build", project.ProjectFile, "-c", configuration, "-o", buildDirectory, "-nologo", "-v:q", "-clp:NoSummary;ForceNoAlign", "-p:GenerateFullPaths=true"];
-        var result = await DotnetCli.RunAsync(
-            target is { Length: > 0 } ? [.. arguments, $"-p:BrlsTarget={target}"] : arguments,
-            project.SourceDirectory,
-            Timeout,
-            cancellationToken).ConfigureAwait(false);
+        if (EngineReferences.HoldsAnother(project.ProjectFile, InstalledPackages()))
+        {
+            arguments = [.. arguments, "--force"];
+        }
+
+        if (afterInterrupted)
+        {
+            arguments = [.. arguments, "--no-incremental"];
+        }
+
+        if (target is { Length: > 0 })
+        {
+            arguments = [.. arguments, $"-p:BrlsTarget={target}"];
+        }
+
+        // Asking NuGet takes a third of a build in which one line has changed.
+        var restore = development ? project.ComputeRestoreStamp() : null;
+        var restored = project.IsRestored(restore) && !arguments.Contains("--force");
+        var result = await DotnetCli.RunAsync(restored ? [.. arguments, "--no-restore"] : arguments, project.SourceDirectory, Timeout, cancellationToken).ConfigureAwait(false);
+        if (restored && result.ExitCode != 0 && !ParseDiagnostics(result.Output).Any(d => d.Severity == ScriptDiagnosticSeverity.Error && d.Code.StartsWith("CS", StringComparison.Ordinal)))
+        {
+            // Not the scripts' fault: a package was deleted, or the SDK is another one. Forced, or NuGet too says that nothing has changed.
+            var spent = result.Duration;
+            result = await DotnetCli.RunAsync([.. arguments, "--force"], project.SourceDirectory, Timeout, cancellationToken).ConfigureAwait(false);
+            result = result with { Duration = result.Duration + spent };
+        }
         if (result.StartError is { } startError)
         {
             return Failed(startError, result.Duration);
@@ -248,9 +341,22 @@ public static partial class ScriptCompiler
         if (succeeded && stamp is not null)
         {
             project.WriteStamp(stamp);
+            project.WriteRestoreStamp(restore);
         }
 
         return new ScriptBuildResult(succeeded, succeeded ? assemblyPath : null, diagnostics, result.Output, result.Duration);
+    }
+
+    private static string? InstalledPackages()
+    {
+        try
+        {
+            return EngineLocation.InstalledVersion(EngineLocation.FindRoot())?.PackageVersion;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return null; // no engine here: the build says what is missing
+        }
     }
 
     /// <summary>Where exports build <paramref name="project"/>: <c>Library/ScriptBuilds/&lt;assembly&gt;/&lt;configuration&gt;</c>, with a

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -105,6 +105,36 @@ public sealed partial class InputState
             CombinePads();
         }
     }
+
+    /// <summary>
+    /// The game UI used this button of a gamepad (it pressed the focused element, or went back): the game reads it as let go until it is, so
+    /// that the A that chose "Resume" does not also jump. The UI still sees it.
+    /// </summary>
+    public void TakeForUI(GamepadButton button)
+    {
+        foreach (var pad in _pads)
+        {
+            pad.TakeForUI(button);
+        }
+
+        MainGamepad.TakeForUI(button);
+    }
+
+    /// <summary>The left stick moves the game UI's focus: the game reads it as let go for this frame.</summary>
+    public void TakeStickForUI()
+    {
+        foreach (var pad in _pads)
+        {
+            pad.TakeStickForUI();
+        }
+
+        MainGamepad.TakeStickForUI();
+    }
+
+    /// <summary>Any gamepad may steer a menu; the on-screen controls do not.</summary>
+    internal bool RawPadButton(GamepadButton button, int kind) => Array.Exists(_pads, p => p.RawButton(button, kind));
+
+    internal Vector2 RawPadStick => _pads.Select(p => p.RawLeftStick).MaxBy(s => s.Magnitude);
 
     private void CombinePads()
     {

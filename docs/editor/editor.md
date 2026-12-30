@@ -22,7 +22,7 @@ How the editor is built, for people who change it, is in [internals](internals.m
 | **Structure**, left | The scene's objects as a tree. Drag one onto another to put it inside, or between two to change the order. What you click in the scene is shown here. The eye hides an object in the Scene view, the lock keeps it from being picked there, the pin lists it at the top. Right-click for everything else |
 | **Extensions** and **Profiler**, left, behind Structure | Windows of your project's own [editor code](extensions.md), and where a frame's time goes |
 | **Scene** and **Game**, centre | Where you build, and the game through its main camera. The bar above the scene has the view's switches: grid, snapping, collider shapes, and in 3D lighting, axis views and the camera; the one above the game its [screen size](#the-games-screen) and mute |
-| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
+| **Script Editor**, **Animator**, **UI Editor**, **Conversations**, **Tile Set**, **Sprite Cutter**, **Sprite Animation**, **Input**, centre | Get a tab when such a file is opened with a double-click, or when chosen from the **+** after the tabs or the **Window** menu. Each is described below, and each can have [its own window](#a-tool-in-its-own-window) |
 | **Properties**, right | The selected object's components, or the selected file's import settings. **Add Component** is at the bottom: type a name nothing has and it makes a new script |
 | **Project**, below | Your files, with pictures. Drag a picture, a prefab or a model onto the scene, or onto a field in Properties. Drop files from the desktop to copy them in ([more](#files)) |
 | **Console**, **Timeline**, **Mixer**, **Script Debugger**, below | [What went wrong](#console), cutscenes, sound groups, and a stopped mission script |
@@ -81,9 +81,9 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 - **Groups:** Ctrl+G puts the selection in a new group in its middle and asks for a name; nothing moves. Ctrl+Shift+G dissolves it. A click takes the whole group, a double-click goes one level in, Escape comes out one level. Parts can still be selected in Structure. A group can hold components, so "a door" is a group with a script. An ordinary parent is not a group: a click there takes the part, as before. A group that was stretched and turned gives its parts back as near as a turn and a scale can; the Console says so when something slants.
 - **Rectangle tool (T):** drag a corner or an edge. A sprite changes its Size, with the box and circle colliders on the same object; an object that is only a collider changes the collider; a group, a tilemap or a parent changes its scale. Shift keeps the proportions, Alt keeps the middle in place. Several objects share one box. The Scene bar shows the size.
 - **Snapping to objects:** a dragged object, corner or edge holds to the edges and middles of what is around it and of the main camera's frame, and pink lines show to what. The Scene bar switches it; Alt lets go while held. Shift moves along one axis. The grid has the word while it is on.
-- **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, and a group's parts keep their order.
+- **Order:** Ctrl+PageUp and Ctrl+PageDown pass the next thing that overlaps, with Shift to the very front or back. Only the selected objects' Sorting Order changes, within their layer, and a group's parts keep their order.
 - **Align and Distribute** (menu, or the Scene bar) go by outlines. Align works from two objects, Distribute from three.
-- **Collider shapes:** the button in the Scene bar, or "Edit collider shape" in the menu, puts the handles on the selected objects' Box and Circle Collider 2D. A tilemap's collider comes from its tiles.
+- **Collider shapes:** the button in the Scene bar, or "Edit collider shape" in the menu, puts the handles on the selected objects' Box, Circle, Capsule and Polygon Collider 2D ([points of a polygon](../engine/physics2d.md#in-the-scene-view)). A tilemap's collider comes from its tiles.
 - **Lights:** a selected Light 2D has handles for its radius, core and the sides of a spot's cone. A Shadow Caster 2D shows its outline; with the shape Own its corners can be dragged, a small square between two makes a new corner, Alt and a click takes one away. The sun in the Scene bar shows the scene without its lights.
 - **Cameras:** the selected camera shows what it sees in the corner of the view; the Scene bar switches that off.
 - **More keys:** V is Move too, F2 renames, Ctrl+A selects everything that shows and is not locked.
@@ -93,8 +93,8 @@ Reset and Remove. A component whose script is gone keeps its values and offers t
 ## Tiles, sprite sheets, prefabs and lists
 
 - **Tiles:** select a Tilemap and choose a tile in Properties, or drag over several: they are painted as one stamp. Brush, Line, Rectangle and Fill paint, Ctrl erases with each of them. Select takes a piece of the map to move, copy, turn or delete. X, Y and Z flip and turn, I takes the tile under the mouse, Alt + drag a piece. B turns painting on and off. Auto tiles have buttons above the sheet and fit their edges ([tilemaps](../engine/tilemaps.md#editing)). Files of Aseprite, Tiled and LDtk in Assets are imported whenever they change ([importing art](../engine/importing-art.md)).
-- **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size and click a cell to show only it. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
-- **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: Apply to all, Revert, Unlink. See [prefabs](../engine/assets.md#prefabs).
+- **Sprite sheets:** a Sprite Renderer shows its texture cut into cells. Set the cell size, margin and spacing and click a cell to show only it. A texture cut in the [Sprite Cutter](#sprite-cutter) shows its cuts there instead. Ctrl+click cells in order and press "Make an animation": it is saved in `Assets/Animations` and put on the object.
+- **Prefabs:** "Make a prefab" in an object's menu saves it in `Assets/Prefabs`. Its copies have blue names and a bar in Properties: what is different on this copy, Open, Apply to all, Revert, Unlink. Double-click a prefab to edit it by itself; Ctrl+S updates every copy. A variant follows another prefab except where you changed it. See [prefabs](../engine/assets.md#prefabs).
 - **Lists:** arrays and lists of numbers, texts, colors, assets, objects and the like are edited in Properties, and so are lists of your own classes: the plus adds an entry, the cross removes one, and dragging the dots before an entry moves it to where the line shows.
 
 ## Scene files and unsaved changes
@@ -210,20 +210,26 @@ The UI Editor makes the screens of a game: menus, counters, a pause. It edits UI
 - **Preview** (center). It is drawn with the game's UI renderer at the chosen resolution, with real fonts and images. Everything can be laid out here with the mouse:
   - **Click** selects what is seen there, also where it reaches out of its parent; **Shift+click** adds to the selection or takes away from it.
   - **Drag** moves what is selected. It catches on the edges and middles of its parent and neighbours, with a line to show it; hold **Alt** to move freely.
-  - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there.
+  - The **handles** resize. In a row, a column or a grid only the right and bottom ones are there. **Shift** keeps the shape; an element with proportions always does.
+  - The **wheel** over a list scrolls it when it or something in it is selected, to reach what is further down. That is not saved.
   - A drag also **changes what holds an element**: over another panel, a row, a column, a grid or a list a yellow frame shows where it goes, and in what lines its children up a thick line shows between which two. It goes there when you let go; dragged out, it stays where you let it go. Several selected ones go together, in their order. With **Ctrl** it stays in what holds it and only moves. What you drag from the palette lands at the line too.
   - **Ctrl+G** puts what is selected into a new panel that lines it up as it lies there: a column, a row or a grid, with the gap and the alignment it had. The right button has **Group** to choose which, or a panel in which everything stays. What held both edges of the screen still does. **Ctrl+Shift+G** takes a panel apart and leaves everything in its place.
   - In a row, a column or a grid **Place freely** in the inspector lets go of everything in that parent, where it is.
-  - The **right button** opens a menu: **Add here**, Cut, Copy, Paste, Paste inside, Duplicate, Delete, Bring forward, Send back.
+  - The **right button** opens a menu: **Add here**, Cut, Copy, Paste, Paste inside, Duplicate, Delete, and **Order** (to the front, forward, backward, to the back). In a row, a column or a grid the order changes the **ZIndex**, since the place there is where it stands.
   - **Arrows** move by a pixel, with Shift by ten. **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste, also into another layout, with everything inside; **Ctrl+Shift+V** pastes into the selected element. **Ctrl+D** duplicates, **Ctrl+A** selects everything beside the selected element, **Delete** removes, **Esc** gives up a drag or selects the parent.
   - **Nearer:** **Ctrl** and the wheel go nearer where the mouse is; the middle button, or **Space** and a drag, moves the picture, and so does the wheel. **0** shows all of it, **1** its real size, **F** what is selected. Above 800% lines show the single pixels.
   - **A picture dragged from the Project panel** becomes an Image where you let go. On an Image, or on an element with a picture behind it, it takes that one's place.
+  - **Other texts** (the list in the toolbar): 40% longer ones, Polish letters, or one of the languages of `Texts.csv`, to see whether they fit, on the other screens too. The layout stays as it is.
   - **Other screens** under it show the same layout on a phone (on its side and upright) and a tablet. What does not fit on one is framed in red and counted; a click edits the layout on that screen. A thing dropped near a corner or a side is tied to it, so it stays there on all of them. The sizes are those a game's window has: on a phone density-independent pixels.
   - **Warnings.** The number in the toolbar says how many things a player would trip over, on the edited screen and on the other ones; a click lists them. They are: what reaches out of the screen or is cut off by its parent or a list, texts that do not fit or are under 10 points, buttons under something that takes the clicks, sizes that disagree, and on touch screens what is smaller than 44 points or closer than 8 to the next one. A click on a line selects the element on a screen where it happens. **Fix** ties it to the nearest edge, or sets **Finger Size** for the whole screen; **Ignore** keeps quiet about an element that is meant to be so (**Without Warnings** in its properties). They are never errors, and with **Other screens** off there are none.
 - **Theme** (in the toolbar) shows the colors, corners and font of all the game's screens in place of the inspector: see [themes](../ui/ui-system.md#themes-of-a-game).
 - **Inspector** (right). The scene's Properties panel makes room for it while a layout is open.
   - **Place**: nine places of the parent and three ways to fill it (full width, full height, all of it). A click sends the element there; with **Shift** it stays where it is and only follows that place on other screen sizes. The yellow cross in the preview is the place it follows. A fill **holds the edges**: yellow bars show which. A second click on a fill leaves a gap of 16 pixels, and a drag of a handle changes one gap. What was made with 100% has the button **Hold the edges instead of %**.
   - **Width** and **Height**: Pixels, Percent (of the parent), Fits Content, Between Edges, and in a row or a column Rest Of Space and Equal Parts. In the number `50%` makes pixels a percentage, and `240` the other way round. **Can Shrink** lets an element give way when a row is too short.
+  - **Proportions**: 1:1, 16:9, 4:3, its own or, on an Image, those of the picture. With one side given, the other follows.
+  - **What is in it**: how a panel or a list lines up its children; only what does something there is shown. A new **Grid** has as many columns as fit.
+  - **When the text is too long**: the next line, up to some lines, smaller letters, sliding, or an ellipsis. A new button goes on in the next line and gets higher.
+  - With the root selected and several screens in the scene, **Order of the screens** says which is drawn over which: drag the rows.
   - **Shows** and **When pressed**: what the element shows and what a button does, chosen from lists, without a script. The first time, **Put it into the scene** adds the layout to the open scene. See [a UI without code](../ui/ui-system.md#a-ui-without-code).
   - name, text, placeholder, and font (an asset path such as `Fonts/Title.ttf`, or `asset:<guid>`);
   - every stored property of the widget, including the **Action** name that game code binds;
@@ -248,6 +254,7 @@ The Project panel shows the files of a folder as tiles with small pictures: a pi
 sprite of a prefab, the sheet of a tile set. The slider makes them larger or smaller, down to a plain list; the size is remembered.
 
 - **Finding:** the search looks through the whole project, for every word you type, in any order. The list beside it leaves one kind: pictures, sounds, prefabs, scripts... Double-click a folder that was found to go into it. Escape ends the search, Ctrl+F starts it.
+- **Cut pictures:** the arrow on a picture that was cut into sprites shows its cuts after it. Drag one to the scene, to a field or into the UI Editor like a file; several dropped on the scene stand next to each other. Right-click several for an animation of them: they must have one size and stand in a grid. The search finds cuts by their names.
 - **Selecting several:** Ctrl + click adds one, Shift + click takes all up to it, Ctrl+A takes everything shown. The arrows, Page Up and Down, Home and End work too.
 - **Copies:** Ctrl+D puts a copy beside each file or folder ("coin 1.png"). It has the same import settings and is an asset of its own. What refers to the first one still does; a copied animation or prefab still uses the pictures the first one uses. Scripts are left out, since two classes of one name do not compile.
 - **Moving:** drag what is selected onto a folder, in the tree or among the tiles. What refers to the files follows, also the start scene and the icon in the project file. A file whose name is taken there stays where it was, and a line above the tiles says so.
@@ -259,6 +266,8 @@ sprite of a prefab, the sheet of a tile set. The slider makes them larger or sma
 **Edit > Project Settings** holds what belongs to the game and is shared with the team through the project file (`.brlsproj`): the name,
 version, icon and start scene, the window, the splash and loading screens, the build profiles, and a few advanced values. Nothing is
 written before **Save** (Ctrl+S). **Revert** goes back to the file.
+
+**Drawing layers** lists the [layers](../engine/game-2d.md#what-is-drawn-over-what) sprites, tilemaps and particles are on, from the farthest to the nearest: drag them by their grips. Taking away a layer that is used says in which scenes first.
 
 - A wrong value is told at the bottom, and cannot be saved.
 - When something else changed the file meanwhile (Git, a text editor) it is not written over. **Read again** takes the new file and puts your changes on top.
@@ -285,11 +294,24 @@ to **As in front** to turn that off.
 
 ## A tool in its own window
 
-Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
+Script Editor, Animator, Conversations, UI Editor, Tile Set, Sprite Cutter, Sprite Animation and Input are tabs beside the scene, or windows, for a second screen for example.
 A tool without an open file waits under the **+**; the x on its tab puts it back there, and asks about unsaved files first.
 Right-click the tab and choose **Open in its own window**; the button in the window's corner makes it a tab again. **Edit >
 Preferences** has the same choice for each of them. The editor remembers it, with the window's place and size. Closing such a window
 only hides it: its tab, or a double-click on a file, brings it back with what was open. Scene and Game stay in the main window.
+
+## Sprite Cutter
+
+Cuts one picture into many sprites. Double-click a picture in the Project panel, or select it and press **Cut into sprites**. The cuts belong to the picture ([how they are kept](../engine/assets.md#pictures-cut-out-of-a-texture)).
+
+- **By a grid.** Set the size of a cell, or how many columns and rows there are, the margin and the spacing. Dashed lines show what **Cut** would do. Empty cells are left out.
+- **By shapes.** Finds the pieces that do not touch. **Join within** makes one of pieces only so many pixels apart, **Smallest shape** leaves crumbs out.
+- **By hand.** Drag on an empty place to draw a cut. Alt+click a shape to cut it out exactly.
+- **Changing cuts.** Drag a cut to move it, its corners and sides to resize it, the circle for its pivot, the green lines for its border. The arrows move the chosen ones by a pixel, with Shift by 8. Ctrl and Shift choose several, Ctrl+A all; what you type then goes to all of them, and a name gets a number at its end.
+- **Cutting again** keeps the names of cuts that stay where they were, and what uses them. Before used cuts go, the editor says where they are used.
+- **A picture of another size** than when it was cut: a line above it offers to scale the cuts with it. Cuts outside the picture are red.
+
+The wheel zooms, the middle button or Space moves the picture, F goes to the chosen cuts. Ctrl+S saves, Ctrl+Z and Ctrl+Y undo and redo.
 
 ## Sprite Animation editor
 
@@ -416,8 +438,14 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
 ## Project Hub and building
 
 - **Project Hub.** Starting the editor without a project, or **File → Project Hub**, opens the hub: recent projects (right-click to remove one), New Project (choose 2D or 3D, then a template of that profile), and Open. The editor works with the project's profile only: it registers that profile's components, draws with its passes, and creates its tools (terrain tools in 3D projects), so the other profile's assemblies are never loaded. The log line "Engine assemblies loaded for this ... project" at exit lists what a session loaded. Opening a project from before profiles saves its inferred profile (keeping `<name>.brlsproj.v1.bak`); when its scenes mix 2D and 3D, the hub asks which it is. The recent list is kept in `%APPDATA%/Borealise.Engine/recent-projects.json`.
-- **Build menu (`BuildController`).** Build Settings (profile, output folder, the Android app id and how the phone is held), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Run Last Build, Validate Project, Open Build Folder.
-  - Work runs on a background task while the editor stays usable. The toolbar shows "Building (N s)", and diagnostics go to the Console.
+- **Build menu (`BuildController`).** Build Settings (profile, output folder, the Android app id and how the phone is held), Build (Ctrl+B), Build and Run (Ctrl+Shift+B), Stop the Build, Run Last Build, Validate Project, Open Build Folder.
+  - Work runs on a background task while the editor stays usable. The toolbar shows the stage it is at, such as "Building: Assets (N s)"; Build Settings lists the
+    stages with the time each took. Problems go to the Console, with what to do about them where there is something to say.
+  - **Stop** ends a build at once. The game built before stays as it is: the new one takes its place only at the very end. Closing the editor during a build asks first.
+  - After a build, Build Settings shows its size, the difference from the one before and what takes the space (from the build report).
+  - **Quick build** is for trying the game, not for giving it away: packed less and without the code made ready for the machine, so it is built sooner and starts slower. It goes into `Builds/quick`.
+  - **Build and Run** opens a browser build in the browser, from a small server on this computer. A game for another system is not started; the Console says where it is.
+  - When a game started from the editor still runs and keeps its files, Build Settings offers to close it and build again.
   - Builds use the files on disk, so unsaved scene changes are offered for saving first.
 - **Publish for the Browser (`WebPublisher`, `WebPublishDialog`).** Build menu and Build Settings: makes `Builds/<name>-web.zip` of the game, a ZIP that
   itch.io takes as it is (`WebZip`: `index.html` at the top, its limits checked), without a terminal.
@@ -425,6 +453,8 @@ Selecting a `.brlsmat` in the Project panel shows it in Properties ([format](../
   - .NET's WebAssembly tools are installed after asking (`WebTools`). When .NET belongs to the system the window gives the command
     to run instead, and on Linux it names a missing libatomic or Python before the download.
   - "Try It" serves `Builds/web` on this computer only (`LocalSite`), for as long as the editor runs.
+- **Run on a Phone (`AndroidRunner`, `PhoneDialog`).** Build menu: chooses a connected phone (cable or Wi-Fi), builds an app to try the game with, sends what
+  changed, starts it and passes its log to the Console; Stop ends it there. See [trying a game on a phone](../build-system/android-export.md#trying-a-game-on-a-phone).
 - **Publish for Android (`AndroidPublisher`, `AndroidPublishDialog`).** Build menu: makes an APK in `Builds/android`. When Android's tools are
   missing it names them, their size and Google's licences, and installs them after the user agrees. Both windows are a `PublishDialog` over a `GamePublisher`.
 - **Same pipeline.** Everything `brls` does is available here; the command line remains for automation and CI.
@@ -469,6 +499,7 @@ The button at the left of the bar over the game chooses what it is shown on:
 - **A ratio** (16:9, 21:9, 9:16...) is as large as fits.
 - **A resolution** draws exactly those pixels and makes them fit. **Own size** has two fields for yours.
 - **A phone or a tablet**, upright or on its side, has the size a game's window has there in points, so the UI is as large as on the device. The picture is as sharp as the view allows.
+- The **phones with a camera in it** draw the camera and the strip for gestures over the game and tell it their safe area ([UI](../ui/ui-system.md#phones-with-a-camera-in-the-screen)).
 
 The arrow turns the screen. The speaker mutes the game in the editor only.
 

@@ -148,6 +148,9 @@ public sealed class StoryEditingTests : IDisposable
         Assert.Empty(second.Wrong);
         File.WriteAllText(file, "en,pl,de\n{0} coins,{1} monet,{0} Taler\nA { brace,Klamra {,\n{0} of {1},{1} {,{0}\n");
         Assert.Equal([("pl", "{0} coins"), ("pl", "{0} of {1}")], TextTable.Update(project, []).Wrong); // the second is not a text with values
+
+        File.WriteAllText(file, "en,pl\n[b]Take[/b] it,[b]Weź[/b] to\n[icon=coin] gold,złoto\n");
+        Assert.Equal([("pl", "[icon=coin] gold")], TextTable.Update(project, []).OtherMarks);
     }
 
     [Fact]

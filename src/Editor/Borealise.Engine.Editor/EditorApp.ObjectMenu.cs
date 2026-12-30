@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.Editor.Services;
@@ -79,6 +79,17 @@ internal sealed partial class EditorApp
 
         if (one is not null)
         {
+            if (!one.Prefab.IsNone)
+            {
+                var prefab = one.Prefab.Guid;
+                entries.Add(new("Open the prefab", Action: () => _context.OpenPrefabRequest = prefab, Enabled: !_context.PlayMode.IsPlaying));
+                entries.Add(new("Make a variant of the prefab", Action: () =>
+                {
+                    new Panels.ProjectActions(_context).CreatePrefab(one, "Prefabs", variant: true);
+                    _context.Session.Selection.Select(one);
+                }, Enabled: !_context.PlayMode.IsPlaying));
+            }
+
             entries.Add(new(one.Prefab.IsNone ? "Make a prefab" : "Make a new prefab", Action: () =>
             {
                 new Panels.ProjectActions(_context).CreatePrefab(one, "Prefabs");

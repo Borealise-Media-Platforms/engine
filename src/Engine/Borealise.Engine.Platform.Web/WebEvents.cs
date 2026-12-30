@@ -1,20 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.Platform.Web;
 
 /// <summary>
-/// What the browser reported since the last frame, as brls.js (web/src/platform/events.ts) writes it: a header of six Int32 words
+/// What the browser reported since the last frame, as brls.js (web/src/platform/events.ts) writes it: a header of ten Int32 words
 /// (event count, framebuffer width and height in pixels, canvas width and height in CSS pixels, fullscreen), then
 /// three words per event (kind, a, b). Mouse positions are 1/64 CSS pixel; scroll is 1/1000 of a notch; a button
 /// press has b = 1 when a finger made it (PointerEvent.pointerType other than mouse).
 /// </summary>
 internal static class WebEvents
 {
-    public const int HeaderWords = 6;
+    public const int HeaderWords = 10;
 
     public const int KeyDown = 1, KeyUp = 2, Text = 3, ButtonDown = 4, ButtonUp = 5, MouseMove = 6, Wheel = 7, Blur = 8;
 

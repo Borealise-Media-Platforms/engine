@@ -144,6 +144,9 @@ internal sealed class CodeDocumentView : DockPanel
     /// <summary>F12 found where a name is declared: in this file or another of the project.</summary>
     public event Action<CodeSource>? SourceFound;
 
+    /// <summary>The file is on the disk as it is here.</summary>
+    public event Action? Saved;
+
     public int Offset => _editor.CaretOffset;
 
     public int Line => _editor.TextArea.Caret.Line;
@@ -154,6 +157,7 @@ internal sealed class CodeDocumentView : DockPanel
     {
         Document.Save();
         _savedAt = DateTime.UtcNow;
+        Saved?.Invoke();
         ShowStatus();
     }
 
@@ -260,7 +264,7 @@ internal sealed class CodeDocumentView : DockPanel
             var errors = await Task.Run(() => SdkCompiler.IsAvailable ? Errors(text, good, Document.FullPath, around) : null).ConfigureAwait(true);
             if (errors is not null && text == _editor.Document.Text)
             {
-                (_live, _checked) = (true, [.. errors.Select(e => new CodeProblem(e.Line, e.Column, true, $"{e.Code}: {e.Message}", e.From, e.Length))]);
+                (_live, _checked) = (true, [.. errors.Select(e => new CodeProblem(e.Line, e.Column, true, $"{e.Code}: {e.Message}", e.From, e.Length)), .. ScriptHints.Of(text).Select(h => new CodeProblem(h.Line, h.Column, false, h.Message))]);
                 ShowProblems();
             }
         }

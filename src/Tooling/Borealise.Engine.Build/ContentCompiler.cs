@@ -123,7 +123,7 @@ public static class ContentCompiler
     /// <param name="scriptsAssembly">The compiled C# scripts, read (not loaded) for usage evidence; null without scripts.</param>
     /// <param name="sceneTypeRenames">Component type ids renamed by obfuscation (old full name → new), applied to shipped scenes and prefabs; null when not obfuscating.</param>
     /// <param name="sceneKeyMap">Scene/prefab data-key renames from obfuscation (see <see cref="SceneRemapper.BuildKeyMap"/>); null when not obfuscating or when member names are kept.</param>
-    public static ContentResult Compile(GameProject project, ComponentRegistry registry, ContentPackageWriter? output, string? scriptsAssembly = null, IReadOnlyDictionary<string, string>? sceneTypeRenames = null, SceneRemapper.IKeyMap? sceneKeyMap = null, string? target = null)
+    public static ContentResult Compile(GameProject project, ComponentRegistry registry, ContentPackageWriter? output, string? scriptsAssembly = null, IReadOnlyDictionary<string, string>? sceneTypeRenames = null, SceneRemapper.IKeyMap? sceneKeyMap = null, string? target = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(registry);
@@ -144,6 +144,7 @@ public static class ContentCompiler
         // Pass 1: import, compile and check every asset; collect references for the layout.
         foreach (var record in assets.Assets.OrderBy(r => r.Path, StringComparer.Ordinal))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var fullPath = assets.FullPath(record.Guid);
             byte[] data;
             try
@@ -202,6 +203,7 @@ public static class ContentCompiler
             output.DeclareLevels(layout.Levels);
             foreach (var record in readable.Where(r => usage.Includes(r.Guid)))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var package = output.For(layout.PackageOf(record.Guid));
                 var references = dependencies.GetValueOrDefault(record.Guid);
                 if (models.TryGetValue(record.Guid, out var modelArtifacts))

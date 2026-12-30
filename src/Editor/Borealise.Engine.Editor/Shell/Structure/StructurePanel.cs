@@ -47,7 +47,8 @@ internal sealed partial class StructurePanel : Docking.ShellPanel
             editor.ShellToggleHidden,
             editor.ShellToggleLocked,
             editor.ShellTogglePinned,
-            Menu);
+            Menu,
+            o => editor.ShellContext.OpenPrefabRequest = o.Prefab.Guid);
         _nothing = new EmptyState(Icons.Search, "") { IsVisible = false }.With("Clear the search", () => _search.Text = "");
         _empty = new EmptyState(Icons.Box, "The scene is empty.") { IsVisible = false };
         _empty.With("Add an object", () => ShellMenu.Open(_empty.Buttons.First(), _editor.ShellCreateEntries(null), _editor.Shell));

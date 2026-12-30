@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -38,7 +38,7 @@ internal sealed class PreferencesDialog : ShellDialog
             }),
             ("Scene view", Scene, () => Now.Scene = new ScenePreferences()),
             ("Play Mode", Play, () => (Now.ClearConsoleOnPlay, Now.PauseOnError, Now.PauseInBackground) = (false, false, false)),
-            ("Scripts", Scripts, () => (Now.CompileOnSave, Now.OpenScriptsExternally, Now.ExternalEditor) = (true, false, ExternalEditorKind.SystemDefault)),
+            ("Scripts", Scripts, () => (Now.CompileOnSave, Now.ReloadInPlay, Now.OpenScriptsExternally, Now.ExternalEditor) = (true, ReloadInPlay.GoOn, false, ExternalEditorKind.SystemDefault)),
             ("Script Editor", CodeEditor, () => Now.Code = new CodePreferences()),
             ("Tool windows", Tools, null),
         ];
@@ -130,6 +130,7 @@ internal sealed class PreferencesDialog : ShellDialog
             SettingsRows.Section("C#"),
             SettingsRows.Check("Compile as soon as a file is saved", Now.CompileOnSave, Set<bool>(v => Now.CompileOnSave = v)),
             Note("Off: at Play, and with Recompile in the menu."),
+            SettingsRows.Combo("While the game plays", ["It goes on with the new code", "It starts over", "New code waits for Stop"], (int)Now.ReloadInPlay, Set<int>(i => Now.ReloadInPlay = (ReloadInPlay)i)),
             SettingsRows.Section("External script editor"),
             kind,
             _details,

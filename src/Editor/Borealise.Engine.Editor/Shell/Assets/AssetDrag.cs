@@ -45,6 +45,9 @@ internal sealed class AssetDrag
     /// <summary>The file a field or the scene gets: the one under the pointer at the press, when it is an asset.</summary>
     private static ProjectEntry? First(IReadOnlyList<ProjectEntry> files) => files[0] is { Guid: not null } first ? first : null;
 
+    /// <summary>How the scene is told of it: the path, of a cut with its part.</summary>
+    private static string Named(ProjectEntry file) => file.Part is { } part ? $"{file.Path}#{part}" : file.Path;
+
     private void Pressed(object? sender, PointerPressedEventArgs e)
     {
         var point = e.GetCurrentPoint(_area);
@@ -75,8 +78,8 @@ internal sealed class AssetDrag
 
         if (First(pressed.Files) is { } first && _view.IsUnder(e))
         {
-            _editor.ShellDragAsset = first.Path;
-            _editor.ShellDragMore = [.. pressed.Files.Skip(1).Where(f => f.Guid is not null).Select(f => f.Path)];
+            _editor.ShellDragAsset = Named(first);
+            _editor.ShellDragMore = [.. pressed.Files.Skip(1).Where(f => f.Guid is not null).Select(Named)];
             _view.DragTo(e, down: true);
         }
     }

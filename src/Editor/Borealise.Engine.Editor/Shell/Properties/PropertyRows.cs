@@ -22,8 +22,14 @@ internal static class PropertyRows
     /// <param name="set">Takes the new value and the part of it that was given (<see cref="MemberChanges.For(InspectableMember, object?, object?, object?, string, out object?)"/>).</param>
     /// <param name="same">The component and its like on the other selected objects, the shown one first.</param>
     public static PropertyRow For(EditorApp editor, Component component, InspectableMember member, Action<object?, string> set, Func<IReadOnlyList<Component>> same) =>
-        About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set,
-            all: () => same().Where(c => !c.IsDestroyed).Select(member.GetValue)));
+        When(component, member, About(editor, member, For(editor, member, member.DisplayName, () => component.IsDestroyed ? member.NewValue() : member.GetValue(component), set,
+            all: () => same().Where(c => !c.IsDestroyed).Select(member.GetValue))));
+
+    private static PropertyRow When(Component component, InspectableMember member, PropertyRow row)
+    {
+        row.Applies = () => component.IsDestroyed || member.Applies(component);
+        return row;
+    }
 
     private static PropertyRow About(EditorApp editor, InspectableMember member, PropertyRow row) =>
         row.Under(member.Header, member.Space).About(() => member.Tooltip ?? MemberDocs.Of(member, () => ScriptSources.Files(editor.ShellContext.Session.Project).Select(File.ReadAllText)));
@@ -44,7 +50,7 @@ internal static class PropertyRows
                 {
                     (first, shown) = (false, value);
                 }
-                else if (member.Kind is MemberKind.Vector2 or MemberKind.Vector3 or MemberKind.Rect ? !MemberChanges.Numbers(value)[part].Equals(MemberChanges.Numbers(shown)[part]) : !MemberChanges.Same(member, value, shown))
+                else if (member.Kind is MemberKind.Vector2 or MemberKind.Vector3 or MemberKind.Vector4 or MemberKind.Rect ? !MemberChanges.Numbers(value)[part].Equals(MemberChanges.Numbers(shown)[part]) : !MemberChanges.Same(member, value, shown))
                 {
                     return true;
                 }
@@ -57,7 +63,8 @@ internal static class PropertyRows
             : PropertyEditors.Number(name, read, write, step, integer, differs);
         return member.Kind switch
         {
-            MemberKind.Int when member.IsPhysicsLayer => PropertyEditors.Pick(name, () => LayerChoices(editor, (int)Get()!), () => LayerName(editor, (int)Get()!), Set, _ => null, differs),
+            MemberKind.Int when member.IsPhysicsLayer => PropertyEditors.Pick(name, () => LayerChoices(editor, (int)Get()!), () => LayerName(editor, (int)Get()!), Set, differs: differs),
+            MemberKind.Int when member.IsSortingLayer => PropertyEditors.Pick(name, () => SortingChoices(editor), () => SortingName(editor, (int)Get()!), Set, differs: differs),
             MemberKind.Float => Number(() => (float)Get()!, v => Set((float)v), 0.05, false),
             MemberKind.Int => Number(() => (int)Get()!, v => Set((int)Math.Clamp(v, int.MinValue, int.MaxValue)), 1, true),
             MemberKind.Bool => PropertyEditors.Switch(name, () => (bool)Get()!, v => Set(v), differs),
@@ -66,6 +73,7 @@ internal static class PropertyRows
             MemberKind.AssetReference => Assets.AssetField.Row(editor, name, Assets.AssetWish.For(member), () => Get() is AssetRef asset ? asset : AssetRef.None, v => Set(v), differs: differs),
             MemberKind.Vector2 => PropertyEditors.Vector(name, 2, () => Many(Get()), (v, axis) => give(new Vector2((float)v[0], (float)v[1]), $"{axis}"), 0.05, differs: differs),
             MemberKind.Vector3 => PropertyEditors.Vector(name, 3, () => Many(Get()), (v, axis) => give(new Vector3((float)v[0], (float)v[1], (float)v[2]), $"{axis}"), 0.05, differs: differs),
+            MemberKind.Vector4 => PropertyEditors.Vector(name, 4, () => Many(Get()), (v, axis) => give(new Vector4((float)v[0], (float)v[1], (float)v[2], (float)v[3]), $"{axis}"), 1, ["L", "T", "R", "B"], differs),
             MemberKind.Rect => PropertyEditors.Vector(name, 4, () => Many(Get()), (v, axis) => give(new Rect((float)v[0], (float)v[1], (float)v[2], (float)v[3]), $"{axis}"), 1, ["X", "Y", "W", "H"], differs),
             MemberKind.Number => Number(() => Convert.ToDouble(Get(), System.Globalization.CultureInfo.InvariantCulture), v => Convertible(v, member.Type, Set), 1, member.Type != typeof(double) && member.Type != typeof(decimal)),
             MemberKind.Object when depth < Deepest => Nested(editor, member, name, Get, give, depth, all),
@@ -77,6 +85,13 @@ internal static class PropertyRows
             _ => PropertyEditors.ReadOnly(name, () => Describe(Get()), "Not editable in Properties yet"),
         };
     }
+
+    /// <summary>The project's layers for drawing, the nearest first as they lie over each other.</summary>
+    public static List<(string Name, object? Value)> SortingChoices(EditorApp editor) =>
+        [.. editor.ShellContext.Session.Project.Sorting.ToLayers().All.Select(l => (l.Name, (object?)l.Id)).Reverse()];
+
+    public static string SortingName(EditorApp editor, int layer) =>
+        editor.ShellContext.Session.Project.Sorting.ToLayers().All.FirstOrDefault(l => l.Id == layer)?.Name ?? "Default (its layer is gone)";
 
     private static List<(string Name, object? Value)> LayerChoices(EditorApp editor, int now) =>
         [.. Enumerable.Range(0, PhysicsLayers.Count).Where(i => i == now || editor.ShellContext.Session.Project.Physics.ToLayers().Names[i].Length > 0).Select(i => (LayerName(editor, i), (object?)i))];

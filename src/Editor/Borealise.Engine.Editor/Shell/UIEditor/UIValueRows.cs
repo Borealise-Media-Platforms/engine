@@ -56,7 +56,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
 
         if (value == typeof(AssetRef) && AssetRow is { } field)
         {
-            return field(label, Assets.AssetWish.Of(AssetTypes.Texture), () => get() is AssetRef asset ? asset : AssetRef.None, v => Set(v.IsNone && nullable is not null ? null : v), null, differs); // fonts are not among the properties
+            return field(label, Assets.AssetWish.Of(AssetTypes.Texture) with { Cuts = true }, () => get() is AssetRef asset ? asset : AssetRef.None, v => Set(v.IsNone && nullable is not null ? null : v), null, differs); // fonts are not among the properties
         }
 
         if (nullable is null)
@@ -83,7 +83,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
         }
 
         if (value == typeof(string) || value == typeof(float) || value == typeof(int) || value == typeof(UIUnit) || value == typeof(Thickness)
-            || value == typeof(Vector2) || value == typeof(Color) || value == typeof(AssetRef))
+            || value == typeof(Vector2) || value == typeof(Rect) || value == typeof(Color) || value == typeof(AssetRef))
         {
             return PropertyEditors.Text(label, () => Format(get()), text =>
             {
@@ -124,6 +124,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
                 _ when type == typeof(UIUnit) => Unit(text),
                 _ when type == typeof(Thickness) => numbers switch { [var a] => new Thickness(a, a, a, a), [var l, var t, var r, var b] => new Thickness(l, t, r, b), _ => null },
                 _ when type == typeof(Vector2) => numbers is [var x, var y] ? new Vector2(x, y) : null,
+                _ when type == typeof(Rect) => numbers is [var x, var y, > 0f and var w, > 0f and var h] ? new Rect(x, y, w, h) : null,
                 _ when type == typeof(Color) => PropertyEditors.TryHex(text),
                 _ when type == typeof(AssetRef) => parseAsset(text),
                 _ => null,
@@ -145,6 +146,7 @@ internal sealed class UIValueRows(Func<string, AssetRef?> parseAsset, Func<Asset
         float f => f.ToString("0.###", CultureInfo.InvariantCulture),
         Thickness t => string.Create(CultureInfo.InvariantCulture, $"{t.Left}, {t.Top}, {t.Right}, {t.Bottom}"),
         Vector2 v => string.Create(CultureInfo.InvariantCulture, $"{v.X}, {v.Y}"),
+        Rect r => string.Create(CultureInfo.InvariantCulture, $"{r.X}, {r.Y}, {r.Width}, {r.Height}"),
         Color c => PropertyEditors.Hex(c),
         AssetRef a => a.IsNone ? "" : assetText(a),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "",

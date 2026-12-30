@@ -5,9 +5,33 @@ runs on 32- and 64-bit ARM phones (many phones with Android 8 to 10 run a 32-bit
 
 ```bash
 scripts\brls.cmd build samples/Platformer --target android --output Builds/android
-adb install -r Builds/android/Platformer.apk
-adb logcat -s Borealise.Engine:V AndroidRuntime:E DOTNET:E      # the game's log
 ```
+
+## Trying a game on a phone
+
+**Build > Run on a Phone** in the editor lists the phones that are connected, puts the project on the chosen one, starts it and shows its log in the
+Console until it ends. The phone used last gets an entry of its own in the menu. The same in a terminal:
+
+```bash
+brls android devices
+brls android run MyGame                   # --device <serial> for one of several; Ctrl+C ends the game
+brls android pair 192.168.1.20:37123 123456   # over Wi-Fi, Android 11 and later: what "Pair device with pairing code" shows
+brls android connect 192.168.1.20:40001       # then the address of the "Wireless debugging" screen itself
+```
+
+The phone needs **USB debugging**: tap Settings > About phone > Build number seven times, then turn it on in Developer options, connect the cable and allow
+this computer when the phone asks.
+
+- The first run builds an app, which takes minutes. After that only the game's packages are built and sent, so a changed script or scene is on the
+  phone in seconds. A new app is made when the engine, the modules, the app's id, permissions, icon, orientation, version or the phone's
+  processor change (`AndroidTrial.Stamp`).
+- The app is one of its own beside the released game: its id ends with `.trial` and its name with "(trial)", so the game from the store and its saves stay as
+  they are. It is built for the processor of that phone only.
+- It is signed with this computer's test key and is `debuggable`, which is what lets adb put the packages into its folder (`files/trial`). Their signature
+  is checked as in any export. The code that looks there is behind `BRLS_TRIAL` and is not in a build that is given away.
+- A phone that has the trial from another computer refuses it. The editor asks before it removes that one, for its saves go too (`--remove` in `brls`).
+- When the cable comes out, the game goes on at the phone; the next run sends what is missing.
+- It is made in `Builds/phone` (`AndroidDebugBridge`, `AndroidTrialRun`, `AndroidRunner`).
 
 ## Toolchain
 
@@ -35,11 +59,12 @@ stale after an engine change, and the APK came out without its JNI marshal metho
 (`UnsatisfiedLinkError`) instead of starting.
 
 A build takes several minutes. The APK carries the game's version: the one in **Edit > Project Settings** (`version` in the project file), or the
-scripts assembly's when there is none (`0.1.886` is version code 100886). Give every update a higher one, so Android installs a newer build over an older one.
+scripts assembly's when there is none (`0.1.886` is version code 100886). Give every update a higher one, so Android installs a newer build over an older one. New projects start with 0.1.0. A build with the game's own
+key remembers its version beside the key; one that is lower (or, for Google Play, the same) gets the warning `BRLB138` with the next free version.
 
 ### Signing
 
-Without a key of its own a game has the SDK's debug signature: fine to try, not to release. **Build Settings > Android > Create Key** makes one, and so does
+Without a key of its own a game has the SDK's debug signature: fine to try, not to release, and every build says so (`BRLB133`). **Build Settings > Android > Create Key** makes one, and so does
 
 ```bash
 brls tools android-key MyGame
@@ -65,7 +90,8 @@ Android 13 and later then know the app by the new key, older versions by the old
 
 Google Play takes app bundles only. **For Google Play** in Build Settings (`"googlePlay": true` in the project's `"android"` section) makes `<Game>.aab` beside the
 APK, signed with the same key; Play calls it the upload key. The APK is still the one to try on a phone. A bundle with the debug signature is made with the
-warning `BRLB133`, for Play refuses it.
+warning `BRLB133`, for Play refuses it. A game without a version gets no bundle (`BRLB137`). A library that phones with memory pages of 16 KB cannot load is an
+error too (`BRLB139`; without a bundle, a warning).
 
 ## What the APK contains
 

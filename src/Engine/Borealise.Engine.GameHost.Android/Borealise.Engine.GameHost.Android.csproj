@@ -20,6 +20,10 @@
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- An app to try a game with on one phone (AndroidTrial in the build tool): for its processor only, open to adb, which sends the
+         packages to its folder. A game that is given away has none of it. -->
+    <RuntimeIdentifiers Condition="'$(BrlsTrialRuntime)' != ''">$(BrlsTrialRuntime)</RuntimeIdentifiers>
+    <DefineConstants Condition="'$(BrlsTrialRuntime)' != ''">$(DefineConstants);BRLS_TRIAL</DefineConstants>
     <!-- With an app bundle for Google Play the SDK makes that first and the APK from it. -->
     <AndroidPackageFormats Condition="'$(BrlsBundle)' == 'true'">aab;apk</AndroidPackageFormats>
     <AndroidPackageFormat Condition="'$(BrlsBundle)' != 'true'">apk</AndroidPackageFormat>
@@ -36,7 +40,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Android-only APIs throughout: this host runs nowhere else. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources;BrlsOrientation;BrlsBundle;BrlsMicrophone;BrlsBackground</BrlsGameProperties>
+    <BrlsGameProperties>BrlsGameName;BrlsGameTitle;BrlsApplicationId;BrlsGameData;BrlsPackageKey;BrlsVerificationKey;BrlsBootstrap;BrlsIconResources;BrlsOrientation;BrlsBundle;BrlsMicrophone;BrlsBackground;BrlsTrialRuntime</BrlsGameProperties>
     <DefineConstants Condition="'$(BrlsOrientation)' == 'Any'">$(DefineConstants);BRLS_ANY_WAY</DefineConstants>
     <DefineConstants Condition="'$(BrlsOrientation)' == 'Portrait'">$(DefineConstants);BRLS_PORTRAIT</DefineConstants>
     <!-- What the game's code uses (AndroidPermissions, Build); all of it when the host is built without a game. -->
@@ -45,6 +49,8 @@
     <!-- The game's launcher icon (AndroidIcon in the build tool); without one, Android's default. -->
     <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' != ''">brlsIcon=@mipmap/ic_launcher</AndroidManifestPlaceholders>
     <AndroidManifestPlaceholders Condition="'$(BrlsIconResources)' == ''">brlsIcon=@android:drawable/sym_def_app_icon</AndroidManifestPlaceholders>
+    <AndroidManifestPlaceholders Condition="'$(BrlsTrialRuntime)' != '' or '$(Configuration)' == 'Debug'">$(AndroidManifestPlaceholders);brlsTrial=true</AndroidManifestPlaceholders>
+    <AndroidManifestPlaceholders Condition="'$(BrlsTrialRuntime)' == '' and '$(Configuration)' != 'Debug'">$(AndroidManifestPlaceholders);brlsTrial=false</AndroidManifestPlaceholders>
   </PropertyGroup>
   <!-- brls build passes the game's generated module bootstrap; without it (development builds) the host has the 2D modules. -->
   <Import Project="$(BrlsBootstrap)" Condition="'$(BrlsBootstrap)' != ''" />

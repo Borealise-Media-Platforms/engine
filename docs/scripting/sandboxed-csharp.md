@@ -32,7 +32,11 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
 - The binding is the allowlist. Anything the IL references that has no binding rejects the whole assembly, with the
   member named: `Game.Door::Open(): it calls System.IO.File::ReadAllText(System.String), which scripts cannot.`
 - A host binding reads its arguments with `CilCall` (`Int32`, `Double`, `String`, `Object`) and returns a
-  `CilValue`. Strings it makes go through `CilCall.Return`, which counts them against the budget.
+  `CilValue`. Strings it makes go through `CilCall.Return`, which counts them against the budget, and arrays through `ReturnArray`.
+  One that looks through a list or runs other guest code says so with `CilCall.Work(instructions)`: a loop of cheap calls to
+  dear bindings would otherwise never run out. `CilCall.GuestType(i)` is a generic method's type argument.
+- `CilModule.Instructions` counts what the module ran since it was loaded: the difference over a frame says what a
+  script costs, alike on every machine. `CilModule.TryArguments` fits a guest's `object[]` to a method called by name.
 - `CilModule` is not thread-safe: one thread calls into it.
 
 ## What a guest may do
@@ -63,6 +67,9 @@ module.Invoke(module.FindType("Doors.Door")!.FindMethod("Open")!, CilValue.Ref(d
   (`$"{score:F1}"`, with alignment and formats), and the collections `List<T>`, `Dictionary<TKey, TValue>`,
   `HashSet<T>`, `Queue<T>` and `Stack<T>` with `foreach`. Dictionaries and sets use guest `Equals` and `GetHashCode`
   overrides; their order is the runtime's (insertion order, reused slots after removals), the same on every machine.
+- LINQ over arrays, the collections and iterators: queries run when they are read and stop where the reader stops, as
+  the runtime's do, and each value costs instructions. Tuples of up to seven values, named or not, with
+  deconstruction, `==` and as dictionary keys, and anonymous types.
 - Iterators (`yield return`, `IEnumerable<T>`, `IEnumerator<T>`, non-generic `IEnumerator`), and guest classes that
   implement those interfaces: foreach runs over them like over a collection. An endless iterator runs out of budget.
 - `async` and `await` over `Task` and `Task<T>`: `Task.CompletedTask`, `Task.FromResult`, `Task.Delay(ms)`,
@@ -84,7 +91,7 @@ Rejected when the assembly loads:
 | Reflection (`typeof`, `ldtoken`), `TypedReference`, varargs | escapes the allowlist |
 | Deriving from or implementing a host type (other than the built-in exceptions, `IDisposable`, the iterator interfaces and the host's `BaseClass`) | host code would call guest code |
 | Generic virtual methods (`virtual void Visit<T>()`) | not supported yet |
-| Host generic types the host does not bind (LINQ) | the allowlist |
+| Host generic types the host does not bind (`Span<T>` beyond what the compiler writes for arrays, `IQueryable<T>`) | the allowlist |
 
 ## Networking
 

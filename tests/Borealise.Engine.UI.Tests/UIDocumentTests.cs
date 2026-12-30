@@ -26,10 +26,12 @@ public sealed class UIDocumentTests
         var document = scene.CreateGameObject("HUD").AddComponent<UIDocument>();
         (document.Layout, document.SortOrder, document.Scale) = (Layout, 5, 1.5f);
         (document.Fit, document.FingerSize) = (UIFit.WholePixels, 44f);
+        (document.TakesGamepad, document.BackHides, document.FirstSelected, document.ToggleAction) = (true, true, "Play", "Pause");
         var serializer = new SceneSerializer(UIComponents.Register(ComponentRegistry.CreateDefault()));
         var copy = serializer.Deserialize(serializer.Serialize(scene)).Scene.Find("HUD")!.GetComponent<UIDocument>()!;
         Assert.Equal((Layout, 5, 1.5f), (copy.Layout, copy.SortOrder, copy.Scale));
         Assert.Equal((UIFit.WholePixels, 44f), (copy.Fit, copy.FingerSize));
+        Assert.Equal((true, true, "Play", "Pause"), (copy.TakesGamepad, copy.BackHides, copy.FirstSelected, copy.ToggleAction));
     }
 
     [Fact]
@@ -219,6 +221,51 @@ public sealed class UIDocumentTests
         Press(scene, system, Key.Escape);
         Assert.False(screen.IsShown);
         Assert.Equal(1f, scene.TimeScale);
+    }
+
+    [Fact]
+    public void AnAction_OpensAPause_AndBackLeavesOneScreenAtATime()
+    {
+        using var actions = SceneInputActions.Create(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            () => InputActions.InputMap.Parse("""{ "actions": [ { "name": "Pause", "bindings": [ "keyboard/P", "gamepad/Start" ] } ] }""", "test"));
+        var scene = new Scene { Input = new InputState(), Actions = actions };
+        var system = UISystem.Attach(scene, new UIServices(UIHarness.Font, null, _ => System.Text.Encoding.UTF8.GetBytes(Menu()), null));
+        var (pause, settings) = (scene.CreateGameObject("Pause").AddComponent<UIDocument>(), scene.CreateGameObject("Settings").AddComponent<UIDocument>());
+        (pause.Layout, pause.StartsHidden, pause.PausesGame, pause.ToggleAction) = (Layout, true, true, "Pause");
+        (settings.Layout, settings.StartsHidden, settings.PausesGame, settings.BackHides, settings.SortOrder) = (Layout, true, true, true, 1);
+        pause.Actions.Add(new UIActionLink { Action = "play", Does = UIDeed.Show, Target = settings.GameObject });
+        scene.Start();
+        Frame(scene);
+        void Push(params GamepadButton[] buttons)
+        {
+            foreach (var held in new[] { buttons.Aggregate(0u, (all, b) => all | GamepadReading.Bit(b)), 0u })
+            {
+                scene.Input.SetGamepad(new GamepadReading(default, default, 0f, 0f, held));
+                system.Update(scene.Input, new Vector2(800f, 600f), 1f, 0.016f);
+                Frame(scene);
+                scene.Input.BeginFrame();
+            }
+        }
+
+        Push(GamepadButton.B);
+        Assert.False(pause.IsShown);
+        Push(GamepadButton.Start);
+        Assert.True(pause.IsShown);
+        Push(GamepadButton.A);
+        Assert.True(settings.IsShown);
+        Push(GamepadButton.B);
+        Assert.Equal((true, false), (pause.IsShown, settings.IsShown));
+        Assert.Equal("Play", pause.Context!.Focused?.Name);
+        Push(GamepadButton.B);
+        Assert.False(pause.IsShown);
+        Press(scene, system, Key.P);
+        Push(GamepadButton.A);
+        Press(scene, system, Key.Escape);
+        Assert.Equal((true, false), (pause.IsShown, settings.IsShown));
+        Press(scene, system, Key.Escape); // no toggle key, and BackHides is off
+        Assert.True(pause.IsShown);
+        Push(GamepadButton.Start);
+        Assert.Equal((false, 1f), (pause.IsShown, scene.TimeScale));
     }
 
     [Theory]

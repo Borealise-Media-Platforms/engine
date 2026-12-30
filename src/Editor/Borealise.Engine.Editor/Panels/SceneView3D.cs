@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using ImGuiNET;
 using Borealise.Engine.DebugUI.ImGuiBackend;
@@ -634,6 +634,8 @@ internal sealed class SceneView3D(EditorContext context) : IDisposable
     private Mesh? MeshOf(MeshRenderer renderer) =>
         !renderer.Mesh.IsNone ? context.Resources.GetModelMesh(renderer.Mesh)?.Mesh
         : renderer.Primitive != PrimitiveMesh.None ? MeshScenePass.GetPrimitive(renderer.Primitive) : null;
+
+    public void ShowWhole(GameObject gameObject) => _camera.Frame(BoundsOf(gameObject));
 
     /// <summary>World box of a GameObject: its mesh and its children's meshes, or a 1-unit box at its position.</summary>
     private Bounds BoundsOf(GameObject gameObject)

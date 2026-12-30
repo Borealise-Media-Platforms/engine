@@ -20,6 +20,19 @@ public enum ExternalEditorKind
     Custom,
 }
 
+/// <summary>What happens to a running game when its scripts were compiled again.</summary>
+public enum ReloadInPlay
+{
+    /// <summary>It goes on with the new code, from where it is.</summary>
+    GoOn,
+
+    /// <summary>It begins again, from the scene as it is in the editor.</summary>
+    StartOver,
+
+    /// <summary>It goes on with the old code; the new one comes at Stop.</summary>
+    WaitForStop,
+}
+
 /// <summary>Where a tool of the editor opens.</summary>
 public sealed class ToolPlace
 {
@@ -158,6 +171,8 @@ public sealed class EditorPreferences
     /// <summary>C# is compiled as soon as a file is saved; off: at Play and when asked to.</summary>
     public bool CompileOnSave { get; set; } = true;
 
+    public ReloadInPlay ReloadInPlay { get; set; }
+
     public ScenePreferences Scene { get; set; } = new();
 
     public CodePreferences Code { get; set; } = new();
@@ -208,6 +223,7 @@ public sealed class EditorPreferences
     {
         FrameRate = FrameRate <= 0 ? 0 : Math.Clamp(FrameRate, 15, 1000);
         BackgroundFrameRate = BackgroundFrameRate <= 0 ? 0 : Math.Clamp(BackgroundFrameRate, 5, 1000);
+        ReloadInPlay = Enum.IsDefined(ReloadInPlay) ? ReloadInPlay : ReloadInPlay.GoOn;
         UndoSteps = Math.Clamp(UndoSteps, 10, 1000);
         RecoverySeconds = Math.Clamp(RecoverySeconds, 10, 3600);
         (Scene ??= new()).KeepSane();

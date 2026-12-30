@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Reflection.Metadata;
 
@@ -79,6 +79,9 @@ internal sealed record CilHostCall(CilBinding Binding, string Key, int ArgumentC
 
     /// <summary>The type arguments of a generic host method.</summary>
     public CilSlot[] MethodArguments { get; init; } = [];
+
+    /// <summary>The tuple type a generic host method returns a sequence of.</summary>
+    public CilType? Tuple { get; init; }
 
     /// <summary>For a delegate type's constructor: how many parameters its delegates take.</summary>
     public int DelegateArity { get; init; }

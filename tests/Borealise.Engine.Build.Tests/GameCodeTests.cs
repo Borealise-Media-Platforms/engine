@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-10.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Runtime.CompilerServices;
 using Borealise.Engine.GameAssemblies;
@@ -121,6 +121,30 @@ public sealed class GameCodeTests : IDisposable
         firstGeneration = null;
         Assert.Equal(2f * 3f * 0.5f, playerX); // V2 behaviour: Speed (3, kept from the scene) * dt * 2
         Assert.True(GameAssemblyHost.IsCollected(unloaded), "The previous game code generation was not collected; something still references its types.");
+    }
+
+    [Fact]
+    public async Task Packages_AreAskedForAgain_OnlyWhenWhatNamesThemChanged()
+    {
+        WriteSource(V1);
+        var project = Project;
+        var file = Path.Combine(_root, "Scripts", "TestGame.csproj");
+        Assert.False(project.IsRestored(project.ComputeRestoreStamp())); // never built
+        Assert.True((await ScriptCompiler.BuildAsync(project, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.True(project.IsRestored(project.ComputeRestoreStamp()));
+
+        // NuGet's list is there, but is no list: a build that trusted it is done again with a new one.
+        WriteSource(V2);
+        File.WriteAllText(Path.Combine(_root, "Scripts", "obj", "project.assets.json"), "{}");
+        Assert.True(project.IsRestored(project.ComputeRestoreStamp()));
+        var build = await ScriptCompiler.BuildAsync(project, TestContext.Current.CancellationToken);
+        Assert.True(build.Succeeded, build.Output);
+
+        var text = File.ReadAllText(file);
+        File.WriteAllText(file, text.Replace("</Project>", "<!-- a package --></Project>", StringComparison.Ordinal));
+        Assert.False(project.IsRestored(project.ComputeRestoreStamp()));
+        File.WriteAllText(file, text.Replace("</Project>", """<ItemGroup><ProjectReference Include="../../Elsewhere/Other.csproj" /></ItemGroup></Project>""", StringComparison.Ordinal));
+        Assert.Null(project.ComputeRestoreStamp()); // another project's packages are not looked at here
     }
 
     [Fact]

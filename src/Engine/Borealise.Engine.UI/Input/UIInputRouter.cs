@@ -18,6 +18,8 @@ namespace Borealise.Engine.UI;
 /// 30 times a second; the engine synthesizes the repeat, independent of the OS.</item>
 /// <item><b>Unhandled keys.</b> Tab and Shift+Tab move focus in tab order, Enter and Space activate the focused element,
 /// Escape lets go of a text field; on anything else it is the game's.</item>
+/// <item><b>Steering</b> (<see cref="UIContext.TakesGamepad"/>). Arrows the focused element leaves alone, the D-pad and the left stick go to
+/// the next element that way (<see cref="FocusNavigator"/>); held, they step, wait and go on faster. A presses, B goes back.</item>
 /// <item><b>Text input</b> goes to the focused element.</item>
 /// </list>
 /// </summary>
@@ -25,6 +27,8 @@ internal sealed class UIInputRouter(UIContext context)
 {
     private const float RepeatDelay = 0.45f;
     private const float RepeatInterval = 1f / 30f;
+    private const float StepDelay = 0.4f; // a held stick: one step, a pause, then on
+    private const float StepInterval = 0.1f;
     private const float DoubleClickSeconds = 0.4f;
     private const float SwipeSlop = 10f; // logical pixels a finger may wander and still tap
     private static readonly Key[] RoutedKeys =
@@ -55,14 +59,33 @@ internal sealed class UIInputRouter(UIContext context)
     /// <summary>The key presses the UI used this frame (handled, or taken by focus): gameplay must not act on them too.</summary>
     public List<Key> Taken { get; } = [];
 
+    public List<GamepadButton> TakenButtons { get; } = [];
+
+    public bool TakesStick { get; private set; }
+
+    private Key _pushed; // the way the stick or the D-pad points, as an arrow
+    private float _nextStep;
+    private float _sinceMove = float.MaxValue;
+    private bool _steered;
+    private UIElement? _last; // the focused one, to come back to
+    private Rect _lastAt;
+
+    private bool IsSteered => context is { TakesGamepad: true, IsSteered: true };
+
+    public void StopNavigating() => _steered = false;
+
     public void Process(InputView input, float dt, bool pointerBlocked)
     {
         Taken.Clear();
+        TakenButtons.Clear();
+        TakesStick = false;
+        _sinceMove += dt;
         _sinceClick += dt;
         _modifiers = (input.IsKeyDown(Key.ShiftLeft) || input.IsKeyDown(Key.ShiftRight), input.IsKeyDown(Key.ControlLeft) || input.IsKeyDown(Key.ControlRight), input.IsKeyDown(Key.AltLeft) || input.IsKeyDown(Key.AltRight));
         var pointer = input.MousePosition / context.Scale;
         _pointerAvailable = input.MouseAvailable && !pointerBlocked;
         ProcessPointer(input, pointer);
+        StartSteering(input);
         var typedFirst = input.WasKeyPressed(Key.Enter); // Enter sends a line: the letters of a slow frame are typed before it, not lost after it
         if (typedFirst)
         {
@@ -73,6 +96,12 @@ internal sealed class UIInputRouter(UIContext context)
         if (!typedFirst)
         {
             ProcessText(input);
+        }
+
+        Steer(input, dt);
+        if (context.Focused is { } focused && context.CanFocus(focused))
+        {
+            (_last, _lastAt) = (focused, FocusNavigator.On(focused));
         }
 
         UpdateTooltip(dt, input.PointerIsTouch);
@@ -188,6 +217,7 @@ internal sealed class UIInputRouter(UIContext context)
         if (_swiped is { } scrolled)
         {
             var step = _lastPointer - pointer;
+            scrolled.Hold();
             scrolled.ScrollOffset += scrolled.Horizontal ? step.X : step.Y;
         }
     }
@@ -220,7 +250,7 @@ internal sealed class UIInputRouter(UIContext context)
             if (input.WasKeyPressed(key))
             {
                 (_held, _heldTime, _nextRepeat) = (key, 0f, RepeatDelay);
-                Dispatch(key, control, shift, alt, repeat: false);
+                Press(key, repeat: false);
             }
         }
 
@@ -230,18 +260,188 @@ internal sealed class UIInputRouter(UIContext context)
             while (_heldTime >= _nextRepeat)
             {
                 _nextRepeat += RepeatInterval;
-                Dispatch(_held, control, shift, alt, repeat: true);
+                Press(_held, repeat: true);
             }
         }
         else if (_held != Key.Unknown && !input.IsKeyDown(_held))
         {
             _held = Key.Unknown;
         }
+
+        void Press(Key key, bool repeat)
+        {
+            if (Dispatch(key, control, shift, alt, repeat))
+            {
+                Taken.Add(key);
+            }
+        }
     }
 
-    private void Dispatch(Key key, bool control, bool shift, bool alt, bool repeat)
+    /// <summary>A screen that opened, or came back to the top, shows its focus to whoever has no mouse in hand; one whose focused element went away passes it on.</summary>
+    private void StartSteering(InputView input)
     {
-        var args = new KeyEventArgs { Key = key, Control = control, Shift = shift, Alt = alt, Repeat = repeat };
+        if (!IsSteered)
+        {
+            _steered = false;
+            return;
+        }
+
+        if (!_steered)
+        {
+            _steered = true;
+            (_pushed, _nextStep) = (Pushed(input), float.MaxValue); // held since before: the character ran, the menu does not
+            if (input.LastDevice == InputDevice.Gamepad || context.FollowsWalking)
+            {
+                ShowFocus();
+            }
+        }
+        else if (context.FocusVisible && (context.Focused is null || !context.CanFocus(context.Focused)) && _last is { } gone && !context.CanFocus(gone))
+        {
+            FocusOn(FocusNavigator.Nearest(_lastAt, FocusableElements()));
+        }
+    }
+
+    private void Steer(InputView input, float dt)
+    {
+        if (!IsSteered || !context.Visible)
+        {
+            return;
+        }
+
+        if (HasFocusable)
+        {
+            TakesStick = true;
+            TakenButtons.AddRange(Arrows.Select(a => a.Button).Where(input.IsGamepadButtonDown));
+            var pushed = Pushed(input);
+            var isNew = pushed != _pushed;
+            _nextStep = isNew ? StepDelay : _nextStep - dt;
+            _pushed = pushed;
+            if (pushed != Key.Unknown && (isNew || _nextStep <= 0f))
+            {
+                _nextStep = isNew ? StepDelay : StepInterval;
+                Dispatch(pushed, control: false, shift: false, alt: false, repeat: !isNew);
+            }
+
+            if (input.WasGamepadButtonPressed(GamepadButton.A))
+            {
+                TakenButtons.Add(GamepadButton.A);
+                if (!context.FocusVisible || context.Focused is not { } focused || !context.CanFocus(focused))
+                {
+                    ShowFocus(); // nobody presses what they do not see
+                }
+                else if (!focused.WantsKeyboard)
+                {
+                    Dispatch(Key.Enter, control: false, shift: false, alt: false, repeat: false);
+                }
+            }
+        }
+
+        if (input.WasGamepadButtonPressed(GamepadButton.B) && context.Visible)
+        {
+            var args = new KeyEventArgs { Key = Key.Escape, MovesFocus = true };
+            if (context.Focused is { WantsKeyboard: false } focused)
+            {
+                Route(focused, args, (e, a) => e.OnKeyDown(a)); // an open list, a dialog
+            }
+
+            if (args.Handled || context.Back?.Invoke(true) == true)
+            {
+                TakenButtons.Add(GamepadButton.B);
+            }
+        }
+    }
+
+    private static readonly (GamepadButton Button, Key Key)[] Arrows =
+        [(GamepadButton.DpadUp, Key.Up), (GamepadButton.DpadDown, Key.Down), (GamepadButton.DpadLeft, Key.Left), (GamepadButton.DpadRight, Key.Right)];
+
+    private Key Pushed(InputView input)
+    {
+        foreach (var (button, key) in Arrows)
+        {
+            if (input.IsGamepadButtonDown(button))
+            {
+                return key;
+            }
+        }
+
+        var stick = input.LeftStick;
+        var way = MathF.Abs(stick.X) > MathF.Abs(stick.Y) ? (stick.X > 0f ? Key.Right : Key.Left) : stick.Y > 0f ? Key.Up : Key.Down;
+        return stick.Magnitude > (way == _pushed ? 0.3f : 0.5f) ? way : Key.Unknown; // one held near the edge does not step twice
+    }
+
+    /// <summary>Shows where the focus is; without one, puts it where it last was, else on the first element.</summary>
+    private void ShowFocus()
+    {
+        if (context.Focused is not { } focused || !context.CanFocus(focused))
+        {
+            var all = FocusableElements().ToList();
+            FocusOn(_last is not null && all.Contains(_last) ? _last : all.Find(e => context.FirstFocus.Length > 0 && e.Name == context.FirstFocus) ?? InTabOrder(all).FirstOrDefault());
+            return;
+        }
+
+        context.FocusVisible = true;
+        context.MarkVisualDirty();
+    }
+
+    private void FocusOn(UIElement? element)
+    {
+        context.SetFocus(element);
+        if (element is null)
+        {
+            _last = null;
+            return;
+        }
+
+        context.FocusVisible = true;
+        context.MarkVisualDirty();
+        for (var e = element.Parent; e is not null; e = e.Parent)
+        {
+            if (e is ScrollView view)
+            {
+                view.ScrollIntoView(element.Bounds);
+                context.LayoutIfDirty();
+            }
+        }
+    }
+
+    private void Move(Key direction)
+    {
+        _sinceMove = 0f;
+        if (context.Focused is not { } focused || !context.CanFocus(focused))
+        {
+            ShowFocus();
+            return;
+        }
+
+        if (Next(focused, direction) is { } next)
+        {
+            FocusOn(next);
+            return;
+        }
+
+        context.FocusVisible = true;
+        context.MarkVisualDirty();
+        for (var e = focused.Parent; e is not null; e = e.Parent)
+        {
+            if (e is ScrollView { MaxOffset: > 0f } view && view.Horizontal == direction is Key.Left or Key.Right)
+            {
+                view.ScrollOffset += direction is Key.Up or Key.Left ? -view.WheelStep : view.WheelStep; // text after the last button
+                return;
+            }
+        }
+    }
+
+    public UIElement? Next(UIElement from, Key direction)
+    {
+        var all = FocusableElements().ToList();
+        var name = direction switch { Key.Up => from.FocusUp, Key.Down => from.FocusDown, Key.Left => from.FocusLeft, _ => from.FocusRight };
+        return (name.Length > 0 ? all.Find(e => e.Name == name) : null) ?? FocusNavigator.Next(from, all, direction);
+    }
+
+    /// <summary>True when the UI used the key.</summary>
+    private bool Dispatch(Key key, bool control, bool shift, bool alt, bool repeat)
+    {
+        var args = new KeyEventArgs { Key = key, Control = control, Shift = shift, Alt = alt, Repeat = repeat, MovesFocus = IsSteered };
         if (key is Key.Enter or Key.Space && context.Focused is { WantsKeyboard: false } gone && !context.CanFocus(gone))
         {
             context.SetFocus(null); // switched off or hidden since it was chosen: there is nothing to press
@@ -254,25 +454,33 @@ internal sealed class UIInputRouter(UIContext context)
 
         if (args.Handled)
         {
-            Taken.Add(key);
-            return;
+            return true;
         }
 
         switch (key)
         {
             case Key.Tab when !repeat && context.MovesFocusOnTab:
                 MoveFocus(shift ? -1 : 1);
-                break;
+                return false;
+            case Key.Up or Key.Down or Key.Left or Key.Right when IsSteered && !(control || shift || alt) && HasFocusable:
+                if (!repeat || _sinceMove >= StepInterval * 0.9f)
+                {
+                    Move(key);
+                }
+
+                return true;
             case Key.Enter or Key.Space when context.Focused is { } target && !repeat:
-                Taken.Add(key); // Space on a focused button clicks it, and does not also jump
                 target.OnClick(new PointerEventArgs { Position = target.Bounds.Center, ContextPosition = target.ToContext(target.Bounds.Center), Button = MouseButton.Left, ClickCount = 1, Target = target });
                 context.MarkVisualDirty();
-                break;
+                return true; // Space on a focused button clicks it, and does not also jump
             case Key.Escape when context.WantsKeyboard:
-                Taken.Add(key); // the first Escape lets go of the field; the next one is the game's
                 context.SetFocus(null);
-                break;
+                return true; // the first Escape lets go of the field; the next one is the game's
+            case Key.Escape when !repeat && context.MayGoBack:
+                return context.Back?.Invoke(false) == true;
         }
+
+        return false;
     }
 
     public bool HasFocusable => FocusableElements().Any();
@@ -283,10 +491,7 @@ internal sealed class UIInputRouter(UIContext context)
 
     private void MoveFocus(int direction)
     {
-        var order = FocusableElements()
-            .Select((e, i) => (Element: e, Index: i))
-            .OrderBy(p => p.Element.TabIndex).ThenBy(p => p.Index)
-            .Select(p => p.Element).ToList();
+        var order = InTabOrder(FocusableElements()).ToList();
         if (order.Count == 0)
         {
             return;
@@ -294,9 +499,10 @@ internal sealed class UIInputRouter(UIContext context)
 
         var current = context.Focused is { } f ? order.IndexOf(f) : -1;
         var next = current < 0 ? (direction > 0 ? 0 : order.Count - 1) : (current + direction + order.Count) % order.Count;
-        context.SetFocus(order[next]);
-        context.FocusVisible = true;
+        FocusOn(order[next]);
     }
+
+    private static IEnumerable<UIElement> InTabOrder(IEnumerable<UIElement> elements) => elements.OrderBy(e => e.TabIndex); // equal ones stay in the tree's order
 
     // A finger leaves its "hover" where it tapped, so touch input never shows tooltips (they would stay up).
     private void UpdateTooltip(float dt, bool touch)
@@ -305,7 +511,7 @@ internal sealed class UIInputRouter(UIContext context)
         _sinceTooltip = _tooltip is not null ? 0f : _sinceTooltip + dt;
         _tooltipDismissed |= context.Pressed is not null;
         var anchor = context.Hovered;
-        var text = anchor?.Tooltip;
+        var text = anchor?.HoverText;
         var show = text is not null && !touch && !_tooltipDismissed && (_hoverTime >= context.TooltipDelay || _sinceTooltip < TooltipSkipDelay);
         if (_tooltip is not null && (!show || _tooltip.Text != text))
         {

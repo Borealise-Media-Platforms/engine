@@ -75,6 +75,7 @@ internal sealed class AssetView : StackPanel
                 Children.Add(image);
             }
 
+            Children.Add(Button("Cut into sprites", () => Context.OpenSpriteCutsRequest = (assets.FullPath(guid), null)));
             Children.Add(Button("Make a sprite animation", () => new Panels.ProjectActions(Context).CreateSpriteAnimation((Path.GetDirectoryName(record.Path) ?? "").Replace('\\', '/'), guid)));
             Children.Add(new TextureSettingsEditor(Context, record));
         }

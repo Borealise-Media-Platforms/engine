@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Reflection.Metadata;
 
 namespace Borealise.Engine.Scripting.Cil;
 
 /// <summary>
-/// IEnumerable&lt;T&gt; and IEnumerator&lt;T&gt;, made per type argument as built-in interfaces, so that guest iterators
+/// IEnumerable&lt;T&gt;, IEnumerator&lt;T&gt; and tuples (<see cref="CilTuples"/>), made per type argument as built-in types, so that guest iterators
 /// (<c>yield return</c>) implement them and foreach runs over them. They belong to this assembly's load only.
 /// </summary>
 internal sealed partial class CilLoader
@@ -20,7 +20,8 @@ internal sealed partial class CilLoader
     private CilType? BuiltinGeneric(GenericSig generic)
     {
         var open = generic.Definition.Name;
-        if (open is not (Enumerable or Enumerator) || generic.Arguments.Length != 1)
+        var isTuple = CilTuples.Is(open, generic.Arguments.Length);
+        if (!isTuple && (open is not (Enumerable or Enumerator) || generic.Arguments.Length != 1))
         {
             return null;
         }
@@ -33,6 +34,13 @@ internal sealed partial class CilLoader
         if (!TypeArguments(generic.Arguments))
         {
             return null;
+        }
+
+        if (isTuple)
+        {
+            var tuple = _builtinGenerics[generic.Name] = CilTuples.Create(generic.Name);
+            CilTuples.Fill(tuple, [.. generic.Arguments.Select(a => Slot(a) ?? CilSlot.Object)]);
+            return tuple;
         }
 
         var type = CilBuiltins.Interface(generic.Name, shared: false);
@@ -50,5 +58,16 @@ internal sealed partial class CilLoader
         }
 
         return type;
+    }
+
+    /// <summary>The tuple in what a generic host method returns (<c>IEnumerable&lt;(TFirst, TSecond)&gt;</c> of Zip), for the host to make; null: none.</summary>
+    private CilType? ReturnedTuple(CilSig returns, System.Collections.Immutable.ImmutableArray<CilSig> arguments)
+    {
+        if (returns is not GenericSig { Definition.Name: Enumerable, Arguments: [GenericSig tuple] } || !CilTuples.Is(tuple.Definition.Name, tuple.Arguments.Length))
+        {
+            return null;
+        }
+
+        return BuiltinGeneric(new GenericSig(tuple.Definition, [.. tuple.Arguments.Select(a => a is GenericParameterSig { OfMethod: true } p && p.Index < arguments.Length ? arguments[p.Index] : a)]));
     }
 }

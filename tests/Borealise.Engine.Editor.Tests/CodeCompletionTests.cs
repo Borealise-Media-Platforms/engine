@@ -14,6 +14,31 @@ public sealed class CodeCompletionTests
             .Where(f => Path.GetFileName(f) is var name && (name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Borealise.Engine.", StringComparison.Ordinal))),
     ];
 
+    [Fact]
+    public void ACompilerForANewerDotnet_IsLeftAlone()
+    {
+        var root = Directory.CreateTempSubdirectory("brls-sdks-").FullName;
+        try
+        {
+            foreach (var (sdk, tfm) in new[] { ("9.0.300", "net9.0"), ("10.0.301", "net10.0"), ("11.0.100", "net11.0") })
+            {
+                var folder = Directory.CreateDirectory(Path.Combine(root, "sdk", sdk, "Roslyn", "bincore")).FullName;
+                File.WriteAllText(Path.Combine(folder, "Microsoft.CodeAnalysis.CSharp.dll"), "");
+                File.WriteAllText(Path.Combine(folder, "csc.runtimeconfig.json"), $$"""{ "runtimeOptions": { "tfm": "{{tfm}}" } }""");
+            }
+
+            var dotnet = Path.Combine(root, "dotnet");
+            File.WriteAllText(dotnet, "");
+            Assert.Contains("10.0.301", SdkCompiler.Find(dotnet, new Version(10, 0, 9)), StringComparison.Ordinal);
+            Assert.Contains("11.0.100", SdkCompiler.Find(dotnet, new Version(11, 0)), StringComparison.Ordinal);
+            Assert.Null(SdkCompiler.Find(dotnet, new Version(8, 0)));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static CodeChoices At(string marked, params string[] others)
     {
         Assert.True(SdkCompiler.IsAvailable, "Tests run with the .NET SDK, so its compiler has to be found.");

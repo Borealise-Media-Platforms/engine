@@ -42,6 +42,25 @@ internal sealed partial class UIEditorPanel
     /// <summary>The preview's size in layout pixels.</summary>
     public (int Width, int Height) PreviewSize => (Resolutions[_resolution].Width, Resolutions[_resolution].Height);
 
+    /// <summary>What the preview makes of the texts (<see cref="UITextPreview"/>); not saved.</summary>
+    public Func<string, string>? Texts
+    {
+        get => _preview.TextPreview;
+        set
+        {
+            _preview.TextPreview = value;
+            CaptureSoon();
+        }
+    }
+
+    /// <summary>The game's translations, as rows; empty without any.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Translations()
+    {
+        var assets = _context.Session.Assets;
+        var table = assets.Assets.Where(a => Path.GetFileName(a.Path).Equals(Language.FileName, StringComparison.OrdinalIgnoreCase)).OrderBy(a => a.Path, StringComparer.Ordinal).FirstOrDefault();
+        return table is null ? [] : Language.ReadTable(System.Text.Encoding.UTF8.GetString(assets.ReadAllBytes(table.Guid)));
+    }
+
     /// <summary>Set while the shell's tab shows: the preview renders without the ImGui window.</summary>
     public bool ShellShown
     {

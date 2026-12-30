@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -81,17 +81,43 @@ public sealed class Light2D : Component
     [SerializeField]
     public float Height { get => _height; set => _height = Math.Clamp(value, 0.02f, 4f); }
 
-    /// <summary>Lights everything. Off, only the sorting orders between <see cref="FromOrder"/> and <see cref="ToOrder"/>.</summary>
+    /// <summary>Lights everything. Off, only from <see cref="FromLayer"/> and <see cref="FromOrder"/> to <see cref="ToLayer"/> and <see cref="ToOrder"/>.</summary>
     [SerializeField]
     public bool AllOrders { get; set; } = true;
 
-    /// <summary>The lowest sorting order it lights, when not all.</summary>
+    /// <summary>All of the layers from one to the other, whatever the sorting orders.</summary>
     [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    public bool WholeLayers { get; set; }
+
+    /// <summary>The layer of the lowest thing it lights, when not all.</summary>
+    [SerializeField]
+    [SortingLayer]
+    [ShowWhen(nameof(AllOrders), false)]
+    public int FromLayer { get; set; }
+
+    /// <summary>The lowest sorting order on that layer.</summary>
+    [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    [ShowWhen(nameof(WholeLayers), false)]
     public int FromOrder { get; set; }
 
-    /// <summary>The highest one.</summary>
+    /// <summary>The layer of the highest one.</summary>
     [SerializeField]
+    [SortingLayer]
+    [ShowWhen(nameof(AllOrders), false)]
+    public int ToLayer { get; set; }
+
+    /// <summary>The highest sorting order on that layer.</summary>
+    [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    [ShowWhen(nameof(WholeLayers), false)]
     public int ToOrder { get; set; }
+
+    /// <summary>What it lights, as <see cref="SortingLayers.Place"/> counts.</summary>
+    public (int From, int To) Reach => AllOrders ? (int.MinValue, int.MaxValue)
+        : WholeLayers ? GameObject.Scene.SortingLayers.Between(FromLayer, ToLayer)
+        : (GameObject.Scene.SortingLayers.Place(FromLayer, FromOrder), GameObject.Scene.SortingLayers.Place(ToLayer, ToOrder));
 
     /// <summary>Which way a spot shines: along the object's own X, so a mirrored object turns it round.</summary>
     public Vector2 Direction
@@ -127,15 +153,43 @@ public sealed class GlobalLight2D : Component
     [SerializeField]
     public float Intensity { get; set; } = 0.25f;
 
-    /// <summary>For everything. Off, only for the sorting orders between <see cref="FromOrder"/> and <see cref="ToOrder"/>.</summary>
+    /// <summary>For everything. Off, only from <see cref="FromLayer"/> and <see cref="FromOrder"/> to <see cref="ToLayer"/> and <see cref="ToOrder"/>.</summary>
     [SerializeField]
     public bool AllOrders { get; set; } = true;
 
+    /// <summary>All of the layers from one to the other, whatever the sorting orders.</summary>
     [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    public bool WholeLayers { get; set; }
+
+    /// <summary>The layer of the lowest thing it lights, when not all.</summary>
+    [SerializeField]
+    [SortingLayer]
+    [ShowWhen(nameof(AllOrders), false)]
+    public int FromLayer { get; set; }
+
+    /// <summary>The lowest sorting order on that layer.</summary>
+    [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    [ShowWhen(nameof(WholeLayers), false)]
     public int FromOrder { get; set; }
 
+    /// <summary>The layer of the highest one.</summary>
     [SerializeField]
+    [SortingLayer]
+    [ShowWhen(nameof(AllOrders), false)]
+    public int ToLayer { get; set; }
+
+    /// <summary>The highest sorting order on that layer.</summary>
+    [SerializeField]
+    [ShowWhen(nameof(AllOrders), false)]
+    [ShowWhen(nameof(WholeLayers), false)]
     public int ToOrder { get; set; }
+
+    /// <summary>What it lights, as <see cref="SortingLayers.Place"/> counts.</summary>
+    public (int From, int To) Reach => AllOrders ? (int.MinValue, int.MaxValue)
+        : WholeLayers ? GameObject.Scene.SortingLayers.Between(FromLayer, ToLayer)
+        : (GameObject.Scene.SortingLayers.Place(FromLayer, FromOrder), GameObject.Scene.SortingLayers.Place(ToLayer, ToOrder));
 }
 
 public enum LightQuality2D

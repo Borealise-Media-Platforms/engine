@@ -177,7 +177,7 @@ public sealed class SceneSerializer
     /// <summary>Creates the objects in <paramref name="items"/> inside <paramref name="scene"/> and returns them in file order.</summary>
     private List<GameObject> LoadObjects(Scene scene, JArray items, List<SerializationDiagnostic> diagnostics)
     {
-        var componentsById = scene.GameObjects.SelectMany(g => g.Components).Where(c => c is not Transform).ToDictionary(c => c.Id);
+        var componentsById = new Dictionary<Guid, Component>(); // the scene is empty, or the ids are new: nothing in it can have one of them
         var serializer = CreateSerializer(new SceneReferenceConverter(scene, componentsById, diagnostics));
         var created = new List<(GameObject GameObject, bool Active)>();
         var pendingData = new List<(Component Component, JObject Data)>();
@@ -551,7 +551,7 @@ public sealed class SceneSerializer
     public static IReadOnlyList<SerializedMember> SerializedMembers(Type type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        var resolver = new ComponentContractResolver(new SceneReferenceConverter(null, null, null));
+        var resolver = new ComponentContractResolver(null);
         if (resolver.ResolveContract(type) is not JsonObjectContract contract)
         {
             return [];

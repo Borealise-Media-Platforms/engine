@@ -84,6 +84,7 @@ public sealed partial class GameRuntime(
     private IReadOnlyList<IScreenLayer> _screenLayers = [];
     private InputActions.InputManager? _actions;
     private PhysicsLayers? _physicsLayers;
+    private SortingLayers? _sortingLayers;
     private Graphics.Text.Font _uiFont = null!;
     private DebugTextRenderer? _debugText;
     private Texture2D? _engineLogo;
@@ -463,6 +464,7 @@ public sealed partial class GameRuntime(
         next.Input = _window.Input;
         next.Actions = _actions ??= SceneInputActions.Create(loggerFactory.CreateLogger("Input"), project.LoadInput);
         next.PhysicsLayers = _physicsLayers ??= project.Physics.ToLayers(); // what a script changes stays from scene to scene
+        next.SortingLayers = _sortingLayers ??= project.Sorting.ToLayers();
         next.Loader = this;
         next.Prefabs = _prefabs;
         next.TextAssets = _prefabs;

@@ -138,6 +138,7 @@ internal static class Icons
     public const string Save = "\uE14D"; // save
     public const string Scale3D = "\uE2EB"; // scale-3d
     public const string Scan = "\uE257"; // scan
+    public const string Scissors = "\uE14E"; // scissors
     public const string ScrollText = "\uE45F"; // scroll-text
     public const string Search = "\uE151"; // search
     public const string Settings = "\uE154"; // settings

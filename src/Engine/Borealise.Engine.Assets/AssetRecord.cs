@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Newtonsoft.Json;
@@ -75,6 +75,17 @@ public sealed class TextureImportSettings
 
     /// <summary>SVG textures: pixels per SVG unit when rasterized (2 renders a 100 x 100 document at 200 x 200).</summary>
     public float SvgScale { get; set; } = 1f;
+
+    /// <summary>The pictures cut out of the texture; empty when it is one picture.</summary>
+    public List<SpriteCut> Sprites { get; set; } = [];
+
+    /// <summary>The width and height of the picture when it was cut: a replaced one of another size is noticed by it.</summary>
+    public int[]? SpritesSize { get; set; }
+
+    /// <summary>For the .meta: textures that are one picture do not say so.</summary>
+    public bool ShouldSerializeSprites() => Sprites.Count > 0;
+
+    public bool ShouldSerializeSpritesSize() => SpritesSize is not null;
 
     public SamplerState ToSampler() => new(Filter, Wrap, GenerateMipmaps);
 }

@@ -107,7 +107,7 @@ internal sealed class AssetField : Border, IAssetTarget
         var record = value.IsNone ? null : _editor.ShellContext.Session.Assets.Get(value.Guid);
         var lost = record is null ? value.IsNone ? _lost?.Invoke() : _editor.ShellDescribe(value) : null;
         var text = lost is not null ? value.IsNone ? $"Missing: {lost}" : lost
-            : record is null ? _wish.None ?? "Choose..." : record.Name + (value.SubAsset is { } part ? " / " + PartName(part) : "");
+            : record is null ? _wish.None ?? "Choose..." : record.Name + (_editor.ShellPartName(value) is { } part ? " / " + part : "");
         if (_shown == (value, text))
         {
             return;
@@ -115,19 +115,19 @@ internal sealed class AssetField : Border, IAssetTarget
 
         _shown = (value, text);
         (_name.Text, _name.Foreground) = (text, lost is not null ? ShellTheme.Error : record is null ? ShellTheme.Muted : ShellTheme.Text);
-        _picture.Show(record is null ? null : _editor.ShellThumbnails.For(record.Guid), record is null ? null : Panels.ProjectPanel.AssetIcon(record.Type));
+        _picture.Show(record is null ? null : _editor.ShellThumbnails.For(record.Guid, _editor.ShellCut(value)?.Rect), record is null ? null : Panels.ProjectPanel.AssetIcon(record.Type));
         _reveal.IsEnabled = record is not null;
         ToolTip.SetTip(_pick, $"{(record is null ? text : record.Path)}\n\nClick to choose {_wish.What}, or drag one here from Project.{(_wish.None is null ? "" : " Delete empties it.")}");
     }
 
     public string? Refuses(ProjectEntry file) =>
-        file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record && _wish.Fits(record) && (!TakesMesh(record) || Meshes(record).Count > 0) ? null : $"Needs {_wish.What}";
+        file.Part is not null && !_wish.Cuts ? "Needs a whole picture" : file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record && _wish.Fits(record) && (!TakesMesh(record) || Meshes(record).Count > 0) ? null : $"Needs {_wish.What}";
 
     public void Take(ProjectEntry file)
     {
         if (file.Guid is { } guid && _editor.ShellContext.Session.Assets.Get(guid) is { } record)
         {
-            Set(TakesMesh(record) ? new AssetRef(guid, Runtime.ModelCache.MeshSubAssetPrefix + Meshes(record)[0]) : new AssetRef(guid));
+            Set(TakesMesh(record) ? new AssetRef(guid, Runtime.ModelCache.MeshSubAssetPrefix + Meshes(record)[0]) : file.Asset);
         }
     }
 
@@ -146,8 +146,6 @@ internal sealed class AssetField : Border, IAssetTarget
         (_lit, BorderBrush) = (false, ShellTheme.Line);
         Refresh();
     }
-
-    internal static string PartName(string part) => part.Replace(Runtime.ModelCache.MeshSubAssetPrefix, "", StringComparison.Ordinal);
 
     private bool TakesMesh(AssetRecord record) => _wish.Meshes && record.Type == Serialization.AssetTypes.Model;
 

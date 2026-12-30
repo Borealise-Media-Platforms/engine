@@ -139,6 +139,7 @@ internal sealed class ScriptEditorView : ShellPanel
             CodeDocumentView view = null!;
             view = new CodeDocumentView(document, Build, () => new ScriptSurroundings(Context.Session.Project, document.FullPath, Views.Where(v => v != view).ToDictionary(v => v.Document.FullPath, v => v.Document.Text, StringComparer.OrdinalIgnoreCase)));
             view.SourceFound += source => GoTo(view, source);
+            view.Saved += _game.ShellScriptSaved;
             view.Take(Context.Preferences.Code);
             if (!_followsPreferences)
             {

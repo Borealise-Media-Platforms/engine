@@ -10,7 +10,7 @@
       "transform": { "localPosition": { "x": 0.0, "y": 0.0 }, "localRotation": 0.0, "localScale": { "x": 1.0, "y": 1.0 } },
       "components": [
         { "type": "Borealise.Engine.UIDocument", "id": "b0000000-0000-0000-0000-000000000009", "enabled": true,
-          "data": { "layout": "asset:a4000000-0000-4000-8000-000000000001", "sortOrder": 10, "scale": 1.0 } },
+          "data": { "layout": "asset:a4000000-0000-4000-8000-000000000001", "sortOrder": 10, "scale": 1.0, "takesGamepad": true } },
         { "type": "UIShowcase.PauseMenu", "id": "b0000000-0000-0000-0000-00000000000a", "enabled": true, "data": {} }
       ]
     },

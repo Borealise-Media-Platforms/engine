@@ -181,8 +181,14 @@ internal sealed partial class PropertiesPanel : DockPanel
             toggle.IsChecked = component.Enabled; // undo and Play Mode change it too
         }
 
+        RefreshChanges();
         RefreshKeeps();
         RefreshMissing();
+        if (_rows.Exists(r => r.Applies is { } applies && applies() != r.Applied))
+        {
+            Filter(); // a setting others depend on has changed
+        }
+
         foreach (var row in _rows)
         {
             if (row.IsVisible)
@@ -205,6 +211,7 @@ internal sealed partial class PropertiesPanel : DockPanel
         _switches.Clear();
         _missing.Clear();
         _keeps.Clear();
+        ForgetChanges();
         _ofObject.IsVisible = _shown is not null;
         _title.IsVisible = _shown is null;
         if (_shown is not { } shown)
@@ -320,14 +327,14 @@ internal sealed partial class PropertiesPanel : DockPanel
 
     private PropertyRow[] TransformRows(Transform t) => _flat ?
     [
-        PropertyEditors.Vector("Position", 2, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
-        PropertyEditors.Number("Rotation", () => t.LocalEulerAngles.Z, v => EditAxis("Rotate", new Vector3(t.LocalEulerAngles.X, t.LocalEulerAngles.Y, (float)v), 2, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: _ => AxisDiffers(o => o.Transform.LocalEulerAngles, 2)),
-        PropertyEditors.Vector("Scale", 2, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis)),
+        Of(t, "LocalPosition", PropertyEditors.Vector("Position", 2, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis))),
+        Of(t, "LocalRotation", PropertyEditors.Number("Rotation", () => t.LocalEulerAngles.Z, v => EditAxis("Rotate", new Vector3(t.LocalEulerAngles.X, t.LocalEulerAngles.Y, (float)v), 2, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: _ => AxisDiffers(o => o.Transform.LocalEulerAngles, 2))),
+        Of(t, "LocalScale", PropertyEditors.Vector("Scale", 2, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis))),
     ] :
     [
-        PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis)),
-        PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), (v, axis) => EditAxis("Rotate", Vector(v), axis, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: axis => AxisDiffers(o => o.Transform.LocalEulerAngles, axis)),
-        PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis)),
+        Of(t, "LocalPosition", PropertyEditors.Vector("Position", 3, () => Array3(t.LocalPosition), (v, axis) => EditAxis("Move", Vector(v), axis, o => o.Transform.LocalPosition, (o, to) => o.Transform.LocalPosition = to), 0.05, differs: axis => AxisDiffers(o => o.Transform.LocalPosition, axis))),
+        Of(t, "LocalRotation", PropertyEditors.Vector("Rotation", 3, () => Array3(t.LocalEulerAngles), (v, axis) => EditAxis("Rotate", Vector(v), axis, o => o.Transform.LocalEulerAngles, (o, to) => o.Transform.LocalEulerAngles = to), 0.5, differs: axis => AxisDiffers(o => o.Transform.LocalEulerAngles, axis))),
+        Of(t, "LocalScale", PropertyEditors.Vector("Scale", 3, () => Array3(t.LocalScale), (v, axis) => EditAxis("Scale", Vector(v), axis, o => o.Transform.LocalScale, (o, to) => o.Transform.LocalScale = to), 0.01, differs: axis => AxisDiffers(o => o.Transform.LocalScale, axis))),
     ];
 
     private bool AxisDiffers(Func<GameObject, Vector3> get, int axis)
@@ -341,6 +348,8 @@ internal sealed partial class PropertiesPanel : DockPanel
         var here = On(shown);
         return _editor.ShellSelectedAll.Any(o => !On(o).Equals(here));
     }
+
+    private bool IsOpenVariant(GameObject copy) => _editor.ShellContext.Session.InPrefab && copy.Transform.Parent is null;
 
     /// <summary>The prefab this object is a copy of (or a part of one), and what can be done about it.</summary>
     private StackPanel PrefabBar(GameObject copy)
@@ -362,6 +371,7 @@ internal sealed partial class PropertiesPanel : DockPanel
             buttons.Children.Add(button);
         }
 
+        Add("Open", "Opens the prefab by itself; saving it updates every copy", o => _editor.ShellContext.OpenPrefabRequest = o.Prefab.Guid, path is not null);
         Add("Apply to all", "Saves this object to the prefab and updates every other copy, in the project's other scenes too. What was changed on a copy stays.", _editor.ShellContext.ApplyPrefab, path is not null);
         Add("Revert", "Makes this copy like the prefab again; its name and place stay", _editor.ShellContext.RevertPrefab, path is not null);
         Add("Unlink", "Makes it an ordinary object, which no longer follows the prefab", o =>
@@ -370,12 +380,12 @@ internal sealed partial class PropertiesPanel : DockPanel
             _editor.ShellContext.Changed("Unlink Prefab");
         });
         var bar = new StackPanel { Spacing = 4, Margin = new Thickness(10, 8) };
-        bar.Children.AddRange([new TextBlock { Text = path is null ? "Copy of a prefab that no longer exists" : ReferenceEquals(copy, _shown) ? $"Copy of {path}" : $"Part of '{copy.Name}', a copy of {path}", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, buttons]);
+        bar.Children.AddRange([new TextBlock { Text = path is null ? (IsOpenVariant(copy) ? "Variant of a prefab that no longer exists" : "Copy of a prefab that no longer exists") : IsOpenVariant(copy) && ReferenceEquals(copy, _shown) ? $"Variant of {path}: follows it wherever nothing else is chosen here" : ReferenceEquals(copy, _shown) ? $"Copy of {path}" : $"Part of '{copy.Name}', a copy of {path}", FontSize = 12, Foreground = ShellTheme.Muted, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, ChangesButton(copy), buttons]);
         return bar;
     }
 
     private PropertyRow[] MemberRows(Component component) =>
-        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => PropertyRows.For(_editor, component, member, (value, touched) => _editor.ShellSetMember(component, member, value, touched), () => Same(component)))];
+        [.. MemberInspector.GetMembers(component.GetType()).Where(m => m.Type != typeof(Particles.ParticleSystemSettings)).Select(member => Of(component, member.Name, PropertyRows.For(_editor, component, member, (value, touched) => _editor.ShellSetMember(component, member, value, touched), () => Same(component))))];
 
     private IReadOnlyList<Component> Same(Component component) => _same.TryGetValue(component, out var known) ? known : _same[component] = _editor.ShellSame(component);
 
@@ -389,7 +399,8 @@ internal sealed partial class PropertiesPanel : DockPanel
             var found = PropertySearch.In(_search.Text, title, rows.Select(r => r.Label), _folded.Contains(title));
             foreach (var (row, shows) in rows.Zip(found.Rows))
             {
-                row.IsVisible = shows;
+                row.Applied = row.Applies?.Invoke() ?? true;
+                row.IsVisible = shows && row.Applied;
             }
 
             foreach (var other in body.Children.Where(c => c is not PropertyRow))

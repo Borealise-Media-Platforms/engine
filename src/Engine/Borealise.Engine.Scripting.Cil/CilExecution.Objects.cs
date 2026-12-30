@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
@@ -128,9 +128,15 @@ internal sealed partial class CilExecution
                 arguments[0] = Address(arguments[0]).Load(); // a reference type behind the pointer: call it as usual
             }
 
-            if (method.Native is null && method.DeclaringType.Definition.IsNil && method.Name == "Dispose" && Target(arguments[0]) is not CilObject)
+            if (method.Native is null && method.DeclaringType.Definition.IsNil && Target(arguments[0]) is var self and not CilObject && (self is not null || method.Name == "Dispose"))
             {
-                return sp; // IDisposable.Dispose on a host object (a collection's enumerator, after foreach): nothing to release
+                var given = OnHost(method, self);
+                if (method.Return is not null)
+                {
+                    stack[sp++] = given;
+                }
+
+                return sp;
             }
 
             if (op.Code == ILOpCode.Callvirt && method.IsVirtual)
@@ -146,6 +152,33 @@ internal sealed partial class CilExecution
         }
 
         return sp;
+    }
+
+    /// <summary>A method of a built-in interface on a host object: foreach over a list, an array or a query held as an IEnumerable&lt;T&gt;.</summary>
+    private CilValue OnHost(CilMethod method, object? target)
+    {
+        try
+        {
+            switch (method.Name)
+            {
+                case "Dispose":
+                    (target as CilWalk)?.Dispose(this);
+                    return default;
+                case "GetEnumerator" when target is not null && CilSequences.ElementOf(target) is { } element:
+                    Charge(1);
+                    return CilValue.Ref(new CilSequenceWalk(this, target, element));
+                case "MoveNext" when target is CilWalk walk:
+                    return CilValue.Bool(walk.MoveNext(this));
+                case "get_Current" when target is CilWalk walk:
+                    return method.Return == CilSlot.Object ? Box(walk.Element, walk.Current) : walk.Current;
+                default:
+                    throw CilFault.InvalidProgram($"calls {method} on a {CilFault.Describe(target)}");
+            }
+        }
+        catch (Exception exception) when (Refusal(exception) is { } refusal)
+        {
+            throw refusal;
+        }
     }
 
     private static object? Target(CilValue self) => self.Kind == CilKind.Address ? self.AsAddress.Load().Reference : CilSlot.Reference(self);
@@ -241,22 +274,28 @@ internal sealed partial class CilExecution
         {
             return host.Binding.Function(new CilCall(this, values, raw, host));
         }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (Refusal(exception) is { } refusal)
         {
-            throw new CilRuntimeException(CilFaultKind.Argument, exception.Message, exception);
+            throw refusal;
         }
-        catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or FormatException)
+    }
+
+    /// <summary>The host's own refusals (an empty queue, a missing key) reach the guest as the exceptions the runtime throws; null: not one.</summary>
+    private static Exception? Refusal(Exception exception)
+    {
+        if (exception is ArgumentException)
         {
-            // The host's own refusals (an empty queue, a missing key) reach the guest as the exceptions the runtime throws.
-            Charge(1);
-            var type = exception switch
-            {
-                KeyNotFoundException => "System.Collections.Generic.KeyNotFoundException",
-                FormatException => "System.FormatException",
-                _ => "System.InvalidOperationException",
-            };
-            throw new CilGuestException(CilBuiltins.Create(type, exception.Message));
+            return new CilRuntimeException(CilFaultKind.Argument, exception.Message, exception);
         }
+
+        var type = exception switch
+        {
+            KeyNotFoundException => "System.Collections.Generic.KeyNotFoundException",
+            FormatException => "System.FormatException",
+            InvalidOperationException => "System.InvalidOperationException",
+            _ => null,
+        };
+        return type is null ? null : new CilGuestException(CilBuiltins.Create(type, exception.Message));
     }
 
     /// <summary>An address of a boxed struct, the <c>this</c> its methods take.</summary>

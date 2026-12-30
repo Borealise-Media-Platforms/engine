@@ -15,7 +15,7 @@ namespace Borealise.Engine.Editor.Services;
 /// The scene being edited: which file it came from, whether it has unsaved changes, and what is selected.
 /// The edit scene never runs; Play Mode works on a copy (<see cref="PlayModeController"/>).
 /// </summary>
-public sealed class EditorSession
+public sealed partial class EditorSession
 {
     public EditorSession(GameProject project, ComponentRegistry registry, ILogger? logger = null)
     {
@@ -44,10 +44,11 @@ public sealed class EditorSession
     /// <summary>Animation clips of imported models for scenes of a 3D project (lives as long as the session's asset database).</summary>
     public ModelAnimationProvider ModelAnimations => (ModelAnimationProvider)(_modelAnimations ??= new ModelAnimationProvider(Assets, _logger));
 
-    /// <summary>Gives a scene the services of the project's world: model animations and mesh data in 3D projects.</summary>
+    /// <summary>Gives a scene the services of the project's world: its layers for drawing, and model animations and mesh data in 3D projects.</summary>
     public void AttachWorldServices(Scene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
+        scene.SortingLayers = Project.Sorting.ToLayers();
         if (Project.Profile == Modules.ProjectProfile.ThreeD)
         {
             AttachModelServices(scene);
@@ -75,14 +76,14 @@ public sealed class EditorSession
     public bool IsDirty { get; private set; }
 
     /// <summary>The open scene's file as the editor last saw it.</summary>
-    public DiskFile Disk { get; } = new();
+    public DiskFile Disk { get; private set; } = new();
 
     private string? _savedSnapshot;
 
     public Selection Selection { get; } = new();
 
     /// <summary>Undo/redo of edits to <see cref="Scene"/>; reset when a scene is created or opened.</summary>
-    public UndoHistory History { get; }
+    public UndoHistory History { get; private set; }
 
     /// <summary>Diagnostics from the most recent <see cref="OpenScene"/>.</summary>
     public IReadOnlyList<SerializationDiagnostic> LastLoadDiagnostics { get; private set; } = [];
@@ -107,6 +108,7 @@ public sealed class EditorSession
     /// <summary>Records an edit for undo and marks the scene unsaved.</summary>
     public void Edited(string label)
     {
+        KeepOneRoot();
         IsDirty = true;
         History.MarkChanged(label);
     }
@@ -172,12 +174,25 @@ public sealed class EditorSession
         // Written atomically (temp file + swap) and indexed, so the scene gets a GUID like any other asset.
         History.Commit();
         var json = Capture();
-        Assets.WriteText(relativePath, json);
+        if (InPrefab)
+        {
+            if (relativePath != ScenePath)
+            {
+                throw new InvalidOperationException("A prefab is open: it is saved to its own file. Press Back to save the scene.");
+            }
+
+            LastSaved = PrefabLinks.SaveOpen(this, PrefabGuid, json);
+            json = File.ReadAllText(Project.ResolveAsset(relativePath));
+        }
+        else
+        {
+            Assets.WriteText(relativePath, json);
+        }
 
         Disk.Took(Project.ResolveAsset(relativePath), json);
         ScenePath = relativePath;
         IsDirty = false;
-        _savedSnapshot = json;
+        _savedSnapshot = InPrefab ? History.Snapshot : json;
     }
 
     /// <summary>The assets the project file names by their path: without one of them the project does not open.</summary>
@@ -194,6 +209,11 @@ public sealed class EditorSession
         if (ScenePath is { } open && EditorFiles.After(open, from, to) is { } now)
         {
             ScenePath = now;
+        }
+
+        foreach (var below in _below)
+        {
+            below.Moved(from, to);
         }
 
         if (GameAssets.Any(path => EditorFiles.After(path, from, to) is not null))
@@ -214,11 +234,23 @@ public sealed class EditorSession
     }
 
     /// <summary>Saves <paramref name="root"/> and its children as a prefab asset, whose copy it is from then on, and returns its GUID.</summary>
-    public Guid CreatePrefab(GameObject root, string relativePath)
+    /// <param name="variant">A variant of the prefab it is a copy of now, which it goes on following.</param>
+    /// <exception cref="InvalidOperationException">It is the prefab that is open, or a variant is asked for and it is no copy.</exception>
+    public Guid CreatePrefab(GameObject root, string relativePath, bool variant = false)
     {
         ArgumentNullException.ThrowIfNull(root);
+        if (InPrefab && root.Transform.Parent is null)
+        {
+            throw new InvalidOperationException("This is the prefab that is open. To make another one of it, use Duplicate or Create Variant in the Project panel.");
+        }
+
+        if (variant && root.Prefab.IsNone)
+        {
+            throw new InvalidOperationException($"'{root.Name}' is not a copy of a prefab, so there is nothing to make a variant of.");
+        }
+
         Preview.PutBack();
-        var prefab = Assets.WriteText(relativePath, PrefabLinks.NewPrefab(this, root));
+        var prefab = Assets.WriteText(relativePath, PrefabLinks.NewPrefab(this, root, variant));
         PrefabLinks.LinkToNew(root, prefab);
         return prefab;
     }
@@ -226,6 +258,13 @@ public sealed class EditorSession
     private void Replace(Scene scene, string? path)
     {
         Preview.PutBack();
+        _below.Clear();
+        _written.Clear();
+        Enter(scene, path);
+    }
+
+    private void Enter(Scene scene, string? path)
+    {
         scene.Prefabs = Prefabs;
         scene.TextAssets = Prefabs;
         AttachWorldServices(scene);

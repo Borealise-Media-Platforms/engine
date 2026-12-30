@@ -19,7 +19,7 @@ internal sealed class ShellToolbar : Border
 {
     private readonly Button _undo, _redo, _save;
     private readonly ToggleButton _hand, _move, _rotate, _scale, _rect, _pivot, _local, _snap, _play, _pause;
-    private readonly Button _step;
+    private readonly Button _step, _over;
     private readonly Control[] _editing;
     private bool _test;
     private readonly ToggleButton _testLayout;
@@ -45,6 +45,7 @@ internal sealed class ShellToolbar : Border
         _play = ShellTheme.Toggle(Icons.Play, "Play (Ctrl+P)", editor.ShellTogglePlay);
         _pause = ShellTheme.Toggle(Icons.Pause, "Pause (Ctrl+Shift+P)", editor.ShellTogglePause);
         _step = ShellTheme.IconButton(Icons.StepForward, "One frame forward (Ctrl+Alt+P); pauses a running game", editor.ShellStep);
+        _over = ShellTheme.IconButton(Icons.RotateCcw, "Start over: the game begins again from the scene in the editor", editor.ShellStartOver);
         var recompile = ShellTheme.IconButton(Icons.RefreshCw, "Recompile scripts", editor.ShellRecompile, 26);
         var group = ShellTheme.Separator(); // before the snap in 2D, where pivot and local are not there
         _editing = [_save, _undo, _redo, _hand, _move, _rotate, _scale, group, _snap];
@@ -52,7 +53,7 @@ internal sealed class ShellToolbar : Border
             .Add(_save, ToolFit.Always).Add(_undo, ToolFit.Always, line: true).Add(_redo, ToolFit.Always)
             .Add(_hand, rank: 5, line: true).Add(_move, rank: 8).Add(_rotate, rank: 7).Add(_scale, rank: 6).Add(_rect, rank: 6)
             .Add(group, rank: 4).Add(_pivot, rank: 3).Add(_local, rank: 3).Add(_snap, rank: 4)
-            .Add(_play, ToolFit.Always, line: true).Add(_pause, ToolFit.Always).Add(_step, ToolFit.Always)
+            .Add(_play, ToolFit.Always, line: true).Add(_pause, ToolFit.Always).Add(_step, ToolFit.Always).Add(_over, rank: 2)
             .Add(_time, rank: 1, least: 70);
         var right = Group(_build, _scripts, recompile, ShellTheme.Separator(), _testLayout);
         right.HorizontalAlignment = HorizontalAlignment.Right;
@@ -101,6 +102,7 @@ internal sealed class ShellToolbar : Border
         _pause.IsEnabled = state.Playing;
         _pause.Show(state.Paused);
         _step.IsEnabled = state.Playing;
+        _over.IsVisible = state.Playing;
         _time.Text = state.Playing ? $"t = {state.PlayTime:0.00}s   {(state.Kept == 0 ? "Changes go back at Stop" : state.Kept == 1 ? "1 change is kept at Stop" : $"{state.Kept} changes are kept at Stop")}" : "";
         _time.Foreground = state.Playing ? ShellTheme.Warning : ShellTheme.Muted;
         Background = state.Playing ? ShellTheme.PlayingSoft : ShellTheme.Chrome;

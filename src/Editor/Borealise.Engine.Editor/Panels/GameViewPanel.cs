@@ -30,6 +30,8 @@ internal sealed class GameViewPanel : IDisposable
     private int _focusFrames;
     private DebugOverlay? _overlay;
     private DebugTextRenderer? _debugText;
+    private UI.UIContext? _phone;
+    private readonly InputState _noInput = new();
 
     public GameViewPanel(EditorContext context)
     {
@@ -101,6 +103,7 @@ internal sealed class GameViewPanel : IDisposable
         game.BeginFrame();
         _context.PlayMode.ViewportSize = _frame.Window;
         _context.PlayMode.PixelsPerPoint = _frame.PixelsPerPoint;
+        _context.PlayMode.SafeInsets = Screen.Insets;
         if (_context.PlayMode.PlayScene is { } scene)
         {
             foreach (var camera in scene.World.Pool<Borealise.Engine.Camera>().Components)
@@ -202,7 +205,15 @@ internal sealed class GameViewPanel : IDisposable
         diagnostics?.SceneRendering();
         using (new Graphics.GpuScope(gpu, "Scene"))
         {
-            _context.SceneRenderer.Render(_context.ActiveScene, _view.Target.Width, _view.Target.Height, _view.Target);
+            if (_context.PlayMode.IsPlaying || !_context.Session.InPrefab) // a prefab open by itself has no camera to be seen by
+            {
+                _context.SceneRenderer.Render(_context.ActiveScene, _view.Target.Width, _view.Target.Height, _view.Target);
+            }
+            else
+            {
+                _context.Device.SetRenderTarget(_view.Target);
+                _context.Device.Clear(Color.Black);
+            }
         }
 
         if (_context.PlayMode.PlayScene is { } playing && UI.UISystem.For(playing) is { } ui)
@@ -212,6 +223,7 @@ internal sealed class GameViewPanel : IDisposable
             ui.Render(_context.GameUI, _view.Target.Width, _view.Target.Height);
         }
 
+        DrawPhone();
         if (diagnostics is not null)
         {
             var view = _context.ActiveScene.MainCamera is { } main ? SceneRenderer.CreateView(main, _view.Target.Width, _view.Target.Height) : null;
@@ -226,6 +238,30 @@ internal sealed class GameViewPanel : IDisposable
             var camera = _context.ActiveScene.MainCamera is { } main ? SceneRenderer.CreateView(main, _view.Target.Width, _view.Target.Height) : null;
             _overlay.Render(camera, _view.Target);
         }
+    }
+
+    /// <summary>The camera in the shown phone's screen and its strip for gestures, over everything, as they are there.</summary>
+    private void DrawPhone()
+    {
+        if (Screen.Insets == default || _context.PlayMode.UIServices is null)
+        {
+            return;
+        }
+
+        var (window, upright) = (_frame.Window, _frame.Window.Y > _frame.Window.X);
+        if (_phone is null)
+        {
+            _phone = new UI.UIContext(_context.PlayMode.UIServices!.DefaultFont);
+            _phone.Root.AddChild(new UI.UIElement { Name = "Camera", BackgroundColor = Color.Black, CornerRadius = 12f, Width = 24f, Height = 24f });
+            _phone.Root.AddChild(new UI.UIElement { Name = "Strip", BackgroundColor = new Color(1f, 1f, 1f, 0.6f), CornerRadius = 2f, Width = 130f, Height = 4f });
+        }
+
+        var (camera, strip) = (_phone.Root.Children[0], _phone.Root.Children[1]);
+        (camera.Left, camera.Top) = upright ? ((window.X / 2f) - 12f, 9f) : (9f, (window.Y / 2f) - 12f);
+        (strip.Left, strip.Top) = ((window.X / 2f) - 65f, window.Y - 10f);
+        _phone.Update(_noInput.ForUI, window, _frame.PixelsPerPoint, 0f);
+        _context.Device.SetRenderTarget(_view.Target);
+        _context.GameUI.Render(_phone, _view.Target.Width, _view.Target.Height);
     }
 
     /// <summary>Ends the play session's diagnostics frame (after the Game view rendered, even when it is hidden).</summary>
@@ -257,6 +293,7 @@ internal sealed class GameViewPanel : IDisposable
     {
         _overlay?.Dispose();
         _debugText?.Dispose();
+        _phone?.Dispose();
         _view.Dispose();
     }
 }

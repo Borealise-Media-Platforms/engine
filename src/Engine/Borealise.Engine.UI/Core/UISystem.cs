@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.ECS;
 using Borealise.Engine.Graphics;
@@ -18,6 +18,12 @@ namespace Borealise.Engine.UI;
 public sealed record UIServices(Font DefaultFont, IClipboard? Clipboard, Func<AssetRef, byte[]>? ReadAsset, Func<AssetRef, Texture2D?>? LoadTexture,
     Func<Image, string, Texture2D>? CreateTexture = null)
 {
+    /// <summary>A texture asset, or a picture cut out of one; null: only whole textures, through <see cref="LoadTexture"/>.</summary>
+    public Func<AssetRef, TexturePart?>? LoadSprite { get; init; }
+
+    /// <summary>The picture with a name, for marks in texts (<see cref="RichText"/>); null: the game has none.</summary>
+    public Func<string, AssetRef?>? FindPicture { get; init; }
+
     /// <summary>The looks of the game's screens; the same for every scene.</summary>
     public UIThemeSet Themes { get; init; } = new();
 }
@@ -33,6 +39,7 @@ public sealed class UISystem : GameSystem
 {
     private readonly List<UIContext> _contexts = [];
     private readonly List<(UIContext Context, bool Modal, int Order)> _updating = [], _drawing = []; // this frame's order, kept as lists to fill again
+    private bool _walking; // the last steered screen showed its focus
     private bool _worldHoldsPointer;
     private bool _controlsHoldPointer;
     private Vector2 _windowSize = Vector2.One; // the last with an area
@@ -165,9 +172,11 @@ public sealed class UISystem : GameSystem
 
     /// <summary>Updates contexts top to bottom and takes keyboard/mouse from gameplay where the UI uses them.</summary>
     /// <param name="windowSize">Viewport size in window pixels.</param>
-    public void Update(InputState input, Vector2 windowSize, float framebufferScale, float deltaSeconds)
+    /// <param name="insets">What a phone takes from its edges.</param>
+    public void Update(InputState input, Vector2 windowSize, float framebufferScale, float deltaSeconds, ScreenInsets insets = default)
     {
         ArgumentNullException.ThrowIfNull(input);
+        SafeInsets = insets;
         CompleteLoads();
         if (windowSize.X > 0f && windowSize.Y > 0f)
         {
@@ -189,11 +198,14 @@ public sealed class UISystem : GameSystem
 
         SortForDrawing(_updating);
         var tabOwner = view.WasKeyPressed(Key.Tab) ? TabOwner() : null;
+        var steered = SteeredOne();
+        var escapeUsed = false;
         for (var i = _updating.Count - 1; i >= 0; i--) // the last drawn first: of two contexts with one order, the one seen on top gets the click
         {
             var context = _updating[i].Context;
             context.MovesFocusOnTab = tabOwner is null || tabOwner == context;
-            context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked);
+            (context.IsSteered, context.FollowsWalking, context.MayGoBack) = (context == steered, _walking, !escapeUsed);
+            context.Update(view, windowSize, framebufferScale, deltaSeconds, pointerBlocked: blocked, insets);
             blocked |= context.WantsMouse;
             input.CaptureForUI(context.WantsKeyboard, context.WantsMouse);
             if (context.WantsKeyboard && context.Focused is Widgets.TextInputBase field)
@@ -205,10 +217,22 @@ public sealed class UISystem : GameSystem
             foreach (var key in context.TakenKeys)
             {
                 input.TakeForUI(key);
+                escapeUsed |= key == Key.Escape;
+            }
+
+            foreach (var button in context.TakenButtons)
+            {
+                input.TakeForUI(button);
+            }
+
+            if (context.TakesStick)
+            {
+                input.TakeStickForUI();
             }
         }
 
         _updating.Clear(); // let disposed contexts go
+        _walking = steered?.FocusVisible ?? _walking;
         _worldHoldsPointer |= pressed && !blocked && view.IsMouseButtonDown(MouseButton.Left);
     }
 
@@ -238,6 +262,76 @@ public sealed class UISystem : GameSystem
         _caption!.Text = said;
     }
 
+    /// <summary>Where a label is that has no place on the screen.</summary>
+    internal static readonly Vector2 Nowhere = new(-100000f, -100000f);
+
+    private readonly List<WorldLabel> _labels = [];
+    private UIContext? _labelLayer;
+
+    /// <summary>What a phone takes from the screen's edges now, in window pixels.</summary>
+    internal ScreenInsets SafeInsets { get; private set; }
+
+    /// <summary>All labels are in one context, so that a hundred of them are one layout and one drawing.</summary>
+    internal void AddLabel(WorldLabel label, UIElement holder)
+    {
+        if (_labelLayer is null or { IsDisposed: true })
+        {
+            _labelLayer = CreateContext();
+            _labelLayer.SortOrder = -200; // under the game's screens and the touch controls
+            _labelLayer.Root.HitTestVisible = false;
+            _labelLayer.ActionInvoked += (element, action) => _labels.Find(l => l.Has(element))?.Press(action);
+            FollowTheme(_labelLayer);
+        }
+
+        _labels.Add(label);
+        _labelLayer.Root.AddChild(holder);
+    }
+
+    internal void RemoveLabel(WorldLabel label) => _labels.Remove(label);
+
+    /// <summary>As the last thing before drawing: the camera and the objects are where the frame shows them.</summary>
+    internal void PlaceLabels()
+    {
+        if (_labels.Count == 0 || _labelLayer is not { IsDisposed: false } layer)
+        {
+            return;
+        }
+
+        if (layer.Scale != UISize.Chosen / 100f)
+        {
+            layer.Scale = UISize.Chosen / 100f; // only a change: setting it lays everything out again
+        }
+
+        layer.LayoutIfDirty();
+        var camera = Scene.MainCamera;
+        foreach (var label in _labels)
+        {
+            label.Place(layer, camera, SafeInsets);
+        }
+    }
+
+    /// <summary>Gives a context the look the game's screens have, now and when it changes.</summary>
+    internal void FollowTheme(UIContext context) => context.Root.Bind(() => Services.Themes.Current, (_, colors) =>
+    {
+        if (colors is not null)
+        {
+            context.Theme = UITheme.Of(colors, FontOf(colors));
+        }
+    }, "game theme");
+
+    private Font? FontOf(UIThemeColors colors)
+    {
+        try
+        {
+            return colors.Font.IsNone ? null : LoadFont(colors.Font);
+        }
+        catch (Exception ex) when (ex is IOException or KeyNotFoundException or InvalidOperationException or InvalidDataException)
+        {
+            Log.Error($"The font of the theme '{colors.Name}' could not be loaded.", ex);
+            return null;
+        }
+    }
+
     private void ReadTouchControls(InputState input, Vector2 window)
     {
         var (reading, pointer) = (default(GamepadReading), false);
@@ -249,6 +343,20 @@ public sealed class UISystem : GameSystem
 
         _controlsHoldPointer = pointer;
         input.SetScreenGamepad(reading);
+    }
+
+    /// <summary>The topmost context that lets a gamepad steer it; none under a dialog of one that does not.</summary>
+    private UIContext? SteeredOne()
+    {
+        for (var i = _updating.Count - 1; i >= 0; i--)
+        {
+            if (_updating[i].Context.TakesGamepad || _updating[i].Modal)
+            {
+                return _updating[i].Context.TakesGamepad ? _updating[i].Context : null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -277,6 +385,7 @@ public sealed class UISystem : GameSystem
     public void Render(UIRenderer renderer, int framebufferWidth, int framebufferHeight)
     {
         ArgumentNullException.ThrowIfNull(renderer);
+        PlaceLabels();
         SortForDrawing(_drawing);
         renderer.BeginFrame();
         foreach (var (context, _, _) in _drawing)

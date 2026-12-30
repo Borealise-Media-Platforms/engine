@@ -173,6 +173,36 @@ public sealed class PhysicsSettings
     }
 }
 
+/// <summary>The layers 2D things are drawn on (<c>"sorting"</c> in the project file).</summary>
+public sealed class SortingSettings
+{
+    /// <summary>From the farthest to the nearest. Default has the id 0; without it Default is the farthest.</summary>
+    public List<SortingLayer> Layers { get; set; } = [];
+
+    public SortingLayers ToLayers() => new(Layers);
+
+    internal IEnumerable<(string Path, string Message)> Problems()
+    {
+        if (Layers.Count > SortingLayers.Most)
+        {
+            yield return ("sorting.layers", $"There can be {SortingLayers.Most} drawing layers, not {Layers.Count}.");
+        }
+
+        if (Layers.Exists(l => l is null || string.IsNullOrWhiteSpace(l.Name)))
+        {
+            yield return ("sorting.layers", "A drawing layer has no name.");
+        }
+        else if (Layers.GroupBy(l => l.Name.Trim(), StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        {
+            yield return ("sorting.layers", $"Two drawing layers are called '{twice.Key}'.");
+        }
+        else if (Layers.DistinctBy(l => l.Id).Count() < Layers.Count)
+        {
+            yield return ("sorting.layers", "Two drawing layers have the same id.");
+        }
+    }
+}
+
 /// <summary>Texture streaming and asset memory (<c>"streaming"</c> in the project file).</summary>
 public sealed class StreamingSettings
 {
@@ -398,6 +428,9 @@ public sealed class GameProject
 
     /// <summary>Collision layers (<c>"physics"</c>). An engine from before them does not open a project that has the section.</summary>
     public PhysicsSettings Physics { get; set; } = new();
+
+    /// <summary>Layers for drawing in 2D (<c>"sorting"</c>).</summary>
+    public SortingSettings Sorting { get; set; } = new();
 
     /// <summary>Texture streaming and asset memory (<c>"streaming"</c>).</summary>
     public StreamingSettings Streaming { get; set; } = new();
@@ -661,7 +694,7 @@ public sealed class GameProject
         (Name, Version, StartupScene, FixedTimestep) = (now.Name, now.Version, now.StartupScene, now.FixedTimestep);
         (Window, SplashScreen, LoadingScreen) = (now.Window, now.SplashScreen, now.LoadingScreen);
         (Streaming, Content, Android, BuildProfiles) = (now.Streaming, now.Content, now.Android, now.BuildProfiles);
-        Physics = now.Physics;
+        (Physics, Sorting) = (now.Physics, now.Sorting);
     }
 
     /// <summary>Next to the old file and then swapped in, so a full disk leaves the old one whole.</summary>
@@ -870,7 +903,9 @@ public sealed class GameProject
 
         Physics ??= new PhysicsSettings();
         (Physics.Layers, Physics.Ignore) = (Physics.Layers ?? [], Physics.Ignore ?? []);
-        foreach (var (path, message) in Physics.Problems())
+        Sorting ??= new();
+        Sorting.Layers ??= [];
+        foreach (var (path, message) in Physics.Problems().Concat(Sorting.Problems()))
         {
             Error(path, message);
         }

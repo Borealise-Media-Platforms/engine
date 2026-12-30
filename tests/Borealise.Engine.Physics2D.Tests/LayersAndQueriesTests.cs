@@ -25,6 +25,40 @@ public class LayersAndQueriesTests
         public void OnCollisionExit2D(Collision2D collision) => Events.Add("exit " + collision.GameObject.Name);
     }
 
+    [Fact]
+    public void Questions_AreKeptOnlyWhileSomebodyLooks_AndForAMoment()
+    {
+        var scene = NewScene();
+        Box(scene, "Wall", new Vector2(5, 0), Vector2.One);
+        scene.Start();
+        var world = PhysicsWorld2D.For(scene);
+        _ = world.Raycast(Vector2.Zero, Vector2.Right, 9f);
+        Assert.Empty(world.Queries);
+
+        world.KeepsQueries = true;
+        _ = world.Raycast(Vector2.Zero, Vector2.Right, 9f);
+        _ = world.CircleCast(Vector2.Zero, 0.5f, Vector2.Left, 3f);
+        world.OverlapBox(new Vector2(5, 0), Vector2.One, 30f, []);
+        Assert.Equal([(true, 4.5f), (false, 3f), (true, 0f)], world.Queries.Select(q => (q.Found, MathF.Round(q.Length, 2))));
+        Assert.Equal((Vector2.One, 30f, false), (world.Queries[2].Size, world.Queries[2].Angle, world.Queries[2].IsCircle));
+        for (var i = 0; i < PhysicsWorld2D.QueriesStay; i++)
+        {
+            scene.FixedUpdate(Step);
+        }
+
+        Assert.Equal(3, world.Queries.Count);
+        scene.FixedUpdate(Step);
+        Assert.Empty(world.Queries);
+        for (var i = 0; i < 2000; i++)
+        {
+            _ = world.Raycast(Vector2.Zero, Vector2.Right, 9f);
+        }
+
+        Assert.InRange(world.Queries.Count, 100, 512);
+        world.KeepsQueries = false;
+        Assert.Empty(world.Queries);
+    }
+
     private static Scene NewScene() => new() { RethrowScriptExceptions = true };
 
     private static T Solid<T>(Scene scene, string name, Vector2 position, RigidbodyType2D? body, Action<T> set)

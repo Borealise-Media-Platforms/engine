@@ -17,7 +17,8 @@ namespace Borealise.Engine.UI;
 /// <list type="bullet">
 /// <item><b>Absolute.</b> Anchor, pivot and offset, or the edges an element holds.</item>
 /// <item><b>Row and Column.</b> Gaps, growing and shrinking (<see cref="Distribute"/>), justify, and cross-axis align with stretch.</item>
-/// <item><b>Grid.</b> Equal columns; rows as tall as their tallest cell.</item>
+/// <item><b>Grid.</b> Equal columns, a number of them or as many as fit; rows as tall as their tallest cell.</item>
+/// <item><b>Lines.</b> With <see cref="UIElement.WrapsLines"/> a row or a column is broken into several, each laid out by itself.</item>
 /// </list>
 /// </summary>
 public static class LayoutEngine
@@ -83,6 +84,9 @@ public static class LayoutEngine
         var gaps = element.Gap * (count - 1);
         switch (element.Layout)
         {
+            case LayoutMode.Row or LayoutMode.Column when element.WrapsLines && float.IsFinite(element.Layout == LayoutMode.Row ? availableWidth : availableHeight):
+                return MeasureLines(element, availableWidth, availableHeight, element.Layout == LayoutMode.Row);
+
             case LayoutMode.Row when Shares(children, row: true):
                 return MeasureShares(element, availableWidth, availableHeight, row: true);
 
@@ -150,9 +154,9 @@ public static class LayoutEngine
 
             case LayoutMode.Grid:
             {
-                var columns = element.GridColumns;
-                var cell = float.IsFinite(availableWidth) ? (availableWidth - (element.Gap * (columns - 1))) / columns : float.PositiveInfinity;
-                float widest = 0f, height = 0f, rowHeight = 0f;
+                var columns = GridColumns(element, availableWidth, count);
+                var cell = float.IsFinite(availableWidth) ? (availableWidth - (element.Gap * (columns - 1))) / columns : element.GridCell > 0f ? element.GridCell : float.PositiveInfinity;
+                float widest = 0f, height = 0f, rowHeight = 0f, highest = 0f;
                 var index = 0;
                 foreach (var child in children)
                 {
@@ -165,12 +169,16 @@ public static class LayoutEngine
                     (widest, rowHeight) = (MathF.Max(widest, size.X), MathF.Max(rowHeight, size.Y));
                     if (++index % columns == 0 || index == count)
                     {
+                        highest = MathF.Max(highest, rowHeight);
                         (height, rowHeight) = (height + rowHeight, 0f);
                     }
                 }
 
                 var rows = (count + columns - 1) / columns;
-                return new Vector2((widest * columns) + (element.Gap * (columns - 1)), height + (element.Gap * (rows - 1)));
+                height = element.EvenRows ? highest * rows : height;
+                // Cells that share the width take all of it: only then are they as wide as they were measured.
+                var width = element.GridCell <= 0f ? (widest * columns) + (element.Gap * (columns - 1)) : float.IsFinite(availableWidth) ? availableWidth : (cell * columns) + (element.Gap * (columns - 1));
+                return new Vector2(width, height + (LineGap(element) * (rows - 1)));
             }
 
             default:
@@ -194,6 +202,116 @@ public static class LayoutEngine
                 return extent;
             }
         }
+    }
+
+    private static float LineGap(UIElement element) => element.LineGap ?? element.Gap;
+
+    /// <summary>How many columns a grid has at a width.</summary>
+    internal static int GridColumns(UIElement element, float width, int count) =>
+        element.GridCell <= 0f ? element.GridColumns : float.IsFinite(width) ? Math.Max(1, (int)MathF.Floor((width + element.Gap + 0.01f) / MathF.Max(1f, element.GridCell + element.Gap))) : Math.Max(1, count);
+
+    /// <summary>
+    /// Where the line that begins with the child <paramref name="start"/> ends (exclusive), and how high it gets. The children of the line are
+    /// left in <paramref name="line"/>.
+    /// </summary>
+    private static (int End, Vector2 Size) TakeLine(UIElement element, List<UIElement> children, int start, float width, float height, bool row, List<UIElement> line)
+    {
+        line.Clear();
+        var length = row ? width : height;
+        var taken = 0f;
+        var end = start;
+        for (; end < children.Count; end++)
+        {
+            var child = children[end];
+            var size = Size(child, width, height, false, false);
+            var next = taken + (end > start ? element.Gap : 0f) + (row ? size.X + child.Margin.Horizontal : size.Y + child.Margin.Vertical);
+            if (end > start && next > length + 0.01f)
+            {
+                break;
+            }
+
+            taken = next;
+            line.Add(child);
+        }
+
+        // Shared out as it will be when it is arranged: text that got less room than it wanted has more lines.
+        var n = line.Count;
+        Span<Vector2> sizes = n <= 64 ? stackalloc Vector2[n] : new Vector2[n];
+        var chrome = element.Gap * (n - 1);
+        for (var i = 0; i < n; i++)
+        {
+            sizes[i] = Size(line[i], width, height, false, false);
+            chrome += row ? line[i].Margin.Horizontal : line[i].Margin.Vertical;
+        }
+
+        if (row)
+        {
+            Distribute(line, sizes, length - chrome, row);
+        }
+
+        var cross = 0f;
+        for (var i = 0; i < n; i++)
+        {
+            var (child, margin) = (line[i], line[i].Margin);
+            cross = MathF.Max(cross, row ? Size(child, sizes[i].X + margin.Horizontal, height, true, false).Y + margin.Vertical : sizes[i].X + margin.Horizontal);
+        }
+
+        return (end, row ? new Vector2(taken, cross) : new Vector2(cross, taken));
+    }
+
+    private static Vector2 MeasureLines(UIElement element, float width, float height, bool row)
+    {
+        var lists = _childLists ??= new();
+        var children = lists.TryPop(out var list) ? list : [];
+        var line = lists.TryPop(out var other) ? other : [];
+        foreach (var child in element.ChildList)
+        {
+            if (child.Visible)
+            {
+                children.Add(child);
+            }
+        }
+
+        float longest = 0f, across = 0f, highest = 0f;
+        var count = 0;
+        for (var start = 0; start < children.Count; count++)
+        {
+            (start, var size) = TakeLine(element, children, start, width, height, row, line);
+            var (main, cross) = row ? (size.X, size.Y) : (size.Y, size.X);
+            (longest, across, highest) = (MathF.Max(longest, main), across + cross, MathF.Max(highest, cross));
+        }
+
+        across = (element.EvenRows ? highest * count : across) + (LineGap(element) * (count - 1));
+        children.Clear();
+        line.Clear();
+        lists.Push(children);
+        lists.Push(line);
+        return row ? new Vector2(longest, across) : new Vector2(across, longest);
+    }
+
+    /// <summary>Places the children of a row or column that wraps: each line is laid out as a row or column of its own.</summary>
+    private static void ArrangeLines(UIElement element, Rect content, List<UIElement> children, bool row)
+    {
+        var lists = _childLists ??= new();
+        var line = lists.TryPop(out var list) ? list : [];
+        var even = 0f;
+        for (var start = 0; element.EvenRows && start < children.Count;)
+        {
+            (start, var size) = TakeLine(element, children, start, content.Width, content.Height, row, line);
+            even = MathF.Max(even, row ? size.Y : size.X);
+        }
+
+        var at = row ? content.Y : content.X;
+        for (var start = 0; start < children.Count;)
+        {
+            (start, var size) = TakeLine(element, children, start, content.Width, content.Height, row, line);
+            var cross = element.EvenRows ? even : row ? size.Y : size.X;
+            ArrangeFlex(element, row ? new Rect(content.X, at, content.Width, cross) : new Rect(at, content.Y, cross, content.Height), line, row);
+            at += cross + LineGap(element);
+        }
+
+        line.Clear();
+        lists.Push(line);
     }
 
     private static bool HoldsWidth(UIElement child) => !child.Left.IsAuto && !child.Right.IsAuto;
@@ -415,6 +533,9 @@ public static class LayoutEngine
 
         switch (element.Layout)
         {
+            case LayoutMode.Row or LayoutMode.Column when element.WrapsLines && !(element.Layout == LayoutMode.Row ? element.EndlessWidth : element.EndlessHeight):
+                ArrangeLines(element, content, children, element.Layout == LayoutMode.Row);
+                break;
             case LayoutMode.Row:
             case LayoutMode.Column:
                 ArrangeFlex(element, content, children, element.Layout == LayoutMode.Row);
@@ -466,7 +587,8 @@ public static class LayoutEngine
         }
 
         var style = element.ResolveStyle();
-        var chrome = new Vector2(style.Padding.Horizontal + (2 * style.BorderWidth), style.Padding.Vertical + (2 * style.BorderWidth));
+        var padding = Padding(element, style);
+        var chrome = new Vector2(padding.Horizontal + (2 * style.BorderWidth), padding.Vertical + (2 * style.BorderWidth));
         var ownWidth = element.Width.Resolve(parentWidth);
         var ownHeight = element.Height.Resolve(parentHeight);
         if (stretchWidth && ((element.FlexGrow > 0f && (ownWidth == 0f || element.FlexFrom == FlexFrom.Zero)) || element.FlexShrink > 0f))
@@ -480,6 +602,19 @@ public static class LayoutEngine
             ownHeight = Between(element.Top, element.Bottom, parentHeight, element.Margin.Vertical) ?? ownHeight;
         }
 
+        if (element.ShapeOf is > 0f and var shape && ownWidth is null != ownHeight is null)
+        {
+            // One side is given: the other follows, unless the row or the column gives it a share of its own. A size given by number comes before stretching.
+            if (ownWidth is null && !(stretchWidth && (element.FlexGrow > 0f || element.FlexShrink > 0f)))
+            {
+                ownWidth = Math.Clamp(ownHeight!.Value, element.LeastHeight, Math.Max(element.LeastHeight, element.MaxHeight)) * shape;
+            }
+            else if (ownHeight is null)
+            {
+                ownHeight = Math.Clamp(ownWidth!.Value, element.LeastWidth, Math.Max(element.LeastWidth, element.MaxWidth)) / shape;
+            }
+        }
+
         var width = ownWidth ?? (stretchWidth && float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : (float?)null);
         var height = ownHeight ?? (stretchHeight && float.IsFinite(parentHeight) ? parentHeight - element.Margin.Vertical : (float?)null);
         // Clamped before the content is measured: wrapped text laid out at 100% and then capped by MaxWidth kept the
@@ -487,6 +622,17 @@ public static class LayoutEngine
         var (leastWidth, leastHeight) = (element.LeastWidth, element.LeastHeight);
         width = width is { } w ? Math.Clamp(w, leastWidth, Math.Max(leastWidth, element.MaxWidth)) : null;
         height = height is { } h ? Math.Clamp(h, leastHeight, Math.Max(leastHeight, element.MaxHeight)) : null;
+        if (element.ShapeOf is > 0f and var kept && (width is null || height is null))
+        {
+            if (width is null && height is null)
+            {
+                width = Math.Clamp(element.MeasureContent(MathF.Max(0f, parentWidth - element.Margin.Horizontal - chrome.X), float.PositiveInfinity).X + chrome.X, leastWidth, Math.Max(leastWidth, element.MaxWidth));
+            }
+
+            width ??= height!.Value * kept;
+            height ??= width.Value / kept;
+        }
+
         if (width is null || height is null)
         {
             var availableWidth = (width ?? (float.IsFinite(parentWidth) ? parentWidth - element.Margin.Horizontal : float.PositiveInfinity)) - chrome.X;
@@ -532,17 +678,22 @@ public static class LayoutEngine
         public (Vector2 Key, Vector2 Size) Second;
     }
 
+    /// <summary>Its own, and on a phone the room for the camera and the corners when it keeps to the safe area.</summary>
+    private static Thickness Padding(UIElement element, ResolvedStyle style) =>
+        element is { KeepsToSafeArea: true, Context: { } context } && context.SafeInsets is var safe
+            ? new Thickness(style.Padding.Left + safe.Left, style.Padding.Top + safe.Top, style.Padding.Right + safe.Right, style.Padding.Bottom + safe.Bottom) : style.Padding;
+
     /// <summary>Gives an element its border box, computes content and clip boxes, then arranges its children.</summary>
     internal static void Arrange(UIElement element, Rect bounds, Rect parentClip)
     {
         var style = element.ResolveStyle();
         element.Bounds = bounds;
-        var inset = style.BorderWidth;
+        var (inset, padding) = (style.BorderWidth, Padding(element, style));
         element.ContentBounds = new Rect(
-            bounds.X + inset + style.Padding.Left,
-            bounds.Y + inset + style.Padding.Top,
-            Math.Max(0f, bounds.Width - (2 * inset) - style.Padding.Horizontal),
-            Math.Max(0f, bounds.Height - (2 * inset) - style.Padding.Vertical));
+            bounds.X + inset + padding.Left,
+            bounds.Y + inset + padding.Top,
+            Math.Max(0f, bounds.Width - (2 * inset) - padding.Horizontal),
+            Math.Max(0f, bounds.Height - (2 * inset) - padding.Vertical));
         element.PaintClip = parentClip;
         element.ClipBounds = Intersect(parentClip, bounds);
         element.ChildClip = element.Overflow == Overflow.Clip ? element.ClipBounds : parentClip;
@@ -634,11 +785,17 @@ public static class LayoutEngine
 
     private static void ArrangeGrid(UIElement element, Rect content, List<UIElement> children)
     {
-        var columns = element.GridColumns;
+        var columns = GridColumns(element, content.Width, children.Count);
         var cellWidth = (content.Width - (element.Gap * (columns - 1))) / columns;
         var y = content.Y;
         var endlessHeight = element.EndlessHeight;
         Span<Vector2> sizes = columns <= 64 ? stackalloc Vector2[columns] : new Vector2[columns];
+        var even = 0f;
+        for (var i = 0; element.EvenRows && i < children.Count; i++)
+        {
+            even = MathF.Max(even, Size(children[i], cellWidth, Whole(children[i].Height, endlessHeight, content.Height), children[i].Width.IsAuto, false).Y + children[i].Margin.Vertical);
+        }
+
         for (var start = 0; start < children.Count; start += columns)
         {
             var inRow = Math.Min(columns, children.Count - start);
@@ -650,14 +807,36 @@ public static class LayoutEngine
                 rowHeight = MathF.Max(rowHeight, sizes[i].Y + child.Margin.Vertical);
             }
 
+            rowHeight = element.EvenRows ? even : rowHeight;
             for (var i = 0; i < inRow; i++)
             {
                 var child = children[start + i];
+                if (element.EvenRows)
+                {
+                    ArrangeInCell(element, child, new Rect(content.X + (i * (cellWidth + element.Gap)), y, cellWidth, rowHeight), sizes[i]);
+                    continue;
+                }
+
                 var x = content.X + (i * (cellWidth + element.Gap)) + child.Margin.Left;
                 Arrange(child, new Rect(x, y + child.Margin.Top, sizes[i].X, sizes[i].Y), element.ChildClip);
             }
 
-            y += rowHeight + element.Gap;
+            y += rowHeight + LineGap(element);
         }
+    }
+
+    /// <summary>Where a child stands in a cell that may be higher than it.</summary>
+    private static void ArrangeInCell(UIElement element, UIElement child, Rect cell, Vector2 size)
+    {
+        var align = child.AlignSelf ?? element.AlignItems;
+        var room = cell.Height - child.Margin.Vertical;
+        var height = align == Align.Stretch && child.Height.IsAuto ? Math.Clamp(room, child.LeastHeight, Math.Max(child.LeastHeight, child.MaxHeight)) : size.Y;
+        var down = align switch
+        {
+            Align.Center => (room - height) / 2f,
+            Align.End => room - height,
+            _ => 0f,
+        };
+        Arrange(child, new Rect(cell.X + child.Margin.Left, cell.Y + child.Margin.Top + down, size.X, height), element.ChildClip);
     }
 }

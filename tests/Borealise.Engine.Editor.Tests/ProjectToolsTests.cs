@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Borealise.Engine.Build;
@@ -80,6 +80,32 @@ public sealed class ProjectToolsTests : IDisposable
         Assert.Equal(Path.Combine(project.RootDirectory, "Builds", "debug"), build.OutputDirectory);
         Assert.True(File.Exists(Path.Combine(build.OutputDirectory, GameTargets.Executable("ToolGame", OperatingSystem.IsLinux() ? GameTargets.Linux : GameTargets.Windows))));
         Assert.Null(build.Status);
+        Assert.Equal([BuildStage.Preparing, BuildStage.Assets, BuildStage.Program, BuildStage.Packing, BuildStage.Checking], build.Steps.Select(s => s.Stage).Where(s => s is not (BuildStage.Scripts or BuildStage.NativeCode)));
+        Assert.True(build.LastBuild.Bytes > 0);
+        Assert.Null(build.Grew); // there was none before
+        var report = BuildReport.Read(build.OutputDirectory)!;
+        var biggest = BuildReport.Biggest(report, 5);
+        Assert.Equal(5, biggest.Count);
+        Assert.Equal(biggest.OrderByDescending(b => b.Bytes), biggest);
+
+        // Stopped halfway: the game from before is still there.
+        var game = Directory.GetLastWriteTimeUtc(build.OutputDirectory);
+        var before = build.LastBuild;
+        build.StartBuild(runWhenDone: true);
+        while (build.Steps.Count < 3) // the game program is being made
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        build.Cancel();
+        await WaitAsync(build);
+        Assert.True(build.WasCancelled);
+        Assert.Same(before, build.LastBuild);
+        Assert.Equal(game, Directory.GetLastWriteTimeUtc(build.OutputDirectory));
+        Assert.False(build.GameIsRunning);
+
+        build.Quick = true;
+        Assert.Equal(Path.Combine(project.RootDirectory, "Builds", "quick"), build.OutputDirectory);
     }
 
     private static async Task WaitAsync(BuildController build)

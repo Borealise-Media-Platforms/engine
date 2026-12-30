@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Vulkan.ShaderCompilation;
 using Microsoft.Extensions.Logging;
@@ -8,7 +8,7 @@ using Borealise.Engine.Build;
 using Borealise.Engine.Graphics.Vulkan;
 using Borealise.Engine.Runtime;
 
-// Usage: Borealise.Engine.Player <project> [--frames N] [--screenshot out.png] [--gpu-validation] [--overlay] [--no-diagnostics] [--no-crash-reporter]
+// Usage: Borealise.Engine.Player <project> [--frames N] [--screenshot out.png] [--gpu-validation] [--overlay] [--no-diagnostics] [--wait-for-debugger] [--no-crash-reporter]
 // Crashes leave a report in %LOCALAPPDATA%/Borealise.Engine/Crashes/Player (docs/engine/crash-reporting.md).
 if (Borealise.Engine.CrashReporting.CrashReporter.Run(args, new(
     "Borealise.Engine Player",

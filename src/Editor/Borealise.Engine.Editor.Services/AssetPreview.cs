@@ -13,7 +13,8 @@ namespace Borealise.Engine.Editor.Services;
 /// <summary>The picture that stands for a file: of an animation its first frame, of a tile set its sheet, of a prefab its first sprite.</summary>
 /// <param name="Texture">The texture it is in.</param>
 /// <param name="Part">The part of it, in texels from the left top; null: all of it.</param>
-public sealed record AssetPreview(Guid Texture, Rect? Part)
+/// <param name="Cut">The picture cut out of the texture it shows (<c>sprite/...</c>); null: none.</param>
+public sealed record AssetPreview(Guid Texture, Rect? Part, string? Cut = null)
 {
     /// <summary>The longest side of a preview kept in memory.</summary>
     public const int Most = 128;
@@ -59,7 +60,7 @@ public sealed record AssetPreview(Guid Texture, Rect? Part)
             {
                 float Of(string side) => data!["sourceRect"]?.Value<float?>(side) ?? 0f;
                 var part = new Rect(Of("x"), Of("y"), Of("width"), Of("height"));
-                return new AssetPreview(texture.Guid, part.Width >= 1 && part.Height >= 1 ? part : null);
+                return new AssetPreview(texture.Guid, part.Width >= 1 && part.Height >= 1 ? part : null, texture.SubAsset);
             }
         }
 

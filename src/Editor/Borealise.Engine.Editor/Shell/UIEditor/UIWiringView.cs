@@ -42,7 +42,7 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
         var screen = known ? Screen : null;
         var playing = editor.ShellContext.PlayMode.IsPlaying;
         object key = (element, screen is not null, playing, known, screen?.DesignedFor.X > 0f, screen is null || element is null ? UIDeed.Nothing : UIWiring.ActionOf(screen, element.Action)?.Does,
-            element is null ? "" : string.Join(' ', UIWiring.Slots(element).Where(s => Link(element, s.Property) is not null).Select(s => s.Property)));
+            element == document.Root ? string.Join('\n', Screens().Select(s => $"{s.GameObject.Name} {s.GameObject.Id}")) : "", element is null ? "" : string.Join(' ', UIWiring.Slots(element).Where(s => Link(element, s.Property) is not null).Select(s => s.Property)));
         if (!Equals(key, _shown))
         {
             _shown = key;
@@ -70,6 +70,19 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
 
         OnScreen(document, document.Steps, s => s.FingerSize = UIChecks.Finger);
         return true;
+    }
+
+    private IEnumerable<string> InputNames()
+    {
+        try
+        {
+            return editor.ShellContext.Session.Project.LoadInput()?.Actions.Select(a => a.Name) ?? [];
+        }
+        catch (Serialization.SerializationException ex)
+        {
+            EditorLog.ActionFailed(editor.ShellContext.Logger, ex, "Read the input actions");
+            return [];
+        }
     }
 
     private UIDocument? Screen => UIWiring.Find(editor.ShellContext.Session.Scene, _layout);
@@ -113,6 +126,17 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
             Row(PropertyEditors.Choice("Opens With", [.. Enum.GetNames<Key>().Select(k => k == nameof(Key.Unknown) ? "No key" : k)], () => Screen?.ToggleKey is { } k and not Key.Unknown ? k.ToString() : "No key",
                 v => OnScreen(document, document.Steps, s => s.ToggleKey = Enum.TryParse<Key>(v, out var k) ? k : Key.Unknown)));
             Row(PropertyEditors.Switch("Pauses The Game", () => Screen?.PausesGame == true, v => OnScreen(document, document.Steps, s => s.PausesGame = v)));
+            Row(PropertyEditors.Pick("Or Action", () => [("No action", ""), .. InputNames().Select(n => (n, (object?)n))], () => Screen?.ToggleAction is { Length: > 0 } action ? action : "No action",
+                v => OnScreen(document, document.Steps, s => s.ToggleAction = v as string ?? ""))
+                .About(() => "An action of the Input tool, such as Pause: the screen opens with everything it is bound to, a gamepad's Start as well."));
+            Row(PropertyEditors.Switch("Gamepad", () => Screen is { } s && (s.TakesGamepad || s.PausesGame), v => OnScreen(document, document.Steps, s => s.TakesGamepad = v))
+                .About(() => "Arrows, the D-pad and the stick go over the buttons, A presses and B goes back; the character does not get them. A screen that pauses the game always does it."));
+            Row(PropertyEditors.Pick("First Selected", () => [("The first one", ""), .. UIFocusWays.Names(document.Root).Select(n => (n, (object?)n))],
+                () => Screen?.FirstSelected is { Length: > 0 } first ? document.Root.Find(first) is null ? $"{first} (missing)" : first : "The first one", v => OnScreen(document, document.Steps, s => s.FirstSelected = v as string ?? ""))
+                .About(() => "Where a gamepad starts when the screen opens."));
+            Row(PropertyEditors.Switch("Back Hides It", () => Screen?.BackHides == true, v => OnScreen(document, document.Steps, s => s.BackHides = v))
+                .About(() => "Escape, B and Android's back close it before anything under it: for settings over a menu."));
+            Order();
             return;
         }
 
@@ -195,6 +219,45 @@ internal sealed class UIWiringView(EditorApp editor, Action edited) : StackPanel
     private static string? NameOf(UIElement element, string property) => element.HasDataBindings ? element.DataBindings.TryGetValue(property, out var name) ? name : null : null;
 
     private UIValueLink? Link(UIElement element, string property) => Screen is { } screen ? UIWiring.ValueOf(screen, NameOf(element, property)) : null;
+
+    /// <summary>The scene's screens, the one that is drawn over all others first.</summary>
+    private List<UIDocument> Screens() => [.. Scene.FindObjectsOfType<UIDocument>().Reverse().OrderByDescending(d => d.SortOrder)]; // of equal ones the later is on top
+
+    /// <summary>Which screen is over which: rows to drag.</summary>
+    private void Order()
+    {
+        var screens = Screens();
+        if (screens.Count < 2)
+        {
+            return;
+        }
+
+        Heading("Order of the screens");
+        var rows = new ListBox { FontSize = 12, ItemsSource = screens.Select(s => s == Screen ? $"{s.GameObject.Name} (this one)" : s.GameObject.Name).ToList() };
+        rows.Styles.Add(ShellTheme.CompactItems());
+        Children.Add(new UITreeDrag(rows, (moved, target, where, now) =>
+        {
+            if (where == 0 || moved == target || moved < 0 || moved >= screens.Count || target < 0 || target >= screens.Count)
+            {
+                return false;
+            }
+
+            if (now)
+            {
+                Edit("Order the screens", () =>
+                {
+                    var order = UIWiring.Reordered(screens, moved, target, after: where > 0);
+                    for (var i = 0; i < order.Count; i++)
+                    {
+                        order[i].SortOrder = order.Count - 1 - i;
+                    }
+                });
+            }
+
+            return true;
+        }));
+        Children.Add(Note("The first is drawn over the others. Drag to change it."));
+    }
 
     private void SetFrom(UILayoutDocument document, UIElement element, string property, GameObject? from)
     {

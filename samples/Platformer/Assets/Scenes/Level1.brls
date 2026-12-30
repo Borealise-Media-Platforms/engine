@@ -77,7 +77,8 @@
           "data": {
             "layout": "asset:b5000000-0000-4000-8000-000000000002",
             "sortOrder": 10,
-            "scale": 1.0
+            "scale": 1.0,
+            "takesGamepad": true
           }
         },
         {

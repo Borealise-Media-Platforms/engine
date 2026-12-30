@@ -26,6 +26,9 @@ public enum MemberKind
     ComponentReference,
     Rect,
 
+    /// <summary>Four numbers: left, top, right, bottom.</summary>
+    Vector4,
+
     /// <summary>A whole or real number of another size than Int and Float.</summary>
     Number,
 
@@ -40,6 +43,7 @@ public enum MemberKind
 public sealed class InspectableMember
 {
     private readonly MemberInfo _member;
+    private readonly ShowWhenAttribute[] _when = [];
 
     internal InspectableMember(MemberInfo member)
     {
@@ -49,11 +53,14 @@ public sealed class InspectableMember
         (Name, Owner) = (member.Name, member.DeclaringType);
         AssetExtensions = member.GetCustomAttribute<AssetPathAttribute>()?.Extensions;
         AssetType = member.GetCustomAttribute<AssetTypeAttribute>()?.Type;
+        TakesCuts = AssetType == Serialization.AssetTypes.Texture && member.GetCustomAttribute<AssetTypeAttribute>() is { WholeOnly: false };
         Kind = Classify(Type, AssetExtensions is not null);
         (Header, Tooltip) = (member.GetCustomAttribute<HeaderAttribute>()?.Text, member.GetCustomAttribute<TooltipAttribute>()?.Text);
         Space = member.GetCustomAttribute<SpaceAttribute>()?.Height ?? 0f;
         IsPhysicsLayer = Type == typeof(int) && member.GetCustomAttribute<PhysicsLayerAttribute>() is not null;
+        IsSortingLayer = Type == typeof(int) && member.GetCustomAttribute<SortingLayerAttribute>() is not null;
         (Range, Lines) = Limits(member);
+        _when = [.. member.GetCustomAttributes<ShowWhenAttribute>()];
         var element = Type.IsArray && Type.GetArrayRank() == 1 ? Type.GetElementType() : Type.IsGenericType && (Type.GetGenericTypeDefinition() == typeof(List<>) || Type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)) ? Type.GetGenericArguments()[0] : null;
         if (element is not null && Classify(element, isAssetPath: false) != MemberKind.Unsupported)
         {
@@ -78,11 +85,31 @@ public sealed class InspectableMember
     /// <summary>The number of a collision layer (<see cref="PhysicsLayerAttribute"/>), shown by its name.</summary>
     public bool IsPhysicsLayer { get; }
 
+    /// <summary>The number of a layer for drawing (<see cref="SortingLayerAttribute"/>), shown by its name.</summary>
+    public bool IsSortingLayer { get; }
+
     /// <summary>What its author says about it (<see cref="TooltipAttribute"/>).</summary>
     public string? Tooltip { get; }
 
     /// <summary>What a number has to be between (<see cref="RangeAttribute"/>); of a list, each of its numbers.</summary>
     public (double Min, double Max)? Range { get; }
+
+    /// <summary>Whether it is shown for this component as it is now (<see cref="ShowWhenAttribute"/>). It is when what it names is not there.</summary>
+    public bool Applies(object component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        foreach (var when in _when)
+        {
+            const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var type = component.GetType();
+            if (type.GetProperty(when.Member, Any) is { CanRead: true } property ? !when.Values.Contains(property.GetValue(component)) : type.GetField(when.Member, Any) is { } field && !when.Values.Contains(field.GetValue(component)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>How many lines a text shows (<see cref="MultilineAttribute"/>).</summary>
     public int Lines { get; } = 1;
@@ -145,6 +172,9 @@ public sealed class InspectableMember
 
     /// <summary>Required asset type for <see cref="MemberKind.AssetReference"/>; null accepts any asset.</summary>
     public string? AssetType { get; }
+
+    /// <summary>Whether a picture cut out of a texture can be put here, not only a whole one.</summary>
+    public bool TakesCuts { get; }
 
     public bool AcceptsAssetType(string? assetType) =>
         Kind == MemberKind.AssetReference && assetType is not null && (AssetType is null || Serialization.AssetTypes.Fits(assetType, AssetType));
@@ -225,6 +255,7 @@ public sealed class InspectableMember
         _ when type == typeof(AssetRef) => MemberKind.AssetReference,
         _ when type == typeof(Vector2) => MemberKind.Vector2,
         _ when type == typeof(Vector3) => MemberKind.Vector3,
+        _ when type == typeof(Vector4) => MemberKind.Vector4,
         _ when type == typeof(Color) => MemberKind.Color,
         _ when type == typeof(Rect) => MemberKind.Rect,
         _ when type.IsEnum => MemberKind.Enum,

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Input;
@@ -27,6 +27,7 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
     private static readonly Pen Outline = new(Accent, 1.5), Guide = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0x4D, 0x9D)), 1), HoverPen = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x90, 0x3B, 0x9C, 0xFF)), 1);
     private static readonly Pen Place = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xFF, 0xC8, 0x3D)), 3);
     private static readonly IBrush Ghost = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x40, 0x3B, 0x9C, 0xFF));
+    private static readonly Pen WayPen = new(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x4A, 0xD6, 0x8C)), 2), FaintWay = new(new SolidColorBrush(Avalonia.Media.Color.FromArgb(0x70, 0x4A, 0xD6, 0x8C)), 1);
     private static readonly Pen HeldPen = new(Place.Brush, 1, DashStyle.Dash);
     private static readonly (UIEdges Edges, double X, double Y, StandardCursorType Cursor)[] Handles =
     [
@@ -50,6 +51,9 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
     private sealed record Drag(Point From, UIEdges Edges, List<(UIElement Element, EngineRect Was)> Moving, UIElement? Over)
     {
         public bool Started { get; set; }
+
+        /// <summary>Shift is held: what is pulled stays in the shape it had.</summary>
+        public bool KeepsShape { get; set; }
 
         /// <summary>Where the pointer is now, from where it began, in layout pixels.</summary>
         public EnginePoint By { get; set; }
@@ -137,6 +141,42 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         return (rect, scale * LayoutScale);
     }
 
+    /// <summary>Draws where a gamepad goes from each element; the selected one's in full, the others faint.</summary>
+    public bool ShowsWays
+    {
+        get;
+        set
+        {
+            field = value;
+            FindWays();
+        }
+    }
+
+    private IReadOnlyList<UIFocusWay> _ways = [];
+
+    /// <summary>After the layout moved.</summary>
+    public void FindWays()
+    {
+        _ways = ShowsWays && Document is { } document ? UIFocusWays.All(document.Root) : [];
+        InvalidateVisual();
+    }
+
+    private static void DrawWay(DrawingContext context, UIFocusWay way, Rect from, Rect to, bool strong)
+    {
+        var (dx, dy) = way.Direction switch { Key.Up => (0, -1), Key.Down => (0, 1), Key.Left => (-1, 0), _ => (1, 0) };
+        // Beside the middle, so that the way back is another line.
+        var aside = new Point(dy * 5, -dx * 5);
+        var start = from.Center + new Point(dx * from.Width / 2, dy * from.Height / 2) + aside;
+        var end = to.Center - new Point(dx * to.Width / 2, dy * to.Height / 2) + aside;
+        var pen = strong ? way.IsChosen ? Place : WayPen : FaintWay;
+        context.DrawLine(pen, start, end);
+        var length = Math.Max(1, Point.Distance(start, end));
+        var back = (start - end) * (8 / length);
+        var across = new Point(-back.Y, back.X) * 0.6;
+        context.DrawLine(pen, end, end + back + across);
+        context.DrawLine(pen, end, end + back - across);
+    }
+
     /// <summary>Something moved: the picture is out of date.</summary>
     public event Action? Changing;
 
@@ -198,6 +238,11 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         if (_hover is { } hover && _drag is null && !document.Selection.Contains(hover) && IsInside(hover, document.Root)) // gone after an undo or a delete
         {
             context.DrawRectangle(HoverPen, On(hover.Bounds));
+        }
+
+        foreach (var way in _ways)
+        {
+            DrawWay(context, way, On(way.From.Bounds), On(way.To.Bounds), document.Selection.Contains(way.From));
         }
 
         foreach (var element in document.Selection)
@@ -319,6 +364,18 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         context.DrawText(text, at);
     }
 
+    /// <summary>The lists an element is in, itself first.</summary>
+    private static IEnumerable<UI.Widgets.ScrollView> Around(UIElement element)
+    {
+        for (var e = element; e is not null; e = e.Parent)
+        {
+            if (e is UI.Widgets.ScrollView list)
+            {
+                yield return list;
+            }
+        }
+    }
+
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -326,6 +383,13 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             Look(() => _zoom.By(MathF.Pow(1.2f, (float)e.Delta.Y), new EnginePoint((float)at.X, (float)at.Y), View, PictureSize));
+            e.Handled = true;
+        }
+        else if (Document?.Selection.SelectMany(Around).FirstOrDefault(s => s.MaxOffset > 0f && s.ClipBounds.Contains(ToLayout(at))) is { } list && e.Delta != default)
+        {
+            list.ScrollOffset -= (float)(e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X) * list.WheelStep; // only to look: where a list is scrolled is not in the layout
+            Changing?.Invoke();
+            InvalidateVisual();
             e.Handled = true;
         }
         else if (!_zoom.IsFit)
@@ -459,6 +523,7 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
         var scale = OnPicture().Scale;
         drag.By = new EnginePoint((float)(by.X / scale), (float)(by.Y / scale));
         _into = drag.Edges == UIEdges.All ? Into(document, drag, ToLayout(at), (float)(Rim / scale), stay: e.KeyModifiers.HasFlag(KeyModifiers.Control)) : null;
+        drag.KeepsShape = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         Move(drag, drag.By.X, drag.By.Y, e.KeyModifiers.HasFlag(KeyModifiers.Alt) || _into is not null ? 0f : (float)(Reach / scale));
         Changing?.Invoke();
         InvalidateVisual();
@@ -557,6 +622,11 @@ internal sealed class UIPreview : CapturedImage, Assets.IAssetTarget
 
         if (drag.Edges != UIEdges.All)
         {
+            if (drag.KeepsShape || UIPlacement.KeepsShape(first))
+            {
+                to = UIPlacement.InShape(was, to, drag.Edges);
+            }
+
             if (UIPlacement.IsFree(first))
             {
                 UIPlacement.SetRect(first, to);

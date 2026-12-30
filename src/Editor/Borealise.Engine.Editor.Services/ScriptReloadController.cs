@@ -31,6 +31,7 @@ public sealed partial class ScriptReloadController : IDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan CollectionCheckDelay = TimeSpan.FromSeconds(2);
+    private const int MostCollectionChecks = 10;
 
     private readonly EditorSession _session;
     private readonly PlayModeController _playMode;
@@ -39,11 +40,13 @@ public sealed partial class ScriptReloadController : IDisposable
     private readonly GameAssemblyHost _host = new();
     private readonly CancellationTokenSource _shutdown = new();
     private Task<ScriptBuildResult>? _build;
+    private CancellationTokenSource? _stopBuild;
     private string? _sourceStampOfLastBuild;
     private string? _readyAssembly;
     private DateTime _nextPoll;
     private WeakReference? _unloading;
     private DateTime _collectionCheckAt;
+    private int _collectionChecks;
 
     public ScriptReloadController(EditorSession session, PlayModeController playMode, ILogger logger)
     {
@@ -98,11 +101,17 @@ public sealed partial class ScriptReloadController : IDisposable
         ScriptState.None => "No C# scripts",
         ScriptState.Compiling => "Compiling scripts...",
         ScriptState.Failed => $"Scripts: {Words.Count(Diagnostics.Count(d => d.Severity == ScriptDiagnosticSeverity.Error), "error")}",
-        _ => _readyAssembly is not null ? "Scripts compiled; reloading" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
+        _ when _readyAssembly is not null => InPlay == ReloadInPlay.WaitForStop && _playMode.IsPlaying ? "New code waits for Stop" : "Scripts compiled; reloading",
+        _ => _reloadedInPlay && _playMode.IsPlaying ? "New code runs; private fields started anew" : $"Scripts: {Words.Count(Code?.ComponentTypes.Count ?? 0, "component")}",
     };
 
     /// <summary>Changed sources are compiled at once; off: with <see cref="Rebuild"/> only.</summary>
     public bool CompilesOnSave { get; set; } = true;
+
+    /// <summary>What a reload does to a running game.</summary>
+    public ReloadInPlay InPlay { get; set; }
+
+    private bool _reloadedInPlay;
 
     /// <summary>Raised after game code was (re)loaded and the edit scene rebuilt with the new types.</summary>
     public event Action? Reloaded;
@@ -128,35 +137,59 @@ public sealed partial class ScriptReloadController : IDisposable
 
         if (_build is { IsCompleted: true } build)
         {
-            _build = null;
+            _stopBuild?.Dispose();
+            (_build, _stopBuild) = (null, null);
             Complete(build);
         }
 
-        if (_readyAssembly is { } assembly)
+        _reloadedInPlay &= _playMode.IsPlaying;
+        if (_readyAssembly is { } assembly && !(_playMode.IsPlaying && InPlay == ReloadInPlay.WaitForStop))
         {
             _readyAssembly = null;
-            Reload(assembly);
-        }
-
-        if (CompilesOnSave && _build is null && utcNow >= _nextPoll)
-        {
-            _nextPoll = utcNow + PollInterval;
-            if (_project.ComputeSourceStamp() != _sourceStampOfLastBuild)
+            var startOver = _playMode.IsPlaying && InPlay == ReloadInPlay.StartOver;
+            if (startOver)
             {
-                StartBuild();
+                _playMode.Stop();
+            }
+
+            Reload(assembly);
+            _reloadedInPlay = _playMode.IsPlaying;
+            if (startOver && State == ScriptState.Ready)
+            {
+                _playMode.Play();
             }
         }
 
-        if (_unloading is { } handle && utcNow >= _collectionCheckAt)
+        if (CompilesOnSave && utcNow >= _nextPoll)
         {
-            _unloading = null;
-            LastUnloadCollected = GameAssemblyHost.IsCollected(handle);
-            if (LastUnloadCollected == false)
+            _nextPoll = utcNow + PollInterval;
+            if (_project.ComputeSourceStamp() != _sourceStampOfLastBuild && (_build is null || _stopBuild is not null))
             {
-                LogNotCollected(_logger);
+                StartBuild(); // in place of one that compiles what is no longer there
+            }
+        }
+
+        // A full collection stops the picture for a moment: one at a time, and none while a game runs.
+        if (_unloading is { } handle && utcNow >= _collectionCheckAt && !_playMode.IsPlaying)
+        {
+            var collected = GameAssemblyHost.IsCollected(handle, attempts: 1);
+            if (collected || ++_collectionChecks >= MostCollectionChecks)
+            {
+                (_unloading, LastUnloadCollected) = (null, collected);
+                if (!collected)
+                {
+                    LogNotCollected(_logger);
+                }
+            }
+            else
+            {
+                _collectionCheckAt = utcNow + PollInterval;
             }
         }
     }
+
+    /// <summary>A script was just saved here: it is looked at in the next frame instead of within a second.</summary>
+    public void Saved() => _nextPoll = default;
 
     /// <summary>
     /// Picks up changed script settings of the project (an editor project an imported package created) and builds with
@@ -202,6 +235,7 @@ public sealed partial class ScriptReloadController : IDisposable
             // The build was cancelled; nothing to report while shutting down.
         }
 
+        _stopBuild?.Dispose();
         _shutdown.Dispose();
     }
 
@@ -233,8 +267,22 @@ public sealed partial class ScriptReloadController : IDisposable
         State = ScriptState.Compiling;
         LogCompiling(_logger, _project.ProjectFile);
         var project = _project;
-        var token = _shutdown.Token;
-        _build = Task.Run(() => ScriptCompiler.BuildAsync(project, token), token);
+        var before = _build;
+        _stopBuild?.Cancel();
+        _stopBuild?.Dispose();
+        var stop = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        _stopBuild = project.ComputeRestoreStamp() is null ? null : stop; // with the engine's projects in it a stopped build costs more than it saves
+        var token = stop.Token;
+        _build = Task.Run(async () =>
+        {
+            if (before is not null)
+            {
+                await ((Task)before).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); // both write the same files
+            }
+
+            token.ThrowIfCancellationRequested();
+            return await ScriptCompiler.BuildAsync(project, before is not null, token).ConfigureAwait(false);
+        }, CancellationToken.None); // it waits for the one before even when it is stopped itself: the next one waits for it alone
     }
 
     private void Complete(Task<ScriptBuildResult> build)
@@ -317,7 +365,7 @@ public sealed partial class ScriptReloadController : IDisposable
         if (previous is not null)
         {
             _unloading = GameAssemblyHost.Unload(previous);
-            _collectionCheckAt = DateTime.UtcNow + CollectionCheckDelay;
+            (_collectionCheckAt, _collectionChecks) = (DateTime.UtcNow + CollectionCheckDelay, 0);
         }
 
         Diagnostics = diagnostics;
@@ -348,6 +396,6 @@ public sealed partial class ScriptReloadController : IDisposable
     [LoggerMessage(EventId = 4103, Message = "{Diagnostic}")]
     private static partial void LogDiagnostic(ILogger logger, LogLevel level, object diagnostic);
 
-    [LoggerMessage(EventId = 4104, Level = LogLevel.Warning, Message = "The previous script generation was not unloaded; something still references its types (memory is not reclaimed until restart)")]
+    [LoggerMessage(EventId = 4104, Level = LogLevel.Warning, Message = "The code from before the last reload is still in memory, and stays there until the editor is restarted. Something holds on to its types: usually a static event of the engine or .NET that a component did not leave in OnDestroy, a console command it did not take back, or a timer, thread or task that still runs")]
     private static partial void LogNotCollected(ILogger logger);
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Diagnostics;
 
@@ -63,6 +63,7 @@ public static class DotnetCli
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
+            _ = process.WaitForExit(5000); // whoever starts the next one writes the same files
             if (cancellationToken.IsCancellationRequested)
             {
                 throw;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Scenes;
@@ -47,6 +47,17 @@ public static class UIWiring
     {
         ArgumentNullException.ThrowIfNull(scene);
         return scene.FindObjectsOfType<UIDocument>().FirstOrDefault(d => !d.Layout.IsNone && d.Layout.Guid == layout);
+    }
+
+    /// <summary>A list with one of its items before or after another.</summary>
+    public static IReadOnlyList<T> Reordered<T>(IReadOnlyList<T> items, int moved, int target, bool after)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var order = items.ToList();
+        var (item, other) = (order[moved], order[target]);
+        order.RemoveAt(moved);
+        order.Insert(order.IndexOf(other) + (after ? 1 : 0), item);
+        return order;
     }
 
     /// <summary>How a layout is shown: as its object in the scene says, or as it would when it is put there.</summary>

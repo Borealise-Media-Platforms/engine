@@ -12,6 +12,9 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
 {
     public GraphicsResourceTracker Resources { get; } = new();
 
+    /// <summary>Off for measuring: what is drawn then goes nowhere and leaves no garbage. Set before anything is made.</summary>
+    public bool Records { get; init; } = true;
+
     public string Description => "Fake";
 
     public int BackBufferWidth { get; private set; } = 800;
@@ -48,7 +51,7 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
     public Shader CreateShader(ShaderSource source) => new FakeShader(Resources, source.Name);
 
     public VertexBuffer CreateVertexBuffer(VertexLayout layout, int capacity, string debugName = "VertexBuffer") =>
-        new FakeVertexBuffer(Resources, debugName, layout, capacity);
+        new FakeVertexBuffer(Resources, debugName, layout, capacity) { Keeps = Records };
 
     public IndexBuffer CreateIndexBuffer(ReadOnlySpan<ushort> indices, string debugName = "IndexBuffer") =>
         new FakeIndexBuffer(Resources, debugName, indices.Length);
@@ -78,8 +81,11 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
 
     public void Draw(in DrawCommand command)
     {
-        Draws.Add(command);
-        VerticesAtDraw.Add(((FakeVertexBuffer)command.Vertices).Data);
+        if (Records)
+        {
+            Draws.Add(command);
+            VerticesAtDraw.Add(((FakeVertexBuffer)command.Vertices).Data);
+        }
     }
 
     public void ReadPixels(Span<byte> destination) => destination.Clear();
@@ -115,7 +121,15 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
     {
         public SpriteVertex[] Data { get; private set; } = [];
 
-        protected override void SetDataCore(ReadOnlySpan<byte> data) => Data = MemoryMarshal.Cast<byte, SpriteVertex>(data).ToArray();
+        public bool Keeps { get; init; } = true;
+
+        protected override void SetDataCore(ReadOnlySpan<byte> data)
+        {
+            if (Keeps)
+            {
+                Data = MemoryMarshal.Cast<byte, SpriteVertex>(data).ToArray();
+            }
+        }
 
         protected override void ReleaseCore()
         {

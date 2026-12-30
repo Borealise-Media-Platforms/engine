@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -57,6 +57,8 @@ internal sealed class TextureSettingsEditor : StackPanel
 
     private void Apply()
     {
+        var now = _context.Session.Assets.GetTextureSettings(_record.Guid);
+        (_settings.Sprites, _settings.SpritesSize) = (now.Sprites, now.SpritesSize); // they are edited elsewhere, maybe since these rows were read
         foreach (var problem in _context.Session.Assets.UpdateSettings(_record.Guid, JObject.FromObject(_settings, BrlsJson.CreateSerializer())))
         {
             EditorLog.Warning(_context.Logger, $"{_record.Path}: {problem}");

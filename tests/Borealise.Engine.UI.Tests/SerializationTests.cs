@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Serialization;
@@ -52,6 +52,17 @@ public sealed class SerializationTests
     }
 
     [Fact]
+    public void AnImage_KeepsTheCutItShows_AndTheRectangleInIt()
+    {
+        var cut = new AssetRef(Guid.Parse("d0000000-0000-4000-8000-000000000001"), "sprite/7f3a");
+        var json = UILayoutSerializer.Save(new Image { Asset = cut, SourceRect = new Rect(1, 2, 3, 4), BackgroundAsset = cut });
+        var loaded = Assert.IsType<Image>(UILayoutSerializer.Load(json, "a.brlsui"));
+
+        Assert.Equal((cut, cut, new Rect(1, 2, 3, 4)), (loaded.Asset, loaded.BackgroundAsset, loaded.SourceRect));
+        Assert.DoesNotContain("sourceRect", UILayoutSerializer.Save(new Image { Asset = cut }), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LoadedLayouts_BindActions_InAContext()
     {
         using var ui = new UIHarness();
@@ -70,6 +81,7 @@ public sealed class SerializationTests
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "properties": { "width": "wide" } } }""", "root.properties.width")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "style": { "glow": 1 } } }""", "root.style.glow")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "children": [ { "type": "Label", "properties": { "layout": "spiral" } } ] } }""", "root.children[0].properties.layout")]
+    [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "style": { "background": "#22304A" } } }""", "root.style.background")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "states": { "angry": {} } } }""", "root.states.angry")]
     [InlineData("""{ "schemaVersion": 1, "root": { "type": "Panel", "text": "x" } }""", "root.text")]
     public void InvalidLayouts_AreRejected_WithThePath(string json, string path)

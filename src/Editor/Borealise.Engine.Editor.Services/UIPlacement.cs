@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.UI;
@@ -89,17 +89,43 @@ public static class UIPlacement
         return (Length(start, to - before - (spare * pivot), area), Length(end, area - to - length - after - (spare * (1f - pivot)), area));
     }
 
+    /// <summary>Whether one of its sides follows the other (<see cref="UIElement.Aspect"/>).</summary>
+    public static bool KeepsShape(UIElement element) =>
+        element is { Aspect: > 0f } or UI.Widgets.Image { AspectOfPicture: true } && !(GivenWidth(element) && GivenHeight(element));
+
+    /// <summary>Whether its width is a number, a part of the parent or between two edges.</summary>
+    public static bool GivenWidth(UIElement element) => element is not null && (HoldsWidth(element) || !element.Width.IsAuto);
+
+    public static bool GivenHeight(UIElement element) => element is not null && (HoldsHeight(element) || !element.Height.IsAuto);
+
+    /// <summary>A rectangle that was pulled by some of its sides, back in the shape it had: the other sides stay where they are.</summary>
+    public static Rect InShape(Rect was, Rect to, UIEdges edges)
+    {
+        if (edges is UIEdges.All or UIEdges.None || was.Width <= 0f || was.Height <= 0f)
+        {
+            return to;
+        }
+
+        var (wide, high) = (to.Width / was.Width, to.Height / was.Height);
+        var sideways = (edges & (UIEdges.Left | UIEdges.Right)) != 0;
+        var upright = (edges & (UIEdges.Top | UIEdges.Bottom)) != 0;
+        var scale = !upright ? wide : !sideways ? high : MathF.Abs(wide - 1f) > MathF.Abs(high - 1f) ? wide : high;
+        var (width, height) = (was.Width * scale, was.Height * scale);
+        return new Rect(edges.HasFlag(UIEdges.Left) ? was.X + was.Width - width : was.X, edges.HasFlag(UIEdges.Top) ? was.Y + was.Height - height : was.Y, width, height);
+    }
+
     /// <summary>Sets the sides that differ from what it has now; a side that fits its content goes on doing so until it is pulled.</summary>
     public static void Resize(UIElement element, float width, float height)
     {
         ArgumentNullException.ThrowIfNull(element);
         var area = element.Parent?.ContentBounds ?? element.Bounds;
-        if (MathF.Abs(width - element.Bounds.Width) > 0.01f && !HoldsWidth(element))
+        var (follows, byHeight) = (KeepsShape(element), GivenHeight(element));
+        if (MathF.Abs(width - element.Bounds.Width) > 0.01f && !HoldsWidth(element) && !(follows && byHeight))
         {
             element.Width = Length(element.Width, MathF.Max(1f, width), area.Width);
         }
 
-        if (MathF.Abs(height - element.Bounds.Height) > 0.01f && !HoldsHeight(element))
+        if (MathF.Abs(height - element.Bounds.Height) > 0.01f && !HoldsHeight(element) && !(follows && !byHeight))
         {
             element.Height = Length(element.Height, MathF.Max(1f, height), area.Height);
         }
@@ -183,25 +209,60 @@ public static class UIPlacement
         static UIUnit Kept(UIUnit was, float now) => was.Kind == UIUnitKind.Percent ? was : UIUnit.Pixels(MathF.Round(now)); // a stretched one was as wide as the column
     }
 
+    /// <summary>
+    /// The lines a row, a column or a grid has its children in, as they lie: one, or several when it wraps or is a grid. Each is the first child, how many, and where
+    /// it begins and ends across.
+    /// </summary>
+    private static List<(int First, int Count, float From, float To)> LinesOf(UIElement parent, List<UIElement> children)
+    {
+        var column = parent.Layout == LayoutMode.Column;
+        var several = parent.Layout == LayoutMode.Grid || parent.WrapsLines;
+        List<(int First, int Count, float From, float To)> lines = [];
+        for (var i = 0; i < children.Count; i++)
+        {
+            var b = children[i].Bounds;
+            var (along, from, to) = column ? (b.Y, b.X, b.X + b.Width) : (b.X, b.Y, b.Y + b.Height);
+            var before = i == 0 ? default : children[i - 1].Bounds;
+            if (i == 0 || (several && along < (column ? before.Y + before.Height : before.X + before.Width) - 0.5f && from > lines[^1].From + 0.5f))
+            {
+                lines.Add((i, 1, from, to)); // it goes back to the beginning
+            }
+            else
+            {
+                lines[^1] = (lines[^1].First, lines[^1].Count + 1, MathF.Min(lines[^1].From, from), MathF.Max(lines[^1].To, to));
+            }
+        }
+
+        return lines;
+    }
+
     /// <summary>Where in a row, a column or a grid something belongs that is dropped at a point, counted among the children that do not move.</summary>
     public static int IndexAt(UIElement parent, IReadOnlyCollection<UIElement> moved, Vector2 point)
     {
         ArgumentNullException.ThrowIfNull(parent);
         var all = UILayoutDocument.EditableChildren(parent).Where(c => !moved.Contains(c)).ToList();
         var others = all.Where(c => c.Visible).ToList();
-        for (var i = 0; i < others.Count; i++)
+        var lines = LinesOf(parent, others);
+        var column = parent.Layout == LayoutMode.Column;
+        var (along, across) = column ? (point.Y, point.X) : (point.X, point.Y);
+        for (var l = 0; l < lines.Count; l++)
         {
-            var bounds = others[i].Bounds;
-            var before = parent.Layout switch
+            var line = lines[l];
+            if (l < lines.Count - 1 && across > (line.To + lines[l + 1].From) / 2f)
             {
-                LayoutMode.Row => point.X < bounds.X + (bounds.Width / 2f),
-                LayoutMode.Column => point.Y < bounds.Y + (bounds.Height / 2f),
-                _ => point.Y < bounds.Y || (point.Y < bounds.Y + bounds.Height && point.X < bounds.X + (bounds.Width / 2f)),
-            };
-            if (before)
-            {
-                return all.IndexOf(others[i]);
+                continue;
             }
+
+            for (var i = line.First; i < line.First + line.Count; i++)
+            {
+                var b = others[i].Bounds;
+                if (along < (column ? b.Y + (b.Height / 2f) : b.X + (b.Width / 2f)))
+                {
+                    return all.IndexOf(others[i]);
+                }
+            }
+
+            return l < lines.Count - 1 ? all.IndexOf(others[line.First + line.Count - 1]) + 1 : all.Count;
         }
 
         return all.Count;
@@ -221,12 +282,17 @@ public static class UIPlacement
 
         if (parent.Layout == LayoutMode.Column)
         {
+            if (before is { } last && after is { } next && next.Y < last.Y + last.Height - 0.5f)
+            {
+                before = null; // the next one begins another line
+            }
+
             var y = after is { } below ? before is { } above ? (above.Y + above.Height + below.Y) / 2f : below.Y - (parent.Gap / 2f) : near.Y + near.Height + (parent.Gap / 2f);
             var left = MathF.Min(after?.X ?? near.X, before?.X ?? near.X);
             return (new Vector2(left, y), new Vector2(MathF.Max((after ?? near).X + (after ?? near).Width, (before ?? near).X + (before ?? near).Width), y));
         }
 
-        var isLine = parent.Layout == LayoutMode.Row || (before is { } b && after is { } a && b.Y + b.Height > a.Y); // else the next one begins a row of the grid
+        var isLine = before is { } b && after is { } a && a.X >= b.X + b.Width - 0.5f; // else the next one begins a line
         var x = after is { } right ? before is { } left2 && isLine ? (left2.X + left2.Width + right.X) / 2f : right.X - (parent.Gap / 2f) : near.X + near.Width + (parent.Gap / 2f);
         return (new Vector2(x, near.Y), new Vector2(x, near.Y + near.Height));
     }

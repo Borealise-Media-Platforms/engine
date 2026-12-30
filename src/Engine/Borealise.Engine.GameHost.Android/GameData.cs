@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Android.Content.Res;
 using Borealise.Engine.Runtime;
@@ -17,6 +17,13 @@ internal static class GameData
     /// <summary>Copies the data folder out of the APK when it changed; returns the folder that holds it.</summary>
     public static string Prepare(AssetManager assets, string filesDirectory)
     {
+#if BRLS_TRIAL
+        // Tried from the editor: it sends the packages here (AndroidTrialRun of the build tool), and the APK has none. Their signature is checked as ever.
+        ArgumentNullException.ThrowIfNull(assets);
+        var sent = Path.Combine(filesDirectory, "trial");
+        return File.Exists(Path.Combine(sent, "sent.txt")) ? sent
+            : throw new FileNotFoundException("This app only tries a game from the editor. Start it there: Build > Run on a Phone.");
+#else
         var folder = GamePackage.DataFolder(typeof(GameData).Assembly.GetName().Name!);
         var target = Path.Combine(filesDirectory, folder);
         var manifest = Read(assets, folder + "/" + GamePackage.ManifestFile);
@@ -46,8 +53,10 @@ internal static class GameData
 
         File.WriteAllBytes(installed, manifest);
         return filesDirectory;
+#endif
     }
 
+#if !BRLS_TRIAL
     private static byte[] Read(AssetManager assets, string path)
     {
         using var source = assets.Open(path);
@@ -55,4 +64,5 @@ internal static class GameData
         source.CopyTo(memory);
         return memory.ToArray();
     }
+#endif
 }

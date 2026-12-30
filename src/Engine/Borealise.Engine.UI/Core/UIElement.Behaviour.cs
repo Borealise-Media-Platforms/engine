@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
@@ -33,15 +33,28 @@ public partial class UIElement
         LayoutEngine.MeasureChildren(this, availableWidth, availableHeight);
 
     /// <summary>Places children inside <see cref="ContentBounds"/>; containers use their <see cref="Layout"/> mode.</summary>
-    protected internal virtual void ArrangeChildren() => LayoutEngine.ArrangeChildren(this);
+    protected internal virtual void ArrangeChildren()
+    {
+        if (Arranger is { } arranger)
+        {
+            arranger();
+        }
+        else
+        {
+            LayoutEngine.ArrangeChildren(this);
+        }
+    }
+
+    /// <summary>Places the children in place of the layout mode: a list that has only the rows that are seen.</summary>
+    internal Action? Arranger { get; set; }
 
     /// <summary>Draws the element (not its children). The default draws background, border and shadow from the style.</summary>
     protected internal virtual void Paint(UIPainter painter, in ResolvedStyle style)
     {
         ArgumentNullException.ThrowIfNull(painter);
-        if (BackgroundAsset is { } asset && Context?.LoadTexture(asset) is { } texture)
+        if (BackgroundAsset is { } asset && Context?.LoadSprite(asset) is { } picture)
         {
-            painter.DrawNineSlice(texture, Bounds, BackgroundSlice, BackgroundScale, BackgroundColor ?? Color.White);
+            painter.DrawNineSlice(picture, Bounds, BackgroundSlice, BackgroundScale, BackgroundColor ?? Color.White);
             return;
         }
 

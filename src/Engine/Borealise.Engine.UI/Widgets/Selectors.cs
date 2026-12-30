@@ -82,11 +82,11 @@ public class Slider : UIElement
         var step = Step > 0 ? Step : (Maximum - Minimum) / 20f;
         switch (e.Key)
         {
-            case Key.Left or Key.Down:
+            case Key.Left or Key.Down when e.Key == Key.Left || !e.MovesFocus:
                 Value -= step;
                 e.Handled = true;
                 break;
-            case Key.Right or Key.Up:
+            case Key.Right or Key.Up when e.Key == Key.Right || !e.MovesFocus:
                 Value += step;
                 e.Handled = true;
                 break;
@@ -150,6 +150,7 @@ public class ScrollView : UIElement
     private bool _horizontal, _still, _hugs, _noBar;
     private bool _draggingBar;
     private float _dragStart, _dragOffset;
+    private bool _held; // a finger moved it since the last frame
 
     public ScrollView()
     {
@@ -218,7 +219,47 @@ public class ScrollView : UIElement
         }
     }
 
-    private float Strip => _noBar ? 0f : BarRoom;
+    /// <summary>Comes to rest with an element at its first edge: pages, cards, a list with rows that are never cut in two.</summary>
+    public bool SnapsToItems { get; set => SetLayout(ref field, value); }
+
+    /// <summary>What there is more of fades out at the edge, so that it is seen that the list goes on.</summary>
+    public bool ShowsMore { get; set => SetVisual(ref field, value); }
+
+    /// <summary>How far in from an edge the fade of <see cref="ShowsMore"/> goes.</summary>
+    internal const float FadeLength = 28f;
+
+    /// <summary>How much of both edges fades now.</summary>
+    internal (float Before, float After) Fades => !ShowsMore ? default : (MathF.Min(_offset, FadeLength), MathF.Min(MathF.Max(0f, MaxOffset - _offset), FadeLength));
+
+    /// <summary>A finger is moving it: it does not go anywhere by itself.</summary>
+    internal void Hold() => _held = true;
+
+    /// <summary>The place to rest nearest to an offset; <paramref name="way"/> 1 or -1: the next one that way.</summary>
+    private float Rest(float offset, int way = 0)
+    {
+        var best = way > 0 ? MaxOffset : way < 0 ? 0f : offset;
+        var distance = float.MaxValue;
+        foreach (var start in Starts().Append(MaxOffset))
+        {
+            var at = Math.Clamp(start, 0f, MaxOffset);
+            var away = way == 0 ? MathF.Abs(at - offset) : (at - offset) * way;
+            if (away < distance && (way == 0 || away > 0.5f))
+            {
+                (best, distance) = (at, away);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Where its elements begin, in pixels from the first edge of all of it.</summary>
+    private protected virtual IEnumerable<float> Starts()
+    {
+        var from = _horizontal ? Content.ContentBounds.X : Content.ContentBounds.Y;
+        return Content.Children.Where(c => c.Visible).Select(c => (_horizontal ? c.Bounds.X : c.Bounds.Y) - from);
+    }
+
+    private protected float Strip => _noBar ? 0f : BarRoom;
 
     internal override bool EndlessWidth => _horizontal || base.EndlessWidth;
 
@@ -240,9 +281,9 @@ public class ScrollView : UIElement
         }
     }
 
-    public float ContentHeight { get; private set; }
+    public float ContentHeight { get; private protected set; }
 
-    public float ContentWidth { get; private set; }
+    public float ContentWidth { get; private protected set; }
 
     public float MaxOffset => Math.Max(0f, _horizontal ? ContentWidth - ContentBounds.Width : ContentHeight - ContentBounds.Height);
 
@@ -328,12 +369,18 @@ public class ScrollView : UIElement
         }
 
         (ContentWidth, ContentHeight) = (size.X, size.Y);
-        _offset = Math.Clamp(_offset, 0f, MaxOffset);
-        _target = Math.Clamp(_target, 0f, MaxOffset);
+        KeepInside();
         var box = _horizontal
             ? new Rect(view.X - _offset, view.Y, Math.Max(size.X, view.Width), size.Y)
             : new Rect(view.X, view.Y - _offset, size.X, size.Y);
         LayoutEngine.Arrange(Content, box, ChildClip);
+    }
+
+    /// <summary>What it shows got shorter: it is not scrolled past its end.</summary>
+    private protected void KeepInside()
+    {
+        _offset = Math.Clamp(_offset, 0f, MaxOffset);
+        _target = Math.Clamp(_target, 0f, MaxOffset);
     }
 
     protected internal override void OnScroll(PointerEventArgs e)
@@ -342,6 +389,12 @@ public class ScrollView : UIElement
         {
             var notches = _horizontal && e.Scroll.X != 0f ? e.Scroll.X : e.Scroll.Y;
             var target = Math.Clamp(_target - (notches * WheelStep), 0f, MaxOffset);
+            if (SnapsToItems && notches != 0f)
+            {
+                var near = Rest(target);
+                target = MathF.Abs(near - _target) < 0.5f ? Rest(_target, notches < 0f ? 1 : -1) : near;
+            }
+
             if (Smoothing <= 0f || Design.ReducedMotion)
             {
                 ScrollOffset = target;
@@ -357,6 +410,21 @@ public class ScrollView : UIElement
 
     protected internal override bool Tick(float deltaSeconds)
     {
+        if (_held || _draggingBar)
+        {
+            _held = false;
+        }
+        else if (SnapsToItems && _target == _offset && MaxOffset > 0f && Rest(_offset) is var rest && MathF.Abs(rest - _offset) > 0.5f)
+        {
+            if (Smoothing <= 0f || Design.ReducedMotion)
+            {
+                ScrollOffset = rest;
+                return true;
+            }
+
+            _target = rest;
+        }
+
         if (_target == _offset)
         {
             return false;
@@ -431,6 +499,7 @@ public class Dropdown : UIElement
 {
     private readonly TextBlock _block = new();
     private int _selected = -1;
+    private readonly FittedText _shownText = new();
     private Panel? _backdrop;
     private ScrollView? _scroll;
 
@@ -577,11 +646,11 @@ public class Dropdown : UIElement
         base.OnKeyDown(e);
         switch (e.Key)
         {
-            case Key.Up:
+            case Key.Up when IsOpen || !e.MovesFocus:
                 Move(Math.Max(0, SelectedIndex - 1));
                 e.Handled = true;
                 break;
-            case Key.Down:
+            case Key.Down when IsOpen || !e.MovesFocus:
                 Move(Math.Min(Options.Count - 1, SelectedIndex + 1));
                 e.Handled = true;
                 break;
@@ -646,17 +715,18 @@ public class Dropdown : UIElement
     {
         base.Paint(painter, style);
         var content = ContentBounds;
-        var layout = _block.Get(this, Shown(SelectedOption ?? Placeholder), style, float.PositiveInfinity);
         var arrow = style.FontSize * 0.35f;
         painter.PushClip(new Rect(Bounds.X, Bounds.Y, MathF.Max(0f, content.X + content.Width - (2.5f * arrow) - Bounds.X), Bounds.Height)); // the text stops before the arrow
         var textX = content.X;
-        if (!ImageOf(_selected).IsNone && Context?.LoadTexture(ImageOf(_selected)) is { } image)
+        if (!ImageOf(_selected).IsNone && Context?.LoadSprite(ImageOf(_selected)) is { } image)
         {
-            painter.DrawImage(image, new Rect(content.X, content.Y + ((content.Height - ImageSize.Y) / 2f), ImageSize.X, ImageSize.Y), Color.White);
+            painter.DrawImage(image.Texture, new Rect(content.X, content.Y + ((content.Height - ImageSize.Y) / 2f), ImageSize.X, ImageSize.Y), Color.White, image.Source(default));
             textX += ImageSize.X + ImageGap;
         }
 
-        painter.DrawText(layout, new Vector2(textX, content.Y + ((content.Height - _block.Size.Y) / 2f)), SelectedOption is null ? style.Foreground with { A = style.Foreground.A * 0.55f } : style.Foreground);
+        var room = MathF.Max(0f, content.X + content.Width - (2.5f * arrow) - textX);
+        var text = _shownText.Get(this, Shown(SelectedOption ?? Placeholder), null, style, room, new TextWishes(false, 0, 0f, true, false, TextAlign.Left, false, 1f, 0f));
+        painter.DrawText(text.Layout, new Vector2(textX, content.Y + ((content.Height - text.Size.Y) / 2f)), SelectedOption is null ? style.Foreground with { A = style.Foreground.A * 0.55f } : style.Foreground);
         painter.PopClip();
         painter.PushClip(Bounds); // the parent's clip is already pushed (and stays put when this one moves)
         var cx = content.X + content.Width - arrow;

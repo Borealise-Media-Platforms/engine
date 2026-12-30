@@ -52,6 +52,7 @@ public sealed class GameScreenTests
     [Fact]
     public void Turned_IsTheOtherWayRound()
     {
+        Assert.Equal(40f, Named("Phone with a camera in it, upright").Turned.Insets.Left); // the camera turns with the phone
         Assert.Equal("Phone on its side", Named("Phone upright").Turned.Name);
         Assert.Equal("9:16", Named("16:9").Turned.Name);
         Assert.Equal("9:21", Named("21:9").Turned.Name);

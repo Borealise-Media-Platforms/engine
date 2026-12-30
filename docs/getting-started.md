@@ -118,8 +118,8 @@ In the editor, use the **Build** menu:
 
 - **Build Settings** chooses the profile (debug or release) and shows the output folder.
 - **Build** (Ctrl+B) and **Build and Run** (Ctrl+Shift+B) export the game. **Validate Project** checks it without exporting.
-- **Publish for the Browser** makes a ZIP for itch.io, **Publish for Android** an APK. Both fetch the tools they need after asking.
-- Builds run in the background; progress and problems appear in the Console. Unsaved scene changes are offered for saving first, because builds use the files on disk.
+- **Publish for the Browser** makes a ZIP for itch.io, **Publish for Android** an APK. **Run on a Phone** starts the game on a phone that is connected, with its log in the Console. They fetch the tools they need after asking.
+- Builds run in the background; Build Settings shows how far they are and stops them, problems appear in the Console with what to do about them. Unsaved scene changes are offered for saving first, because builds use the files on disk.
 
 Or from the command line:
 

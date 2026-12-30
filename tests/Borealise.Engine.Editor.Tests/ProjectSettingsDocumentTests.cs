@@ -94,6 +94,39 @@ public sealed class ProjectSettingsDocumentTests : IDisposable
     }
 
     [Fact]
+    public void DrawingLayers_KeepTheirNumbers_AndLeaveNoTraceWhenTakenAway()
+    {
+        var document = new ProjectSettingsDocument(_project);
+        var id = document.NewSortingLayerId();
+        document.ChangeSortingLayers(all => all.Insert(0, new SortingLayer(id, "Back")));
+        document.ChangeSortingLayers(all => all[1] = all[1] with { SortByY = true });
+        Assert.Equal(ProjectSaved.Saved, document.Save());
+        var layers = GameProject.Load(_root).Sorting.ToLayers();
+        Assert.Equal([new SortingLayer(id, "Back"), new SortingLayer(0, "Default", true)], layers.All);
+        Assert.True(layers.Place(id, 50) < layers.Place(0, -50));
+        Assert.Equal(id, _project.Sorting.ToLayers()["Back"]); // the open project has them at once
+
+        document.ChangeSortingLayers(all => all[0] = all[0] with { Name = "Default" });
+        Assert.Contains("'Default'", Assert.Single(document.Problems).Message, StringComparison.Ordinal);
+        document.ChangeSortingLayers(all => all.RemoveAt(0));
+        document.ChangeSortingLayers(all => all[0] = all[0] with { SortByY = false });
+        Assert.Equal(ProjectSaved.Saved, document.Save());
+        Assert.False(JObject.Parse(File.ReadAllText(FilePath)).ContainsKey("sorting"));
+    }
+
+    [Theory]
+    [InlineData("""{ "layers": [null] }""")]
+    [InlineData("""{ "layers": [{ "id": 1, "name": " " }] }""")]
+    [InlineData("""{ "layers": [{ "id": 1, "name": "A" }, { "id": 1, "name": "B" }] }""")]
+    public void WrongDrawingLayers_AreRefused(string sorting)
+    {
+        var json = JObject.Parse(File.ReadAllText(FilePath));
+        json["sorting"] = JObject.Parse(sorting);
+        File.WriteAllText(FilePath, json.ToString());
+        Assert.Contains("rawing layer", Assert.Throws<Serialization.SerializationException>(() => GameProject.Load(_root)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ATakenBackValue_LeavesNoTrace()
     {
         var before = File.ReadAllText(FilePath);

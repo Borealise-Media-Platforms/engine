@@ -132,6 +132,30 @@ public sealed class ScriptReloadTests : IDisposable
     }
 
     [Fact]
+    public async Task ASaveDuringABuild_TakesItsPlace()
+    {
+        var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
+        session.OpenScene("Scenes/Main.brls");
+        using var scripts = new ScriptReloadController(session, new PlayModeController(session, NullLoggerFactory.Instance), NullLogger.Instance);
+        var reloads = 0;
+        scripts.Reloaded += () => reloads++;
+        scripts.Update(_clock);
+        Assert.Equal(ScriptState.Compiling, scripts.State);
+        for (var i = 2; i <= 4; i++)
+        {
+            WriteSource($"public int Points = {i};");
+            scripts.Saved(); // no waiting for the next look at the disk
+            scripts.Update(_clock);
+            Assert.False(scripts.SourcesChanged);
+        }
+
+        await WaitFor(scripts, () => reloads > 0);
+        Assert.Equal(1, reloads); // the ones before never came to an end
+        var type = session.Scene.Find("Player")!.Components[1].GetType();
+        Assert.Equal(4, type.GetField("Points")!.GetValue(Activator.CreateInstance(type)));
+    }
+
+    [Fact]
     public async Task AMissingScriptProject_IsToldOnce_AndBuiltWhenItComesBack()
     {
         var file = Path.Combine(_root, "Scripts", "Game.csproj");
@@ -171,6 +195,36 @@ public sealed class ScriptReloadTests : IDisposable
     }
 
     [Fact]
+    public async Task ReloadDuringPlay_WaitsOrStartsOver_WhenAskedTo()
+    {
+        var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
+        session.OpenScene("Scenes/Main.brls");
+        var play = new PlayModeController(session, NullLoggerFactory.Instance);
+        using var scripts = new ScriptReloadController(session, play, NullLogger.Instance) { InPlay = ReloadInPlay.WaitForStop };
+        var reloads = 0;
+        scripts.Reloaded += () => reloads++;
+        await WaitFor(scripts, () => reloads == 1);
+
+        play.Play();
+        WriteSource("public int Points = 10; public bool Changed = true;");
+        await WaitFor(scripts, () => scripts.StatusText == "New code waits for Stop");
+        play.Tick(0.5);
+        Assert.Equal((1, true), (reloads, play.IsPlaying));
+        play.Stop();
+        await WaitFor(scripts, () => reloads == 2);
+
+        scripts.InPlay = ReloadInPlay.StartOver;
+        play.Play();
+        play.Tick(0.5);
+        WriteSource("public int Points = 10; public bool Again = true;");
+        await WaitFor(scripts, () => reloads == 3);
+        Assert.True(play.IsPlaying);
+        Assert.Equal(0, play.Time.TotalTime);
+        Assert.NotNull(play.PlayScene!.Find("Player")!.Components[1].GetType().GetField("Again"));
+        play.Stop();
+    }
+
+    [Fact]
     public async Task ReloadDuringPlay_ContinuesTheRunningGame()
     {
         var session = new EditorSession(GameProject.Load(_root), ComponentRegistry.CreateDefault());
@@ -194,6 +248,7 @@ public sealed class ScriptReloadTests : IDisposable
 
         Assert.True(play.IsPlaying);
         Assert.Equal(clock, play.Time.TotalTime);
+        Assert.Equal("New code runs; private fields started anew", scripts.StatusText);
         {
             var reloaded = play.PlayScene!.Find("Player")!.Components[1];
             Assert.Equal(7, reloaded.GetType().GetField("Points")!.GetValue(reloaded));  // state kept

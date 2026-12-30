@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Reflection;
@@ -161,23 +161,23 @@ public static class UILinks
 }
 
 /// <summary>The values of a document's links while it runs: read once a frame, and passed on when they changed.</summary>
-internal sealed class UIValueFeed(UIDocument document, Action<string> warn)
+internal sealed class UIValueFeed(string owner, IEnumerable<UIValueLink> links, UIData data, Action<string> warn)
 {
     private readonly List<(Signal<object?> Shown, Func<object?> Read, GameObject From)> _values = [];
 
     public void Connect()
     {
-        foreach (var link in document.Values.Where(l => l.Name.Length > 0 && l.From is not null))
+        foreach (var link in links.Where(l => l.Name.Length > 0 && l.From is not null))
         {
             if (UILinks.Reader(link.From!, link.Value) is not { } source)
             {
-                warn($"The UI of '{document.GameObject.Name}' shows '{link.Name}' from '{link.From!.Name}', which has no '{link.Value}'.");
+                warn($"The UI of '{owner}' shows '{link.Name}' from '{link.From!.Name}', which has no '{link.Value}'.");
                 continue;
             }
 
             var shown = Signal.Create(source.Read());
             _values.Add((shown, source.Read, link.From!));
-            document.Data.SetLinked(link.Name, shown, source.Write);
+            data.SetLinked(link.Name, shown, source.Write);
         }
     }
 

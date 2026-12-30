@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine.Particles;
 
@@ -58,6 +58,10 @@ public sealed class ParticleRendererSettings
     public ParticleRenderMode RenderMode { get; set; }
 
     public ParticleSortMode SortMode { get; set; }
+
+    /// <summary>2D: the layer it is drawn on (<see cref="SortingLayers"/>).</summary>
+    [SortingLayer]
+    public int SortingLayer { get; set; }
 
     /// <summary>2D: draw order among sprites (higher on top). 3D: order among transparent systems at the same distance.</summary>
     public int SortingOrder { get; set; }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil.Tests;
 
@@ -610,6 +610,91 @@ internal static class GuestPrograms
                     Fire();
                     Func<int, Task<int>> lambda = async x => await Square(x) + 1;
                     log += lambda(3).Result;
+                    return log;
+                }
+            }
+            """,
+        ["linq"] = """
+            using System;
+            using System.Collections.Generic;
+            using System.Linq;
+            public class Player { public string Name = ""; public int Points; public float Speed; public string Team = ""; public string? Pet; }
+            public static class Program
+            {
+                static string log = "";
+                static int asked;
+                static IEnumerable<int> Endless() { int i = 0; try { while (true) yield return i++; } finally { log += "(let go)"; } }
+                static IEnumerable<int> Asked(IEnumerable<int> source) => source.Where(x => { asked++; return x % 3 == 0; });
+                static void Say(IEnumerable<int> values) { foreach (var v in values) log += v + ","; log += ";"; }
+                static void Say(IEnumerable<string> values) { log += string.Join("|", values) + ";"; }
+                public static string Run()
+                {
+                    var players = new List<Player>
+                    {
+                        new() { Name = "ola", Points = 7, Speed = 1.5f, Team = "red", Pet = "cat" }, new() { Name = "jan", Points = 3, Speed = 2f, Team = "blue" },
+                        new() { Name = "ewa", Points = 7, Speed = 0.25f, Team = "blue", Pet = "dog" }, new() { Name = "ira", Points = 1, Speed = 4f, Team = "red", Pet = "cat" },
+                    };
+                    int[] numbers = { 5, 3, 9, 1, 3, 8 };
+                    Say(numbers.Where(n => n > 2).Select(n => n * 2));
+                    Say(numbers.Where((n, i) => i % 2 == 0)); Say(numbers.Select((n, i) => n * i));
+                    Say(players.OrderByDescending(p => p.Points).ThenBy(p => p.Name).Select(p => p.Name));
+                    Say(players.OrderBy(p => p.Points).ThenByDescending(p => p.Speed).Select(p => p.Name));
+                    Say(from p in players where p.Points > 1 orderby p.Speed select p.Name + p.Points);
+                    Say(numbers.Order()); Say(numbers.OrderDescending().Distinct());
+                    foreach (var team in players.GroupBy(p => p.Team)) { log += team.Key + team.Count() + team.Sum(p => p.Points); foreach (var p in team) log += p.Name; }
+                    foreach (var g in from p in players group p.Points by p.Pet into pets orderby pets.Count() select pets) log += "[" + (g.Key ?? "none") + g.Max() + "]";
+                    Say(players.GroupBy(p => p.Team, (team, of) => team + of.Average(p => p.Speed)));
+                    Say(Asked(Endless()).Take(4)); log += asked;
+                    var later = Asked(numbers); asked = 0; log += asked; Say(later); Say(later); log += asked;
+                    log += numbers.Sum() + " " + numbers.Average() + " " + numbers.Min() + " " + numbers.Max() + " " + players.Sum(p => p.Speed) + " " + players.Average(p => p.Points) + " " + players.Max(p => p.Name) + ";";
+                    log += players.MaxBy(p => p.Points)!.Name + players.MinBy(p => p.Speed)!.Name + players.First(p => p.Points < 5).Name + (players.FirstOrDefault(p => p.Points > 50)?.Name ?? "nobody") + players.Last().Name + ";";
+                    log += numbers.Any() + " " + numbers.Any(n => n > 8) + " " + numbers.All(n => n > 0) + " " + numbers.Count(n => n == 3) + " " + numbers.Contains(9) + " " + numbers.Contains(4) + ";";
+                    Say(numbers.Skip(1).Take(3)); Say(numbers.SkipWhile(n => n != 9)); Say(numbers.TakeWhile(n => n != 9)); Say(numbers.TakeLast(2)); Say(numbers.SkipLast(4)); Say(Enumerable.Reverse(numbers)); Say(new List<int> { 1, 2 }.AsEnumerable().Reverse());
+                    Say(numbers.Concat(Enumerable.Range(20, 3)).Append(7).Prepend(0)); Say(Enumerable.Repeat("ha", 3)); Say(Enumerable.Empty<string>().DefaultIfEmpty("empty"));
+                    Say(numbers.Union(new[] { 100, 5 })); Say(numbers.Intersect(new[] { 3, 8 })); Say(numbers.Except(new[] { 3, 8 })); Say(players.DistinctBy(p => p.Team).Select(p => p.Name));
+                    Say(players.SelectMany(p => p.Name).Select(c => c.ToString())); Say(from p in players from c in p.Team where c == 'e' select p.Name + c);
+                    Say(numbers.Zip(players, (n, p) => p.Name + n)); foreach (var part in numbers.Chunk(4)) log += part.Length + ":" + part[0] + " ";
+                    Say(players.Join(new[] { "red", "blue" }, p => p.Team, t => t, (p, t) => p.Name + t.Length));
+                    var byName = players.ToDictionary(p => p.Name); log += byName["ewa"].Points; var speeds = players.ToDictionary(p => p.Name, p => p.Speed); log += speeds["ira"];
+                    Say(byName.Where(p => p.Value.Points == 7).Select(p => p.Key)); Say(byName.Keys.OrderBy(k => k)); log += byName.Values.Sum(p => p.Points); Say(speeds.OrderBy(p => p.Value).Select(p => p.Key));
+                    log += numbers.ToHashSet().Count + numbers.Aggregate((a, b) => a * 2 + b) + numbers.Aggregate("s", (a, b) => a + b);
+                    object[] mixed = { 1, "two", 3, 4.5, "five" }; Say(mixed.OfType<string>()); Say(mixed.OfType<int>()); log += mixed.OfType<double>().First() + ";";
+                    IEnumerable<int> held = new List<int> { 4, 5 }; foreach (var h in held) log += h; held = numbers; foreach (var h in held) log += h; log += held is IEnumerable<int>; log += (object)held is IEnumerable<string>;
+                    log += numbers.SequenceEqual(new List<int> { 5, 3, 9, 1, 3, 8 }) + " " + numbers.ElementAt(2) + numbers.ElementAtOrDefault(20);
+                    try { new int[0].First(); } catch (InvalidOperationException e) { log += e.Message; }
+                    try { numbers.Single(); } catch (InvalidOperationException e) { log += e.Message; }
+                    try { numbers.Select(n => 6 / (n - 9)).ToList(); } catch (DivideByZeroException) { log += "div"; }
+                    try { var list = new List<int> { 1, 2 }; foreach (var n in list.Where(n => n > 0)) list.Add(n); } catch (InvalidOperationException e) { log += e.Message; }
+                    try { Asked(null!); } catch (Exception) { log += "null"; }
+                    return log;
+                }
+            }
+            """,
+        ["tuples"] = """
+            using System;
+            using System.Collections.Generic;
+            using System.Linq;
+            public struct Spot { public (int X, int Y) At; public string Name; }
+            public static class Program
+            {
+                static (int Low, int High) Ends(int[] values) { var ends = (values[0], values[0]); foreach (var v in values) ends = (Math.Min(ends.Item1, v), Math.Max(ends.Item2, v)); return ends; }
+                static (T, T) Twice<T>(T value) => (value, value);
+                public static string Run()
+                {
+                    var log = "";
+                    var (low, high) = Ends(new[] { 4, 9, 2 }); log += low + "-" + high + ";";
+                    var a = (Name: "ola", Points: 3); var b = a; b.Points++; log += a + " " + b + (a == b) + (b == ("ola", 4)) + a.Equals(("ola", 3)) + ";";
+                    (low, high) = (high, low); log += low + "-" + high + ";";
+                    var grid = new Dictionary<(int, int), string> { [(1, 2)] = "tree", [(2, 1)] = "rock" }; log += grid[(1, 2)] + grid.ContainsKey((2, 1)) + grid.ContainsKey((2, 2)) + ";";
+                    var spot = new Spot { At = (3, 4), Name = "x" }; var copy = spot; copy.At.X = 9; log += spot.At.X + "" + copy.At.X + copy.At + ";";
+                    log += Twice("q") + "" + Twice(2.5) + (1, true, 'c', 2f, 5L, "six", (7, "in")) + ";";
+                    foreach (var (value, index) in new[] { "a", "b" }.Select((v, i) => (v, i))) log += value + index;
+                    foreach (var (index, value) in new[] { "a", "b" }.Index()) log += index + value;
+                    foreach (var (x, y) in new[] { 1, 2, 3 }.Zip(new[] { "one", "two" })) log += x + y;
+                    var list = new List<(string Name, int Points)> { ("b", 2), ("a", 2), ("c", 1) };
+                    log += string.Join(",", list.OrderBy(p => (p.Points, p.Name)).Select(p => p.Name)) + list.Max().Name + list.Contains(("a", 2)) + list.MaxBy(p => p.Points);
+                    var made = list.Select(p => new { p.Name, Double = p.Points * 2 }).ToList(); log += made[0] + "" + made[0].Equals(new { Name = "b", Double = 4 });
+                    log += list.GroupBy(p => new { p.Points }).Count() + ";" + string.Format("{0,4}|{1:F2}|{2,-3}|{{}}", 7, 1.5, "x");
                     return log;
                 }
             }

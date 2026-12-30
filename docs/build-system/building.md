@@ -19,7 +19,7 @@ Exit codes are 0 for success, 1 when there are errors, 64 for usage errors and 1
 |---|---|
 | `new <Name> [--template id] [--path dir]` | Copies a template from `templates/` into `<dir>/<Name>`, writes a `.sln`, and checks that the new project loads. `--list` shows templates. |
 | `sln <project>` | Writes (or rewrites) a Visual Studio solution for the project, so it opens from a double-click. |
-| `run <project> [--frames N] [--screenshot f]` | Plays the project from its sources. Same as `Borealise.Engine.Player`: stale C# scripts are compiled first. |
+| `run <project> [--frames N] [--screenshot f] [--wait-for-debugger]` | Plays the project from its sources. Same as `Borealise.Engine.Player`: stale C# scripts are compiled first. |
 | `editor <project> [--frames N]` | Starts the editor from the engine sources and waits for it to close. |
 | `validate <project>` | Runs every check a build runs (project, profiles, C# scripts, imports, strict `.brlss` compile, scenes, prefabs, references) and writes nothing. |
 | `validate <exported game> [--run [N]]` | Checks an exported game (see [Validation](#validation)). `--run` also starts it for N frames (default 120). This needs a GPU. |
@@ -101,6 +101,10 @@ How the profile is chosen:
 3. Otherwise the `release` profile is used.
 
 After that, `--configuration` and `--target` override the chosen profile's values.
+
+### Quick builds
+
+`brls build --quick` and **Quick build** in Build Settings make a build to try, not to give away: packed fast, without ReadyToRun code (it starts slower), always into `Builds/quick`.
 
 ## What a build does
 
@@ -309,13 +313,15 @@ it raises the cost of reverse-engineering, it does not prevent it. See [obfuscat
 
 ## Diagnostic codes
 
+A code means one thing. Problems that somebody new to the engine meets come with a line "What to do" (`BuildAdvice`), in the Console and in Build Settings.
+
 | Range | Stage |
 |---|---|
-| BRLB1xx | Project, profile, output folder and key (`100` load, `101` unknown profile, `102` configuration, `103` target, `104` output folder, `105` name clash, `106` engine not found, `107` key created, `108` invalid key file, `109` a project from before [project profiles](../engine/project-profiles.md) mixes 2D and 3D content, `110` warning: building a project from before profiles with its inferred profile, `111` unknown or unavailable scripting backend, `112` signing key unreadable, `113` signing key inside `Assets/`, `114` warning: Release build signed with the development key, `115` invalid DLC name or folder, `116` warning: DLC key file written, for the server only, `120` engine version could not be resolved, `122` invalid bundle root, kind or name, `123` an asset a bundle cannot hold (scripts, refused types), `124` warning: a bundle references an asset that is not in the project, `128` a module without an Android build, `129` ahead-of-time scripts in an Android build, `130` warning: Android builds are not run, `121` warning: engine built without Git metadata) |
+| BRLB1xx | Project, profile, output folder and key (`100` load, `101` unknown profile, `102` configuration, `103` target, `104` output folder, `105` name clash, `106` engine not found, `107` key created, `108` invalid key file, `109` a project from before [project profiles](../engine/project-profiles.md) mixes 2D and 3D content, `110` warning: building a project from before profiles with its inferred profile, `111` unknown or unavailable scripting backend, `112` signing key unreadable, `113` signing key inside `Assets/`, `114` warning: Release build signed with the development key, `115` invalid DLC name or folder, `116` warning: DLC key file written, for the server only, `120` engine version could not be resolved, `122` invalid bundle root, kind or name, `123` an asset a bundle cannot hold (scripts, refused types), `124` warning: a bundle references an asset that is not in the project, `128` a module without an Android build, `129` ahead-of-time scripts in an Android build, `130` warning: Android builds are not run, `135` warning: browser builds are not run, `136` warning: a build for another system is not run, `121` warning: engine built without Git metadata) |
 | BRLB2xx | Content (`209` created a missing `.meta`, `201` asset index, `202` unreadable, `203` import settings, `204`/`205` import errors and warnings, `206` missing referenced asset, `207`/`208` scene and prefab loading, `220`/`221` model import errors and warnings, `222` model without an artifact, `223` warning: an unreferenced scene, prefab or audio clip is not shipped, `224` warning: no streaming proxy for a texture) |
 | BRLB3xx, CSxxxx | C# scripts (`301` scripts project missing; compiler errors keep their `CS` codes and source positions) |
 | BRL1xxx–3xxx | `.brlss` errors from the compiler; see the [language reference](../scripting/language.md) |
-| BRLB4xx | Packaging (`401` host project missing, `402` dotnet not found, `403` publish failed, `404` native dependencies of game code not packaged, `405` crash handler not published, `409` previous build in use, `414` warning: the Visual C++ runtime is not shipped) |
+| BRLB4xx | Packaging (`401` host project missing, `402` dotnet not found, `403` publish failed, `404` no Node.js for a browser build from the sources, `419` warning: native dependencies of game code not packaged, `405` crash handler not published, `409` previous build in use, `414` warning: the Visual C++ runtime is not shipped) |
 | BRLB5xx | Validation (table above) |
 | BRLB6xx | [Engine modules](../engine/modules.md#project-switches): `601`-`604`, `609` catalog errors, `605` module of the other profile, `606` unknown module, `607` required module disabled, `608` content of a module the project does not have, or a used module that is disabled or of the other profile, `610` info: enabled as a dependency |
 
@@ -389,8 +395,8 @@ What the player's system needs:
 - No crash handler: its report window is Win32. A crash is written to the console and to `game.log`.
 - The browser module is Windows only (`BRLB126`).
 - Ahead-of-time scripts (`"scriptingBackend": "aot"`) build only on Linux: NativeAOT compiles for the system it runs on (`BRLB127`).
-- The test run (`--run`) is skipped when building for another system (`BRLB521`).
-- If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `BRLB404`.
+- The test run (`--run`) is skipped when building for another system (`BRLB136`).
+- If the game's C# scripts use NuGet packages with native libraries, those libraries are not packaged. The build warns with `BRLB419`.
 - `.brlss` sources are stored (encrypted) next to their bytecode, so the asset index stays complete. The runtime never reads them.
 - The Windows executable carries the project's window icon (`window.icon`, as an `.ico` at 16 to 256 pixels). A game
   without one, or whose icon cannot be read (warning BRLB410), gets the engine's icon, in the window too.

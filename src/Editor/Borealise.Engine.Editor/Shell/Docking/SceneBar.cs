@@ -22,18 +22,23 @@ internal sealed class SceneBar : Border
     private readonly ToolBar _row = new() { Margin = new Thickness(6, 2) };
     private readonly TextBlock _label = new() { FontSize = 12, Foreground = ShellTheme.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
     private readonly List<(ToggleButton Button, Func<bool> On)> _toggles = [];
+    private readonly StageBar _stage;
     private bool? _built3D;
 
     public SceneBar(EditorApp editor)
     {
         _editor = editor;
-        (Background, BorderBrush, BorderThickness, Child) = (ShellTheme.Chrome, ShellTheme.Line, new Thickness(0, 0, 0, 1), _row);
+        _stage = new StageBar(editor);
+        var rows = new StackPanel();
+        rows.Children.AddRange([_stage, _row]);
+        (Background, BorderBrush, BorderThickness, Child) = (ShellTheme.Chrome, ShellTheme.Line, new Thickness(0, 0, 0, 1), rows);
     }
 
     private SceneViewPanel View => _editor.ShellSceneView;
 
     public void Show()
     {
+        _stage.Show();
         var is3D = View.Is3D;
         if (_built3D != is3D)
         {
@@ -60,6 +65,7 @@ internal sealed class SceneBar : Border
             Toggle(Icons.Video, "Preview of the selected camera", () => View.CameraPreview, () => View.CameraPreview = !View.CameraPreview);
             Toggle(Icons.AlignCenterVertical, "Snap to the edges and middles of other objects (hold Alt to move freely)", () => View.SnapToObjects, () => View.SnapToObjects = !View.SnapToObjects);
             Toggle(Icons.VectorSquare, "Edit the selected objects' collider shapes; Escape ends it", () => View.EditsColliders, () => View.EditsColliders = !View.EditsColliders && View.HasColliders);
+            Toggle(Icons.Crosshair, "While playing: the rays, circles and boxes the game asks the physics about; yellow found something", () => View.ShowQueries, () => View.ShowQueries = !View.ShowQueries);
             Button arrange = null!;
             arrange = ShellTheme.IconButton(Icons.Group, "Group, drawing order, align", () => ShellMenu.Open(arrange, _editor.ShellArrangeEntries(), _editor.Shell), 26);
             _row.Add(arrange, rank: 3, word: "Arrange", menu: _editor.ShellArrangeEntries);

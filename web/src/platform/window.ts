@@ -31,6 +31,23 @@ export function started(): void {
 /** A phone or a tablet: the game shows its touch controls. */
 export function touchScreen(): boolean { return matchMedia('(pointer: coarse)').matches; }
 
+let insets = [0, 0, 0, 0], insetsFor = '';
+
+/** What a phone's camera and corners take from the page (left, top, right, bottom), asked again when the page changed its size or was turned. */
+export function safeInsets(width: number, height: number): number[] {
+    const now = `${width} ${height} ${screen.orientation?.angle ?? 0}`; // turned by half a circle only the angle differs
+    if (now !== insetsFor) {
+        insetsFor = now;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+        document.body.appendChild(probe);
+        const style = getComputedStyle(probe);
+        insets = [style.paddingLeft, style.paddingTop, style.paddingRight, style.paddingBottom].map(side => Math.ceil(parseFloat(side) || 0));
+        probe.remove();
+    }
+    return insets;
+}
+
 /** The last text pasted into the page (the browser lets a page read the clipboard only from a paste). */
 export function clipboard(): string | null { return page.pasted; }
 

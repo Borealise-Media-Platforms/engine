@@ -75,14 +75,59 @@ public async void Open()
 }
 ```
 
-A tween belongs to its object and ends with it; code that waits for it then does not go on. A new movement of an object takes over from the one before.
+A tween belongs to its object and ends with it; code that waits for it ends there too. Code that waits for a tween
+that is stopped goes on. A new movement of an object takes over from the one before.
+
+Waiting for time or for something to happen is `Wait` ([waiting](csharp-scripting.md#waiting)).
 
 Without code: **`TweenMotion`** moves, turns and scales its object for ever. A coin that floats, a saw, a title that breathes.
+
+## Somebody who walks: `Walker2D`
+
+Add **`Walker2D`** to an object with a picture, press Play, and it walks: no script. It brings a `CharacterController2D` and a `CapsuleCollider2D` along;
+fit the capsule to the picture in the Scene view. **View** says from where it is looked at:
+
+| View | |
+|---|---|
+| **Side** | walks left and right, falls, jumps, climbs ladders |
+| **Top** | walks every way, no faster on a diagonal; the settings for jumping are not shown |
+
+It listens to the project's actions `move` (a vector), `jump` and `run`; other names go into **Move Action** and the two after it. A project without them
+has W A S D, the arrows and the left stick, Space and A, Shift and X. For a phone give the actions touch controls ([input](input.md)).
+
+**Jump Height** is in units, and the Scene view draws the way of a jump under the selected character: walking, and paler, running. What a
+platform is to be reached by is seen before Play.
+
+| | |
+|---|---|
+| **Short Jump** | how high it still goes when the button is let go at once |
+| **Jumps** | 2 for a double jump |
+| **Coyote Time**, **Jump Buffer** | a jump a moment after an edge, or before landing, still counts |
+| **Gravity**, **Fall Gravity**, **Max Fall Speed** | its own, on the way up and down; the scene's gravity does not reach it |
+| **Wall Jumps** | slides down walls it is pressed against, and jumps off them |
+
+Down and jump together let it fall through a platform with **One Way**. A platform that moves carries it, and a jump keeps the platform's speed.
+
+**`Ladder2D`** goes on an object with a box collider as high as the ladder. Up or down takes hold, a jump or walking off the side lets go. At its top
+put a ledge, or a **One Way** platform just as high.
+
+Its picture turns to where it walks (**Turns Picture**; it has to look right). A state graph on it or right under it gets `Speed` and `Grounded`, as in 3D.
+
+```csharp
+var walker = GetComponent<Walker2D>()!;
+walker.Landed += speed => { if (speed > 15f) Dust(); };
+walker.Throw(new Vector2(0f, 18f)); // a spring
+walker.UsesControls = false;        // a script says where: an enemy, a cutscene
+walker.Direction = Vector2.UnitX;
+walker.Jump();
+```
+
+For another way of moving write your own with [`CharacterController2D`](physics2d.md#characters-moved-by-code).
 
 ## Finding the way: `Agent2D`
 
 For levels seen from above. It walks around every tilemap that has a `TilemapCollider2D` and around box and circle colliders: pillars, crates, shut
-doors. A door that opens is a way at its next look, twice a second. It moves by its `Rigidbody2D` when it has one. Other agents and triggers are not in its way.
+doors. A door that opens is a way at its next look, twice a second. It walks with its `Walker2D` (**View** Top) or its `Rigidbody2D` when it has one. Other agents and triggers are not in its way.
 
 | Task | |
 |---|---|
@@ -188,3 +233,39 @@ browser included, have them without compiling anything. A sprite with a material
 write a shader is in [materials](../graphics/materials-and-lighting.md).
 
 The starter games `platformer-2d`, `arena-2d` and `rpg-2d` use the camera, the layers and the platforms from here.
+
+
+## What is drawn over what
+
+Every sprite, tilemap and 2D particle system has a **Sorting Layer** and a **Sorting Order**. The layer decides first, then the order: higher is over lower.
+Of equal ones the one made later is on top.
+
+**Layers** are the project's own: **Edit > Project Settings > Drawing layers**. The first in the list is the farthest away, the last is over all the others. Drag them
+to change that, for the whole game at once. Scenes keep a layer's number and not its name, so it can be renamed. What is on a layer that was taken away counts as
+on Default. A project with Default alone works as it did before there were layers; with more of them an order goes from -32767 to 32767.
+
+```csharp
+GetComponent<SpriteRenderer>()!.SortingLayer = Scene.SortingLayers["Characters"];
+```
+
+**Sort by Y** on a layer is for games seen from above: of things with the same order, what stands lower is drawn over what stands higher. An object stands
+where its position is; **Sorting Offset** moves that up (or down, when negative), for instance to the feet of a picture whose pivot is in its middle. The Scene view
+shows the line of what is selected. Tilemaps on such a layer are sorted row by row.
+
+**SortingGroup2D** on the parent of a character made of many sprites gives all of it one place: nothing gets between its parts, which keep their own layers and orders
+among themselves. Of a group inside a group only the outer one counts.
+
+## Panels, platforms and repeated pictures
+
+`SpriteRenderer.DrawMode` says how a picture fills the sprite's **Size**:
+
+| Mode | |
+|---|---|
+| `Simple` | The whole picture is stretched. |
+| `Sliced` | The border keeps its size and only what is inside is stretched, so a panel or a platform can have any size. |
+| `Tiled` | The picture is repeated: ground, water, a fence. With a border the edges stay and what is inside is repeated. **Scroll** moves it, in units a second. |
+
+The border comes from the [Sprite Cutter](assets.md); **Border** on the component replaces it. How large a texel is comes from **Pixels Per Unit** of the picture
+and the object's scale: change **Size** (the Rect tool does), not the scale, and the corners stay as they are. A border that does not fit shrinks evenly.
+Only the copies in view are drawn. A sprite that would show more than 1024 of them is stretched instead, with a warning in the Console.
+A `SpriteEffect` does nothing on a sliced or tiled sprite; a material and a normal map work.

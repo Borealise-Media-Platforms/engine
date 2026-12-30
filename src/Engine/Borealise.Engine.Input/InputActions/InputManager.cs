@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 namespace Borealise.Engine.InputActions;
 
@@ -72,6 +72,9 @@ public sealed class InputManager : IDisposable
     /// <exception cref="KeyNotFoundException">There is no such action.</exception>
     public InputAction this[string id] => _actions.TryGetValue(id, out var action) ? action
         : throw new KeyNotFoundException($"There is no input action '{id}'. {(_actions.Count == 0 ? "The project has none: open Input in the editor." : $"There are: {string.Join(", ", _actions.Keys.Order(StringComparer.Ordinal))}.")}");
+
+    /// <summary>The action, or null when there is none of that name.</summary>
+    public InputAction? Find(string id) => _actions.GetValueOrDefault(id);
 
     /// <summary>A player of several at one computer, 0 for the first; made when it is asked for the first time.</summary>
     public InputPlayer Player(int index)

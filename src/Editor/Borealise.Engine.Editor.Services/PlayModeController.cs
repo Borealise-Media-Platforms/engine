@@ -105,6 +105,16 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         LogEntered(_logger, copy.Scene.Name);
     }
 
+    /// <summary>The running game begins again, from the scene as it is in the editor now.</summary>
+    public void StartOver()
+    {
+        if (IsPlaying)
+        {
+            Stop();
+            Play();
+        }
+    }
+
     public void Stop()
     {
         if (!IsPlaying)
@@ -120,6 +130,7 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
         Language.Load([]); // the editor speaks its own
         Story.Begin();
         ContentBundles.SetHost(null);
+        Screen.SetHost(null);
         Diagnostics?.Uninstall();
         Diagnostics = null;
         AdvancedThisFrame = false;
@@ -238,10 +249,12 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
             time = time with { BehindStep = 1f - _fixed.Alpha };
         }
 
+        Screen.SetHost((ViewportSize, SafeInsets));
+
         // The UI goes first and takes the keyboard and mouse it uses away from gameplay, as in the standalone runtime.
         if (UI.UISystem.For(PlayScene) is { } ui && ViewportSize is { X: > 0, Y: > 0 })
         {
-            ui.Update(Input, ViewportSize, PixelsPerPoint, time.UnscaledDeltaTime);
+            ui.Update(Input, ViewportSize, PixelsPerPoint, time.UnscaledDeltaTime, SafeInsets);
         }
 
         for (var i = 0; i < steps; i++)
@@ -400,6 +413,9 @@ public sealed partial class PlayModeController(EditorSession session, ILoggerFac
 
     /// <summary>Pixels the game is drawn with to one of these units; more than one on a phone.</summary>
     public float PixelsPerPoint { get; set; } = 1f;
+
+    /// <summary>What the shown phone takes from its edges.</summary>
+    public Mathematics.ScreenInsets SafeInsets { get; set; }
 
     /// <param name="carryFrom">The scene being replaced: its DontDestroyOnLoad objects move in, then it is unloaded.</param>
     private void Start(Scene scene, Scene? carryFrom = null)

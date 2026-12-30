@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Reflection;
 using Borealise.Engine.Mathematics;
@@ -607,6 +607,11 @@ public sealed class StarterGameTests
             }
 
             Assert.Equal("Playing", game.State);
+            if (StoryOf("more_hearts") > 0)
+            {
+                Hearts(game).SetValue(null, 60); // a heart it picks up on the way cuts them to what a player may have
+            }
+
             var here = (Vector2)game.One("Hero").Transform.Position;
             if (frame - fought > 30 && StoryOf("sword") > 0 && game.All("Shadow").Any(s => Vector2.Distance((Vector2)s.Transform.Position, here) < 1.7f))
             {

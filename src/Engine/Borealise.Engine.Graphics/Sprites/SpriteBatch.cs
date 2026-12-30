@@ -1,10 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Mathematics;
 
 namespace Borealise.Engine.Graphics;
+
+/// <summary>Where a sprite is among those of the same depth, in a batch sorted back to front.</summary>
+/// <param name="Y">Lower is drawn over higher.</param>
+/// <param name="Tie">Then this decides, higher over lower; the same for all parts of a thing nothing may get between. 0: as it was drawn.</param>
+/// <param name="Inner">Then this, among those parts.</param>
+public readonly record struct SpritePlace(float Y, int Tie, int Inner);
 
 /// <summary>
 /// Collects textured quads between <see cref="Begin"/> and <see cref="End"/>, sorts them, and submits
@@ -52,6 +58,11 @@ public sealed class SpriteBatch : IDisposable
 
     public int DrawCallCount { get; private set; }
 
+    private int _ties;
+
+    /// <summary>The next <see cref="SpritePlace.Tie"/>: over everything that has one so far. A sprite drawn without a place takes one by itself.</summary>
+    public int NextTie() => ++_ties;
+
     public void ResetStats()
     {
         SpriteCount = 0;
@@ -70,6 +81,7 @@ public sealed class SpriteBatch : IDisposable
         _sortMode = sortMode;
         _material = material ?? _defaultMaterial;
         _count = 0;
+        _ties = 0;
     }
 
     /// <param name="position">World position of the pivot.</param>
@@ -79,6 +91,7 @@ public sealed class SpriteBatch : IDisposable
     /// <param name="source">Source rectangle in texels, origin top-left of the image. Null = whole texture.</param>
     /// <param name="depth">Sort key for <see cref="SpriteSortMode.BackToFront"/>/<see cref="SpriteSortMode.FrontToBack"/>; higher is farther.</param>
     /// <param name="material">Material for this sprite; null uses the batch's material.</param>
+    /// <param name="place">Its place among sprites of the same depth.</param>
     public void Draw(
         Texture2D texture,
         Vector2 position,
@@ -89,7 +102,29 @@ public sealed class SpriteBatch : IDisposable
         Rect? source = null,
         SpriteFlip flip = SpriteFlip.None,
         float depth = 0f,
-        Material? material = null)
+        Material? material = null,
+        SpritePlace place = default)
+    {
+        var p = pivot ?? new Vector2(0.5f, 0.5f);
+        var from = new Vector2(-p.X * size.X, -p.Y * size.Y);
+        DrawBox(texture, position, from, from + size, color, rotationDegrees, source, flip, depth, material, place);
+    }
+
+    /// <summary>Draws a box that is given by its corners, before it is turned about <paramref name="position"/>. Boxes with a common side leave no gap.</summary>
+    /// <param name="from">The bottom-left corner, from the position.</param>
+    /// <param name="to">The top-right one.</param>
+    public void DrawBox(
+        Texture2D texture,
+        Vector2 position,
+        Vector2 from,
+        Vector2 to,
+        Color color,
+        float rotationDegrees = 0f,
+        Rect? source = null,
+        SpriteFlip flip = SpriteFlip.None,
+        float depth = 0f,
+        Material? material = null,
+        SpritePlace place = default)
     {
         ArgumentNullException.ThrowIfNull(texture);
         ObjectDisposedException.ThrowIf(texture.IsDisposed, texture);
@@ -98,9 +133,7 @@ public sealed class SpriteBatch : IDisposable
             throw new InvalidOperationException("Draw must be called between Begin and End.");
         }
 
-        var p = pivot ?? new Vector2(0.5f, 0.5f);
-        float x0 = -p.X * size.X, y0 = -p.Y * size.Y;
-        float x1 = x0 + size.X, y1 = y0 + size.Y;
+        var (x0, y0, x1, y1) = (from.X, from.Y, to.X, to.Y);
 
         // Texture coordinates: v = 0 is image row 0 (top) for uploaded images, bottom for render targets.
         var src = source ?? new Rect(0f, 0f, texture.Width, texture.Height);
@@ -135,6 +168,7 @@ public sealed class SpriteBatch : IDisposable
             texture,
             material ?? _material,
             depth,
+            place.Tie > 0 ? place : place with { Tie = NextTie() },
             new SpriteVertex(Corner(x0, y0), new Vector2(u0, vBottom), packed),
             new SpriteVertex(Corner(x1, y0), new Vector2(u1, vBottom), packed),
             new SpriteVertex(Corner(x1, y1), new Vector2(u1, vTop), packed),
@@ -250,7 +284,15 @@ public sealed class SpriteBatch : IDisposable
                 order.Sort((a, b) => Compare(textureOrder[items[a].Texture], textureOrder[items[b].Texture], a, b));
                 break;
             case SpriteSortMode.BackToFront:
-                order.Sort((a, b) => Compare(items[b].Depth, items[a].Depth, a, b));
+                order.Sort((a, b) =>
+                {
+                    ref readonly var one = ref items[a];
+                    ref readonly var other = ref items[b];
+                    var c = other.Depth.CompareTo(one.Depth);
+                    c = c != 0 ? c : other.Place.Y.CompareTo(one.Place.Y);
+                    c = c != 0 ? c : one.Place.Tie.CompareTo(other.Place.Tie);
+                    return c != 0 ? c : Compare(one.Place.Inner, other.Place.Inner, a, b);
+                });
                 break;
             case SpriteSortMode.FrontToBack:
                 order.Sort((a, b) => Compare(items[a].Depth, items[b].Depth, a, b));
@@ -336,5 +378,5 @@ public sealed class SpriteBatch : IDisposable
         return indices;
     }
 
-    private readonly record struct SpriteItem(Texture2D Texture, Material Material, float Depth, SpriteVertex V0, SpriteVertex V1, SpriteVertex V2, SpriteVertex V3);
+    private readonly record struct SpriteItem(Texture2D Texture, Material Material, float Depth, SpritePlace Place, SpriteVertex V0, SpriteVertex V1, SpriteVertex V2, SpriteVertex V3);
 }

@@ -20,6 +20,7 @@ namespace Borealise.Engine.Editor;
 internal sealed partial class ExtensionHost
 {
     private readonly EditorContext _context;
+    private readonly Func<bool> _save;
     private readonly ImGuiEditorGui _gui = new();
     private readonly HashSet<string> _open;
     private readonly HashSet<object> _failed = [];
@@ -29,9 +30,11 @@ internal sealed partial class ExtensionHost
     private List<ComponentInspector> _inspectors = [];
     private List<SceneGizmos> _gizmos = [];
 
-    public ExtensionHost(EditorContext context)
+    /// <param name="context">The editor's.</param>
+    /// <param name="save">Saves the open scene or prefab, as Ctrl+S does; false when that failed.</param>
+    public ExtensionHost(EditorContext context, Func<bool> save)
     {
-        _context = context;
+        (_context, _save) = (context, save);
         _openFile = Path.Combine(context.Session.Project.RootDirectory, "Library", "EditorExtensions.open");
         _open = File.Exists(_openFile) ? [.. File.ReadAllLines(_openFile).Where(l => l.Length > 0)] : [];
         _services = new Services(this, "Editor");
@@ -257,6 +260,37 @@ internal sealed partial class ExtensionHost
             {
                 return null;
             }
+        }
+
+        public bool OpenPrefab(string path)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(path);
+            if (Context.PlayMode.IsPlaying)
+            {
+                return false;
+            }
+
+            var assets = Context.Session.Assets;
+            assets.Refresh();
+            if (assets.Assets.FirstOrDefault(a => a.Type == Serialization.AssetTypes.Prefab && a.Path.Equals(path.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)) is not { } prefab)
+            {
+                return false;
+            }
+
+            Context.OpenPrefabRequest = prefab.Guid;
+            return true;
+        }
+
+        public bool SavePrefab(Guid prefab)
+        {
+            var session = Context.Session;
+            if (session.InPrefab && session.PrefabGuid == prefab)
+            {
+                return !session.IsDirty || (!Context.PlayMode.IsPlaying && host._save());
+            }
+
+            var path = session.Assets.Get(prefab)?.Path;
+            return !session.Below.Any(b => b.IsPrefab && b.IsDirty && b.Path == path);
         }
 
         public void OpenWindow<T>()

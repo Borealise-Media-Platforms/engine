@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Assets;
 using Borealise.Engine.Graphics;
@@ -35,6 +35,8 @@ public sealed class RuntimeWindow(IGameWindow window, IGraphicsDevice device, As
         get => window.Input.TouchScreen;
         set => window.Input.TouchScreen = window.Input.PointerIsTouch = value;
     }
+
+    public Mathematics.ScreenInsets SafeInsets => window.SafeInsets;
 
     public WindowMode Mode
     {

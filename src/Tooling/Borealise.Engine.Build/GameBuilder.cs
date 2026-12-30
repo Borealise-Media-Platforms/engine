@@ -32,6 +32,15 @@ public sealed record BuildOptions
     /// <summary>Launch the exported game for this many frames after packaging; null to skip (needs a GPU).</summary>
     public int? TestRunFrames { get; init; }
 
+    /// <summary>A build to try, not to give away: packed quickly and without the code that makes it start faster, into <c>Builds/quick</c>.</summary>
+    public bool Quick { get; init; }
+
+    /// <summary>With the android target: an app to try the game with on a phone, and its packages beside it (<see cref="AndroidTrialRun"/>).</summary>
+    public AndroidTrial? Trial { get; init; }
+
+    /// <summary>Told when the build goes on to another stage, on whatever thread it runs.</summary>
+    public Action<BuildStage>? Progress { get; init; }
+
     /// <summary>PEM file of the release signing key; null for <see cref="SigningKeys.EnvironmentVariable"/> or the development key.</summary>
     public string? SigningKey { get; init; }
 
@@ -45,7 +54,13 @@ public sealed record BuildOptions
     public IReadOnlyDictionary<string, string>? VersionVariables { get; init; }
 }
 
-public sealed record BuildResult(bool Succeeded, BuildProfile? Profile, string? OutputDirectory, string? Executable, IReadOnlyList<BuildDiagnostic> Diagnostics, TimeSpan Duration);
+public sealed record BuildResult(bool Succeeded, BuildProfile? Profile, string? OutputDirectory, string? Executable, IReadOnlyList<BuildDiagnostic> Diagnostics, TimeSpan Duration)
+{
+    /// <summary>How big the game is, all its files together; null when there is none.</summary>
+    public long? Bytes { get; init; }
+
+    public bool Quick { get; init; }
+}
 
 /// <summary>
 /// Build orchestration for <c>brls build</c> and <c>brls validate</c>: resolves the profile, compiles C# and
@@ -89,7 +104,13 @@ public sealed partial class GameBuilder(ILogger logger)
         var watch = Stopwatch.StartNew();
         var diagnostics = new List<BuildDiagnostic>();
         BuildResult Fail(BuildProfile? profile = null) => new(false, profile, null, null, diagnostics, watch.Elapsed);
+        void Go(BuildStage stage)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            options.Progress?.Invoke(stage);
+        }
 
+        Go(BuildStage.Preparing);
         if (LoadProject(projectPath, diagnostics) is not { } project)
         {
             return Fail();
@@ -135,6 +156,12 @@ public sealed partial class GameBuilder(ILogger logger)
 
         var key = ContentKeys.LoadOrCreate(project, diagnostics);
         using var signer = SigningKeys.Resolve(project, profile, options.SigningKey, diagnostics);
+        var androidKey = android && options.Trial is null ? AndroidKey.For(AndroidExport.ApplicationId(project)) : null;
+        if (androidKey is not null)
+        {
+            diagnostics.AddRange(AndroidExport.CheckVersion(project.NumericVersion, project.Android.GooglePlay, androidKey.LastVersion)); // before the minutes of building
+        }
+
         if (output is null || key is null || signer is null || diagnostics.HasErrors())
         {
             return Fail(profile);
@@ -164,6 +191,7 @@ public sealed partial class GameBuilder(ILogger logger)
         string? scriptsAssemblyPath = null;
         if (scripts is not null)
         {
+            Go(BuildStage.Scripts);
             scriptsOutput = Path.Combine(work, "Scripts");
             DeleteDirectory(scriptsOutput);
             LogCompilingScripts(logger, scripts.AssemblyName, profile.Configuration);
@@ -290,8 +318,9 @@ public sealed partial class GameBuilder(ILogger logger)
             ContentResult content;
             try
             {
+                Go(BuildStage.Assets);
                 ApplyDevToolsDefault(project, profile);
-                content = ContentCompiler.Compile(project, registry, archive, scriptsAssemblyPath, sceneTypeRenames, sceneKeyMap, profile.Target);
+                content = ContentCompiler.Compile(project, registry, archive, scriptsAssemblyPath, sceneTypeRenames, sceneKeyMap, profile.Target, cancellationToken);
                 compiled = content;
                 if (compiledIn && content.Modules is { } resolved)
                 {
@@ -332,6 +361,7 @@ public sealed partial class GameBuilder(ILogger logger)
             }
 
             // 3. Host with its private runtime; dependencies into Dependencies/Managed and Dependencies/Native.
+            Go(BuildStage.Program);
             LogPublishing(logger, executableName, profile.Target);
             // Ahead-of-time: the native build compiles the game assembly, so swap in the obfuscated copy first (its
             // type names are kept, so the generated bootstrap still names them; the content above read the original).
@@ -450,10 +480,12 @@ public sealed partial class GameBuilder(ILogger logger)
 
             if (ReadyToRunCode.Wanted(profile))
             {
+                Go(BuildStage.NativeCode);
                 LogReadyToRun(logger);
                 diagnostics.AddRange(await ReadyToRunCode.CompileAsync(engineRoot, profile, executableName, work, stage, cancellationToken).ConfigureAwait(false));
             }
 
+            Go(BuildStage.Packing);
             packages = archive.Complete();
             foreach (var (package, result) in packages.Zip(archive.Results))
             {
@@ -490,6 +522,7 @@ public sealed partial class GameBuilder(ILogger logger)
         }, signer);
 
         // 4. Validate before touching the output folder.
+        Go(BuildStage.Checking);
         LogValidating(logger);
         diagnostics.AddRange(BuildValidator.Validate(stage, ContentKeys.KeyRingFor(project).Add(key)));
         if (diagnostics.HasErrors())
@@ -500,19 +533,25 @@ public sealed partial class GameBuilder(ILogger logger)
         // 5. Android: the APK, with the validated data folder in its assets, is the whole output.
         if (android)
         {
+            Go(BuildStage.AndroidApp);
             diagnostics.AddRange(await AndroidExport.PublishApkAsync(engineRoot, profile, executableName, project.Window.Title ?? project.Name, apkPackageKey, signer.PublicKey,
-                work, data, stage, apkBootstrap!, version, cancellationToken, SentryOf(project, executableName, buildId, profile),
+                work, data, stage, apkBootstrap!, version, cancellationToken, options.Trial is not null ? null : SentryOf(project, executableName, buildId, profile),
                 project.NumericVersion ?? (scriptsAssemblyPath is null ? null : System.Reflection.AssemblyName.GetAssemblyName(scriptsAssemblyPath).Version),
-                AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics), project.Android.Orientation ?? (project.Profile == ProjectProfile.App ? AndroidOrientation.Any : AndroidOrientation.Landscape), project.Android.ApplicationId, AndroidPermissions.Of(scriptsOutput),
-                AndroidKey.For(AndroidExport.ApplicationId(project)), project.Android.GooglePlay).ConfigureAwait(false));
+                AndroidIcon.Write(project, Path.Combine(work, "AndroidIcon"), diagnostics), project.Android.Orientation ?? (project.Profile == ProjectProfile.App ? AndroidOrientation.Any : AndroidOrientation.Landscape), options.Trial is null ? project.Android.ApplicationId : AndroidExport.ApplicationId(project), AndroidPermissions.Of(scriptsOutput),
+                androidKey, project.Android.GooglePlay && options.Trial is null, options.Trial, profile.Encrypt ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(EmbeddedPackageKey.Encode(key, new byte[16])))) : null, output).ConfigureAwait(false));
             if (diagnostics.HasErrors())
             {
                 return Fail(profile);
             }
 
-            Directory.Delete(data, recursive: true);
+            if (options.Trial is null)
+            {
+                Directory.Delete(data, recursive: true);
+                androidKey?.Built(AndroidExport.VersionCode(project.NumericVersion));
+            }
         }
 
+        cancellationToken.ThrowIfCancellationRequested(); // the last moment: from here on the new game takes the place of the old one
         try
         {
             ReplaceOutput(stage, output);
@@ -536,22 +575,23 @@ public sealed partial class GameBuilder(ILogger logger)
         }
         else if (options.TestRunFrames is not null && web)
         {
-            diagnostics.Add(BuildDiagnostic.Warning("BRLB126", "Browser builds are not test-run; serve the output folder over http and open index.html."));
+            diagnostics.Add(BuildDiagnostic.Warning("BRLB135", "Browser builds are not test-run; serve the output folder over http and open index.html."));
         }
         else if (options.TestRunFrames is { } frames)
         {
             if (GameTargets.IsWindows(profile.Target) == OperatingSystem.IsWindows())
             {
+                Go(BuildStage.TestRun);
                 LogTestRun(logger, frames);
                 diagnostics.AddRange(await BuildValidator.RunAsync(output, frames, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false));
             }
             else
             {
-                diagnostics.Add(BuildDiagnostic.Warning("BRLB521", $"Test run skipped: a {profile.Target} game does not run on this system."));
+                diagnostics.Add(BuildDiagnostic.Warning("BRLB136", $"Test run skipped: a {profile.Target} game does not run on this system."));
             }
         }
 
-        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : android ? AndroidExport.ApkFile(executableName) : GameTargets.Executable(executableName, profile.Target)), diagnostics, watch.Elapsed);
+        return new BuildResult(!diagnostics.HasErrors(), profile, output, Path.Combine(output, web ? "index.html" : android ? AndroidExport.ApkFile(executableName) : GameTargets.Executable(executableName, profile.Target)), diagnostics, watch.Elapsed) { Bytes = size, Quick = options.Quick };
     }
 
     /// <summary>
@@ -651,7 +691,7 @@ public sealed partial class GameBuilder(ILogger logger)
             try
             {
                 ApplyDevToolsDefault(project, profile);
-                diagnostics.AddRange(ContentCompiler.Compile(project, registry, writer, scriptsAssemblyPath, target: profile.Target).Diagnostics);
+                diagnostics.AddRange(ContentCompiler.Compile(project, registry, writer, scriptsAssemblyPath, target: profile.Target, cancellationToken: cancellationToken).Diagnostics);
             }
             finally
             {
@@ -759,7 +799,7 @@ public sealed partial class GameBuilder(ILogger logger)
         try
         {
             ApplyDevToolsDefault(project, profile);
-            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null, target: profile.Target);
+            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null, target: profile.Target, cancellationToken: cancellationToken);
             diagnostics.AddRange(content.Diagnostics);
             return (project, profile, content, diagnostics);
         }
@@ -802,7 +842,7 @@ public sealed partial class GameBuilder(ILogger logger)
 
         try
         {
-            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null);
+            var content = ContentCompiler.Compile(project, registry, output: null, code.Code?.MainAssembly.Location is { Length: > 0 } location ? location : null, cancellationToken: cancellationToken);
             diagnostics.AddRange(content.Diagnostics);
             LogContent(logger, content.AssetCount, content.ScriptCount, content.Shaders);
             LogUsage(logger, content);
@@ -884,6 +924,12 @@ public sealed partial class GameBuilder(ILogger logger)
             profile.Target = target;
         }
 
+        if (options.Quick)
+        {
+            (profile.Compression, profile.ReadyToRun, profile.OutputDirectory) = (IO.Packages.PackageCompression.Fast, false, Path.Combine("Builds", "quick"));
+            profile.CompressionByExtension.Clear();
+        }
+
         return profile;
     }
 
@@ -938,9 +984,9 @@ public sealed partial class GameBuilder(ILogger logger)
         }
     }
 
-    /// <summary>An Android build's output: its APK alone, and the build report beside the folder.</summary>
+    /// <summary>An Android build's output: its APK alone or with the bundle for Google Play, and the build report beside the folder.</summary>
     private static bool IsAndroidBuild(string output) =>
-        File.Exists(BuildReport.PathFor(output)) && Directory.EnumerateFileSystemEntries(output).All(e => e.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && File.Exists(e));
+        File.Exists(BuildReport.PathFor(output)) && Directory.EnumerateFileSystemEntries(output).All(e => Path.GetExtension(e).ToUpperInvariant() is ".APK" or ".AAB" && File.Exists(e));
 
     /// <summary>Refuses output folders that would destroy something other than a previous build.</summary>
     private static string? ResolveOutput(GameProject project, BuildProfile profile, BuildOptions options, List<BuildDiagnostic> diagnostics)

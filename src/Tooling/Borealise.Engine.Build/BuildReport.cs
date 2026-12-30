@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Globalization;
 using System.Text;
@@ -143,6 +143,44 @@ public static class BuildReport
                 ["file"] = d.File,
             })),
         };
+    }
+
+    /// <summary>What takes the most space in a build, the biggest first: files of the game with their size before packing, libraries, and .NET as one.</summary>
+    public static IReadOnlyList<(string Name, long Bytes)> Biggest(JObject report, int most = 15)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        var found = new List<(string Name, long Bytes)>();
+        foreach (var (list, name) in (ReadOnlySpan<(string, string)>)[("assets", "path"), ("assemblies", "name"), ("nativeLibraries", "name")])
+        {
+            foreach (var one in report[list]?["included"] ?? new JArray())
+            {
+                if ((string?)one[name] is { } called && (long?)one["size"] is > 0 and var size)
+                {
+                    found.Add((called, size));
+                }
+            }
+        }
+
+        if (report["sizes"] is JObject sizes && (long?)sizes["framework"] is > 0 and var framework)
+        {
+            found.Add((".NET", framework));
+        }
+
+        return [.. found.OrderByDescending(f => f.Bytes).Take(most)];
+    }
+
+    /// <summary>The report beside a build; null when there is none that can be read.</summary>
+    public static JObject? Read(string outputDirectory)
+    {
+        var file = PathFor(outputDirectory);
+        try
+        {
+            return File.Exists(file) ? JObject.Parse(File.ReadAllText(file)) : null;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return null; // of a build that was stopped while it was written
+        }
     }
 
     public static void Write(JObject report, string path) => File.WriteAllText(path, report.ToString(Formatting.Indented) + "\n");

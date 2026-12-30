@@ -54,19 +54,26 @@ public static class Cli
           import <project> [file...]
                                 Turn Aseprite files, Tiled maps and LDtk worlds in Assets into sprites, animations and
                                 prefabs (all of them, or the files named; the editor does it by itself)
-          run <project> [--frames N] [--screenshot file.png] [--profile report.txt]
+          run <project> [--frames N] [--screenshot file.png] [--profile report.txt] [--wait-for-debugger]
                                 Play the project from its sources
           server <project> [--port N] [--tick-rate N]
                                 Run the project's startup scene as a headless dedicated server (no window), hosting a
                                 NetworkServer for clients to connect to (default port 7777, 60 Hz); Ctrl+C stops it
           build <project> [--profile name] [--configuration debug|release] [--target win-x64]
                           [--output folder] [--signing-key key.pem] [--run [frames]]
-                          [--obfuscate [--obfuscate-scheme letters|unicode]]
+                          [--quick] [--obfuscate [--obfuscate-scheme letters|unicode]]
                                 Export a standalone game (default: the "release" profile into Builds/<profile>)
+                                --quick is for trying the game: built sooner, bigger and slower to start, into Builds/quick
                                 --obfuscate renames the game's code (JIT exports; seed: BRLS_OBFUSCATION_SEED)
           tools android [--accept-licenses]
           tools android-key <project>
                                 Get what Android builds need: .NET's android workload, Google's Android SDK and a JDK
+          android devices       Phones that are connected
+          android run <project> [--device <serial>] [--remove]
+                                Try the game on a phone, with its log here (--remove: first remove the app that is there, with its saves)
+          android pair <address> <code>
+          android connect <address>
+                                A phone over Wi-Fi, with what its "Wireless debugging" screen shows
           package build <project> [--profile name] [--configuration ...] [--output folder] [--signing-key key.pem]
                                 Build only the content packages (.brlspack) and their signed manifest
           package inspect <file.brlspack> [--project <project>] [--entries]
@@ -125,16 +132,17 @@ public static class Cli
                 "migrate" => CommandLine.Parse(args, ["--profile"], []),
                 "modules" => CommandLine.Parse(args, [], []),
                 "editor" => CommandLine.Parse(args, ["--frames"], []),
-                "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation"]),
+                "run" => CommandLine.Parse(args, ["--frames", "--screenshot", "--profile"], ["--gpu-validation", "--wait-for-debugger"]),
                 "blocks" => CommandLine.Parse(args, ["--port"], ["--compile"]),
                 "import" or "texts" => CommandLine.Parse(args, [], []),
                 "server" => CommandLine.Parse(args, ["--port", "--tick-rate"], []),
                 "host" => CommandLine.Parse(args, ["--port", "--players"], []),
                 "build" when args.Length > 1 && args[1] == "analyze" => CommandLine.Parse(["analyze", .. args[2..]], ["--profile", "--configuration", "--target", "--scripting-backend", "--json"], []),
-                "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate"], optionalValues: ["--run"]),
+                "build" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--scripting-backend", "--signing-key", "--obfuscate-scheme"], ["--obfuscate", "--quick"], optionalValues: ["--run"]),
                 "package" => CommandLine.Parse(args, ["--profile", "--configuration", "--target", "--output", "--signing-key", "--project", "--trust", "--new-signing-key", "--folder", "--name", "--obfuscate-scheme", "--root", "--kind", "--provided", "--allow", "--version", "--description", "--file", "--take-new"], ["--entries", "--rotate", "--no-repack", "--separate-key", "--obfuscate"]),
                 "validate" => CommandLine.Parse(args, [], [], optionalValues: ["--run"]),
                 "tools" => CommandLine.Parse(args, [], ["--accept-licenses"]),
+                "android" => CommandLine.Parse(args, ["--device"], ["--remove"]),
                 "version" => CommandLine.Parse(args, [], ["--json", "--verbose"]),
                 _ => throw new FormatException($"Unknown command '{args[0]}'."),
             };
@@ -164,6 +172,7 @@ public static class Cli
                 "analyze" => await AnalyzeAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "package" => await PackageCommand.RunAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "tools" => await ToolsAsync(command, output, cancellationToken).ConfigureAwait(false),
+                "android" => await AndroidCommand.RunAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
                 "version" => VersionCommand.Run(command, output),
                 _ => await ValidateAsync(command, output, loggerFactory, cancellationToken).ConfigureAwait(false),
             };
@@ -337,6 +346,11 @@ public static class Cli
             output.WriteLine($"  {language}: wrong braces in the translation of \"{text}\"; the game shows the text itself instead");
         }
 
+        foreach (var (language, text) in done.OtherMarks)
+        {
+            output.WriteLine($"  {language}: the translation of \"{text}\" has other marks ([b], [icon=...]) than the text");
+        }
+
         return Ok;
     }
 
@@ -449,7 +463,7 @@ public static class Cli
     {
         var project = command.Single("project");
         return DevelopmentRun.Run(
-            [project, .. command.Passthrough("--frames", "--screenshot", "--profile", "--gpu-validation")],
+            [project, .. command.Passthrough("--frames", "--screenshot", "--profile", "--gpu-validation", "--wait-for-debugger")],
             loggerFactory,
             (window, log) => VulkanGraphicsDevice.Create(((Borealise.Engine.Platform.GameWindow)window).VulkanSurface, window.FramebufferWidth, window.FramebufferHeight, log, VulkanDeviceOptions.ForApplication("Player", window.Options.VSync, window.Options.GraphicsValidation).WithShaderc()),
             Audio.OpenAL.OpenALAudioDevice.Create) == 0 ? Ok : Failed;
@@ -513,6 +527,7 @@ public static class Cli
             OutputDirectory = command.Value("--output"),
             ScriptingBackend = command.Value("--scripting-backend"),
             TestRunFrames = command.Has("--run") ? command.Int("--run", 120) : null,
+            Quick = command.Has("--quick"),
             SigningKey = command.Value("--signing-key"),
             // JIT exports only: renames the game's classes and hides strings. Seed from BRLS_OBFUSCATION_SEED.
             Obfuscation = command.Has("--obfuscate") ? new ObfuscationSettings { Scheme = command.Value("--obfuscate-scheme") ?? "letters" } : null,

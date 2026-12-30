@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-23.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics;
 using Borealise.Engine.Graphics.Text;
@@ -204,9 +204,23 @@ public sealed partial class UIPainter
     public void DrawNineSlice(Texture2D texture, Rect logical, Thickness slice, float scale, Color tint)
     {
         ArgumentNullException.ThrowIfNull(texture);
-        foreach (var (dest, source) in NineSlice.Pieces(logical, texture.Width, texture.Height, slice, scale))
+        DrawNineSlice(TexturePart.Whole(texture), logical, slice, scale, tint);
+    }
+
+    /// <summary>The same for a picture that may be cut out of a texture; without a <paramref name="slice"/> its own border is used.</summary>
+    public void DrawNineSlice(in TexturePart picture, Rect logical, Thickness slice, float scale, Color tint)
+    {
+        var frame = slice == default ? new Thickness(picture.Border.X, picture.Border.Y, picture.Border.Z, picture.Border.W) : slice;
+        Span<AxisPiece> across = stackalloc AxisPiece[3], down = stackalloc AxisPiece[3]; // no list for every frame that is drawn
+        across = across[..SliceAxis.Cut(across, logical.Width, picture.Rect.Width, frame.Left, frame.Right, scale)];
+        down = down[..SliceAxis.Cut(down, logical.Height, picture.Rect.Height, frame.Top, frame.Bottom, scale)];
+        foreach (var y in down)
         {
-            DrawImage(texture, dest, tint, source);
+            foreach (var x in across)
+            {
+                var (dest, source) = NineSlice.Piece(logical, x, y);
+                DrawImage(picture.Texture, dest, tint, picture.Source(source));
+            }
         }
     }
 
@@ -219,7 +233,7 @@ public sealed partial class UIPainter
         for (var i = 0; i < glyphs.Count; i++) // indexed: no enumerator per text per repaint
         {
             var glyph = glyphs[i];
-            var region = _atlas.GetGlyph(glyph.Font, glyph.Glyph, layout.Style.Size);
+            var region = _atlas.GetGlyph(glyph.Font, glyph.Glyph, glyph.Size > 0f ? glyph.Size : layout.Style.Size);
             if (region.IsEmpty)
             {
                 continue;
@@ -334,12 +348,24 @@ public sealed partial class UIPainter
     /// </summary>
     private void Piece(Texture2D texture, Rect dest, Rect src, Color tl, Color tr, Color br, Color bl, float x0, float y0, float x1, float y1, float coverage)
     {
+        if (_fade is { } fade && Faded(fade, texture, dest, src, tl, tr, br, bl, x0, y0, x1, y1, coverage))
+        {
+            return;
+        }
+
         var alpha = _alpha * coverage;
         float U(float x) => (src.X + ((x - dest.X) / dest.Width * src.Width)) / texture.Width;
         float V(float y) => (src.Y + ((y - dest.Y) / dest.Height * src.Height)) / texture.Height;
         var solid = tl == tr && tl == br && tl == bl ? new Color(tl.R, tl.G, tl.B, tl.A * alpha).ToRgba32() : 0u; // glyphs and boxes skip the blend
         uint At(float x, float y)
         {
+            if (_fade is { } edge && Seen(edge, x, y) is var seen and < 1f)
+            {
+                var (ax, ay) = ((x - dest.X) / dest.Width, (y - dest.Y) / dest.Height);
+                var m = Color.Lerp(Color.Lerp(tl, tr, ax), Color.Lerp(bl, br, ax), ay);
+                return new Color(m.R, m.G, m.B, m.A * alpha * seen).ToRgba32();
+            }
+
             if (solid != 0u)
             {
                 return solid;

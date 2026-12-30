@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Box2D.NET;
 using Borealise.Engine.ECS;
@@ -129,7 +129,7 @@ public sealed partial class PhysicsWorld2D : GameSystem
         foreach (var binding in _bindings.Values)
         {
             var loose = binding.Rigidbody is { BodyType: RigidbodyType2D.Dynamic };
-            if (binding.Owner.GetComponent<Agent2D>() is not null || (loose && b2Body_IsValid(binding.Body) && Rigidbody2D.Convert(b2Body_GetLinearVelocity(binding.Body)).Magnitude > 0.2f))
+            if (binding.Owner.GetComponent<Agent2D>() is not null || binding.Owner.GetComponent<CharacterController2D>() is not null || (loose && b2Body_IsValid(binding.Body) && Rigidbody2D.Convert(b2Body_GetLinearVelocity(binding.Body)).Magnitude > 0.2f))
             {
                 continue;
             }
@@ -570,9 +570,13 @@ public sealed partial class PhysicsWorld2D : GameSystem
     }
 
     /// <summary>Applies transform changes made by game code: a kinematic body moves there over the step and pushes, others are teleported, scale changes rebuild it.</summary>
+    private readonly List<Binding> _synced = [];
+
     private void SyncToPhysics(float step)
     {
-        foreach (var binding in _bindings.Values.ToList())
+        _synced.Clear();
+        _synced.AddRange(_bindings.Values); // building one again changes the table
+        foreach (var binding in _synced)
         {
             var transform = binding.Owner.Transform;
             if (transform.Parent != binding.Parent)
@@ -607,6 +611,7 @@ public sealed partial class PhysicsWorld2D : GameSystem
             FollowParts(binding);
         }
 
+        _synced.Clear();
         Flush();
     }
 

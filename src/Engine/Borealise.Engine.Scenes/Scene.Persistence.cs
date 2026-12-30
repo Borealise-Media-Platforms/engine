@@ -31,7 +31,7 @@ public sealed partial class Scene
     /// <summary>
     /// Moves every persistent root (with its children) into <paramref name="target"/>, keeping the same objects and
     /// component instances: their state, lifecycle (no second Awake/OnEnable; a pending Start still runs) and queued
-    /// destroys. What changes them over time (<see cref="Tween"/>) goes on there. Each moved component then gets <see cref="Component.OnMovedToScene"/>. An object whose id is already
+    /// destroys. What changes them over time (<see cref="Tween"/>) and what they wait for (<see cref="Wait"/>) goes on there. Each moved component then gets <see cref="Component.OnMovedToScene"/>. An object whose id is already
     /// used in the target (the same scene loaded again) gets a new id. Hosts call this between setting up the new scene's
     /// services and unloading this one.
     /// </summary>
@@ -62,6 +62,8 @@ public sealed partial class Scene
         {
             tweens.MoveTo(target); // a curtain that closed here opens there
         }
+
+        Waits?.MoveTo(target);
 
         // Awaits and posted work of the moved objects continue in the new scene. Work of objects that stay is moved
         // too: it cannot be told apart, and the alternative is silently losing the persistent objects' continuations.

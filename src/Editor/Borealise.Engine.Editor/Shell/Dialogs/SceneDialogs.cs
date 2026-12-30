@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -130,6 +130,20 @@ internal sealed class UnsavedFilesDialog : ShellDialog
             new TextBlock { Text = names.Length == 1 ? $"'{names[0]}' has unsaved changes." : $"These files have unsaved changes:\n{string.Join('\n', names)}", TextWrapping = TextWrapping.Wrap },
             Buttons(this, (names.Length == 1 ? "Save" : "Save all", () => Answer(true)), ("Don't save", () => Answer(false))));
     }
+}
+
+/// <summary>The editor is to be closed while it builds the game.</summary>
+internal sealed class BuildRunningDialog : ShellDialog
+{
+    public BuildRunningDialog(EditorApp editor)
+        : base("A build is running", 460) =>
+        Content = Body(
+            new TextBlock { Text = "The game is still being built. Closing the editor stops that; the game built before stays as it is.", TextWrapping = TextWrapping.Wrap },
+            Buttons(this, ("Stop it and close", () =>
+            {
+                Close();
+                editor.ShellCloseNow();
+            })));
 }
 
 /// <summary>At the start: the last editor of this project went down with unsaved work.</summary>

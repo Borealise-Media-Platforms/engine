@@ -20,7 +20,7 @@ namespace Borealise.Engine.Editor.Services;
 /// whose scripts do not compile survive it. Where nothing is remembered (files of older engines), objects are matched by name and
 /// place and components by type.
 /// </summary>
-public static class PrefabLinks
+public static partial class PrefabLinks
 {
     /// <summary>The object that is a prefab's copy: <paramref name="gameObject"/> or the nearest one above it.</summary>
     public static GameObject? RootOf(GameObject? gameObject)
@@ -127,10 +127,15 @@ public static class PrefabLinks
     /// The text of a new prefab made from <paramref name="root"/>, which is no copy of itself nor of the prefab the object came from.
     /// What points at objects of the scene outside it points at nothing (<see cref="PointsOutside"/>).
     /// </summary>
-    internal static string NewPrefab(EditorSession session, GameObject root)
+    /// <param name="variant">It keeps following the prefab the object is a copy of: what is different on the object is different in it.</param>
+    internal static string NewPrefab(EditorSession session, GameObject root, bool variant = false)
     {
         var made = BrlsJson.Parse(session.Serializer.SerializePrefab(root));
-        ((JObject)made["gameObjects"]![0]!).Remove("prefab");
+        if (!variant)
+        {
+            ((JObject)made["gameObjects"]![0]!).Remove("prefab");
+        }
+
         ForgetOthers(Tree(made), []);
         LeaveOutside(made, root);
         return BrlsJson.ToText(made);
@@ -243,7 +248,7 @@ public static class PrefabLinks
         LeaveOutside(after, copy);
         var ids = GiveIdsOf(prefab, before, after);
         var root = (JObject)after["gameObjects"]![0]!;
-        root.Remove("prefab");
+        FollowSame(before, after);
         ForgetOthers(Tree(after), []);
         root["name"] = before["gameObjects"]![0]!["name"]!.DeepClone(); // "Enemy 3" is what this copy is called
         foreach (var place in new[] { "localPosition", "localRotation" })
@@ -264,6 +269,100 @@ public static class PrefabLinks
         var (before, after) = (Read(session, prefab, path), BrlsJson.Parse(json));
         GiveIdsOf(prefab, before, after);
         return Write(session, prefab, path, before, after, null);
+    }
+
+    /// <summary>Saves the prefab that is open by itself (<see cref="EditorSession.InPrefab"/>) and updates every copy of it.</summary>
+    /// <exception cref="InvalidOperationException">The prefab is gone, has no object, or contains a copy of itself.</exception>
+    /// <exception cref="SerializationException">The prefab's file cannot be read.</exception>
+    internal static (int Copies, int Files) SaveOpen(EditorSession session, Guid prefab, string json)
+    {
+        var path = PathOf(session, prefab);
+        var (before, after) = (Read(session, prefab, path), BrlsJson.Parse(json));
+        if (after["gameObjects"]!.Count(o => o.Value<string>("parent") is null) != 1)
+        {
+            throw new InvalidOperationException("A prefab has one object at the top, with the others in it.");
+        }
+
+        if (Owners((JObject)before["gameObjects"]![0]!).Select(IdOf).First() != IdOf(Tree(after).Json))
+        {
+            GiveIdsOf(prefab, before, after); // a file written by hand without ids
+        }
+
+        ForgetOthers(Tree(after), []);
+        return Write(session, prefab, path, before, after, null, editing: true);
+    }
+
+    /// <summary>A variant follows its own prefab as before, whatever copy it is written from.</summary>
+    private static void FollowSame(JObject before, JObject after)
+    {
+        var (was, root) = (Tree(before), (JObject)after["gameObjects"]![0]!);
+        if (was.Json.Value<string>("prefab") is not { } link || !AssetRef.TryParse(link, out var followed))
+        {
+            root.Remove("prefab");
+            return;
+        }
+
+        root["prefab"] = link;
+        var (of, known) = (followed.Guid.ToString(), was.All().SelectMany(Owners).DistinctBy(IdOf).ToDictionary(IdOf));
+        foreach (var owner in Tree(after).All().SelectMany(Owners))
+        {
+            Forget(owner, of);
+            if (known.TryGetValue(IdOf(owner), out var same) && SourceOf(same, of) is { } source)
+            {
+                SetSource(owner, of, source);
+            }
+        }
+    }
+
+    /// <summary>The text of a new variant of a prefab: a prefab that is a copy of it, and follows it where nothing else was chosen.</summary>
+    /// <exception cref="InvalidOperationException">The prefab is gone.</exception>
+    /// <exception cref="SerializationException">The prefab's file cannot be read.</exception>
+    internal static string NewVariant(EditorSession session, Guid of, string name)
+    {
+        var made = Read(session, of, PathOf(session, of));
+        var items = (JArray)made["gameObjects"]!;
+        var ids = items.OfType<JObject>().SelectMany(Owners).Select(IdOf).Distinct().ToDictionary(id => id, _ => Guid.NewGuid().ToString());
+        foreach (var item in items.OfType<JObject>().ToList())
+        {
+            var copy = (JObject)Mapped(item, ids);
+            foreach (var (one, source) in Owners(copy).Zip(Owners(item)))
+            {
+                SetSource(one, of.ToString(), IdOf(source));
+            }
+
+            item.Replace(copy);
+        }
+
+        var root = Tree(made).Json;
+        root["prefab"] = new AssetRef(of).ToString();
+        (root["name"], made["name"]) = (name, name);
+        ForgetOthers(Tree(made), []);
+        return BrlsJson.ToText(made);
+    }
+
+    /// <summary>The prefabs whose copies are in a prefab or scene, and the one it is a variant of.</summary>
+    private static IEnumerable<Guid> LinksOf(JObject document) =>
+        (document["gameObjects"] as JArray ?? []).OfType<JObject>().Select(o => AssetRef.TryParse(o.Value<string>("prefab") ?? "", out var link) ? link.Guid : Guid.Empty).Where(g => g != Guid.Empty).Distinct();
+
+    /// <summary>A prefab in itself, through whatever is between, would never end.</summary>
+    private static void RefuseLoop(EditorSession session, Guid prefab, JObject after)
+    {
+        var (seen, left) = (new HashSet<Guid>(), new Stack<Guid>(LinksOf(after)));
+        while (left.TryPop(out var link))
+        {
+            if (link == prefab)
+            {
+                throw new InvalidOperationException("This prefab contains a copy or a variant of itself, which would never end. Unlink it first.");
+            }
+
+            if (seen.Add(link) && session.Assets.Get(link) is { Type: AssetTypes.Prefab } && File.Exists(session.Assets.FullPath(link)))
+            {
+                foreach (var next in LinksOf(BrlsJson.Parse(File.ReadAllText(session.Assets.FullPath(link)))))
+                {
+                    left.Push(next);
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -290,48 +389,88 @@ public static class PrefabLinks
     }
 
     /// <param name="from">The copy that is what the prefab is to be, and which of the prefab's ids its parts have there.</param>
-    private static (int Copies, int Files) Write(EditorSession session, Guid prefab, string path, JObject before, JObject after, (string Copy, Dictionary<string, string> Ids)? from)
+    /// <param name="editing">The prefab is the one that is open: it is saved, and undo belongs to the scene under it.</param>
+    private static (int Copies, int Files) Write(EditorSession session, Guid prefab, string path, JObject before, JObject after, (string Copy, Dictionary<string, string> Ids)? from, bool editing = false)
     {
+        RefuseLoop(session, prefab, after);
+
         // The other files first: they are read while the prefab still is what their copies were made from.
         var changed = new Dictionary<string, string>();
         var copies = 0;
-        foreach (var user in session.Assets.GetDependents(prefab).Where(a => a.Type is AssetTypes.Scene or AssetTypes.Prefab && a.Path != session.ScenePath && a.Guid != prefab))
-        {
-            var document = BrlsJson.Parse(File.ReadAllText(session.Assets.FullPath(user.Guid)));
-            if (document["gameObjects"] is JArray && Update(document, prefab, before, after, null) is var updated and > 0)
-            {
-                changed[user.Path] = BrlsJson.ToText(document);
-                copies += updated;
-            }
-        }
-
         session.History.Commit();
         var scene = BrlsJson.Parse(session.Capture());
         var text = BrlsJson.ToText(scene);
-        var here = Update(scene, prefab, before, after, from?.Copy);
+        var below = session.Below.Select(b => (Held: b, Document: BrlsJson.Parse(b.Text))).ToList();
+        var (left, done) = (new Queue<(Guid Prefab, JObject Before, JObject After, string? Except)>([(prefab, before, after, from?.Copy)]), new HashSet<Guid> { prefab });
+        while (left.TryDequeue(out var one))
+        {
+            foreach (var user in session.Assets.GetDependents(one.Prefab).Where(a => a.Type is AssetTypes.Scene or AssetTypes.Prefab && a.Path != session.ScenePath && a.Guid != one.Prefab && !session.Below.Any(b => !b.IsPrefab && b.Path == a.Path)))
+            {
+                var was = changed.TryGetValue(user.Path, out var already) ? already : File.ReadAllText(session.Assets.FullPath(user.Guid));
+                var document = BrlsJson.Parse(was);
+                if (document["gameObjects"] is not JArray || Update(document, one.Prefab, one.Before, one.After, null) is not (var updated and > 0))
+                {
+                    continue;
+                }
+
+                changed[user.Path] = BrlsJson.ToText(document);
+                copies += updated;
+                if (user.Type == AssetTypes.Prefab && Tree(document).Json.Value<string>("prefab") == new AssetRef(one.Prefab).ToString() && done.Add(user.Guid))
+                {
+                    left.Enqueue((user.Guid, Normal(session, was, user.Path), Normal(session, changed[user.Path], user.Path), null)); // a variant: its copies follow it, not this one
+                }
+            }
+
+            copies += editing ? 0 : Update(scene, one.Prefab, one.Before, one.After, one.Except);
+            foreach (var (held, document) in below)
+            {
+                var updated = Update(document, one.Prefab, one.Before, one.After, null);
+                copies += held.IsPrefab ? 0 : updated; // a prefab's file is among those above
+            }
+        }
+
         if (from is { } source)
         {
             foreach (var owner in Tree((JArray)scene["gameObjects"]!, source.Copy).All().SelectMany(Owners))
             {
-                SetSource(owner, prefab.ToString(), source.Ids[IdOf(owner)]); // what was new in the copy is the prefab's now
+                if (source.Ids.TryGetValue(IdOf(owner), out var id))
+                {
+                    SetSource(owner, prefab.ToString(), id); // what was new in the copy is the prefab's now
+                }
             }
         }
 
         changed[path] = BrlsJson.ToText(after);
         var old = changed.Keys.ToDictionary(p => p, p => File.ReadAllText(AssetPaths.Resolve(session.Assets.AssetsDirectory, p)));
         session.Assets.WriteFiles(changed.ToDictionary(c => c.Key, c => Encoding.UTF8.GetBytes(c.Value)));
+        session.Wrote(old, changed);
+        var kept = below.Select(b => (b.Held, Old: b.Held.Text, New: BrlsJson.ToText(b.Document))).Where(b => b.Old != b.New).ToList();
+        kept.ForEach(b => b.Held.Take(b.New));
+        if (editing)
+        {
+            return (copies, changed.Count - 1); // undo in the prefab changes the prefab; saving it again brings that to the copies
+        }
+
         if (BrlsJson.ToText(scene) is var now && now != text)
         {
             session.Rewrite(now, "Apply Prefab");
         }
 
-        session.History.CommitWith("Apply Prefab", () => PutBack(session, changed, old), () => PutBack(session, old, changed));
+        session.History.CommitWith("Apply Prefab", () =>
+        {
+            PutBack(session, changed, old);
+            kept.Where(b => b.Held.Text == b.New).ToList().ForEach(b => b.Held.Take(b.Old));
+        }, () =>
+        {
+            PutBack(session, old, changed);
+            kept.Where(b => b.Held.Text == b.Old).ToList().ForEach(b => b.Held.Take(b.New));
+        });
 
-        return (copies + here, changed.Count - 1); // the prefab itself is no other file
+        return (copies, changed.Count - 1); // the prefab itself is no other file
     }
 
     /// <summary>Undo and redo: the files get their other text, except those something else has changed or taken away since.</summary>
-    private static void PutBack(EditorSession session, Dictionary<string, string> from, Dictionary<string, string> to)
+    internal static void PutBack(EditorSession session, Dictionary<string, string> from, Dictionary<string, string> to)
     {
         var files = new Dictionary<string, byte[]>();
         foreach (var (path, text) in to)
@@ -344,6 +483,7 @@ public static class PrefabLinks
         }
 
         session.Assets.WriteFiles(files);
+        session.Wrote(from, files.Keys.ToDictionary(p => p, p => to[p]));
     }
 
     /// <summary>Makes <paramref name="copy"/> like its prefab again; its name and place stay. One undo step.</summary>
@@ -370,9 +510,11 @@ public static class PrefabLinks
         gameObject.Transform.Children.SelectMany(c => Below(c.GameObject).Prepend(c.GameObject));
 
     /// <summary>The prefab as the serializer writes it today: a file written by hand leaves defaults out.</summary>
-    private static JObject Read(EditorSession session, Guid prefab, string path)
+    private static JObject Read(EditorSession session, Guid prefab, string path) => Normal(session, File.ReadAllText(session.Assets.FullPath(prefab)), path);
+
+    private static JObject Normal(EditorSession session, string text, string path)
     {
-        var loaded = session.Serializer.Deserialize(File.ReadAllText(session.Assets.FullPath(prefab)), path).Scene;
+        var loaded = session.Serializer.Deserialize(text, path).Scene;
         return loaded.RootObjects is [var root] ? BrlsJson.Parse(session.Serializer.SerializePrefab(root)) : throw new InvalidOperationException($"'{path}' must have exactly one root object.");
     }
 
@@ -727,13 +869,13 @@ public static class PrefabLinks
         /// <summary>The prefab's value now, unless this copy's is not the one the prefab had: then it is an own one and stays.</summary>
         private JToken? Pick(JToken? old, JToken? now, JToken? mine) =>
             now is not null && (mine is null || old is null || Same(Mapped(old, _ids), mine)) ? Mapped(now, _ids) : mine?.DeepClone();
-
-        private static bool Same(JToken a, JToken b) => (a, b) switch
-        {
-            (JObject x, JObject y) => x.Count == y.Count && x.Properties().All(p => y[p.Name] is { } other && Same(p.Value, other)),
-            (JArray x, JArray y) => x.Count == y.Count && x.Zip(y).All(p => Same(p.First, p.Second)),
-            _ when a.Type is JTokenType.Integer or JTokenType.Float && b.Type is JTokenType.Integer or JTokenType.Float => Math.Abs(a.Value<double>() - b.Value<double>()) < 1e-5,
-            _ => JToken.DeepEquals(a, b),
-        };
     }
+
+    private static bool Same(JToken a, JToken b) => (a, b) switch
+    {
+        (JObject x, JObject y) => x.Count == y.Count && x.Properties().All(p => y[p.Name] is { } other && Same(p.Value, other)),
+        (JArray x, JArray y) => x.Count == y.Count && x.Zip(y).All(p => Same(p.First, p.Second)),
+        _ when a.Type is JTokenType.Integer or JTokenType.Float && b.Type is JTokenType.Integer or JTokenType.Float => Math.Abs(a.Value<double>() - b.Value<double>()) < 1e-5,
+        _ => JToken.DeepEquals(a, b),
+    };
 }

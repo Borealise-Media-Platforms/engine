@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using System.Security;
 using System.Text.RegularExpressions;
@@ -15,6 +15,12 @@ namespace Borealise.Engine.Build;
 public static partial class EngineReferences
 {
     public const string PropsFile = "Library/Engine.props";
+
+    /// <summary>What editor code is compiled against, next to the engine's sources; <see cref="ExtensionsInstalled"/> with an installed one. A project has both.</summary>
+    public const string ExtensionsFromSource = """<ProjectReference Condition="Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')" Include="$(BrlsEngineRoot)/src/Editor/Borealise.Engine.Editor.Extensions/Borealise.Engine.Editor.Extensions.csproj" Private="false" />""";
+
+    /// <summary>The same with an installed engine, whose editor keeps its libraries in a folder of their own.</summary>
+    public const string ExtensionsInstalled = """<Reference Condition="!Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')" Include="Borealise.Engine.Editor.Extensions" HintPath="$(BrlsEngineRoot)/Editor/Dependencies/Managed/Borealise.Engine.Editor.Extensions.dll" Private="false" />""";
 
     /// <summary>
     /// Writes the props and, for projects made by an older engine, puts them in place of the path and version (the old file goes to
@@ -39,6 +45,25 @@ public static partial class EngineReferences
             // Includes DirectoryNotFoundException: no engine here.
         }
     }
+
+    /// <summary>
+    /// The project takes any version of the engine (<c>1.*</c>) and NuGet still holds the one of before an update. It keeps that until it is told
+    /// to look again, and the scripts, compiled for the old engine, would miss its methods in the new one.
+    /// </summary>
+    /// <param name="version">Of the engine's packages now; null when they are not packages.</param>
+    public static bool HoldsAnother(string projectFile, string? version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(projectFile);
+        var assets = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectFile))!, "obj", "project.assets.json");
+        return version is { Length: > 0 } && File.Exists(projectFile) && File.Exists(assets) && AnyVersion().IsMatch(File.ReadAllText(projectFile))
+            && HeldVersion().Match(File.ReadAllText(assets)) is { Success: true } held && !string.Equals(held.Groups["version"].Value, version, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [GeneratedRegex(@"Include=""Borealise\.Engine\.Sdk""[^>]*Version=""[^""]*\*")]
+    private static partial Regex AnyVersion();
+
+    [GeneratedRegex(@"""Borealise\.Engine\.Sdk/(?<version>[^""]+)""")]
+    private static partial Regex HeldVersion();
 
     /// <exception cref="IOException">The file cannot be written.</exception>
     public static void Write(string projectDirectory, string engineRoot)
@@ -67,6 +92,13 @@ public static partial class EngineReferences
     private static void Change(string projectDirectory, string file)
     {
         var old = File.ReadAllText(file);
+        if (OneWayToExtensions().IsMatch(old) && old.Contains("Engine.props", StringComparison.Ordinal))
+        {
+            Keep(projectDirectory, file);
+            old = BothWays(old);
+            Swap(file, old);
+        }
+
         var roots = EngineRoot().Matches(old).Select(m => m.Groups["root"].Value).Where(IsOfOneComputer).Distinct(StringComparer.Ordinal).ToList();
         if (roots.Count == 0)
         {
@@ -85,11 +117,24 @@ public static partial class EngineReferences
         }
 
         var props = Path.GetRelativePath(Path.GetDirectoryName(file)!, Path.Combine(projectDirectory, PropsFile)).Replace('\\', '/');
+        text = BothWays(text);
         text = ProjectTag().Replace(text, $"$0\n  <Import Project=\"{props}\" Condition=\"Exists('{props}')\" />", 1);
+        Keep(projectDirectory, file);
+        Swap(file, text);
+    }
+
+    /// <summary>
+    /// Editor projects of older engines know only the kind of engine they were made with, and look for an installed one's file where it is not. They
+    /// get both ways, so they build with either.
+    /// </summary>
+    private static string BothWays(string text) =>
+        OneWayToExtensions().Replace(text, m => m.Groups["indent"].Value + ExtensionsFromSource + "\n" + m.Groups["indent"].Value + ExtensionsInstalled);
+
+    private static void Keep(string projectDirectory, string file)
+    {
         var copy = Path.Combine(projectDirectory, "Library", "Recovery", "Before", Path.GetRelativePath(projectDirectory, file));
         Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
         File.Copy(file, copy, overwrite: true);
-        Swap(file, text);
     }
 
     private static bool IsOfOneComputer(string root) => root.StartsWith('/') || (root.Length > 1 && root[1] == ':') || root.StartsWith("\\\\", StringComparison.Ordinal);
@@ -102,6 +147,9 @@ public static partial class EngineReferences
 
     [GeneratedRegex("""(?:(?<=>)|(?<=["']))(?<root>[^"'<>$]+?)[/\\](?:Engine/Packages(?=<)|src[/\\]Sdk[/\\]GameplayReferences\.props(?=["'])|(?:src[/\\])?Editor[/\\]Borealise\.Engine\.Editor\.Extensions[^"']*(?=["']))""")]
     private static partial Regex EngineRoot();
+
+    [GeneratedRegex("""(?<indent>[ \t]*)<(?:Project)?Reference\s+Include="\$\(BrlsEngineRoot\)[/\\](?:src[/\\])?Editor[/\\]Borealise\.Engine\.Editor\.Extensions[^">]*"[^>]*/>""")]
+    private static partial Regex OneWayToExtensions();
 
     [GeneratedRegex("""(<PackageReference\s+Include="Borealise\.Engine\.Sdk"\s+Version=")[^"$]*(")""")]
     private static partial Regex SdkVersion();

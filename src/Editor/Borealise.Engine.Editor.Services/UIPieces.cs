@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-28.
+// Part of Borealise.Engine. Last modified 2026-12-29.
 
 using Borealise.Engine.Graphics.Text;
 using Borealise.Engine.Mathematics;
@@ -28,11 +28,13 @@ public static class UIPieces
     [
         new("Text", "A line of text.", false, () => Text("Text", "Text", 24f)),
         new("Button", "Something to press. Its Action is the name a script listens to.", false, () => Button("Button", "Button", "press")),
-        new("Image", "A picture from the project: choose it under Asset.", false, () => Sized(new Image { Name = "Image" }, 128f, 128f)),
+        new("Image", "A picture from the project: choose it under Asset.", false, () => Sized(new Image { Name = "Image", AspectOfPicture = true, Aspect = 1f }, 128f, null)),
         new("Bar", "Health, loading, energy: shows a value between a minimum and a maximum.", false, () => Bar("Bar", "health", 260f)),
         new("Counter", "A caption and a number that a script changes: points, coins.", false, () => Counter("Counter", "Points", "points")),
         new("Window", "A panel with a title, for more things under it.", false, () => Box("Window", "Title")),
         new("List", "Things under each other that scroll when there are too many.", false, List),
+        new("Grid", "Things side by side in as many columns as fit: levels, items.", false, Grid),
+        new("Data list", "One row for each thing of a list in the game: an inventory, results. The first thing in it is how a row looks, the second is shown while there is nothing.", false, DataRows),
         new("Switch", "On or off, for settings.", false, () => new Toggle { Name = "Switch", Text = "Switch" }),
         new("Slider", "A value picked by dragging, for settings.", false, () => Sized(new Slider { Name = "Slider", Minimum = 0f, Maximum = 1f, Value = 0.5f }, 240f, null)),
         new("Text field", "The player types here: a name, a code.", false, () => Sized(new TextField { Name = "Input", Placeholder = "Type here" }, 260f, null)),
@@ -49,7 +51,7 @@ public static class UIPieces
         return label;
     }
 
-    private static Button Button(string name, string text, string action) => Sized(new Button { Name = name, Text = text, Action = action }, 240f, 48f);
+    private static Button Button(string name, string text, string action) => Sized(new Button { Name = name, Text = text, Action = action, Wrap = true, MinHeight = 48f }, 240f, null);
 
     private static ProgressBar Bar(string name, string data, float width)
     {
@@ -79,6 +81,28 @@ public static class UIPieces
             list.Content.AddChild(item);
         }
 
+        return list;
+    }
+
+    private static Panel Grid()
+    {
+        var cells = Enumerable.Range(1, 6).Select(i => (UIElement)Filled(new Panel { Name = $"Cell{i}", Height = UIUnit.Pixels(80f), Layout = LayoutMode.Column, AlignItems = Align.Center, Justify = Justify.Center }, Plate, 8f, Text("Number", $"{i}", 20f))).ToArray();
+        var grid = Sized(new Panel { Name = "Grid", Layout = LayoutMode.Grid, GridCell = 100f, Gap = 10f }, 360f, null);
+        Array.ForEach(cells, cell => grid.AddChild(cell));
+        return grid;
+    }
+
+    private static DataList DataRows()
+    {
+        var list = Sized(new DataList { Name = "DataList", Items = "items" }, 360f, 260f);
+        (list.Content.Layout, list.Content.Gap) = (LayoutMode.Column, 6f);
+        var (name, count, use) = (Text("Name", "Name", 18f), Text("Count", "1", 18f), Button("Use", "Use", "use"));
+        (name.FlexGrow, name.FlexFrom, name.Alignment) = (1f, FlexFrom.Zero, TextAlign.Left);
+        (name.DataBindings["text"], count.DataBindings["text"]) = ("name", "count");
+        (use.Width, use.MinHeight) = (UIUnit.Pixels(80f), 36f);
+        var row = Filled(new Panel { Name = "Row", Layout = LayoutMode.Row, Gap = 10f, AlignItems = Align.Center, Height = UIUnit.Pixels(56f) }, Plate, 8f, name, count, use);
+        list.Content.AddChild(row);
+        list.Content.AddChild(Text("Empty", "Nothing here yet", 18f));
         return list;
     }
 

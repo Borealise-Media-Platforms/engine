@@ -68,8 +68,9 @@ internal sealed class ParticleFields(EditorApp editor, Action changed, bool plan
     {
         PropertyRow row = get() switch
         {
+            int when property.IsDefined(typeof(SortingLayerAttribute)) => PropertyEditors.Pick(label, () => PropertyRows.SortingChoices(editor), () => PropertyRows.SortingName(editor, (int)get()!), set),
             float => PropertyEditors.Number(label, () => (float)get()!, v => set((float)v), 0.05),
-            int => PropertyEditors.Number(label, () => (int)get()!, v => set((int)Math.Max(0, v)), 1, integer: true),
+            int => PropertyEditors.Number(label, () => (int)get()!, v => set((int)Math.Max(property.Name == nameof(ParticleRendererSettings.SortingOrder) ? -SortingLayers.MostOrder : 0, v)), 1, integer: true),
             uint => PropertyEditors.Number(label, () => (uint)get()!, v => set((uint)Math.Max(0, v)), 1, integer: true),
             bool => PropertyEditors.Switch(label, () => (bool)get()!, v => set(v)),
             Vector3 => PropertyEditors.Vector(label, 3, () => Array3((Vector3)get()!), v => set(new Vector3((float)v[0], (float)v[1], (float)v[2])), 0.05),
@@ -92,7 +93,7 @@ internal sealed class ParticleFields(EditorApp editor, Action changed, bool plan
     }
 
     private PropertyRow AssetRow(string label, string type, Func<object?> get, Action<object?> set) =>
-        Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(type), () => get() is AssetRef asset ? asset : AssetRef.None, v => set(v));
+        Assets.AssetField.Row(editor, label, Assets.AssetWish.Of(type) with { Cuts = planar && type == Serialization.AssetTypes.Texture }, () => get() is AssetRef asset ? asset : AssetRef.None, v => set(v));
 
     private StackPanel Burst(ParticleBurst burst)
     {

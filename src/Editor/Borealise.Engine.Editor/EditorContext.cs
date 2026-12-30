@@ -188,6 +188,9 @@ internal sealed partial class EditorContext
     /// <summary>Set by panels; handled by <see cref="EditorApp"/> with an unsaved-changes check.</summary>
     public string? OpenSceneRequest { get; set; }
 
+    /// <summary>A prefab to open by itself, over the scene; handled by <see cref="EditorApp"/>.</summary>
+    public Guid? OpenPrefabRequest { get; set; }
+
     /// <summary>A content bundle to package (Project panel, prefab menu); the editor starts it when no build runs.</summary>
     public Borealise.Engine.Build.BundleRequest? BundleRequest { get; set; }
 
@@ -220,6 +223,9 @@ internal sealed partial class EditorContext
 
     /// <summary>A sprite animation (<c>.brlsanim</c>, full path) to open in the Sprite Animation editor next frame.</summary>
     public string? OpenSpriteAnimationRequest { get; set; }
+
+    /// <summary>A picture (full path) to open in the Sprite Cutter next frame, and the cut to choose there (<c>sprite/...</c>).</summary>
+    public (string File, string? Cut)? OpenSpriteCutsRequest { get; set; }
 
     /// <summary>A file or folder was renamed or moved in the Project panel (full paths, old and new); open tabs follow it.</summary>
     public event Action<string, string>? FileMoved;
@@ -279,6 +285,15 @@ internal sealed partial class EditorContext
     });
 
     public void RevertPrefab(GameObject copy) => WithPrefab("Revert to prefab", () => PrefabLinks.Revert(Session, copy));
+
+    /// <summary>Saves one change of a copy to the prefab (<see cref="PrefabLinks.Apply(EditorSession, GameObject, PrefabChange)"/>).</summary>
+    public void ApplyPrefab(GameObject copy, PrefabChange change) => WithPrefab("Apply to prefab", () =>
+    {
+        var (copies, files) = PrefabLinks.Apply(Session, copy, change);
+        EditorLog.PrefabApplied(Logger, copy.Name, copies, files);
+    });
+
+    public void RevertPrefab(IReadOnlyList<(Guid Copy, PrefabChange Change)> changes) => WithPrefab("Revert to prefab", () => PrefabLinks.Revert(Session, changes));
 
     private void WithPrefab(string action, Action run)
     {
