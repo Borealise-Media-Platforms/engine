@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Diagnostics;
 using System.Net;
@@ -124,6 +124,20 @@ public sealed partial class GalaxyServer : IDisposable
 
     /// <summary>Milliseconds since the last datagram of a client (a living one sends at least one a second); 0 for an unknown one.</summary>
     public long SilentMs(uint clientId) => _peers.TryGetValue(clientId, out Peer? peer) ? _clock.ElapsedMilliseconds - peer.Connection.LastReceiveMs : 0;
+
+    /// <summary>
+    /// How long this client may be silent before it is lost, from now on: more while it loads something in one long frame, 0 for the usual
+    /// time of its kind of connection, which is also the least. Nothing for an unknown client.
+    /// </summary>
+    public void SetTimeout(uint clientId, int milliseconds)
+    {
+        if (_peers.TryGetValue(clientId, out Peer? peer))
+        {
+            peer.Connection.TimeoutMs = Math.Max(milliseconds, UsualTimeout(peer.OverWebSocket));
+        }
+    }
+
+    private static int UsualTimeout(bool overWebSocket) => overWebSocket ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds;
 
     /// <summary>Disconnects one client, telling it best-effort.</summary>
     public void Disconnect(uint clientId)
@@ -326,7 +340,7 @@ public sealed partial class GalaxyServer : IDisposable
 
         bool overWebSocket = _transport is WebSocketServerTransport || (_transport is UdpWebSocketTransport mixed && mixed.Owns(remote));
         var connection = new Connection(connectionId, remote, _transport!, crypto, now, _logger,
-            overWebSocket ? GalaxyConstants.WebSocketTimeoutMilliseconds : GalaxyConstants.TimeoutMilliseconds);
+            UsualTimeout(overWebSocket));
         _peers[connectionId] = new Peer(connection, accept, counted, overWebSocket);
         _byEndpoint[remote] = connectionId;
         if (counted is not null)
