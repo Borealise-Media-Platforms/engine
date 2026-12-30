@@ -87,6 +87,7 @@ public sealed class EngineReferencesTests : IDisposable
         Assert.Contains(EngineReferences.ExtensionsFromSource, both, StringComparison.Ordinal);
         Assert.Contains(EngineReferences.ExtensionsInstalled, both, StringComparison.Ordinal);
         Assert.DoesNotContain("D:", both, StringComparison.Ordinal);
+        Assert.Contains("$(BrlsEngineRoot)/Engine/Packages</RestoreAdditionalProjectSources>", both, StringComparison.Ordinal); // or an installed engine's packages are not found
         EngineReferences.Follow(_root, editor);
         Assert.Equal(both, File.ReadAllText(editor)); // once
 

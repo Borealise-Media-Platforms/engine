@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-29.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Reactivity;
@@ -46,6 +46,20 @@ public sealed class InteractionTests
         ui.Click(button);
         Assert.Equal(1, clicks);
         Assert.Equal(UIState.Disabled, button.State & UIState.Disabled);
+    }
+
+    [Fact]
+    public void AButtonTheKeyboardPassesBy_StillTakesThePointer()
+    {
+        using var ui = new UIHarness();
+        var clicks = 0;
+        var button = ui.Context.Root.AddChild(V.Button("Shoot", ButtonVariant.Secondary, () => clicks++).Focusable(false)); // its background is the theme's
+        ui.Frame();
+
+        ui.Click(button);
+
+        Assert.Equal(1, clicks);
+        Assert.Null(ui.Context.Focused);
     }
 
     [Fact]

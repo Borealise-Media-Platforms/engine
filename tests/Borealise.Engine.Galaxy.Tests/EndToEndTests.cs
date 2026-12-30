@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-11.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Diagnostics;
 
@@ -49,6 +49,42 @@ public sealed class EndToEndTests
         Pump(server, client, () => disconnected is not null, 5000);
         Assert.NotNull(disconnected);
         Assert.Empty(server.Clients);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(30_000, false)]
+    public void AFrozenClient_IsLostAfterTheUsualTime_UnlessTheServerWaitsForIt(int waits, bool lost)
+    {
+        using var server = new GalaxyServer();
+        int port = server.Start(0, maxClients: 8).Port;
+        uint id = 0;
+        var gone = false;
+        server.ClientConnected += c => id = c;
+        server.ClientDisconnected += (_, _) => gone = true;
+        using var client = new GalaxyClient();
+        var connected = false;
+        client.Connected += () => connected = true;
+        Assert.True(client.Connect("127.0.0.1", port));
+        Pump(server, client, () => connected, 5000);
+        server.SetTimeout(id, waits);
+
+        var frozen = Stopwatch.StartNew();
+        while (frozen.ElapsedMilliseconds < GalaxyConstants.TimeoutMilliseconds + 500) // the client builds a world: only the server ticks
+        {
+            server.Tick();
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(lost, gone);
+        if (!lost)
+        {
+            var heard = false;
+            client.MessageReceived += _ => heard = true;
+            server.Send(id, Message.Create(2));
+            Pump(server, client, () => heard, 5000);
+            Assert.True(heard); // and the client did not give the server up either
+        }
     }
 
     [Fact]
