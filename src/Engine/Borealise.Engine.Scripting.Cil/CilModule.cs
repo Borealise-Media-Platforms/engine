@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil;
 
@@ -35,6 +35,9 @@ public sealed class CilModule
         return new CilModule(CilLoader.Load(image, host), limits ?? new CilLimits());
     }
 
+    /// <summary>Instructions its calls ran since it was loaded, for a host that shows what each script costs.</summary>
+    public long Instructions { get; private set; }
+
     public CilType? FindType(string fullName) => _types.GetValueOrDefault(fullName);
 
     /// <summary>Runs a delegate the guest gave the host (an event handler, a callback) with fresh budgets.</summary>
@@ -48,6 +51,10 @@ public sealed class CilModule
         catch (CilGuestException thrown)
         {
             throw new CilRuntimeException(CilFaultKind.Unhandled, $"Unhandled {thrown.Message}", thrown) { GuestException = thrown.Value };
+        }
+        finally
+        {
+            Instructions += execution.Ran;
         }
     }
 
@@ -88,6 +95,40 @@ public sealed class CilModule
                 GuestException = thrown.Value,
             };
         }
+        finally
+        {
+            Instructions += execution.Ran;
+        }
+    }
+
+    /// <summary>
+    /// The boxed arguments a guest gave in an <c>object[]</c>, for a method called by name: each a number, bool, char, enum value or string of exactly the
+    /// parameter's type. False when they do not fit the method.
+    /// </summary>
+    public static bool TryArguments(CilMethod method, object? boxed, out CilValue[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(method);
+        arguments = [];
+        var given = (boxed as CilArray)?.Items ?? [];
+        if (given.Length != method.ParameterSlots.Length)
+        {
+            return false;
+        }
+
+        var values = new CilValue[given.Length];
+        for (var i = 0; i < values.Length; i++)
+        {
+            var (slot, value) = (method.ParameterSlots[i], given[i].Reference);
+            if (slot.IsPrimitive ? value?.GetType() != slot.Host : slot.Name != "System.String" || value is not (null or string))
+            {
+                return false;
+            }
+
+            values[i] = slot.IsPrimitive ? slot.Unbox(value) : given[i];
+        }
+
+        arguments = values;
+        return true;
     }
 
     /// <summary>
@@ -97,13 +138,18 @@ public sealed class CilModule
     /// </summary>
     public void Tick(TimeSpan elapsed)
     {
+        var execution = new CilExecution(Limits, _scheduler);
         try
         {
-            _scheduler.Tick(elapsed, new CilExecution(Limits, _scheduler));
+            _scheduler.Tick(elapsed, execution);
         }
         catch (CilGuestException thrown)
         {
             throw new CilRuntimeException(CilFaultKind.Unhandled, $"Unhandled {thrown.Message}", thrown) { GuestException = thrown.Value };
+        }
+        finally
+        {
+            Instructions += execution.Ran;
         }
     }
 

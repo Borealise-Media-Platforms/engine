@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil;
 
@@ -10,7 +10,14 @@ namespace Borealise.Engine.Scripting.Cil;
 /// </summary>
 internal sealed class CilValueComparer(CilSlot type) : IEqualityComparer<CilValue>
 {
-    public CilExecution? Execution { get; set; }
+    public CilSlot Type => type;
+
+    private CilExecution? _execution;
+
+    /// <summary>The call that runs the guest's overrides: the walk's (<see cref="Run"/>), or the one set.</summary>
+    public CilExecution? Execution { get => Run?.Execution ?? _execution; set => _execution = value; }
+
+    public CilRun? Run { get; init; }
 
     public bool Equals(CilValue x, CilValue y) => type.IsPrimitive
         ? type.Box(x).Equals(type.Box(y))
@@ -88,6 +95,9 @@ internal sealed class CilMap : CilCollection
         Values = new Dictionary<CilValue, CilValue>(Comparer);
     }
 
+    /// <summary>What it is a sequence of: <c>KeyValuePair&lt;TKey, TValue&gt;</c>.</summary>
+    public CilSlot Pair => field ??= CilSlot.HostReference($"System.Collections.Generic.KeyValuePair`2<{Type.TypeArguments[0].Name},{Type.TypeArguments[1].Name}>", typeof(CilPair), [.. Type.TypeArguments]);
+
     public CilValueComparer Comparer { get; }
 
     public Dictionary<CilValue, CilValue> Values { get; }
@@ -138,12 +148,17 @@ internal sealed record CilPair(CilValue Key, CilValue Value);
 /// A collection's enumerator (a struct in the runtime; it is only ever used in place by foreach). It fails when the
 /// collection changes under it, as the runtime's do.
 /// </summary>
-internal sealed class CilEnumerator(CilCollection source, IEnumerable<CilValue> items)
+internal sealed class CilEnumerator(CilCollection source, IEnumerable<CilValue> items, CilSlot? element = null) : CilWalk(element ?? CilSequences.ElementOf(source)!)
 {
     private readonly IEnumerator<CilValue> _items = items.GetEnumerator();
     private readonly int _version = source.Version;
 
-    public CilValue Current { get; private set; }
+    public CilEnumerator(CilMapView view)
+        : this(view.Map, view.Keys ? view.Map.Values.Keys : view.Map.Values.Values, CilSequences.ElementOf(view))
+    {
+    }
+
+    public override bool MoveNext(CilExecution execution) => MoveNext();
 
     public bool MoveNext()
     {

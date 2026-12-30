@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil;
 
@@ -172,7 +172,7 @@ internal sealed class CilSlot
 
         if (Guest is not null)
         {
-            return value is CilObject o && o.Type.IsAssignableTo(Guest);
+            return value is CilObject o ? o.Type.IsAssignableTo(Guest) : Guest is { IsInterface: true, Definition.IsNil: true } && CilSequences.Implements(value, Guest);
         }
 
         if (Element is not null)

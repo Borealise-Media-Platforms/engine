@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Buffers.Binary;
 using System.Globalization;
@@ -32,6 +32,8 @@ internal static partial class CilStandardLibrary
         AddComparisons(host);
         AddDelegates(host);
         AddCollections(host);
+        AddLinq(host);
+        AddComparers(host);
         AddTasks(host);
         host.Method("System.Array::Empty``1()", c => CilValue.Ref(new CilArray(c.MethodArguments[0], []))); // an empty params array
         host.Method("System.Environment::get_CurrentManagedThreadId()", _ => CilValue.I4(1)); // iterators ask; a module has one thread

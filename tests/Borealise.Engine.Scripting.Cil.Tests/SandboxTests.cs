@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil.Tests;
 
@@ -39,6 +39,7 @@ public sealed class SandboxTests
     [Theory]
     [InlineData("public class C<T> { public static void Grow() => C<C<T>>.Grow(); } public static class Program { public static void Run() => C<int>.Grow(); }")]
     [InlineData("public struct P<A, B> { } public static class G<T> { public static void Grow() => G<P<T, T>>.Grow(); } public static class Program { public static void Run() => G<int>.Grow(); }")]
+    [InlineData("public static class G<T> { public static void Grow() => G<(T, T)>.Grow(); } public static class Program { public static void Run() => G<int>.Grow(); }")]
     [InlineData("public static class Program { static void Grow<T>() => Grow<T[]>(); public static void Run() => Grow<int>(); }")]
     public void GenericsThatInstantiateWithoutEnd_AreRejected(string source)
     {

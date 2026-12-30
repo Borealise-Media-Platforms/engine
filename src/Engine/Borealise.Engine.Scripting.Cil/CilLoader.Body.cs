@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Collections.Immutable;
 using System.Reflection.Metadata;
@@ -400,6 +400,7 @@ internal sealed partial class CilLoader
         {
             Type = hostType,
             MethodArguments = arguments.Select(a => Slot(a)!).ToArray(),
+            Tuple = arguments.IsEmpty ? null : ReturnedTuple(signature.ReturnType, arguments),
         };
     }
 
@@ -444,6 +445,14 @@ internal sealed partial class CilLoader
                 && type.InstanceFields.Concat(type.StaticFields).FirstOrDefault(f => f.DeclaringType == type && f.Name == name) is { } generic
                 ? generic.IsStatic == wantsStatic ? generic : Refuse($"it uses {generic} as a{(wantsStatic ? " static" : "n instance")} field.")
                 : Refuse($"it uses the field {parent.Name}::{name}, which does not exist.");
+        }
+
+        if (token.Kind == HandleKind.MemberReference
+            && _md.GetMemberReference((MemberReferenceHandle)token) is { Parent.Kind: HandleKind.TypeSpecification } item
+            && Sig(item.Parent) is GenericSig tuple && BuiltinGeneric(tuple) is { } builtin
+            && builtin.InstanceFields.Find(f => f.Name == _md.GetString(item.Name)) is { } itemField && !wantsStatic)
+        {
+            return itemField;
         }
 
         if (token.Kind == HandleKind.MemberReference && op == ILOpCode.Ldsfld)

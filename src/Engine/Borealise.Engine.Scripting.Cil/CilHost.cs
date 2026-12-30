@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-09.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 namespace Borealise.Engine.Scripting.Cil;
 
@@ -60,6 +60,25 @@ public readonly ref struct CilCall
 
     /// <summary>A reference argument that must not be null.</summary>
     public object Object(int index) => CilSlot.Reference(this[index]) ?? throw CilFault.NullReference();
+
+    /// <summary>Work the host did for this call, in instructions: one that looks through a list, or runs other guest code, says so, or a loop of such calls has no end.</summary>
+    public void Work(long instructions) => _execution.Work(instructions);
+
+    /// <summary>The guest type a generic method is called with (<c>GetScript&lt;Door&gt;()</c>); null when it is not one of the guest's.</summary>
+    public CilType? GuestType(int argument) => argument < MethodArguments.Count ? MethodArguments[argument].Guest : null;
+
+    /// <summary>An array of host objects of a type named with <see cref="CilHost.Type"/>, counted against the budget.</summary>
+    public CilValue ReturnArray(string elementType, Type type, IReadOnlyCollection<object?> items) => ReturnArray(CilSlot.HostReference(elementType, type), items);
+
+    /// <summary>An array of guest objects of the type a generic method is called with.</summary>
+    public CilValue ReturnArray(int argument, IReadOnlyCollection<object?> items) => ReturnArray(MethodArguments[argument], items);
+
+    private CilValue ReturnArray(CilSlot element, IReadOnlyCollection<object?> items)
+    {
+        _execution.CheckLength(items.Count);
+        _execution.Charge(items.Count + 1);
+        return CilValue.Ref(new CilArray(element, [.. items.Select(i => CilValue.Ref(i))]));
+    }
 
     /// <summary>Writes through a <c>ref</c> or <c>out</c> argument.</summary>
     public void Store(int index, CilValue value)

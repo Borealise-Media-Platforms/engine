@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Reflection.Metadata;
 
@@ -19,6 +19,33 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
     private long _allocations = limits.MaxAllocations;
     private int _depth;
 
+    /// <summary>Instructions run so far.</summary>
+    public long Ran => limits.MaxInstructions - _instructions;
+
+    /// <summary>Work the host did for the guest, in instructions.</summary>
+    public void Work(long instructions)
+    {
+        _instructions -= instructions;
+        if (_instructions < 0)
+        {
+            throw TooLong();
+        }
+    }
+
+    private CilRuntimeException TooLong() => CilFault.Budget($"Ran more than {limits.MaxInstructions} instructions in one call (endless loop?).");
+
+    /// <summary>A host step that may run guest code or another such step: it counts as a nested call until <see cref="Leave"/>.</summary>
+    public void Enter()
+    {
+        if (++_depth > limits.MaxCallDepth)
+        {
+            _depth--;
+            throw CilFault.Budget($"Calls nested deeper than {limits.MaxCallDepth} (endless recursion?).");
+        }
+    }
+
+    public void Leave() => _depth--;
+
     public CilValue Call(CilMethod method, CilValue[] arguments)
     {
         if (method.Code.Length == 0 && method.Native is null)
@@ -26,12 +53,7 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
             throw CilFault.InvalidProgram($"calls {method}, which has no body");
         }
 
-        if (++_depth > limits.MaxCallDepth)
-        {
-            _depth--;
-            throw CilFault.Budget($"Calls nested deeper than {limits.MaxCallDepth} (endless recursion?).");
-        }
-
+        Enter();
         try
         {
             if (method.IsStatic || method.IsConstructor)
@@ -141,7 +163,7 @@ internal sealed partial class CilExecution(CilLimits limits, CilScheduler schedu
         {
             if (--_instructions < 0)
             {
-                throw CilFault.Budget($"Ran more than {limits.MaxInstructions} instructions in one call (endless loop?).");
+                throw TooLong();
             }
 
             frame.Current = pc;
