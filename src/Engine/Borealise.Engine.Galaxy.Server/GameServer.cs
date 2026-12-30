@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Diagnostics;
 using System.Net;
@@ -161,6 +161,9 @@ public abstract class GameServer : IDisposable
 
     /// <summary>Milliseconds since anything came from a client (<see cref="GalaxyServer.SilentMs"/>).</summary>
     protected long SilentMs(uint clientId) => _server.SilentMs(clientId);
+
+    /// <summary>How long a client may be silent before it is lost (<see cref="GalaxyServer.SetTimeout"/>).</summary>
+    protected void SetTimeout(uint clientId, int milliseconds) => _server.SetTimeout(clientId, milliseconds);
 
     /// <summary>Called once after the socket is bound.</summary>
     protected virtual void OnStarted()

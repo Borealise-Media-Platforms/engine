@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-24.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Buffers.Binary;
 using System.Net;
@@ -37,7 +37,7 @@ internal sealed partial class Connection : IDisposable
     private long _lastReceiveMs;
     private long _lastSendMs;
     private long _nextPingMs;
-    private readonly int _timeoutMs;
+    private int _timeoutMs;
     private ushort _fragmentGroup;
 
     public Connection(uint connectionId, IPEndPoint remote, ITransport transport, SessionCrypto crypto, long nowMs, ILogger logger,
@@ -63,6 +63,9 @@ internal sealed partial class Connection : IDisposable
     public LinkStats Stats { get; } = new();
 
     public IPEndPoint Remote { get; }
+
+    /// <summary>How long it may hear nothing before it is lost.</summary>
+    public int TimeoutMs { get => _timeoutMs; set => _timeoutMs = Math.Max(1, value); }
 
     /// <summary>When the last authentic datagram came.</summary>
     public long LastReceiveMs => _lastReceiveMs;
