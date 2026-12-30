@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-29.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Security;
 using System.Text.RegularExpressions;
@@ -21,6 +21,9 @@ public static partial class EngineReferences
 
     /// <summary>The same with an installed engine, whose editor keeps its libraries in a folder of their own.</summary>
     public const string ExtensionsInstalled = """<Reference Condition="!Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')" Include="Borealise.Engine.Editor.Extensions" HintPath="$(BrlsEngineRoot)/Editor/Dependencies/Managed/Borealise.Engine.Editor.Extensions.dll" Private="false" />""";
+
+    /// <summary>Where an installed engine's packages are. Editor code needs it too: it brings along what the game's scripts reference.</summary>
+    private const string PackagesSource = """<RestoreAdditionalProjectSources Condition="!Exists('$(BrlsEngineRoot)/Borealise.Engine.sln')">$(BrlsEngineRoot)/Engine/Packages</RestoreAdditionalProjectSources>""";
 
     /// <summary>
     /// Writes the props and, for projects made by an older engine, puts them in place of the path and version (the old file goes to
@@ -99,6 +102,13 @@ public static partial class EngineReferences
             Swap(file, old);
         }
 
+        if (old.Contains(ExtensionsInstalled, StringComparison.Ordinal) && !old.Contains("RestoreAdditionalProjectSources", StringComparison.Ordinal))
+        {
+            Keep(projectDirectory, file);
+            old = WithPackages(old);
+            Swap(file, old);
+        }
+
         var roots = EngineRoot().Matches(old).Select(m => m.Groups["root"].Value).Where(IsOfOneComputer).Distinct(StringComparer.Ordinal).ToList();
         if (roots.Count == 0)
         {
@@ -117,7 +127,7 @@ public static partial class EngineReferences
         }
 
         var props = Path.GetRelativePath(Path.GetDirectoryName(file)!, Path.Combine(projectDirectory, PropsFile)).Replace('\\', '/');
-        text = BothWays(text);
+        text = WithPackages(BothWays(text));
         text = ProjectTag().Replace(text, $"$0\n  <Import Project=\"{props}\" Condition=\"Exists('{props}')\" />", 1);
         Keep(projectDirectory, file);
         Swap(file, text);
@@ -129,6 +139,15 @@ public static partial class EngineReferences
     /// </summary>
     private static string BothWays(string text) =>
         OneWayToExtensions().Replace(text, m => m.Groups["indent"].Value + ExtensionsFromSource + "\n" + m.Groups["indent"].Value + ExtensionsInstalled);
+
+    /// <summary>Before the first group of items, so after the import of the props that say where the engine is.</summary>
+    private static string WithPackages(string text)
+    {
+        var at = text.IndexOf("<ItemGroup", StringComparison.Ordinal);
+        return at < 0 || !text.Contains(ExtensionsInstalled, StringComparison.Ordinal) || text.Contains("RestoreAdditionalProjectSources", StringComparison.Ordinal)
+            ? text
+            : text.Insert(at, $"<PropertyGroup>\n    {PackagesSource}\n  </PropertyGroup>\n  ");
+    }
 
     private static void Keep(string projectDirectory, string file)
     {
