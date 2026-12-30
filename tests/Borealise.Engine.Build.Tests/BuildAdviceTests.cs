@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-29.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Text.RegularExpressions;
 using Borealise.Engine.Runtime;
@@ -18,7 +18,7 @@ public sealed partial class BuildAdviceTests
             .SelectMany(f => Code().Matches(File.ReadAllText(f)).Select(m => (Code: m.Groups["code"].Value, Kind: m.Groups["kind"].Value)))
             .Distinct().ToList();
         Assert.True(found.Count > 50);
-        Assert.Equal(["BRLB514"], found.GroupBy(f => f.Code).Where(g => g.Count() > 1).Select(g => g.Key)); // one thing, worse in a release
+        Assert.Equal(["BRLB139", "BRLB514"], found.GroupBy(f => f.Code).Where(g => g.Count() > 1).Select(g => g.Key).Order(StringComparer.Ordinal)); // one thing, worse for Google Play and in a release
     }
 
     [Fact]

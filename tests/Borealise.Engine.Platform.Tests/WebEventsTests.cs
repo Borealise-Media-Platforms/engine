@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-25.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using Borealise.Engine.Mathematics;
 using Borealise.Engine.Platform.Web;
@@ -27,18 +27,18 @@ public class WebEventsTests
     {
         var input = new InputState();
         input.BeginFrame();
-        WebEvents.Apply([4, 1, 1, 1, 1, 0, WebEvents.PadButtons, 1 << (int)GamepadButton.Start, 1, WebEvents.PadLeft, 32767, 0, WebEvents.PadRight, 0, -32767, WebEvents.PadTriggers, 0, 32767], input);
+        WebEvents.Apply([4, 1, 1, 1, 1, 0, 0, 0, 0, 0, WebEvents.PadButtons, 1 << (int)GamepadButton.Start, 1, WebEvents.PadLeft, 32767, 0, WebEvents.PadRight, 0, -32767, WebEvents.PadTriggers, 0, 32767], input);
         Assert.True(input.GamepadConnected);
         Assert.True(input.WasGamepadButtonPressed(GamepadButton.Start));
         Assert.Equal((1f, -1f, 1f), (input.LeftStick.X, input.RightStick.Y, input.RightTrigger));
 
         input.BeginFrame();
-        WebEvents.Apply([0, 1, 1, 1, 1, 0], input); // nothing new: it is held as it was
+        WebEvents.Apply([0, 1, 1, 1, 1, 0, 0, 0, 0, 0], input); // nothing new: it is held as it was
         Assert.True(input.IsGamepadButtonDown(GamepadButton.Start));
         Assert.False(input.WasGamepadButtonPressed(GamepadButton.Start));
 
         input.BeginFrame();
-        WebEvents.Apply([1, 1, 1, 1, 1, 0, WebEvents.PadButtons, 0, 0], input);
+        WebEvents.Apply([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, WebEvents.PadButtons, 0, 0], input);
         Assert.False(input.GamepadConnected);
         Assert.True(input.WasGamepadButtonReleased(GamepadButton.Start));
         Assert.Equal(Vector2.Zero, input.LeftStick);
@@ -51,7 +51,7 @@ public class WebEventsTests
         input.BeginFrame();
         int[] words =
         [
-            6, 640, 400, 320, 200, 0,
+            6, 640, 400, 320, 200, 0, 0, 0, 0, 0,
             WebEvents.KeyDown, (int)Key.D, 0,
             WebEvents.Text, 0x1F600, 0, // outside the BMP: a surrogate pair
             WebEvents.Text, 0xD800, 0, // a lone surrogate is dropped
@@ -74,8 +74,8 @@ public class WebEventsTests
     public void Apply_BlurReleasesEverything()
     {
         var input = new InputState();
-        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.KeyDown, (int)Key.W, 0], input);
-        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.Blur, 0, 0], input);
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WebEvents.KeyDown, (int)Key.W, 0], input);
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WebEvents.Blur, 0, 0], input);
 
         Assert.False(input.IsKeyDown(Key.W));
     }
@@ -84,13 +84,13 @@ public class WebEventsTests
     public void Apply_ButtonDownTellsATouchFromAMouse()
     {
         var input = new InputState();
-        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 1], input);
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 1], input);
         Assert.True(input.PointerIsTouch);
 
-        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonUp, (int)MouseButton.Left, 0], input);
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WebEvents.ButtonUp, (int)MouseButton.Left, 0], input);
         Assert.True(input.PointerIsTouch); // until the next press
 
-        WebEvents.Apply([1, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 0], input);
+        WebEvents.Apply([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WebEvents.ButtonDown, (int)MouseButton.Left, 0], input);
         Assert.False(input.PointerIsTouch);
     }
 }

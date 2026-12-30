@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of Borealise.Engine. Last modified 2026-12-29.
+// Part of Borealise.Engine. Last modified 2026-12-30.
 
 using System.Buffers.Binary;
 using Borealise.Engine.Runtime;
@@ -204,7 +204,7 @@ public sealed class AndroidDeviceTests : IDisposable
     {
         await Trial("app", ("package.json", "1"), ("game.brlspack", "a")).RunAsync(FakePhone.Device, false, _ => { }, Token);
         var run = Trial("app", ("package.json", "2"), ("game.brlspack", "b"));
-        _phone.FailsOn = "push " + Path.Combine(_root, "Game_Data", "package.json");
+        _phone.FailsOn = "package.json /data/"; // the path before it has the slashes of this computer
         var problem = await Assert.ThrowsAsync<AndroidDeviceException>(() => run.RunAsync(FakePhone.Device, false, _ => { }, Token));
         Assert.Equal(AndroidTrouble.Offline, problem.Trouble);
         Assert.DoesNotContain(AndroidTrial.SentFile, _phone.Files.Keys);
